@@ -1,0 +1,596 @@
+[
+  {
+    "id": "module-2-week-3-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Variable Chaos Problem",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Lists Theory] -> [Part 1B: Lists Hands-on] -> [Part 2A: Dicts Theory] -> [Part 2B: Dicts Hands-on]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------|---------------------------------|\n| 20 min | Part 1A: Python Lists | Theory + live demo |\n| 30 min | Part 1B: Lists Hands-on | Student scores case study |\n| 10 min | Break | — |\n| 20 min | Part 2A: Python Dictionaries | Theory + live demo |\n| 30 min | Part 2B: Dicts Hands-on | Student dictionaries case study |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\nImagine you're building a student grade tracker for a class of 100 students. Your first instinct might be:\n\n```python\nstudent_1 = \"Alice\"\nstudent_2 = \"Bob\"\nstudent_3 = \"Charlie\"\n# ... 97 more lines\nstudent_100 = \"Zara\"\n```\n\n **That's 100 variables just for names!** And if you need to loop through all of them? What if a new student joins?\n\n**Discussion (5 min):** What problems do you see with this approach? How would you loop through all 100 students?\n\nThen, a new requirement arrives: you also need to store each student's score alongside their name. Now you'd need *another* 100 variables:\n\n```python\nscore_1 = 85\nscore_2 = 92\n# ... 98 more lines\n```\n\n**How do real programs handle this?** Today we learn the two most essential Python data structures: **lists** and **dictionaries**.\n\n---\n\n**Recap from Lecture 3:**\n- What does a `for` loop do in Python?\n- What is a `while` loop, and when would you use one instead of `for`?\n- What does `range(5)` produce?",
+      "learningObjectives": [
+        "Create and manipulate Python lists using indexing, slicing, append, remove, and sort",
+        "Iterate through lists with for loops and apply conditional logic on list elements",
+        "Create Python dictionaries and access values using keys",
+        "Update and loop through dictionaries using .items()",
+        "Combine lists and dictionaries to represent real-world structured data"
+      ],
+      "context": "Lists and dictionaries are the backbone of almost every Python program, from web APIs returning JSON data to data science pipelines processing thousands of records. Mastering these two structures unlocks the ability to model real-world data in code.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Python Lists: Your First Collection",
+    "order": 2,
+    "content": {
+      "text": "## What Is a List?\n\nA **list** is an ordered, mutable collection of items. \"Ordered\" means items stay in the sequence you put them. \"Mutable\" means you can change the list after creating it.\n\n```python\n# Creating a list\nstudents = [\"Alice\", \"Bob\", \"Charlie\", \"Diana\"]\nscores   = [85, 92, 78, 95]\nmixed    = [\"Alice\", 85, True]   # lists can hold any type\nempty    = []                    # empty list\n```\n\n---\n\n## Accessing Elements by Index\n\nPython uses **zero-based indexing**, the first item is at index 0.\n\n| Index | 0 | 1 | 2 | 3 |\n|-----------|---------|-------|-----------|---------|\n| Value | \"Alice\" | \"Bob\" | \"Charlie\" | \"Diana\" |\n| Neg Index | -4 | -3 | -2 | -1 |\n\n```python\nstudents = [\"Alice\", \"Bob\", \"Charlie\", \"Diana\"]\n\nprint(students[0])    # Alice  ← first element\nprint(students[3])    # Diana  ← last element (index = len - 1)\nprint(students[-1])   # Diana  ← negative index counts from end\nprint(students[-2])   # Charlie\n```\n\n**IndexError:** Accessing an index that doesn't exist raises an error:\n```python\nprint(students[10])   # IndexError: list index out of range\n```\n\n---\n\n## Slicing: Getting a Sub-list\n\nSlicing uses `list[start:end]`, returns items from `start` up to (but not including) `end`.\n\n```python\nscores = [85, 92, 78, 95, 60, 88]\n\nprint(scores[1:4])   # [92, 78, 95]            ← index 1, 2, 3 (not 4)\nprint(scores[:3])    # [85, 92, 78]            ← from start to index 3\nprint(scores[3:])    # [95, 60, 88]            ← from index 3 to end\nprint(scores[:])     # [85, 92, 78, 95, 60, 88] ← full copy\n```\n\n**Note:** Think of slice indices as \"between\" positions, not element positions.\n\n---\n\n## Length and Membership\n\n```python\nstudents = [\"Alice\", \"Bob\", \"Charlie\", \"Diana\"]\n\nprint(len(students))              # 4\nprint(\"Alice\" in students)        # True\nprint(\"Zara\" in students)         # False\nprint(\"Zara\" not in students)     # True\n```",
+      "codeSnippets": [
+        {
+          "code": "# List creation and indexing\nstudents = [\"Alice\", \"Bob\", \"Charlie\", \"Diana\"]\n\n# Positive indexing\nprint(students[0])    # Alice\nprint(students[2])    # Charlie\n\n# Negative indexing\nprint(students[-1])   # Diana\nprint(students[-3])   # Bob\n\n# Slicing\nprint(students[1:3])  # ['Bob', 'Charlie']\nprint(students[:2])   # ['Alice', 'Bob']\nprint(students[2:])   # ['Charlie', 'Diana']\n\n# Length and membership\nprint(len(students))           # 4\nprint(\"Alice\" in students)     # True\nprint(\"Zara\" not in students)  # True",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. List Basics"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "List Operations: Modify, Sort & Iterate",
+    "order": 3,
+    "content": {
+      "text": "## Modifying a List\n\nLists are **mutable**, you can add, remove, and change elements after creation.\n\n### Adding Elements\n\n```python\nscores = [85, 92, 78]\n\nscores.append(95)      # adds to the end  → [85, 92, 78, 95]\nscores.insert(1, 88)   # inserts at index 1 → [85, 88, 92, 78, 95]\n```\n\n### Removing Elements\n\n```python\nscores = [85, 92, 78, 95, 78]\n\nscores.remove(78)    # removes FIRST occurrence of 78 → [85, 92, 95, 78]\nscores.pop()         # removes and returns last item (78)\nscores.pop(0)        # removes and returns item at index 0 (85)\n```\n\n**Careful:** `remove()` raises `ValueError` if the value isn't found.\n\n### Changing an Element\n\n```python\nstudents = [\"Alice\", \"Bob\", \"Charlie\"]\nstudents[1] = \"Barbara\"\nprint(students)  # ['Alice', 'Barbara', 'Charlie']\n```\n\n---\n\n## Sorting a List\n\n```python\nscores = [78, 92, 85, 60, 95]\n\nscores.sort()               # sorts IN PLACE (modifies the list)\nprint(scores)               # [60, 78, 85, 92, 95]\n\nscores.sort(reverse=True)   # descending\nprint(scores)               # [95, 92, 85, 78, 60]\n\n# sorted() returns a NEW list, original is unchanged\noriginal = [78, 92, 85]\nnew_list = sorted(original)\nprint(original)   # [78, 92, 85]  ← unchanged\nprint(new_list)   # [78, 85, 92]  ← new sorted copy\n```\n\n**Note:** Use `sort()` to modify in place; use `sorted()` when you need to keep the original.\n\n---\n\n## Looping Through a List\n\n```python\nscores = [85, 92, 78, 95, 60]\n\n# Basic loop\nfor score in scores:\n    print(score)\n\n# Loop with index using enumerate()\nfor index, score in enumerate(scores):\n    print(f\"Student {index + 1}: {score}\")\n```\n\n### Conditional Logic Inside a Loop\n\n```python\nfor score in scores:\n    if score >= 75:\n        print(f\"{score} ✅ Passed\")\n    else:\n        print(f\"{score} ❌ Failed\")\n```\n\n---\n\n## Useful Built-in Functions\n\n| Function | What it does | Example |\n|--------------|--------------------|--------------------------|\n| `len(lst)` | Number of items | `len([1,2,3])` 3 |\n| `sum(lst)` | Sum of all items | `sum([1,2,3])` 6 |\n| `max(lst)` | Largest item | `max([1,5,3])` 5 |\n| `min(lst)` | Smallest item | `min([1,5,3])` 1 |",
+      "codeSnippets": [
+        {
+          "code": "scores = [78, 92, 85, 60, 95, 73]\n\n# Add and remove\nscores.append(88)\nprint(scores)       # [78, 92, 85, 60, 95, 73, 88]\n\nscores.remove(60)\nprint(scores)       # [78, 92, 85, 95, 73, 88]\n\n# Sort ascending\nscores.sort()\nprint(scores)       # [73, 78, 85, 88, 92, 95]\n\n# Loop with condition\nprint(\"\\nScores above 75:\")\nfor score in scores:\n    if score > 75:\n        print(f\"  {score}\")\n\n# Built-in summary functions\nprint(f\"\\nHighest: {max(scores)}\")                     # 95\nprint(f\"Lowest:  {min(scores)}\")                       # 73\nprint(f\"Average: {sum(scores) / len(scores):.1f}\")     # 85.2",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. List Operations"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On A: Building the Student Score List",
+    "order": 4,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "In this guided hands-on you and the instructor will build a student score list from scratch and practice every list operation: indexing, slicing, appending, removing, and sorting. You will end with a list that is ready for the full case study in the next step.",
+      "guidanceSteps": [
+        "Step 1: Create a list called `scores` with 6 integer values representing raw student scores",
+        "Step 2: Access the first, last, and third scores using positive and negative indexing, print each with a label",
+        "Step 3: Slice the list to get the first 3 and last 3 scores, print both sub-lists",
+        "Step 4: Use append() to add a new score, then use remove() to delete the lowest value, verify with print()",
+        "Step 5: Sort the list in ascending order, then print max, min, and average using max(), min(), sum(), and len()",
+        "Step 6: Loop through the sorted list with enumerate() and print each score with its rank (Rank 1, Rank 2, ...)"
+      ],
+      "starterCode": "# Part A: Building the Student Score List\n# Build this step by step\n\n# Step 1: Create the scores list\nscores = [72, 88, 95, 61, 79, 83]\n\n# Step 2: Access elements\n# TODO: print the first score with label \"First:\"\n# TODO: print the last score with label \"Last:\"  (use negative index)\n# TODO: print the third score with label \"Third:\"\n\n# Step 3: Slicing\n# TODO: slice and print the first 3 scores\n# TODO: slice and print the last 3 scores\n\n# Step 4: Modify the list\n# TODO: append the score 90 to the list\n# TODO: print the list to verify\n# TODO: remove the value 61 from the list\n# TODO: print the list again to verify\n\n# Step 5: Sort and summarise\n# TODO: sort the list in ascending order\n# TODO: print the highest score using max()\n# TODO: print the lowest score using min()\n# TODO: calculate and print the average rounded to 1 decimal place\n\n# Step 6: Ranked print\n# TODO: loop with enumerate() and print each score with its rank\n# Expected format:\n# Rank 1: 72\n# Rank 2: 79\n# ...",
+      "language": "python",
+      "hints": [
+        "Use scores[-1] to access the last element without knowing the length",
+        "f-strings: f\"First: {scores[0]}\", curly braces interpolate the value",
+        "scores.sort() changes the list in place, call it before printing max/min",
+        "Average: sum(scores) / len(scores), use :.1f in the f-string to round to 1 decimal",
+        "enumerate(scores) yields (index, value) pairs, unpack as: for i, score in enumerate(scores)",
+        "Rank = i + 1 because enumerate starts at index 0"
+      ],
+      "expectedOutput": "First: 72\nLast: 83\nThird: 95\nFirst 3: [72, 88, 95]\nLast 3: [61, 79, 83]\nAfter append: [72, 88, 95, 61, 79, 83, 90]\nAfter remove: [72, 88, 95, 79, 83, 90]\n\nHighest: 95\nLowest: 72\nAverage: 84.5\n\nRank 1: 72\nRank 2: 79\nRank 3: 83\nRank 4: 88\nRank 5: 90\nRank 6: 95"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On B: Student Score Analyser",
+    "order": 5,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Now use everything practiced in Hands-On A to build a complete student score analyser. Work through the logic step by step, completing the TODO sections. By the end the program will display the highest score, lowest score, average, all scores above 75, and the pass rate.",
+      "guidanceSteps": [
+        "Step 1: Set up the scores list with 10 values and print a header with the total count",
+        "Step 2: Use max() and min(), discuss why these are simpler than a manual loop",
+        "Step 3: Calculate and print the average using sum() and len(), rounded to 2 decimal places",
+        "Step 4: Write a for loop that prints every score above 75 using an if condition",
+        "Step 5: Add a counter variable inside the loop that increments for each score above 75",
+        "Step 6: Calculate and display the pass rate as a percentage"
+      ],
+      "starterCode": "# Part B: Student Score Analyser\n# Complete the TODO sections\n\nscores = [85, 92, 78, 55, 95, 67, 88, 73, 91, 60]\n\nprint(\"=== Student Score Report ===\")\nprint(f\"Total students: {len(scores)}\")\n\n# Step 2: Highest and lowest\n# TODO: print the highest score using max()\n# TODO: print the lowest score using min()\n\n# Step 3: Average\n# TODO: calculate and print the average, rounded to 2 decimal places\n\n# Step 4: Scores above 75\nprint(\"\\nScores above 75:\")\n# TODO: loop through scores and print each score that is > 75\n#       format:   85\n\n# Step 5 + 6: Count and pass rate\npassing_count = 0\n# TODO: loop through scores again, increment passing_count for each score > 75\nprint(f\"\\nStudents above 75: {passing_count} out of {len(scores)}\")\n\n# TODO: calculate pass_rate as (passing_count / len(scores)) * 100\n# TODO: print the pass rate rounded to 1 decimal place with a % sign",
+      "language": "python",
+      "hints": [
+        "max(scores) and min(scores) are built-in, no loop needed",
+        "Average: sum(scores) / len(scores), use :.2f in the f-string",
+        "for score in scores: then if score > 75: print(f\" {score}\")",
+        "Initialise passing_count = 0 before the loop; inside the if block: passing_count += 1",
+        "Pass rate: (passing_count / len(scores)) * 100, append \"%\" as a string or use f\"{rate:.1f}%\""
+      ],
+      "expectedOutput": "=== Student Score Report ===\nTotal students: 10\nHighest score: 95\nLowest score: 55\nAverage score: 78.40\n\nScores above 75:\n  85\n  92\n  78\n  95\n  88\n  91\n\nStudents above 75: 6 out of 10\nPass rate: 60.0%"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Python Lists",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Python Lists",
+      "description": "Test your understanding of list creation, indexing, slicing, and common operations.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "fruits = [\"apple\", \"banana\", \"cherry\", \"date\"]\nprint(fruits[-2])",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "banana",
+            "cherry",
+            "date",
+            "apple"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Negative index -2 counts 2 positions from the end. The list has 4 items: index -1 is \"date\", -2 is \"cherry\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "numbers = [10, 20, 30, 40, 50]\nprint(numbers[1:4])",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "[10, 20, 30]",
+            "[20, 30, 40]",
+            "[20, 30, 40, 50]",
+            "[10, 20, 30, 40]"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Slicing [1:4] returns elements at index 1, 2, and 3, that is 20, 30, and 40. Index 4 (50) is excluded.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "What is wrong with this code?",
+          "codeSnippet": {
+            "code": "scores = [85, 92, 78]\nscores.append(95, 100)\nprint(scores)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong, this is valid Python",
+            "append() only accepts one argument at a time",
+            "scores should be sorted before appending",
+            "append() cannot accept integers"
+          ],
+          "correctAnswer": 1,
+          "explanation": "list.append() accepts exactly one argument. To add multiple items use two append() calls or scores.extend([95, 100]).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly calculates the average of a list named `values`?",
+          "codeSnippet": {
+            "code": "values = [10, 20, 30, 40, 50]\n\n# Which line calculates the average?\n# A: average = sum(values) / len(values)\n# B: average = max(values) / len(values)\n# C: average = sum(values) * len(values)\n# D: average = values.average()",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Pick the correct line"
+          },
+          "options": [
+            "average = sum(values) / len(values)",
+            "average = max(values) / len(values)",
+            "average = sum(values) * len(values)",
+            "average = values.average()"
+          ],
+          "correctAnswer": 0,
+          "explanation": "sum() gives the total and len() gives the count. Dividing total by count gives the mean. Python lists have no .average() method.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "How many times does \"Passed\" get printed?",
+          "codeSnippet": {
+            "code": "scores = [60, 75, 80, 45, 90, 70]\n\nfor score in scores:\n    if score > 75:\n        print(\"Passed\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "3",
+            "4",
+            "6"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Only scores strictly greater than 75 trigger the print: 80 and 90. That is 2 times. Note: 75 itself does NOT satisfy > 75.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "items = [3, 1, 4, 1, 5, 9]\nitems.sort()\nprint(items[0], items[-1])",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "3 9",
+            "1 9",
+            "9 1",
+            "3 5"
+          ],
+          "correctAnswer": 1,
+          "explanation": "After sort() the list is [1, 1, 3, 4, 5, 9]. items[0] is 1 (smallest) and items[-1] is 9 (largest).",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Python Dictionaries: Key-Value Pairs",
+    "order": 7,
+    "content": {
+      "text": "## Why Dictionaries?\n\nA list could hold a student's name and score together, but you'd need to remember that index 0 is the name and index 1 is the score, fragile and confusing.\n\n**Dictionaries solve this by labelling each value with a meaningful key:**\n\n```python\n# ❌ List approach — easy to mix up positions\nstudent = [\"Andi\", 88, True]\nname  = student[0]   # what's at 0 again?\n\n# ✅ Dictionary approach — self-documenting\nstudent = {\"name\": \"Andi\", \"score\": 88, \"passed\": True}\nname  = student[\"name\"]    # crystal clear\nscore = student[\"score\"]\n```\n\n---\n\n## Creating a Dictionary\n\n```python\nstudent = {\n    \"name\": \"Andi\",\n    \"score\": 88,\n    \"passed\": True\n}\n```\n\n- Keys are usually strings (any immutable type works)\n- Values can be any type: string, int, bool, list, even another dict\n- Keys must be **unique**, a duplicate key overwrites the earlier value\n\n---\n\n## Accessing Values\n\n```python\nstudent = {\"name\": \"Andi\", \"score\": 88, \"passed\": True}\n\n# Bracket notation — raises KeyError if key doesn't exist\nprint(student[\"name\"])    # Andi\nprint(student[\"score\"])   # 88\n\n# .get() — returns None (or a default) instead of raising an error\nprint(student.get(\"age\"))        # None\nprint(student.get(\"age\", 0))     # 0  ← default value\n```\n\n**Careful:** Using `dict[\"missing_key\"]` raises a **KeyError**. Prefer `.get()` when you're not sure the key exists.\n\n---\n\n## Adding and Updating Entries\n\n```python\nstudent = {\"name\": \"Andi\", \"score\": 88}\n\n# Adding a new key\nstudent[\"email\"] = \"andi@school.com\"\nprint(student)\n# {'name': 'Andi', 'score': 88, 'email': 'andi@school.com'}\n\n# Updating an existing key — same syntax\nstudent[\"score\"] = 95\nprint(student[\"score\"])   # 95\n```\n\n---\n\n## Checking Keys, Length, and Removing Entries\n\n```python\nstudent = {\"name\": \"Andi\", \"score\": 88, \"passed\": True}\n\n# Membership\nprint(\"name\" in student)       # True\nprint(\"email\" in student)      # False\nprint(len(student))            # 3\n\n# Removing\ndel student[\"passed\"]          # removes the key\nscore = student.pop(\"score\")   # removes and returns the value\nprint(score)                   # 88\nprint(student)                 # {'name': 'Andi'}\n```",
+      "codeSnippets": [
+        {
+          "code": "# Dictionary fundamentals\nstudent = {\n    \"name\": \"Andi\",\n    \"score\": 88,\n    \"passed\": True\n}\n\n# Access\nprint(student[\"name\"])               # Andi\nprint(student.get(\"email\", \"N/A\"))   # N/A  (key doesn't exist)\n\n# Add and update\nstudent[\"email\"] = \"andi@school.com\"\nstudent[\"score\"] = 95\n\nprint(student)\n# {'name': 'Andi', 'score': 95, 'passed': True, 'email': 'andi@school.com'}\n\n# Membership and length\nprint(\"score\" in student)    # True\nprint(len(student))          # 4",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. Dictionary Basics"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On C: Working with a Student Dictionary",
+    "order": 8,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "In this guided hands-on you will create a dictionary representing a single student, update it, and loop through it using .items(). Pay special attention to the .items() loop pattern, it is essential for the next hands-on where you handle a full classroom.",
+      "guidanceSteps": [
+        "Step 1: Create a student dictionary with keys: name, score, grade, passed",
+        "Step 2: Access and print individual fields using bracket notation and .get()",
+        "Step 3: Update the score field and add a new \"email\" key, verify both with print()",
+        "Step 4: Loop through the dictionary using .items() to print every key and value",
+        "Step 5: Use the \"in\" operator to safely check whether a key exists before accessing it",
+        "Step 6: Print a formatted student profile using f-strings with column alignment"
+      ],
+      "starterCode": "# Part C: Working with a Student Dictionary\n# Build this step by step\n\n# Step 1: Create the student dictionary\nstudent = {\n    \"name\": \"Budi\",\n    \"score\": 76,\n    \"grade\": \"B\",\n    \"passed\": True\n}\n\n# Step 2: Access fields\n# TODO: print student's name with label \"Name:\"\n# TODO: print student's score with label \"Score:\"\n# TODO: use .get() to safely access \"phone\" — print \"N/A\" as the default\n\n# Step 3: Update and add\n# TODO: change score to 82\n# TODO: add key \"email\" with value \"budi@school.com\"\n# TODO: print the full dictionary to verify changes\n\n# Step 4: Loop with .items()\nprint(\"\\nAll student data:\")\n# TODO: loop through student.items() and print each key and value\n# Expected format:   name: Budi\n\n# Step 5: Safe key check\n# TODO: check if \"phone\" is in student — print \"Phone available\" or \"No phone on file\"\n\n# Step 6: Formatted profile\nprint(\"\\n--- Student Profile ---\")\n# TODO: print a formatted profile using f-strings:\n# Name  : Budi\n# Score : 82\n# Grade : B\n# Email : budi@school.com\n# Passed: True",
+      "language": "python",
+      "hints": [
+        "student[\"name\"] accesses the value under the key \"name\"",
+        "student.get(\"phone\", \"N/A\") returns \"N/A\" if \"phone\" key is missing",
+        "To update: student[\"score\"] = 82, same syntax as adding a new key",
+        "for key, value in student.items():, unpacks each pair into key and value variables",
+        "\"phone\" in student returns True/False, use in an if/else statement",
+        "f-string with padding: f\"{\"Name\":<7}: {student[\"name\"]}\", :<7 left-aligns in 7 characters"
+      ],
+      "expectedOutput": "Name: Budi\nScore: 76\nPhone: N/A\nFull dict: {'name': 'Budi', 'score': 82, 'grade': 'B', 'passed': True, 'email': 'budi@school.com'}\n\nAll student data:\n  name: Budi\n  score: 82\n  grade: B\n  passed: True\n  email: budi@school.com\n\nNo phone on file\n\n--- Student Profile ---\nName  : Budi\nScore : 82\nGrade : B\nEmail : budi@school.com\nPassed: True"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-9",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On D: A Classroom of Student Dictionaries",
+    "order": 9,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "This is where lists and dictionaries combine into a powerful pattern. You will represent an entire classroom as a list of dictionaries, loop through it to display a report, add computed fields, and count results. This pattern is the foundation of how web APIs return data. JSON arrays of objects look exactly like this.",
+      "guidanceSteps": [
+        "Step 1: Create a list of 5 student dictionaries, each with \"name\", \"score\", and \"passed\" keys",
+        "Step 2: Access a specific student by list index, then access their fields by dictionary key",
+        "Step 3: Loop through the list with a for loop and print each student's name and score",
+        "Step 4: Add a \"grade\" field to each student inside the loop (A ≥ 90, B ≥ 75, C ≥ 60, F otherwise)",
+        "Step 5: Print a formatted class report showing all fields for every student in aligned columns",
+        "Step 6: Count and print the number of students who passed"
+      ],
+      "starterCode": "# Part D: A Classroom of Student Dictionaries\n# Follow along — this is the most important pattern of the lecture\n\n# Step 1: Create the classroom list\nclassroom = [\n    {\"name\": \"Alice\",   \"score\": 92, \"passed\": True},\n    {\"name\": \"Budi\",    \"score\": 68, \"passed\": False},\n    {\"name\": \"Charlie\", \"score\": 85, \"passed\": True},\n    {\"name\": \"Diana\",   \"score\": 55, \"passed\": False},\n    {\"name\": \"Eko\",     \"score\": 97, \"passed\": True},\n]\n\n# Step 2: Access a specific student\n# TODO: print the name of the student at index 2\n# TODO: print that student's score\n\n# Step 3: Loop — display names and scores\nprint(\"=== Class Scores ===\")\n# TODO: loop through classroom and print each student's name and score\n# Format: Alice: 92\n\n# Step 4: Add grade field to each student\nfor student in classroom:\n    # TODO: assign student[\"grade\"] based on score:\n    #   A if score >= 90, B if >= 75, C if >= 60, else F\n    pass  # remove this line when you add the logic\n\n# Step 5: Formatted class report\nprint(\"\\n=== Class Report ===\")\nprint(f\"{'Name':<10} {'Score':<8} {'Grade':<7} {'Status'}\")\nprint(\"-\" * 38)\n# TODO: loop and print each student in aligned columns\n# Format: Alice      92       A       Passed\n\n# Step 6: Count passing students\npassed_count = 0\n# TODO: loop and increment passed_count for students where passed == True\nprint(f\"\\nPassed: {passed_count}/{len(classroom)}\")",
+      "language": "python",
+      "hints": [
+        "classroom[2][\"name\"], first index selects the dict from the list, then key selects the field",
+        "for student in classroom: gives you one dictionary per iteration",
+        "student[\"name\"] and student[\"score\"] inside the loop access that student's data",
+        "Use if/elif/else: if student[\"score\"] >= 90: student[\"grade\"] = \"A\"",
+        "f-string column alignment: f'{student[\"name\"]:<10}' pads to 10 characters",
+        "passed_count += 1 when student[\"passed\"] is True, or just: if student[\"passed\"]:"
+      ],
+      "expectedOutput": "Name at index 2: Charlie\nScore: 85\n\n=== Class Scores ===\nAlice: 92\nBudi: 68\nCharlie: 85\nDiana: 55\nEko: 97\n\n=== Class Report ===\nName       Score    Grade   Status\n--------------------------------------\nAlice      92       A       Passed\nBudi       68       C       Failed\nCharlie    85       B       Passed\nDiana      55       F       Failed\nEko        97       A       Passed\n\nPassed: 3/5"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Student Registry System",
+    "order": 10,
+    "content": {
+      "text": "## Putting It All Together\n\nIn a real application a teacher might need a program that:\n1. Stores a list of students with their scores\n2. Lets you look up a student by name (case-insensitive)\n3. Calculates class statistics\n4. Prints a formatted report\n\nThe code below combines everything from this lecture into a complete mini-application. Notice how functions encapsulate each operation, this is the first glimpse of building structured, reusable programs.\n\n```python\n# student_registry.py\n\nregistry = [\n    {\"name\": \"Alice\",   \"score\": 92},\n    {\"name\": \"Budi\",    \"score\": 68},\n    {\"name\": \"Charlie\", \"score\": 85},\n    {\"name\": \"Diana\",   \"score\": 55},\n    {\"name\": \"Eko\",     \"score\": 97},\n    {\"name\": \"Farah\",   \"score\": 74},\n]\n\n\ndef add_grade_and_status(students):\n    for student in students:\n        score = student[\"score\"]\n        if score >= 90:\n            student[\"grade\"] = \"A\"\n        elif score >= 75:\n            student[\"grade\"] = \"B\"\n        elif score >= 60:\n            student[\"grade\"] = \"C\"\n        else:\n            student[\"grade\"] = \"F\"\n        student[\"passed\"] = score >= 75\n\n\ndef find_student(students, name):\n    for student in students:\n        if student[\"name\"].lower() == name.lower():\n            return student\n    return None\n\n\ndef class_statistics(students):\n    scores = [s[\"score\"] for s in students]\n    passing = [s for s in students if s.get(\"passed\", False)]\n    return {\n        \"highest\":   max(scores),\n        \"lowest\":    min(scores),\n        \"average\":   round(sum(scores) / len(scores), 2),\n        \"pass_rate\": round(len(passing) / len(students) * 100, 1),\n    }\n\n\ndef print_report(students):\n    print(f\"\\n{'Name':<10} {'Score':<8} {'Grade':<7} {'Status'}\")\n    print(\"-\" * 38)\n    for s in students:\n        status = \"Passed\" if s[\"passed\"] else \"Failed\"\n        print(f'{s[\"name\"]:<10} {s[\"score\"]:<8} {s[\"grade\"]:<7} {status}')\n\n\n# ── Run ──────────────────────────────────────────────\nadd_grade_and_status(registry)\nprint_report(registry)\n\nstats = class_statistics(registry)\nprint(f\"\\nHighest : {stats['highest']}\")\nprint(f\"Lowest  : {stats['lowest']}\")\nprint(f\"Average : {stats['average']}\")\nprint(f\"Pass rate: {stats['pass_rate']}%\")\n\nresult = find_student(registry, \"eko\")\nif result:\n    print(f\"\\nFound: {result['name']} — Score: {result['score']}, Grade: {result['grade']}\")\nelse:\n    print(\"Student not found.\")\n```\n\n### Why this is \"real-world\"\n\n| Technique | Why it matters |\n|-----------|---------------|\n| List of dicts | Standard JSON-like shape — APIs return data this way |\n| Functions | Each operation is isolated and reusable |\n| `.lower()` comparison | Case-insensitive search — important for user input |\n| `.get()` with default | Safe dictionary access — avoids KeyError on missing keys |\n| Return values | Functions return data rather than printing — easier to test |\n\n**Preview:** In Flask (Week 4) you will return a list like `registry` directly from an API endpoint as JSON. The data structure is identical, only the delivery mechanism changes.",
+      "codeSnippets": [
+        {
+          "code": "# student_registry.py — complete example\n\nregistry = [\n    {\"name\": \"Alice\",   \"score\": 92},\n    {\"name\": \"Budi\",    \"score\": 68},\n    {\"name\": \"Charlie\", \"score\": 85},\n    {\"name\": \"Diana\",   \"score\": 55},\n    {\"name\": \"Eko\",     \"score\": 97},\n    {\"name\": \"Farah\",   \"score\": 74},\n]\n\ndef add_grade_and_status(students):\n    for student in students:\n        score = student[\"score\"]\n        if score >= 90:\n            student[\"grade\"] = \"A\"\n        elif score >= 75:\n            student[\"grade\"] = \"B\"\n        elif score >= 60:\n            student[\"grade\"] = \"C\"\n        else:\n            student[\"grade\"] = \"F\"\n        student[\"passed\"] = score >= 75\n\ndef find_student(students, name):\n    for student in students:\n        if student[\"name\"].lower() == name.lower():\n            return student\n    return None\n\ndef class_statistics(students):\n    scores = [s[\"score\"] for s in students]\n    passing = [s for s in students if s.get(\"passed\", False)]\n    return {\n        \"highest\":   max(scores),\n        \"lowest\":    min(scores),\n        \"average\":   round(sum(scores) / len(scores), 2),\n        \"pass_rate\": round(len(passing) / len(students) * 100, 1),\n    }\n\ndef print_report(students):\n    print(f\"\\n{'Name':<10} {'Score':<8} {'Grade':<7} {'Status'}\")\n    print(\"-\" * 38)\n    for s in students:\n        status = \"Passed\" if s[\"passed\"] else \"Failed\"\n        print(f'{s[\"name\"]:<10} {s[\"score\"]:<8} {s[\"grade\"]:<7} {status}')\n\nadd_grade_and_status(registry)\nprint_report(registry)\n\nstats = class_statistics(registry)\nprint(f\"\\nHighest : {stats['highest']}\")\nprint(f\"Lowest  : {stats['lowest']}\")\nprint(f\"Average : {stats['average']}\")\nprint(f\"Pass rate: {stats['pass_rate']}%\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Student Registry. Complete Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Lists & Dictionaries Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Lists & Dictionaries Mastery",
+      "description": "Test your mastery of dictionaries, .items() loops, and the combined list-of-dicts pattern.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "student = {\"name\": \"Andi\", \"score\": 88, \"passed\": True}\nprint(student[\"score\"])",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Andi",
+            "88",
+            "True",
+            "score"
+          ],
+          "correctAnswer": 1,
+          "explanation": "student[\"score\"] accesses the value stored under the key \"score\", which is the integer 88.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "person = {\"name\": \"Sari\", \"age\": 20}\nperson[\"city\"] = \"Jakarta\"\nprint(len(person))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "3",
+            "4",
+            "Error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The dictionary starts with 2 key-value pairs. Adding \"city\" makes it 3. len() returns the number of key-value pairs.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "What is wrong with this code?",
+          "codeSnippet": {
+            "code": "data = {\"name\": \"Budi\", \"score\": 75}\nprint(data[\"email\"])",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong",
+            "KeyError, \"email\" key does not exist in the dictionary",
+            "TypeError, cannot use string keys",
+            "SyntaxError, dictionary syntax is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Accessing a non-existent key with bracket notation raises KeyError. Use data.get(\"email\") to safely return None instead.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "Which loop correctly prints each student's name and score?",
+          "codeSnippet": {
+            "code": "classroom = [\n    {\"name\": \"Alice\", \"score\": 92},\n    {\"name\": \"Budi\",  \"score\": 68},\n]\n\n# Option A\nfor student in classroom:\n    print(student[\"name\"], student[\"score\"])\n\n# Option B\nfor student in classroom:\n    print(student.name, student.score)\n\n# Option C\nfor key, value in classroom:\n    print(key, value)\n\n# Option D\nfor student in classroom.items():\n    print(student[\"name\"])",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Option A is correct, each element in classroom is a dict, accessed with bracket notation. Option B uses dot notation (not valid for dicts). Option C tries to unpack a list as key-value pairs. Option D: lists have no .items() method.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly loops through a dictionary's key-value pairs?",
+          "codeSnippet": {
+            "code": "student = {\"name\": \"Eko\", \"score\": 97, \"grade\": \"A\"}\n\n# Fill in the blanks:\nfor ___, ___ in student.___():\n    print(key, \":\", value)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "key, value, items",
+            "key, keys",
+            "item, values",
+            "k, v, pairs"
+          ],
+          "correctAnswer": 0,
+          "explanation": "student.items() returns (key, value) pairs. \"for key, value in student.items()\" unpacks both in each iteration. There is no .pairs() method.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "students = [\n    {\"name\": \"Alice\", \"passed\": True},\n    {\"name\": \"Budi\",  \"passed\": False},\n    {\"name\": \"Cici\",  \"passed\": True},\n]\n\ncount = 0\nfor student in students:\n    if student[\"passed\"]:\n        count += 1\nprint(count)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "2",
+            "3",
+            "0"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Two students have passed=True. Alice and Cici. The loop increments count for each, so count ends at 2.",
+          "points": 1
+        },
+        {
+          "id": "q-end-7",
+          "type": "logic-analysis",
+          "question": "What is the difference between list.remove() and list.pop()?",
+          "codeSnippet": {
+            "code": "scores = [85, 92, 78, 92]\n\nscores.remove(92)    # line A\nlast = scores.pop()  # line B\nprint(scores)\nprint(last)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "remove() removes by value (first occurrence); pop() removes and returns by index position",
+            "Both remove by value; pop() just returns the removed item",
+            "remove() removes all occurrences; pop() removes only the last one",
+            "They are identical"
+          ],
+          "correctAnswer": 0,
+          "explanation": "remove(92) deletes the FIRST occurrence of value 92, leaving [85, 78, 92]. pop() with no argument removes and returns the last item (92), leaving [85, 78]. print(last) prints 92.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Contact Book",
+    "order": 12,
+    "content": {
+      "aiMode": "no-ai",
+      "problemStatement": "You are building a simple contact book application. A contact book is a list of dictionaries where each entry stores a person's name, phone number, and email address. Your task is to implement three functions that operate on this contact book: one to add a new contact, one to find a contact by name (case-insensitive), and one to list all contacts in a formatted table. After implementing the functions, demonstrate all three by adding contacts, listing them, and performing both a successful and a failing search.",
+      "requirements": [
+        "Create a contacts variable, a list (can start empty or with 2–3 sample entries)",
+        "Each contact is a dictionary with exactly three keys: \"name\", \"phone\", and \"email\"",
+        "Implement add_contact(contacts, name, phone, email), creates a new contact dict and appends it to the list",
+        "Implement find_contact(contacts, name), returns the matching contact dict using a case-insensitive name comparison, or None if not found",
+        "Implement list_contacts(contacts), prints all contacts in a readable formatted table; if the list is empty, print \"No contacts found.\"",
+        "Demonstrate add_contact by adding at least 2 contacts, then call list_contacts to display them",
+        "Demonstrate find_contact with a name that exists (print the contact's phone number) and with a name that does not exist (print a \"not found\" message)"
+      ],
+      "starterCode": "# Contact Book\n# Implement the three functions below\n\ncontacts = []   # list of contact dicts\n\n\ndef add_contact(contacts, name, phone, email):\n    \"\"\"Add a new contact dict to the contacts list.\"\"\"\n    # YOUR CODE HERE\n    pass\n\n\ndef find_contact(contacts, name):\n    \"\"\"Return the contact dict matching name (case-insensitive). Return None if not found.\"\"\"\n    # YOUR CODE HERE\n    pass\n\n\ndef list_contacts(contacts):\n    \"\"\"Print all contacts in a formatted table. Print 'No contacts found.' if the list is empty.\"\"\"\n    # YOUR CODE HERE\n    pass\n\n\n# ── Demo ──────────────────────────────────────────────────────────────\n# TODO: add two contacts of your choice (name, phone, email)\n\n# TODO: list all contacts\n\n# TODO: find one contact by name and print their phone number\n\n# TODO: search for a contact that does not exist and print a \"not found\" message",
+      "language": "python",
+      "hints": [
+        "add_contact: create a dict {\"name\": name, \"phone\": phone, \"email\": email} then contacts.append(that_dict)",
+        "find_contact: loop with \"for contact in contacts:\", compare contact[\"name\"].lower() == name.lower()",
+        "list_contacts: check \"if len(contacts) == 0\" first, then loop and print each contact",
+        "Formatted table columns: f'{contact[\"name\"]:<15} {contact[\"phone\"]:<17} {contact[\"email\"]}', adjust widths as needed",
+        "After find_contact: \"if result:\" to check if it returned a dict or None"
+      ],
+      "expectedOutput": "=== Contact Book ===\nName            Phone             Email\n------------------------------------------------\nAlice Wong      +62-812-1234      alice@email.com\nBob Tan         +62-821-5678      bob@email.com\n\nFound: Alice Wong — Phone: +62-812-1234\n\n'Eve' not found in contacts."
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Lists and dictionaries are the two pillars of Python data handling, together they let you model any collection of structured data, from student records to API responses. Every Flask endpoint you'll write in Week 4 will use this exact pattern: a list of dictionaries returned as JSON.",
+      "reviewQuestions": [
+        "What is the difference between a list and a dictionary in Python?",
+        "How do you access the third element of a list called `items`?",
+        "What does `items[-1]` return?",
+        "What is the difference between `.sort()` and `sorted()`?",
+        "How do you add a new item to a list? How do you remove a specific value?",
+        "What does `.get(\"key\", default)` do that bracket notation `dict[\"key\"]` doesn't?",
+        "How do you loop through all key-value pairs in a dictionary?",
+        "What does `len(my_dict)` return?",
+        "How do you add a new key to an existing dictionary?",
+        "What pattern do you use to represent multiple records (e.g., a whole classroom)?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Create a list of 10 numbers, then print only the even numbers using a for loop and an if condition.",
+        "**Exercise 2:** Write a function that takes a list of scores and a threshold, and returns a new list containing only the scores above that threshold.",
+        "**Exercise 3:** Create a dictionary representing a product (name, price, stock). Apply a 10% discount to the price and update the dictionary.",
+        "**Exercise 4:** Given a list of student dictionaries, write a function that returns the student with the highest score.",
+        "**Exercise 5:** Build a simple to-do list using a list of dictionaries. Each task has a \"title\" and \"done\" (bool) field. Write functions to add a task, mark it done, and list all incomplete tasks."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a function `group_by_grade(students)` that returns a dictionary where keys are grades (\"A\", \"B\", \"C\", \"F\") and values are lists of student names with that grade.",
+        "**Challenge 2:** Implement `merge_contacts(list1, list2)` that merges two contact books, removing duplicate entries where \"same name\" means the same person. Decide what constitutes a duplicate and handle it.",
+        "**Challenge 3:** Write a function `sort_by(records, key)` that takes a list of dictionaries and sorts it by the value of a given key. Example: `sort_by(students, \"score\")` returns students ordered by score.",
+        "**Challenge 4:** Build an inventory system, a list of product dicts with \"name\", \"price\", and \"quantity\". Write functions to calculate total inventory value and find products with low stock (quantity < 5)."
+      ],
+      "explorationQuestions": [
+        "Python also has sets and tuples, when would you prefer a tuple over a list?",
+        "What is a \"list comprehension\" in Python, and how does it relate to the for-loop patterns you used today?",
+        "When a Flask endpoint returns data to a browser it sends JSON, how does JSON relate to Python lists and dictionaries?",
+        "In Python 3.7+, are dictionaries guaranteed to preserve insertion order?",
+        "If you needed to store 1 million student records, would a list of dictionaries still be the right choice? What would a database offer instead?"
+      ],
+      "keyPoints": [
+        "**Lists are ordered sequences:** Elements are stored in insertion order and accessed by zero-based integer index.",
+        "**Negative indexing:** `lst[-1]` is the last element, no need to compute `len(lst) - 1`.",
+        "**Slicing:** `lst[start:end]` returns a sub-list from `start` up to (not including) `end`.",
+        "**Mutating a list:** `append()` adds to end; `remove()` deletes first occurrence by value; `pop()` removes and returns by index; `sort()` sorts in place.",
+        "**Built-in functions:** `len()`, `sum()`, `max()`, `min()` work directly on lists of numbers.",
+        "**Dictionaries are key-value stores:** Access values by key (`dict[\"key\"]`), not by position.",
+        "**Safe access with .get():** Returns `None` (or a custom default) instead of raising `KeyError` on missing keys.",
+        "**Updating and adding entries:** Same syntax, `dict[\"key\"] = value` adds if the key is new, overwrites if it exists.",
+        "**.items() for full iteration:** `for key, value in d.items()` gives both key and value in each iteration.",
+        "**List of dicts = records:** This is the universal pattern for collections of structured data. JSON arrays, database rows, and API responses all use this exact shape.",
+        "**Functions encapsulate operations:** Separate add, find, and list logic into individual functions to keep code readable and reusable.",
+        "**Case-insensitive comparison:** Always call `.lower()` on both sides when comparing user-supplied strings to stored data."
+      ]
+    }
+  }
+]

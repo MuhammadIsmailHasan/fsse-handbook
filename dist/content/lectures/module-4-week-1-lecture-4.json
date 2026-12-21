@@ -1,0 +1,513 @@
+[
+  {
+    "id": "module-4-week-1-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Four Problems Hiding in a \"Complete\" requirements.md",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: The Reviewer's Mindset & the 4-Dimension Framework -> Part 1B: Review requirements.md -> Part 2A: design.md & tasks.md Checklists -> Part 2B: Review design.md & tasks.md\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-----------------------------------------------|---------------------------|\n| 15 min | Part 1A: Reviewer's Mindset + 4-Dim Framework | Theory + walkthrough |\n| 25 min | Part 1B: Review requirements.md (Hands-On 1) | Guided manual review |\n| 10 min | Break | — |\n| 20 min | Part 2A: design.md & tasks.md Checklists | Theory + walkthrough |\n| 30 min | Part 2B: Review design.md & tasks.md (HO 2 & 3)| Guided manual review |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): find the four hidden problems\n\nBelow is a `requirements.md` Kiro generated for the task management app. **At first glance it looks complete**, six numbered requirements, user stories, EARS acceptance criteria. Read it slowly. There are **four hidden problems**. Can you find all four before you read the answer?\n\n```text\n# Requirements Document — Task Management App\n\n## Requirement 1: Authentication\n1. WHEN a user submits valid registration data THE SYSTEM SHALL create an account (201).\n2. WHEN a user submits valid credentials THE SYSTEM SHALL return a JWT token.\n3. WHEN a user submits invalid credentials THE SYSTEM SHALL return a 401 error.\n\n## Requirement 3: Cards\n1. WHEN a Member creates a card THE SYSTEM SHALL save it and return it.\n2. WHEN a Member deletes a card THE SYSTEM SHALL remove the card.\n\n## Requirement 4: Drag-and-Drop\n1. WHEN a user drags a card to a new position THE SYSTEM SHALL update its order.\n\n## Requirement 5: Comments\n1. WHEN a Member submits a non-empty comment THE SYSTEM SHALL save it.\n\n## Requirement 6: Permissions\n1. WHEN a user requests to delete a card THE SYSTEM SHALL allow it ONLY if the user is an Admin.\n```\n\n**The four hidden problems:**\n\n```text\n┌────────────────────────────────────────────────────────────────────┐\n│ 1. MISSING ERROR PATH — Req 1 says nothing about what happens when  │\n│    a user enters wrong credentials MORE THAN 3 TIMES (no lockout).  │\n│                                                                    │\n│ 2. VAGUE / INCOMPLETE — Req 4 (drag-and-drop) never says the new   │\n│    order must PERSIST AFTER A PAGE REFRESH. \"Update its order\"      │\n│    could mean only in the browser's memory.                        │\n│                                                                    │\n│ 3. MISSING CRUD — Req 5 (comments) has no requirement for EDITING  │\n│    or DELETING a comment. You can add one and never change it.     │\n│                                                                    │\n│ 4. CONTRADICTION — Req 3.2 says \"any MEMBER can delete a card\";    │\n│    Req 6.1 says delete is allowed \"ONLY if the user is an ADMIN.\"  │\n│    Both cannot be true. Which one wins?                            │\n└────────────────────────────────────────────────────────────────────┘\n```\n\n**Would you have caught all four?** Most people catch the contradiction and miss the others, especially the missing error path, because *absence* is invisible. A missing requirement leaves no mark on the page; you can only find it by checking against a list of what *should* be there. That list is a **review framework**, and building that habit is the entire job today.\n\n**Discussion (5 min):** With a partner, which of the four did you catch on your own, and which did you miss? Why is a *missing* requirement harder to spot than a *wrong* one?\n\n### Recap: connecting to your journey\n- Last lecture you generated all three spec documents and read `design.md` critically. **Today you make that review systematic**, a repeatable framework instead of a gut feeling.\n- You learned a vague brief produces a spec that still *looks finished*. **A review framework is how you find the holes a confident-looking document hides.**\n- You will produce **three written reviews today** (of `requirements.md`, `design.md`, and `tasks.md`) each one a deliverable a senior engineer would sign off on.",
+      "learningObjectives": [
+        "Apply a 4-dimension review framework (Completeness, Clarity, Testability, Feasibility) to a generated requirements.md and produce a written review with specific findings",
+        "Catch the four classic AI-spec defects: a missing error path, a vague requirement, a missing CRUD operation, and a contradiction between two requirements",
+        "Review a generated design.md against a checklist (Architecture, Auth, Data Models, API Contracts) and flag concrete design decisions with proposed alternatives",
+        "Review a generated tasks.md for sequencing issues and over-large tasks, citing the dependency each violation breaks",
+        "Write review findings that reference actual document content and propose an alternative, never a generic observation"
+      ],
+      "context": "AI generates spec documents in seconds, and they always look complete. The expensive skill is the review: catching the missing error path, the vague requirement, the contradiction, and the broken task sequence before any code is written. Today you turn that review into a repeatable framework and produce three written reviews.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Reviewer's Mindset & the 4-Dimension Framework for requirements.md",
+    "order": 2,
+    "content": {
+      "text": "## \"Looks complete\" is the trap\n\nAn AI-generated document is fluent by default. It has headings, numbered lists, and confident language, so your brain reads \"complete.\" But fluency is not correctness. The warm-up document *read* fine and had four real defects. The only defense is to stop reading for vibe and start reviewing against a **fixed checklist**, dimension by dimension.\n\nFor a `requirements.md`, that checklist has **four dimensions**. Run all four on every requirement, do not stop at the first problem you find.\n\n| Dimension | The question you ask | What a finding looks like |\n| --------- | -------------------- | ------------------------- |\n| **Completeness** | Is every feature and every error path covered? | \"No requirement for a card moved to a deleted column.\" |\n| **Clarity** | Is each requirement specific enough to implement without guessing? | \"'Update its order' does not say the order must persist after refresh.\" |\n| **Testability** | Can I write a pytest or Playwright test that passes or fails on this? | \"'The app should feel fast' has no measurable pass/fail.\" |\n| **Feasibility** | Can this actually be built on the chosen stack? | \"Polling every 30s on Flask without WebSockets will not scale to 500 users.\" |\n\n### 1. Completeness: what is *missing*?\nThe hardest defects are absences, because nothing on the page points to them. You find them by checking the document against the **full feature list** and the **full set of error paths**.\n\n- **Features for this app:** auth, boards, columns, cards, comments, drag-and-drop, notifications, search, analytics. Tick each one off, is there a requirement for it?\n- **Error paths:** invalid credentials (and repeated invalid credentials), a card moved to a deleted column, a comment on an archived card. Each is a \"what happens when it goes wrong\" the happy path never mentions.\n\n### 2. Clarity: could two engineers build different things from this?\nA requirement is clear only if there is exactly one reasonable way to implement it. \"WHEN a user drags a card THE SYSTEM SHALL update its order\" is *not* clear enough to write a React custom hook against: update where? In memory only, or persisted to the database so it survives a refresh?\n\n### 3. Testability: can it pass or fail a test?\nEvery EARS criterion should map to a concrete `pytest` (backend) or `Playwright` (end-to-end) assertion. If you cannot imagine the test, the requirement is not testable, and \"not testable\" usually means \"not specific.\"\n\n### 4. Feasibility: can the chosen stack actually do it?\nA requirement can be perfectly clear and testable and still be a problem if it is not buildable on the stack. \"Notify users within 30 seconds by polling Flask\" is feasible for a demo but questionable at scale without WebSockets, flag it now, while it is one line.\n\n### Example: a located Completeness finding\n\nTake Requirement 1 (Authentication). It has three criteria: valid registration creates an account (201), valid credentials return a JWT, and invalid credentials return a 401.\n\n> **Finding (Completeness):** there is no criterion for more than 3 failed attempts. A real auth flow locks or rate-limits the account, and this one never mentions it.\n>\n> **Fix:** add \"WHEN a user submits invalid credentials 3 times within 5 minutes THE SYSTEM SHALL lock the account for 15 minutes and return 429.\"\n\n Run the dimensions **in order** and write **at least two findings per dimension**. A finding must quote or name the *actual* requirement, \"Req 4 never says order persists after refresh,\" not \"requirements could be clearer.\"\n\n The most common rookie review is a single vague sentence: \"this looks mostly fine, maybe add more detail.\" That is not a review. A review is a *list of specific, located findings*, each tied to a requirement number.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The design.md Review Checklist: Architecture, Auth, Data Models, API Contracts",
+    "order": 3,
+    "content": {
+      "text": "## Reviewing the HOW\n\n`design.md` is where requirements turn into technical decisions, so the review shifts from \"is anything missing?\" to \"is each decision correct and complete?\" Use a four-part checklist. Your goal is to **flag at least three concrete decisions you would question**, and a flag is only useful if it names the section, describes the problem, and proposes an alternative.\n\n| Checklist area | What you verify |\n| -------------- | --------------- |\n| **Architecture** | Does the structure match the brief — **Next.js frontend + Flask API + PostgreSQL**? |\n| **Auth** | Is JWT fully specified, with a `token_required` decorator implied on **every** protected Flask route? |\n| **Data Models** | Are all models present — `User`, `Board`, `BoardColumn`, `Card`, `CardComment` — with correct SQLAlchemy relationships? |\n| **API Contracts** | Is there a `PATCH /api/cards/<id>/position` for drag-and-drop? Are request **and** response shapes defined for **every** endpoint? |\n\n### 1. Architecture: does it match the brief?\nThe brief named three layers. The design must use those three and not silently swap one (e.g. SQLite \"for now\", or a server-rendered template instead of the Next.js client). A mismatch here ripples through every later task.\n\n### 2. Auth: is protection actually applied?\nIt is not enough for the design to *describe* JWT. Check that protected routes (everything except register/login) are guarded by a `token_required` decorator. A design that defines JWT but never says *which routes enforce it* has an authentication hole.\n\n- (correct) `@token_required` on every `/api/boards`, `/api/cards`, and `/api/comments` route\n- (wrong) \"We use JWT for auth\" in the text, but no route is marked protected, so anyone can call them\n\n### 3. Data Models: every model, every relationship\nWalk the model list against the requirements: `User`, `Board`, `BoardColumn`, `Card`, `CardComment`. Then check the **relationships**: a `Card` belongs to a `BoardColumn` (FK + `relationship`); a `CardComment` belongs to a `Card`. A model with no declared relationship to its parent is a red flag, and a `Card` with no `position` column cannot support drag-and-drop at all.\n\n### 4. API Contracts: the shape of every request and response\nFor drag-and-drop specifically, there must be an endpoint to move a card: `PATCH /api/cards/<id>/position`. More broadly, **every** endpoint needs a defined request body and response body. \"Returns the card\" is not a contract; `{ id, title, columnId, position }` is.\n\n### Example: an API Contracts flag\n\nSuppose the endpoint list under review contains `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/boards`, `POST /api/cards`, and `DELETE /api/cards/<id>`, and nothing else.\n\n> **Flag (API Contracts):** the \"API Endpoints\" section has no `PATCH /api/cards/<id>/position` route, so drag-and-drop (Req 4) has no endpoint to persist a moved card.\n>\n> **Alternative:** add `PATCH /api/cards/<id>/position` accepting `{ columnId, position }` and returning the updated card.\n\n A strong design flag reads: *\"Section 'API Endpoints': there is no `PATCH /api/cards/<id>/position` route, so drag-and-drop has no way to save a move. Add it, accepting `{ columnId, position }` and returning the updated card.\"*\n\n Do not flag style or naming preferences (\"I'd call it cardId not id\"). Flag decisions that would **break a requirement** or leave a feature unbuildable.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The tasks.md Review Checklist: Sequencing, Dependencies, Clarity",
+    "order": 4,
+    "content": {
+      "text": "## Reviewing the ORDER\n\n`tasks.md` is the build order Kiro will execute one task at a time. A wrong sequence is not a style issue, it is a plan that **cannot be built in order**. Review it on three axes, and aim to identify **at least two sequencing issues and three tasks that are too large**.\n\n| Axis | The question | Example finding |\n| ---- | ------------ | --------------- |\n| **Sequencing** | Does every task only depend on things earlier tasks already built? | \"Drag-and-drop hook task comes before the PATCH endpoint it calls.\" |\n| **Dependencies** | Are cross-task dependencies stated explicitly? | \"Task 6 silently assumes task 2's models exist — say so.\" |\n| **Clarity** | Is each task one buildable unit, not five hidden ones? | \"'Implement card management' is really create + read + update + delete + reorder.\" |\n\n### 1. Sequencing: the build-order rules to check\nRead the plan as if you were building it by hand, top to bottom. The moment a task needs something not yet built, you have a sequencing bug. For this app, check these four rules specifically:\n\n- The **auth Flask route** task comes **before** any **protected endpoint** task (you cannot protect a route before auth exists).\n- The **PostgreSQL migration** task comes **before** the **Flask service** tasks that query those tables.\n- **Flask API** tasks come **before** the **Next.js component** tasks that call them.\n- The **drag-and-drop React hook** task comes **after** the **`PATCH /api/cards/<id>/position`** task, the hook calls that endpoint, so the endpoint must exist first.\n\n- (correct) 1. migrate DB, 2. auth routes, 3. card API, 4. PATCH position, 5. DnD hook\n- (wrong) 1. DnD hook, which calls an endpoint built in step 4, so the plan cannot be built in order\n\n### 2. Dependencies: are they written down?\nEven a correctly ordered plan is fragile if the dependencies are implicit. A good task carries a `_Requirements:_` back-reference and, where it builds on another task, says so. If task 5 (\"drag-and-drop hook\") depends on task 4 (\"PATCH position\"), the plan should make that explicit so Kiro never runs them out of order in a concurrent \"wave.\"\n\n### 3. Clarity: one task or five?\n\"Implement card management\" sounds like a task but hides an entire feature: create a card, read/list cards, update a card, delete a card, reorder cards. Each is its own unit of work with its own requirements reference. A task you cannot finish in one focused sitting is too large, break it down.\n\nCommon over-large tasks to watch for: **\"Implement card management\"** (-> 5 tasks), **\"Build the frontend\"** (-> one task per page/component), **\"Set up authentication\"** (-> register, login, password hashing, token_required decorator).\n\n### Example: reading a plan under review\n\nA `tasks.md` excerpt lists four tasks in this order:\n\n1. Build the Next.js board UI with drag-and-drop\n2. Implement card management\n3. Add the `PATCH /api/cards/<id>/position` endpoint\n4. Set up authentication\n\nTwo findings come out of it:\n\n- **Sequencing:** task 1 (the Next.js UI) comes before task 3 (the PATCH endpoint) and task 4 (auth). The frontend cannot call APIs that do not exist yet. A better order is auth, models and migration, card API, PATCH position, then UI.\n- **Clarity:** task 2, \"Implement card management\", is really five tasks (create, list, update, delete, reorder), so break it down.\n\n A breakdown finding names the oversized task and lists the smaller tasks it should become, \"'Implement card management' -> (a) create, (b) list, (c) update, (d) delete, (e) reorder.\"\n\n Sequencing and size problems compound: a giant \"implement card management\" task also hides *where* in the order each piece belongs. Breaking it down often exposes a sequencing bug you could not see while it was one line.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Review requirements.md with the 4-Dimension Framework",
+    "order": 5,
+    "content": {
+      "instructions": "Produce a **written review** of the task management app's `requirements.md`, applying all four dimensions. This is a deliverable: a list of specific, located findings (**at least two per dimension**) that reference the actual requirements, not generic advice.\n\n**You are the reviewer, do this WITHOUT asking Kiro to fix it.** The whole point is your own judgment. Open the document in Kiro (read-only here), and write your findings in the platform editor below. The AI is off for this step on purpose.\n\nWork the four dimensions in order against the document shown in the editor:\n1. **Completeness**, tick off every feature (auth, boards, columns, cards, comments, drag-and-drop, notifications, search, analytics). Which have **no requirement**? Then tick off the error paths (invalid credentials / repeated invalid credentials, card moved to a deleted column, comment on an archived card). Which are undocumented?\n2. **Clarity**, is the drag-and-drop requirement specific enough to implement in a React custom hook? What is ambiguous?\n3. **Testability**, pick two requirements and ask: could you write a passing/failing `pytest` or `Playwright` test from this exact wording?\n4. **Feasibility**, is \"notify within 30 seconds by polling Flask every 30s without WebSockets\" feasible at scale?\n\nWrite at least two concrete findings under each heading. Each finding must name the requirement and, ideally, propose a fix.\n\n---\n\n### Reference\n\nrequirements.md UNDER REVIEW (read it, then review it below, do NOT edit it)\n\n**Requirement 1: Authentication**\n\n1. WHEN a user submits valid registration data THE SYSTEM SHALL create an account (201).\n2. WHEN a user submits valid credentials THE SYSTEM SHALL return a JWT token.\n3. WHEN a user submits invalid credentials THE SYSTEM SHALL return a 401 error.\n\n**Requirement 2: Boards & Columns**\n\n1. WHEN a Member creates a board THE SYSTEM SHALL save it and return it.\n2. WHEN a Member adds a column to a board THE SYSTEM SHALL save the column.\n\n**Requirement 3: Cards**\n\n1. WHEN a Member creates a card THE SYSTEM SHALL save it and return it.\n2. WHEN a Member deletes a card THE SYSTEM SHALL remove the card.\n\n**Requirement 4: Drag-and-Drop**\n\n1. WHEN a user drags a card to a new position THE SYSTEM SHALL update its order.\n\n**Requirement 5: Comments**\n\n1. WHEN a Member submits a non-empty comment THE SYSTEM SHALL save it and return it.\n\n**Requirement 6: Permissions**\n\n1. WHEN a user requests to delete a card THE SYSTEM SHALL allow it ONLY if Admin.\n\n**Requirement 7: Notifications**\n\n1. WHILE a user is logged in THE SYSTEM SHALL poll Flask every 30 seconds and\n notify the user of changes within 30 seconds.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words. Then add 3 more of your own in the same shape.\n\n**Completeness (>= 2 findings)**\n\n- Features with NO requirement: (check: search? analytics?)\n- Undocumented error paths: (repeated invalid credentials? card moved to a deleted column? comment on an archived card?)\n\n**Clarity (>= 2 findings)**\n\n- Req 4 drag-and-drop: (does it say the order PERSISTS after refresh?)\n\n**Testability (>= 2 findings)**\n\n- Req (number): pytest/Playwright assertion = (or: not testable because...)\n\n**Feasibility (>= 2 findings)**\n\n- Req 7 polling every 30s on Flask without WebSockets\n",
+      "guidanceSteps": [
+        "Step 1: Read the requirements.md in the editor top to bottom once, for the gist, do not write anything yet.",
+        "Step 2: Completeness pass, go feature by feature against the full list (auth ... analytics) and write down each one that has NO requirement. Then do the same for the error paths.",
+        "Step 3: Clarity pass, quote the drag-and-drop requirement and state exactly what an implementer would still have to guess.",
+        "Step 4: Testability pass, for two requirements, write the pytest/Playwright assertion you would use, or note that you cannot and why.",
+        "Step 5: Feasibility pass, write your verdict on 30-second polling on Flask without WebSockets, and a one-line alternative.",
+        "Step 6: Re-read your review, every finding must name a requirement number. Delete any line that is generic (\"could be clearer\") and replace it with a located one."
+      ],
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Completeness is about ABSENCE. Search? Analytics? There is no Requirement for either, that is two findings already.",
+        "For error paths, ask \"what happens when...\" for each feature: 4+ wrong logins (no lockout in Req 1), a card whose column was deleted, a comment added to an archived card. None are covered.",
+        "Clarity: \"update its order\" (Req 4) never says the new order is saved to the database, so a hook author cannot tell if a refresh should keep the move. That ambiguity IS the finding.",
+        "Testability: Req 7 says \"within 30 seconds\", that you CAN test with a timer. But also note comments have no edit/delete requirement, so there is nothing to test for those operations.",
+        "Feasibility: polling every 30s means every logged-in client hits Flask twice a minute; at 500 users that is ~1000 requests/min just for notifications. Flag it and suggest WebSockets / SSE as the alternative."
+      ],
+      "expectedOutput": "A written review with at least two located findings per dimension. A strong result:\n\n## Completeness\n- No requirement for SEARCH and no requirement for ANALYTICS (both named features, both absent).\n- No error path for repeated invalid credentials (Req 1 has no lockout after 3+ failures).\n- No requirement for a card moved to a DELETED column, nor for a comment on an ARCHIVED card.\n\n## Clarity\n- Req 4: \"update its order\" does not say the order PERSISTS after a page refresh — a React hook author cannot tell whether to save to the DB. Add \"...and persist it so it survives a refresh.\"\n- Req 5: \"non-empty comment\" — define max length and whether HTML is allowed.\n\n## Testability\n- Req 4 is not testable as written: with no persistence stated, a Playwright test cannot assert the move survives a reload.\n- Req 7 IS testable (\"within 30 seconds\" = a timer assertion), but comments (Req 5) have no edit/delete criteria, so those operations cannot be tested at all.\n\n## Feasibility\n- Req 7: 30-second polling on Flask without WebSockets is questionable at scale (~1000 req/min at 500 users). Alternative: Server-Sent Events or WebSockets.\n- Feasible but flagged: drag-and-drop reorder needs a position column + a PATCH endpoint that design.md must define.\n\n## Cross-cutting\n- CONTRADICTION: Req 3.2 (any Member can delete a card) directly conflicts with Req 6.1 (only an Admin can delete). Resolve before design.\n\nChecklist:\n- At least 2 specific, located findings under EACH of the 4 dimensions\n- Every finding names a requirement number / actual content (no \"could be clearer\")\n- The contradiction (Req 3.2 vs Req 6.1) is flagged\n- Review written by hand — Kiro was NOT asked to do it for you",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Review design.md Against the Checklist",
+    "order": 6,
+    "content": {
+      "instructions": "Produce a **written review** of the app's `design.md`, applying the four-part checklist (Architecture, Auth, Data Models, API Contracts). The deliverable is **at least three concrete design decisions you would question**, and each flag must (1) name the specific section, (2) describe the problem, and (3) propose an alternative.\n\n**You are the reviewer, do this WITHOUT asking Kiro to fix it.** Write your flags in the editor below. The design under review is shown there; it deliberately contains real defects to catch.\n\nRun the checklist:\n1. **Architecture**, does it use **Next.js frontend + Flask API + PostgreSQL** as the brief required? Any silent swap?\n2. **Auth**, is JWT specified *and* is a `token_required` decorator applied to every protected route, or only described in the abstract?\n3. **Data Models**, are `User`, `Board`, `BoardColumn`, `Card`, `CardComment` all present with correct SQLAlchemy relationships? Does `Card` have a `position` column for drag-and-drop?\n4. **API Contracts**, is there a `PATCH /api/cards/<id>/position` endpoint? Are request **and** response shapes defined for every endpoint?\n\nA flag is only \"done\" when it reads like: *\"Section X (problem) proposed alternative.\"*\n\n---\n\n### Reference\n\ndesign.md UNDER REVIEW (read it, then flag decisions below, do NOT edit it)\n\n**Architecture**\n\n Frontend: Next.js (App Router). API: Flask. DB: PostgreSQL.\n\n**Authentication**\n\n We use JWT. On login the server returns a signed token. The client stores it.\n (No mention of which routes enforce the token.)\n\n**Data Models (SQLAlchemy)**\n\n User(id, email, password_hash, role)\n Board(id, name, owner_id -> User)\n BoardColumn(id, board_id -> Board, name)\n Card(id, column_id -> BoardColumn, title, description)\n\n**note: no 'position' column**\n\n CardComment(id, body, created_at)\n\n**API Endpoints**\n\n POST /api/auth/register -> create user\n POST /api/auth/login -> { token }\n GET /api/boards -> list boards (response shape unspecified)\n POST /api/cards -> create a card\n DELETE /api/cards/<id> -> delete a card\n\n**(no PATCH /api/cards/<id>/position)**\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**Architecture**\n\n- Verdict: (matches brief? Next.js + Flask + PostgreSQL?)\n\n**Flag 1**\n\n- Section:\n- Problem:\n- Alternative:\n\n**Flag 2**\n\n- Section:\n- Problem:\n- Alternative:\n\n**Flag 3**\n\n- Section:\n- Problem:\n- Alternative:\n",
+      "guidanceSteps": [
+        "Step 1: Architecture check, confirm the three layers match the brief. Note any swap or omission.",
+        "Step 2: Auth check, find where protected routes are guarded. If no token_required decorator is applied anywhere, that is flag #1.",
+        "Step 3: Data Models check, list the five expected models; mark any missing relationship and whether Card has a position column.",
+        "Step 4: API Contracts check, scan for PATCH /api/cards/<id>/position; if absent, that is a flag. Note any endpoint with no defined response shape.",
+        "Step 5: Write each flag as Section + Problem + Alternative. You need at least three.",
+        "Step 6: Re-read, delete any flag that is a style preference; keep only flags that break a requirement or leave a feature unbuildable."
+      ],
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Auth: the design SAYS \"we use JWT\" but never marks a single route as protected. Without a token_required decorator, GET /api/boards is open to anyone, that is a real security flag.",
+        "Data Models: Card has no position column, so drag-and-drop (Req 4) literally has nowhere to store order. CardComment has no card_id/relationship, so a comment is not attached to any card.",
+        "API Contracts: there is no PATCH /api/cards/<id>/position, so a moved card can never be saved. Add it accepting { columnId, position }.",
+        "API Contracts: GET /api/boards has no response shape. \"Lists boards\" is not a contract; define { boards: [{ id, name, columns: [...] }] }.",
+        "Write Section + Problem + Alternative for each. \"Auth section / no token_required on protected routes / add @token_required to all /api routes except register+login\" is a complete flag."
+      ],
+      "expectedOutput": "A written review flagging at least three located design decisions. A strong result:\n\n## Architecture\n- Matches the brief: Next.js + Flask + PostgreSQL. No swap. OK.\n\n## Flag 1\n- Section: Authentication\n- Problem: JWT is described but NO route is marked protected — no token_required decorator anywhere, so GET /api/boards and the card routes are open to anyone.\n- Alternative: apply @token_required to every /api route except register and login; state it explicitly in the design.\n\n## Flag 2\n- Section: Data Models — Card\n- Problem: the Card model has no 'position' column, so drag-and-drop (Req 4) has nowhere to persist order.\n- Alternative: add position = db.Column(db.Integer, nullable=False).\n\n## Flag 3\n- Section: Data Models — CardComment\n- Problem: CardComment has no card_id and no relationship to Card, so a comment is not linked to any card.\n- Alternative: add card_id = db.Column(db.Integer, db.ForeignKey('cards.id')) and a relationship.\n\n## Flag 4\n- Section: API Endpoints\n- Problem: there is no PATCH /api/cards/<id>/position, so a moved card cannot be saved; and GET /api/boards has no response shape.\n- Alternative: add PATCH /api/cards/<id>/position accepting { columnId, position }; define a response body for every endpoint.\n\nChecklist:\n- At least 3 flags, each naming the SECTION, the PROBLEM, and an ALTERNATIVE\n- The missing token_required / protected routes issue is flagged\n- The missing Card.position column AND missing PATCH /api/cards/<id>/position are flagged\n- Review written by hand — Kiro was NOT asked to fix it",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-7",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Review tasks.md for Sequencing & Oversized Tasks",
+    "order": 7,
+    "content": {
+      "instructions": "Produce a **written review** of the app's `tasks.md`, applying the three-axis checklist (Sequencing, Dependencies, Clarity). The deliverable is **at least two sequencing issues and three tasks that are too large**, each issue must name the specific task and explain the dependency it violates or the units it hides.\n\n**You are the reviewer, do this WITHOUT asking Kiro to re-order it.** Write your findings in the editor below. The plan under review is shown there.\n\nRun the checklist against these rules:\n1. **Sequencing**, does the auth route task come before any protected-endpoint task? Does the PostgreSQL migration come before the Flask service tasks? Do Flask API tasks come before Next.js component tasks? Does the drag-and-drop React hook task come **after** the `PATCH /api/cards/<id>/position` task?\n2. **Dependencies**, are cross-task dependencies stated explicitly (e.g. via `_Requirements:_` and \"depends on task N\"), or only implied?\n3. **Clarity**, is \"implement card management\" one task or five? Find the oversized tasks and list the smaller tasks each should become.\n\nFor every finding, name the task by its number/title and explain *why* it is a problem.\n\n---\n\n### Reference\n\ntasks.md UNDER REVIEW (read it, then review below, do NOT edit it)\n\n**Implementation Plan**\n\n- [ ] 1. Build the Next.js board UI (boards, columns, cards, drag-and-drop)\n- [ ] 2. Implement card management\n- [ ] 3. Implement the drag-and-drop React hook (useCardDnD)\n- [ ] 4. Add PATCH /api/cards/<id>/position endpoint\n- [ ] 5. Set up authentication\n- [ ] 6. Build protected board + card endpoints\n- [ ] 7. Run the PostgreSQL migration for all tables\n- [ ] 8. Build notifications\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**Sequencing issues (>= 2)**\n\n- Issue 1: Task  before Task __, violates\n- Issue 2: Task  before Task __, violates\n\n**Dependencies**\n\n- Are cross-task dependencies stated explicitly?\n\n**Tasks too large (>= 3)**\n\n- Task  \"\" -> should become\n",
+      "guidanceSteps": [
+        "Step 1: Read the plan top to bottom as a build order. The first task that needs something not yet built is a sequencing bug, write it down with the dependency it breaks.",
+        "Step 2: Check the four sequencing rules one by one (auth-before-protected, migrate-before-services, API-before-UI, PATCH-before-hook). Record every violation.",
+        "Step 3: Check dependencies, does any task state what it depends on? Note tasks that silently assume an earlier task.",
+        "Step 4: Clarity pass, find every task that hides multiple units of work and list the sub-tasks it should split into.",
+        "Step 5: Make sure you have at least 2 sequencing issues and at least 3 breakdown findings, each naming the task.",
+        "Step 6: Re-read, replace any vague note (\"tasks need work\") with a located finding (\"Task 2 ... should become 5 tasks: a,b,c,d,e\")."
+      ],
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Task 1 (Next.js UI) is the very first task, but it calls APIs built in tasks 4 and 6, frontend before backend is a sequencing bug.",
+        "Task 3 (drag-and-drop hook) comes BEFORE task 4 (PATCH /api/cards/<id>/position), but the hook calls that endpoint. The hook must come after the endpoint.",
+        "Task 7 (PostgreSQL migration) is near the END, but tasks 2, 4, 6 all query tables that the migration creates. Migration must come first.",
+        "Task 6 \"protected ... endpoints\" needs auth (task 5) first, and both come after the UI (task 1) that calls them. Multiple ordering violations stack here.",
+        "Oversized tasks: Task 2 \"Implement card management\" = create+list+update+delete+reorder (5). Task 1 \"Build the Next.js board UI\" = one task per page/component. Task 5 \"Set up authentication\" = register+login+hashing+token_required. Task 8 \"Build notifications\" = model+poll endpoint+client poller."
+      ],
+      "expectedOutput": "A written review with at least 2 sequencing issues and 3 breakdown findings, each located. A strong result:\n\n## Sequencing issues\n- Issue 1: Task 3 (drag-and-drop hook) is before Task 4 (PATCH /api/cards/<id>/position). The hook CALLS that endpoint, so the endpoint must be built first.\n- Issue 2: Task 1 (Next.js UI) is before Tasks 4, 5, 6 (the APIs and auth it calls). Flask API tasks must come before the Next.js components that consume them.\n- Issue 3 (bonus): Task 7 (PostgreSQL migration) is last, but Tasks 2/4/6 query those tables — the migration must come first.\n- Issue 4 (bonus): Task 6 (protected endpoints) is before Task 5 (auth) — you cannot protect a route before auth exists.\n\n## Dependencies\n- No task states its dependencies or carries a _Requirements:_ reference; all ordering is implicit. Add explicit \"depends on task N\" notes.\n\n## Tasks too large\n- Task 2 \"Implement card management\" -> create, list, update, delete, reorder (5 tasks).\n- Task 1 \"Build the Next.js board UI\" -> one task per page/component (board list, column, card, DnD wiring).\n- Task 5 \"Set up authentication\" -> register, login, password hashing, token_required decorator.\n- (bonus) Task 8 \"Build notifications\" -> notification model, poll endpoint, client poller.\n\n## Corrected build order\n1. PostgreSQL migration  2. Auth (register/login/hashing/token_required)\n3. Card API (create/list/update/delete)  4. PATCH /api/cards/<id>/position\n5. Other protected endpoints  6. Next.js UI  7. Drag-and-drop hook  8. Notifications\n\nChecklist:\n- At least 2 sequencing issues, each naming the tasks and the dependency violated\n- At least 3 oversized tasks, each broken into its smaller units\n- Cross-task dependencies noted as implicit/missing\n- Review written by hand — Kiro was NOT asked to re-order it",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-8",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Reviewing requirements, design & tasks",
+    "order": 8,
+    "content": {
+      "title": "Mid-Lecture Quiz: Reviewing requirements, design & tasks",
+      "description": "Tests the 4-dimension requirements framework, the design checklist, and tasks.md sequencing.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "Reviewing this requirement for Completeness, what is the defect?",
+          "codeSnippet": {
+            "code": "## Requirement 1: Authentication\n1. WHEN valid credentials THE SYSTEM SHALL return a JWT token.\n2. WHEN invalid credentials THE SYSTEM SHALL return a 401 error.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the missing error path"
+          },
+          "options": [
+            "Nothing, both the success and failure paths are covered",
+            "There is no criterion for repeated invalid credentials (e.g. more than 3 failed attempts / lockout)",
+            "A 401 is the wrong status code",
+            "JWT tokens cannot be returned on login"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Completeness review catches missing error paths. A single 401 covers one bad attempt, but nothing handles repeated failures, a real auth flow locks or rate-limits after 3+ attempts.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "Reviewing this drag-and-drop requirement for Clarity, what would an implementer still have to guess?",
+          "codeSnippet": {
+            "code": "## Requirement 4: Drag-and-Drop\n1. WHEN a user drags a card to a new position THE SYSTEM SHALL update its order.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "What is ambiguous?"
+          },
+          "options": [
+            "Nothing, it is specific enough to build",
+            "It never says the new order must PERSIST (be saved to the DB) so it survives a page refresh",
+            "It should specify the exact pixel coordinates of the drag",
+            "EARS cannot describe drag-and-drop"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"Update its order\" is ambiguous: in memory only, or persisted? A React-hook author cannot tell whether a refresh should keep the move. Clarity findings name exactly what is left to guess.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "These two requirements are in the same document. What is the review finding?",
+          "codeSnippet": {
+            "code": "Req 3.2: WHEN a Member deletes a card THE SYSTEM SHALL remove it.\nReq 6.1: WHEN a user deletes a card THE SYSTEM SHALL allow it ONLY if Admin.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Compare the two"
+          },
+          "options": [
+            "They are consistent. Admins are also Members",
+            "They CONTRADICT: 3.2 lets any Member delete, 6.1 restricts delete to Admins. The spec must resolve which wins.",
+            "Req 6.1 is redundant and can be deleted with no effect",
+            "Neither is testable"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A contradiction means two requirements cannot both be implemented. Catching it before design saves a permission bug; the reviewer flags it and asks which rule is authoritative.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "Reviewing this design.md auth section, what is the hole?",
+          "codeSnippet": {
+            "code": "## Authentication\nWe use JWT. On login the server returns a signed token; the client stores it.\n(No route is marked as protected.)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "What is missing?"
+          },
+          "options": [
+            "Nothing, describing JWT is enough",
+            "No route applies a token_required decorator, so protected endpoints are actually open to anyone",
+            "JWT should be stored on the server",
+            "The token should be returned on register, not login"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Describing JWT is not the same as enforcing it. Without a token_required decorator on protected routes, GET /api/boards and the card routes are unguarded, a real security flag.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "In this tasks.md excerpt, what is the sequencing bug?",
+          "codeSnippet": {
+            "code": "- [ ] 3. Implement the drag-and-drop React hook (useCardDnD)\n- [ ] 4. Add PATCH /api/cards/<id>/position endpoint",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Find the ordering problem"
+          },
+          "options": [
+            "No bug, the hook can be built first",
+            "The hook (task 3) calls the PATCH endpoint (task 4), so the endpoint must come BEFORE the hook",
+            "Drag-and-drop should not have a hook",
+            "PATCH is the wrong HTTP method"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The drag-and-drop hook calls PATCH /api/cards/<id>/position. A task cannot depend on something a later task builds, so the endpoint must be sequenced before the hook.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "Reviewing this task for Clarity, what is the finding?",
+          "codeSnippet": {
+            "code": "- [ ] 2. Implement card management",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "One task or several?"
+          },
+          "options": [
+            "It is fine, one clear task",
+            "It is too large: it hides create, list, update, delete, and reorder, five separate tasks",
+            "It should be deleted; cards are not needed",
+            "It must reference a design diagram"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"Implement card management\" is an entire feature, not a task. A clarity finding breaks it into its real units: create, list, update, delete, reorder, each with its own requirements reference.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Anatomy of a Finding That Lands: Located, Specific, Actionable",
+    "order": 9,
+    "content": {
+      "text": "## A finding is only useful if someone can act on it\n\nYou can run every dimension and still write a useless review if the findings are vague. \"The requirements could be more detailed\" tells no one what to do. A finding that lands has **three parts**:\n\n| Part | Question it answers | Bad Good |\n| ---- | ------------------- | ---------- |\n| **Location** | *Where* is the problem? | \"somewhere in auth\" \"Requirement 1, criterion 3\" |\n| **Problem** | *What* exactly is wrong or missing? | \"needs work\" \"no criterion for >3 failed login attempts\" |\n| **Alternative** | *What should it be instead?* | (none) \"add: WHEN invalid credentials 3 times THE SYSTEM SHALL lock for 15 min\" |\n\n### Generic vs located: the difference that matters\nThe criteria for today's reviews say findings must **reference actual content, not generic observations**. Compare:\n\n> (wrong) **Generic:** *\"The comment feature seems incomplete.\"*\n>\n> (correct) **Located:** *\"Requirement 5 (Comments) has no acceptance criterion for EDITING or DELETING a comment, only adding. Add EARS criteria for PATCH /api/comments/<id> and DELETE /api/comments/<id>.\"*\n\nThe located version names the requirement, says precisely what is missing, and proposes the fix. The generic version could have been written without reading the document at all, which is exactly why it is worthless.\n\n### Severity: not every finding is equal\nWhen you have a list, rank it. A **contradiction** (any Member vs Admin-only delete) or a **security hole** (no `token_required`) is blocking, it must be resolved before design or code. A missing analytics requirement is important but can be scheduled. Lead your review with the blockers so the reader fixes the dangerous things first.\n\n### One finding, all four fields\n\n- **Location:** requirements.md, Requirement 5 (Comments)\n- **Problem:** no acceptance criteria for editing or deleting a comment\n- **Alternative:** add EARS criteria for `PATCH /api/comments/<id>` and `DELETE /api/comments/<id>`\n- **Severity:** important (blocking, important, or minor)\n\n A quick test for any finding: could you hand it to a teammate and have them fix it **without asking you a single follow-up question**? If yes, it is located, specific, and actionable. If they would have to ask \"where?\" or \"what do you mean?\", rewrite it.\n\n The failure mode to avoid is the \"looks fine to me\" review, a thumbs-up with no findings. On an AI-generated document that *always looks fine*, a review with zero findings almost always means you reviewed for vibe, not against the checklist.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reviewing the Three Documents as a Set: Traceability",
+    "order": 10,
+    "content": {
+      "text": "## The fourth review: do the documents agree with each other?\n\nEach document can pass its own checklist and the *set* can still be broken, because the three are supposed to chain together. The most powerful review is **traceability**: every requirement should appear in the design, and every design element should appear in the tasks. A gap in the chain is a feature that will silently never get built.\n\nEach requirement should have a design element, and each design element should have a task: `requirements.md` -> `design.md` -> `tasks.md`.\n\n### Trace forward: three quick checks\n1. **Requirement -> design:** take Requirement 4 (drag-and-drop). Is there a `position` column and a `PATCH /api/cards/<id>/position` endpoint in `design.md`? If not, the requirement has no home.\n2. **Design -> tasks:** take the `PATCH /api/cards/<id>/position` endpoint. Is there a task to build it? If not, it will not exist.\n3. **Tasks -> requirements:** take any task. Does it carry a `_Requirements:_` back-reference? A task that traces to no requirement is building something nobody asked for.\n\n### A worked trace: drag-and-drop across all three\n| Document | What it should contain | Caught in today's reviews |\n| -------- | ---------------------- | ------------------------- |\n| requirements.md | Req 4 says the moved order **persists** | it did NOT — clarity gap |\n| design.md | a `position` column **and** `PATCH /api/cards/<id>/position` | both **missing** — design flags |\n| tasks.md | a task for the endpoint **before** the hook task | order was **reversed** — sequencing bug |\n\nDrag-and-drop was broken in *all three* documents in different ways. Only a cross-document trace shows the full picture: a vague requirement let the design skip the column and endpoint, and the tasks then sequenced the hook before an endpoint that did not even exist.\n\n Traceability is also how you know a fix is complete. When you fix the drag-and-drop requirement, you must follow it through: add the design column + endpoint, then add (and correctly order) the task. Fixing one document and stopping leaves the chain broken.\n\n A document set that \"passes\" three separate reviews can still fail the trace. Always do the cross-document pass last, it catches the feature that fell through the cracks between two otherwise-clean documents.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-11",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Full Three-Document Review",
+    "order": 11,
+    "content": {
+      "text": "## What a complete review looks like, end to end\n\nHere is the review a senior engineer would attach to the task management app's spec before approving it, all three documents, plus the cross-document trace. This is the reference standard for your own three reviews today.\n\n**The spec under review:**\n\n`.kiro/specs/task-management-app/` contains three files:\n\n- `requirements.md`: 7 requirements with EARS criteria, but with gaps\n- `design.md`: Next.js + Flask + PostgreSQL, but missing pieces\n- `tasks.md`: 8 tasks, but mis-sequenced and over-large\n\n### requirements.md: review summary\n- **[BLOCKING] Contradiction:** Req 3.2 (any Member deletes a card) vs Req 6.1 (only Admin deletes). Resolve which wins.\n- **[Completeness] Missing error path:** Req 1 has no lockout for >3 failed logins.\n- **[Completeness] Missing features:** no requirement for search or analytics.\n- **[Clarity] Vague:** Req 4 never says the moved order persists after refresh.\n- **[Completeness] Missing CRUD:** Req 5 (comments) has no edit/delete criteria.\n- **[Feasibility] Questionable:** Req 7 polls Flask every 30s without WebSockets, flag for scale.\n\n### design.md: review summary\n- **[BLOCKING] Auth hole:** JWT described but no `token_required` on protected routes.\n- **[Data Models] Missing column:** `Card` has no `position` column -> drag-and-drop has nowhere to persist.\n- **[Data Models] Broken relationship:** `CardComment` has no `card_id`/relationship to `Card`.\n- **[API Contracts] Missing endpoint:** no `PATCH /api/cards/<id>/position`; several endpoints have no response shape.\n\n### tasks.md: review summary\n- **[Sequencing] UI before API:** task 1 (Next.js UI) precedes the API + auth tasks it calls.\n- **[Sequencing] Hook before endpoint:** task 3 (drag-and-drop hook) precedes task 4 (PATCH position).\n- **[Sequencing] Migration last:** task 7 (DB migration) runs after tasks that query the tables.\n- **[Clarity] Oversized:** \"Implement card management\" (->5), \"Build the Next.js board UI\" (-> per component), \"Set up authentication\" (-> register/login/hashing/token_required).\n\n### Cross-document trace\nDrag-and-drop fails in **all three**: vague requirement -> no design column/endpoint -> tasks sequenced backward. A complete fix flows through the chain, tighten Req 4, add the `position` column + PATCH endpoint to the design, then add and correctly order the task.\n\n**The verdict:** *Changes requested.* Two blockers (the delete contradiction, the auth hole) must be fixed before any code. The whole review took minutes and was written before a single line of the app existed, which is the entire payoff of reviewing documents instead of debugging a built app.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-12",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Document Review Mastery",
+    "order": 12,
+    "content": {
+      "title": "End-of-Lecture Quiz: Document Review Mastery",
+      "description": "Tests the review frameworks, writing located findings, and cross-document traceability.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "multiple-choice-code",
+          "question": "Which dimension of the requirements framework catches this defect?",
+          "codeSnippet": {
+            "code": "## Requirement 7: Notifications\n1. WHILE logged in THE SYSTEM SHALL poll Flask every 30s and notify within 30s.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which dimension?"
+          },
+          "options": [
+            "Clarity, the wording is ambiguous",
+            "Feasibility, 30s polling on Flask without WebSockets is questionable at scale",
+            "Testability, \"within 30 seconds\" cannot be tested",
+            "Completeness, notifications are not a feature"
+          ],
+          "correctAnswer": 1,
+          "explanation": "This is a Feasibility finding: the requirement is clear and testable, but polling Flask every 30s for every client does not scale without WebSockets/SSE. Flag it while it is one line.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Why is this review finding considered WEAK?",
+          "codeSnippet": {
+            "code": "Review note: \"The comment feature could be more complete.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "What is wrong with the finding?"
+          },
+          "options": [
+            "It is too harsh",
+            "It is generic, it names no requirement, no specific gap, and proposes no fix",
+            "It is fine as written",
+            "Findings should never mention comments"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A useful finding is located, specific, and actionable. \"Could be more complete\" could be written without reading the document. The located version: \"Req 5 has no edit/delete criteria, add PATCH and DELETE comment criteria.\"",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A requirement passes its review, but a trace finds this. What is the problem?",
+          "codeSnippet": {
+            "code": "requirements.md: Req 4 — card order persists after a move\ndesign.md:       (no position column, no PATCH position endpoint)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Cross-document trace"
+          },
+          "options": [
+            "No problem, design can omit requirements",
+            "A traceability gap: Req 4 has no home in the design, so the feature will silently not be built",
+            "Req 4 should be deleted",
+            "design.md is the only document that matters"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Traceability means every requirement maps to a design element. Req 4 with no position column and no endpoint has nowhere to live, the cross-document pass is what catches the feature falling through the cracks.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "Reviewing tasks.md, which ordering is buildable in sequence?",
+          "codeSnippet": {
+            "code": "A) 1.UI  2.card API  3.migration  4.auth\nB) 1.migration  2.auth  3.card API  4.PATCH position  5.DnD hook  6.UI",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Pick the correct order"
+          },
+          "options": [
+            "A, the UI should always be built first",
+            "B, migration, then auth, then API, then the endpoint, then the hook, then the UI",
+            "Both are equally valid",
+            "Neither, order never matters"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B respects every dependency: tables exist before services, auth before protected routes, the API before the UI, and the PATCH endpoint before the hook that calls it. A violates all of these.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "A design.md describes JWT but marks no protected routes. How severe is this finding?",
+          "codeSnippet": {
+            "code": "## Authentication\nWe use JWT.  (no @token_required on any route)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Rank the severity"
+          },
+          "options": [
+            "Minor, naming preference",
+            "Blocking, it is a security hole; protected endpoints are open to anyone and must be fixed before code",
+            "Important but can ship as-is",
+            "Not a finding at all"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An unenforced auth scheme leaves every \"protected\" route open. That is a blocking security finding, lead the review with it so it is fixed before implementation.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "What makes this a Completeness finding rather than a Clarity one?",
+          "codeSnippet": {
+            "code": "Features named in brief: auth, boards, columns, cards, comments,\n  drag-and-drop, notifications, search, analytics\nrequirements.md has requirements for: auth ... notifications\n  (nothing for search; nothing for analytics)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which dimension?"
+          },
+          "options": [
+            "It is Clarity, the search requirement is vague",
+            "It is Completeness, search and analytics have NO requirement at all (they are absent, not unclear)",
+            "It is Feasibility, search cannot be built",
+            "It is Testability, search cannot be tested"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Completeness is about absence: search and analytics were named in the brief but have no requirement. Clarity would apply only if a requirement existed but was ambiguous.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You reviewed three AI-generated documents the way a senior engineer does: requirements.md against four dimensions, design.md against a four-part checklist, tasks.md for sequencing and size, then traced one feature across all three. AI writes fluent documents in seconds; the durable skill you practiced today is catching the missing error path, the vague requirement, the security hole, and the broken build order before any of it becomes code. That review instinct is what makes AI-assisted development safe to ship.",
+      "reviewQuestions": [
+        "What are the four dimensions you apply when reviewing a requirements.md?",
+        "Why is a MISSING requirement (an absence) harder to catch than a wrong one, and how do you find it anyway?",
+        "What were the four hidden problems in the warm-up requirements.md?",
+        "What four areas make up the design.md review checklist?",
+        "What does it mean for a design to \"describe JWT but not enforce it\", and why is that blocking?",
+        "What are the three axes of the tasks.md review checklist?",
+        "Why must the PATCH /api/cards/<id>/position task come before the drag-and-drop hook task?",
+        "What three parts make a review finding actionable, and what makes a finding \"generic\" instead?",
+        "What is traceability, and why is the cross-document pass done last?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Rewrite the warm-up Req 1 to add the missing lockout error path as a proper EARS criterion.",
+        "**Exercise 2:** Write the missing EARS acceptance criteria for editing and deleting a comment (Req 5).",
+        "**Exercise 3:** Resolve the Req 3.2 vs Req 6.1 delete contradiction and rewrite both requirements so they agree.",
+        "**Exercise 4:** Re-order the 8-task tasks.md into a buildable sequence and add an explicit dependency note to each task.",
+        "**Exercise 5:** Take \"Implement card management\" and write it out as five separate tasks, each with a _Requirements:_ reference."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Build a one-page review template (Location / Problem / Alternative / Severity) and use it to produce a consolidated verdict for all three documents, blockers first.",
+        "**Challenge 2:** Construct a full traceability matrix for every requirement (1–7): map each to its design element and its task, and mark every gap in the chain.",
+        "**Challenge 3:** Find a second contradiction or a second feasibility risk in the spec that was NOT covered in the lecture, and write the located finding for it."
+      ],
+      "explorationQuestions": [
+        "If AI documents always \"look complete,\" what habit prevents you from rubber-stamping them?",
+        "Which is cheaper to fix: a contradiction caught in requirements.md, or the same contradiction discovered after the app is built? Estimate the difference.",
+        "Could a review ever be too aggressive, flagging so much that nothing ships? Where is the line between thorough and obstructive?",
+        "Which of today's blocking findings (the delete contradiction or the auth hole) would be the most dangerous to miss, and why?"
+      ],
+      "keyPoints": [
+        "**AI-generated documents are fluent by default, not correct**, \"looks complete\" is the trap a structured review defends against.",
+        "**Review requirements.md on four dimensions:** Completeness (is anything missing?), Clarity (could two engineers build different things?), Testability (can a pytest/Playwright test pass or fail?), Feasibility (can the stack do it?).",
+        "**Missing requirements are the hardest defects** because absence leaves no mark, you find them only by checking against a full feature list and a full set of error paths.",
+        "**The four classic AI-spec defects:** a missing error path, a vague requirement, a missing CRUD operation, and a contradiction between two requirements.",
+        "**Review design.md on four areas:** Architecture (matches the brief?), Auth (token_required on every protected route?), Data Models (all models + correct relationships?), API Contracts (PATCH position endpoint + request/response shapes?).",
+        "**Describing JWT is not enforcing it**, a design with no token_required on protected routes is a blocking security hole.",
+        "**Review tasks.md on three axes:** Sequencing (only depends on earlier tasks?), Dependencies (stated explicitly?), Clarity (one task or five?).",
+        "**Sequencing rules:** auth before protected endpoints, migration before services, API before UI, and the drag-and-drop hook AFTER the PATCH position endpoint it calls.",
+        "**Oversized tasks hide whole features:** \"Implement card management\" is really create + list + update + delete + reorder, break it down.",
+        "**A finding that lands has three parts:** Location, Problem, Alternative, never a generic \"could be clearer.\"",
+        "**Traceability is the cross-document pass:** every requirement should map to a design element and a task; do it last to catch features that fall between clean documents."
+      ]
+    }
+  }
+]

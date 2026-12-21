@@ -1,0 +1,521 @@
+[
+  {
+    "id": "module-2-week-1-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Version Control Problem",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------|----------------------------------------------|\n| 25 min | Part 1A: What is Git? | Version control concepts + core model |\n| 25 min | Part 1B: Hands-On | Init repo, stage, commit, diff |\n| 10 min | Break | — |\n| 25 min | Part 2A: Branching | git branch, git checkout, workflows |\n| 25 min | Part 2B: Exercise | Independent branching practice |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\nImagine you open a folder on someone's computer and find these files:\n\n```\n📁 project/\n├── report_v1.docx\n├── report_v2.docx\n├── report_FINAL.docx\n├── report_FINAL_fix.docx\n├── report_FINAL_fix2.docx\n└── report_FINAL_fix2_ACTUALLY_FINAL.docx\n```\n\n**Discussion (5 min):** What problem does this represent? Which file is the real \"final\" version? What happens when two people edit report_FINAL.docx at the same time?\n\nThis is the pain point every developer has felt, and it's exactly what **Git** was built to solve.\n\n**Recap from Lecture 3 (Terminal & Project Setup):**\n- What commands did you use to create your project folder structure?\n- What is the difference between `mkdir` and `touch`?\n- How do you navigate between folders using the terminal?",
+      "learningObjectives": [
+        "Explain what version control is and why it matters in software development",
+        "Describe Git's three-area model: working directory, staging area, and repository",
+        "Initialize a Git repository and make commits using git init, git add, and git commit",
+        "Inspect repository state using git status and git diff",
+        "Create and switch between branches using git branch and git checkout"
+      ],
+      "context": "Git is the industry-standard version control system used by virtually every software team in the world, from solo developers to companies like Google and Netflix. Mastering Git is not optional for a backend developer; it is the foundation of every collaborative and deployment workflow you will encounter.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Version Control?",
+    "order": 2,
+    "content": {
+      "text": "## What is Version Control?\n\n**Version control** is a system that records changes to files over time so you can:\n- Recall specific versions later\n- See who changed what and when\n- Collaborate without overwriting each other's work\n- Revert mistakes safely\n\n### Without Version Control\n\n```\nreport_FINAL.docx               ← which one is this?\nreport_FINAL_v2.docx\nreport_FINAL_FINAL.docx\n```\n\nThis approach breaks down immediately when:\n- Multiple people edit the same file\n- You need to undo a change from 2 weeks ago\n- You want to try something experimental without risking working code\n\n### With Git\n\nGit keeps a **complete history** of every change, who made it, and why, with a one-line message.\n\nEach entry in the history is a **commit**, a snapshot of your project at a specific point in time.\n\n### Why Git (Not Other Systems)?\n\n| Feature | Git | Old systems (SVN, CVS) |\n|---------|-----|----------------------|\n| Works offline | yes Yes | no Needs server |\n| Speed | yes Very fast | Slower |\n| Branching | yes Lightweight | Expensive |\n| Industry standard | yes Universal | Legacy |\n\n**Git is distributed**, every developer has the full history locally. No single point of failure.",
+      "codeSnippets": [
+        {
+          "code": "# Check if Git is installed\ngit --version\n# Output: git version 2.x.x\n\n# View your project's commit history (short form)\ngit log --oneline\n\n# Example output:\n# a3f2c1d Fix null pointer error in user login\n# b9e0482 Add password validation\n# c7d1238 Initial project setup",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Git, check installation and view history"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Git's Three-Area Model",
+    "order": 3,
+    "content": {
+      "text": "## Git's Three-Area Model\n\nGit uses **three distinct areas** to manage your files. Understanding this model is the key to understanding Git.\n\n```\n┌──────────────────┐   git add    ┌──────────────────┐  git commit  ┌──────────────────┐\n│  Working         │ ───────────► │  Staging Area    │ ───────────► │  Repository      │\n│  Directory       │              │  (Index)         │              │  (.git folder)   │\n│                  │              │                  │              │                  │\n│  Your actual     │              │  Files ready     │              │  Permanent       │\n│  files on disk   │              │  to be saved     │              │  history         │\n└──────────────────┘              └──────────────────┘              └──────────────────┘\n        ▲                                                                     │\n        └─────────────────────── git checkout ◄──────────────────────────────┘\n```\n\n### Area 1: Working Directory\n\nThis is your **actual project folder**, the files you see and edit in your code editor. Changes here are **not tracked yet**.\n\n### Area 2: Staging Area (Index)\n\nThe staging area is a **preparation zone**. You choose exactly which changes to include in the next commit. This gives you fine-grained control.\n\n**Why staging?** You might have 10 changed files but only want to commit 3 related ones together. Staging lets you group changes into logical commits.\n\n### Area 3: Repository (.git folder)\n\nThe repository is the **permanent history database**. Once you commit, that snapshot is saved forever (unless you explicitly delete it). It lives inside the hidden `.git/` folder.\n\n### File States in Git\n\n| State | Meaning | Area |\n|-------|---------|------|\n| Untracked | Git doesn't know about this file yet | Working Directory |\n| Modified | Git knows the file but it has unsaved changes | Working Directory |\n| Staged | File is ready to be committed | Staging Area |\n| Committed | File snapshot is saved in history | Repository |\n\n**Common mistake:** Beginners often forget the staging step and wonder why `git commit` doesn't save their changes. You must `git add` before `git commit`.",
+      "codeSnippets": [
+        {
+          "code": "# See which area each file is in\ngit status\n\n# Example output:\n# On branch main\n#\n# Changes to be committed: Staging Area\n#   (use \"git restore --staged <file>...\" to unstage)\n#         new file:   README.md\n#\n# Changes not staged for commit: Working Directory (modified)\n#   (use \"git add <file>...\" to update what will be committed)\n#         modified:   app.py\n#\n# Untracked files: Working Directory (new, unknown)\n#   (use \"git add <file>...\" to include in what will be committed)\n#         notes.txt",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "git status, see all three areas at once"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Essential Git Commands",
+    "order": 4,
+    "content": {
+      "text": "## The Git Core Workflow\n\nFour commands cover 80% of your daily Git usage:\n\n### 1. `git init`: Create a Repository\n\nTurns any folder into a Git repository. Run this once per project.\n\n```bash\ngit init\n# Output: Initialized empty Git repository in /path/to/project/.git/\n```\n\nThis creates the hidden `.git/` folder, that's the entire repository database.\n\n### 2. `git status`: What's Going On?\n\nYour most-used command. Run it constantly.\n\n```bash\ngit status\n```\n\nIt tells you: which files are modified, which are staged, and what branch you're on.\n\n### 3. `git add`: Stage Changes\n\nMoves changes from Working Directory -> Staging Area.\n\n```bash\ngit add README.md        # Stage one file\ngit add src/             # Stage an entire folder\ngit add .                # Stage everything in current directory\n```\n\n**Best practice:** Use `git add .` for your first commit; for later commits, prefer adding specific files so your commits stay focused.\n\n### 4. `git commit`: Save a Snapshot\n\nMoves staged changes -> Repository. Every commit needs a message.\n\n```bash\ngit commit -m \"Add README with project description\"\n```\n\n**Write good commit messages:**\n- Good: `\"Add user authentication endpoint\"`\n- Good: `\"Fix crash when email field is empty\"`\n- Avoid: `\"fix stuff\"`\n- Avoid: `\"asdfgh\"`\n\n### 5. `git diff`: See Exactly What Changed\n\nShows line-by-line differences between your working directory and the last commit.\n\n```bash\ngit diff             # Unstaged changes\ngit diff --staged    # Staged changes (what will be committed)\n```\n\n| Command | Compares |\n|---------|---------|\n| `git diff` | Working dir vs last commit |\n| `git diff --staged` | Staging area vs last commit |\n| `git log --oneline` | List all commits |",
+      "codeSnippets": [
+        {
+          "code": "# The complete first-commit workflow\ngit init\ngit status                  # See untracked files\ngit add README.md           # Stage the file\ngit status                  # Now shows \"Changes to be committed\"\ngit commit -m \"Initial commit: add README\"\n\n# Make a change, then inspect it\necho \"## Installation\" >> README.md\ngit diff                    # See what changed (line by line)\ngit add README.md\ngit diff --staged           # Confirm what's about to be committed\ngit commit -m \"Add Installation section to README\"\n\n# View history\ngit log --oneline",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Git, complete first-commit workflow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Initialize Your First Git Repo",
+    "order": 5,
+    "content": {
+      "instructions": "You will initialize a Git repository inside the project folder created on Day 3 (Lecture 3), add the README.md written on Day 2 (Lecture 2), make your first commit, then modify the file and make a second commit, observing the diff in between.",
+      "guidanceSteps": [
+        "Step 1: Navigate into your Day 3 project folder using cd. Run git init and confirm the .git/ folder was created with ls -a.",
+        "Step 2: Copy or create README.md from Day 2 content into this folder. Run git status to see it listed as \"Untracked\".",
+        "Step 3: Run git add README.md, then git status again, observe it move to \"Changes to be committed\". Run git commit -m \"Initial commit: add README\".",
+        "Step 4: Open README.md and add a new section (e.g., ## How to Run). Save the file. Run git diff to see the exact lines added.",
+        "Step 5: Stage the change with git add README.md, then git diff --staged to confirm. Run git commit -m \"Add How to Run section\". Finish with git log --oneline to see both commits."
+      ],
+      "starterCode": "# Navigate to your project folder (adjust path to match Day 3 setup)\ncd ~/projects/my-project\n\n# Step 1: Initialize Git\ngit init\nls -a          # You should see .git/ listed\n\n# Step 2: Check status (README.md should appear as Untracked)\ngit status\n\n# Step 3: Stage and commit README.md\ngit add README.md\ngit status     # Should show \"Changes to be committed\"\ngit commit -m \"Initial commit: add README\"\n\n# Step 4: Make a change to README.md\n# (Open it in your editor and add a new section)\ngit diff       # See what changed\n\n# Step 5: Stage, inspect staged diff, and commit the change\ngit add README.md\ngit diff --staged\ngit commit -m \"Add How to Run section\"\n\n# View history\ngit log --oneline",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If git says \"nothing to commit\" after init, make sure README.md is actually in the folder, run ls to check.",
+        "If you see \"Author identity unknown\" error, configure Git: git config --global user.email \"you@example.com\" and git config --global user.name \"Your Name\".",
+        "git diff shows nothing after git add, use git diff --staged instead to see staged changes."
+      ],
+      "expectedOutput": "$ git log --oneline\nb4f1a2c Add How to Run section\na9d0e31 Initial commit: add README"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Git Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Git Basics",
+      "description": "Tests understanding of Git's three-area model, core commands, and commit workflow.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "A student runs the following commands. What will git status show after the final command?",
+          "codeSnippet": {
+            "code": "git init\ntouch app.py\ngit add app.py\ngit commit -m \"Initial commit\"\necho \"print('hello')\" >> app.py\ngit status",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "nothing to commit, working tree clean",
+            "Untracked files: app.py",
+            "Changes not staged for commit: modified: app.py",
+            "Changes to be committed: modified: app.py"
+          ],
+          "correctAnswer": 2,
+          "explanation": "After the commit, app.py is a tracked file. Adding content with echo modifies it, but we didn't run git add, so it shows as \"Changes not staged for commit\" (modified), not staged.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this Git workflow?",
+          "codeSnippet": {
+            "code": "git init\necho \"# My Project\" > README.md\ngit commit -m \"Add README\"",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the missing step"
+          },
+          "options": [
+            "Nothing is wrong",
+            "git init should come after git commit",
+            "git add is missing, the file was never staged",
+            "The commit message needs to be longer"
+          ],
+          "correctAnswer": 2,
+          "explanation": "git commit only saves files in the staging area. README.md was never staged with git add, so the commit would fail with \"nothing to commit\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which command shows the line-by-line differences for files that have been staged but not yet committed?",
+          "codeSnippet": {
+            "code": "# You want to review exactly what will be committed.\n# The file has already been through git add.\n# Which command do you run?\n\ngit diff             # Option A\ngit diff --staged    # Option B\ngit log --oneline    # Option C\ngit status           # Option D",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "git diff",
+            "git diff --staged",
+            "git log --oneline",
+            "git status"
+          ],
+          "correctAnswer": 1,
+          "explanation": "git diff shows unstaged changes. git diff --staged (also written git diff --cached) shows changes that are staged and ready to commit.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which command is missing to complete this workflow?",
+          "codeSnippet": {
+            "code": "git init\ntouch notes.txt\ngit add notes.txt\n_______________ -m \"Add notes file\"",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "git push",
+            "git save",
+            "git commit",
+            "git stage"
+          ],
+          "correctAnswer": 2,
+          "explanation": "git commit creates a snapshot of the staged files in the repository. git push (not covered yet) sends commits to a remote server. git save and git stage are not real Git commands.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "A developer wants to save ONLY changes to config.py and ignore changes to notes.txt. Which sequence achieves this?",
+          "codeSnippet": {
+            "code": "# Both files have been modified.\n\n# Option A:\ngit add .\ngit commit -m \"Update config\"\n\n# Option B:\ngit add config.py\ngit commit -m \"Update config\"\n\n# Option C:\ngit commit config.py -m \"Update config\"\n\n# Option D:\ngit stage config.py\ngit commit -m \"Update config\"",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A, git add. stages everything",
+            "Option B, git add config.py stages only that file",
+            "Option C, git commit accepts a filename directly",
+            "Option D, git stage is the correct staging command"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Only Option B is correct. git add config.py stages only that specific file, leaving notes.txt unstaged. Option A would include both. Options C and D use incorrect syntax.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Branching?",
+    "order": 7,
+    "content": {
+      "text": "## What is Branching?\n\nA **branch** is an independent line of development. Think of it as a parallel universe for your code, you can make changes on a branch without affecting the main codebase.\n\n### The Problem Branches Solve\n\nImagine you have a working app. Your manager asks you to add a risky new payment feature. If you edit the main code directly:\n- You break the working app for your teammates\n- You can't easily undo your changes if the feature fails\n- Two developers can't work simultaneously\n\nWith branches:\n\n```\nmain ──●──●──●──────────────────────────────► (safe, working code)\n            │\n            └──●──●──● feature/payment       (risky changes isolated here)\n```\n\n### The `main` Branch\n\nWhen you run `git init`, Git creates a default branch called `main` (older repos use `master`). This is your **stable, production-ready** branch.\n\n### The Mental Model\n\nBranches are just **pointers** (labels) to a specific commit. Creating a branch is nearly instant. Git just creates a new label, not a copy of all your files.\n\n**Convention:** Use descriptive names like `feature/user-login`, `fix/null-error`, `experiment/new-ui`, not `branch1` or `test`.",
+      "codeSnippets": [
+        {
+          "code": "# View all local branches (* marks the current one)\ngit branch\n\n# Example output:\n# * main\n#   feature/payment\n#   fix/login-crash\n\n# View all branches including remote ones\ngit branch -a",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "git branch, list branches"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Creating and Switching Branches",
+    "order": 8,
+    "content": {
+      "text": "## Creating and Switching Branches\n\n### `git branch`: Create a Branch\n\n```bash\ngit branch feature/payment    # Create new branch\ngit branch                    # List all branches\n```\n\n**Careful:** Creating a branch does **not** switch to it. You're still on your current branch.\n\n### `git checkout`: Switch Branches\n\n```bash\ngit checkout feature/payment   # Switch to an existing branch\n```\n\n### The Shortcut: Create and Switch in One Command\n\n```bash\ngit checkout -b feature/payment   # Create AND switch\n```\n\nThis is the most common way to start new work.\n\n### Modern Alternative: `git switch` (Git 2.23+)\n\n```bash\ngit switch feature/payment        # Switch to existing branch\ngit switch -c feature/payment     # Create and switch (-c = create)\n```\n\n`git switch` was introduced to make branch switching less confusing than the overloaded `git checkout` command. Both work, `git checkout` is more common in tutorials and job interviews.\n\n### What Happens to Your Files?\n\nWhen you switch branches, Git **updates your working directory** to match that branch. Your files literally change on disk.\n\n```\nBefore switch (on main):       After switch (on feature/payment):\napp.py → stable version        app.py → feature version\n```\n\n**Before switching branches:** Make sure your work is committed. Git will warn you or prevent the switch if you have uncommitted changes that conflict.\n\n| Command | Effect |\n|---------|--------|\n| `git branch name` | Create branch (stay where you are) |\n| `git checkout name` | Switch to existing branch |\n| `git checkout -b name` | Create + switch (most common) |\n| `git switch name` | Switch (modern syntax) |\n| `git switch -c name` | Create + switch (modern syntax) |",
+      "codeSnippets": [
+        {
+          "code": "# Create and switch to a new branch (most common workflow)\ngit checkout -b feature/payment\n\n# Confirm you switched — the * is on the new branch\ngit branch\n# Output:\n# * feature/payment\n#   main\n\n# Make some changes, commit them\necho \"payment logic here\" > payment.py\ngit add payment.py\ngit commit -m \"Add payment module skeleton\"\n\n# Switch back to main — payment.py disappears from your folder\ngit checkout main\nls    # payment.py is gone (it lives on the feature branch)",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Branch, create, commit, and switch back"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Branch Workflow and Best Practices",
+    "order": 9,
+    "content": {
+      "text": "## Branch Workflow Best Practices\n\n### The Golden Rule\n\n**Never commit directly to `main`** (in team projects). Always create a branch for your work, then merge it back when it's ready and reviewed.\n\n### A Typical Feature Branch Workflow\n\n```\n1. Start from main (stable)\n   git checkout main\n\n2. Create a feature branch\n   git checkout -b feature/user-login\n\n3. Work and commit on the branch\n   git add login.py\n   git commit -m \"Add login form validation\"\n\n4. When done, merge back to main (or open a pull request)\n   git checkout main\n   git merge feature/user-login\n```\n\n### Branch Naming Conventions\n\n| Prefix | Use |\n|--------|-----|\n| `feature/` | New functionality |\n| `fix/` | Bug fix |\n| `hotfix/` | Urgent production fix |\n| `experiment/` | Exploratory, may be thrown away |\n| `docs/` | Documentation changes |\n\n### Staying in Sync\n\nBefore starting new work, always pull the latest changes from main:\n\n```bash\ngit checkout main\ngit pull origin main          # Get the latest (from GitHub)\ngit checkout -b feature/my-new-feature\n```\n\n**Commit frequently on your branch.** Small, focused commits are easier to review and revert than one giant commit.\n\n**Don't let branches live too long.** The longer a branch diverges from main, the harder it is to merge later. Aim to merge within 1–2 days of work.\n\n### Checking Where You Are\n\n```bash\ngit branch          # Which branch am I on?\ngit log --oneline   # What commits are on this branch?\ngit status          # Any uncommitted changes?\n```",
+      "codeSnippets": [
+        {
+          "code": "# Full feature branch workflow (safe and clean)\ngit checkout main                     # 1. Start from stable main\ngit checkout -b feature/user-login    # 2. Create + switch to feature branch\n                                      # 3. Do your work...\ngit add login.py\ngit commit -m \"Add login form validation\"\ngit add tests/test_login.py\ngit commit -m \"Add unit tests for login\"\n                                      # 4. Back to main when done\ngit checkout main\ngit merge feature/user-login          # Bring changes into main",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Complete feature branch workflow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Day in the Life of a Developer",
+    "order": 10,
+    "content": {
+      "text": "## Real-World Example: A Day on a Backend Team\n\nIt's Monday morning. You join a backend team at a startup. Here's how Git flows through a real workday.\n\n### The Scenario\n\nThe team has a working API on `main`. Your task: add an endpoint to retrieve user profiles. Meanwhile, a colleague is fixing a bug in the authentication system. Both of you work safely in isolation, neither blocks the other.",
+      "codeSnippets": [
+        {
+          "code": "# Monday 9 AM: Start your day\ngit checkout main\ngit pull origin main     # Get the latest from your team\n# Already up to date. (or: 3 commits received from colleague)\n\n# Create your feature branch\ngit checkout -b feature/user-profile-endpoint\n\n# Write your code...\ntouch api/users.py\n\n# First commit — structure only\ngit add api/users.py\ngit commit -m \"Add user profile endpoint skeleton\"\n\n# Later — add the logic\ngit add api/users.py\ngit commit -m \"Implement GET /users/<id> with error handling\"\n\n# Write tests\ntouch tests/test_users.py\ngit add tests/test_users.py\ngit commit -m \"Add tests for user profile endpoint\"\n\n# Check your work before sharing\ngit log --oneline\n# 7f3a1c2 Add tests for user profile endpoint\n# 4e8b209 Implement GET /users/<id> with error handling\n# 9d1a074 Add user profile endpoint skeleton\n# c3b2a11 (colleague's commit on main) Fix auth null check\n\ngit diff main    # See everything you changed vs main\n\n# You're done — push to GitHub for code review\ngit push origin feature/user-profile-endpoint\n# (Opens a Pull Request on GitHub for teammates to review)",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Real team Git workflow, feature branch from start to PR"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Git Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Git Mastery",
+      "description": "Tests understanding of Git branches, checkout, workflow, and commit history.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does git branch output after running these commands?",
+          "codeSnippet": {
+            "code": "git init\ntouch app.py\ngit add app.py\ngit commit -m \"Initial\"\ngit checkout -b feature/login\ngit branch",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "* main",
+            "* feature/login\n main",
+            " feature/login\n* main",
+            "feature/login"
+          ],
+          "correctAnswer": 1,
+          "explanation": "git checkout -b feature/login creates the branch AND switches to it. git branch then shows both branches, with * marking the current one (feature/login).",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Which command creates a new branch AND switches to it in one step?",
+          "codeSnippet": {
+            "code": "# Which single command achieves both create + switch?\n\ngit branch feature/new       # Option A\ngit checkout feature/new     # Option B\ngit checkout -b feature/new  # Option C\ngit switch feature/new       # Option D",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "git branch feature/new",
+            "git checkout feature/new",
+            "git checkout -b feature/new",
+            "git switch feature/new"
+          ],
+          "correctAnswer": 2,
+          "explanation": "git checkout -b creates a new branch (-b flag) and switches to it immediately. Option A creates but doesn't switch. Option B switches to an existing branch (fails if it doesn't exist). Option D switches but doesn't create.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "What is the problem with this branching workflow?",
+          "codeSnippet": {
+            "code": "git checkout -b feature/payment\necho \"payment code\" > payment.py\ngit commit -m \"Add payment module\"",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the mistake"
+          },
+          "options": [
+            "You cannot create a branch from main",
+            "git add is missing, payment.py was never staged",
+            "The commit message is too short",
+            "You need git push before git commit"
+          ],
+          "correctAnswer": 1,
+          "explanation": "payment.py was created but never staged. git commit only saves staged files. The correct sequence is: git add payment.py -> git commit -m \"...\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "A developer is on feature/payment and switches to main. What happens to payment.py (a file committed only on feature/payment)?",
+          "codeSnippet": {
+            "code": "# On feature/payment branch:\ntouch payment.py\ngit add payment.py\ngit commit -m \"Add payment module\"\n\n# Switch back to main:\ngit checkout main\nls    # Does payment.py appear?",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "payment.py is deleted permanently",
+            "payment.py still appears, files are never hidden",
+            "payment.py disappears from the folder, it only exists on the feature branch",
+            "git checkout main fails because payment.py exists"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Git updates your working directory to match the branch you switch to. payment.py was committed on feature/payment, not on main, so it disappears. It is safe on the feature branch, not deleted.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What does git log --oneline show after this sequence (run on the feature/x branch)?",
+          "codeSnippet": {
+            "code": "git init\ntouch a.txt && git add a.txt && git commit -m \"Add a\"\ntouch b.txt && git add b.txt && git commit -m \"Add b\"\ngit checkout -b feature/x\ntouch c.txt && git add c.txt && git commit -m \"Add c\"\ngit log --oneline",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Only: Add c",
+            "Add c\nAdd b\nAdd a",
+            "Add a\nAdd b\nAdd c",
+            "Only commits on feature/x: Add c"
+          ],
+          "correctAnswer": 1,
+          "explanation": "git log shows ALL commits reachable from the current branch, newest first. feature/x was branched from main after \"Add b\", so it inherits both \"Add a\" and \"Add b\", plus its own \"Add c\" on top.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Which is the correct order for a clean feature branch workflow?",
+          "codeSnippet": {
+            "code": "# Put these steps in the right order:\n# A: git commit -m \"Add feature\"\n# B: git checkout main\n# C: git checkout -b feature/new\n# D: git add feature.py\n# E: touch feature.py",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "B -> C -> E -> D -> A",
+            "C -> B -> E -> D -> A",
+            "B -> E -> D -> A -> C",
+            "E -> D -> B -> C -> A"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Correct order: B (switch to main first) -> C (create feature branch) -> E (create file) -> D (stage it) -> A (commit). Always start from main and create your branch before doing any work.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Git Branching",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are working on your portfolio project. Your main branch has a working README.md with two commits (from the hands-on). Now you want to experiment with adding a project structure file, but you don't want to risk breaking your stable main branch.\n\n**Task:** Create a feature branch, make changes on it, then switch back to main to confirm your original files are untouched.\n\n**Criteria:**\n- Successfully initializes a Git repo, stages files, commits with a descriptive message, makes a change, views the diff, and commits again, all in the correct sequence\n- Correctly creates a new branch using git branch or git checkout -b, makes changes on the branch, and switches back to confirm the original is untouched",
+      "requirements": [
+        "Start on main branch, confirm with git branch",
+        "Create a new branch named feature/project-structure using git checkout -b",
+        "Create a new file named PROJECT.md with at least 3 lines of content (project name, description, tech stack)",
+        "Stage PROJECT.md and commit it with a descriptive message",
+        "Make one more change to PROJECT.md (add a line), stage it, and commit with a second descriptive message",
+        "Run git log --oneline on the feature branch and confirm you see at least 4 commits (2 from main + 2 from this branch)",
+        "Switch back to main using git checkout main",
+        "Confirm PROJECT.md no longer appears in ls output (it only exists on the feature branch)",
+        "Run git branch to show both branches exist, this is your submission"
+      ],
+      "starterCode": "# Starting state: repo with 2 commits from the hands-on\n# Confirm your starting state\ngit branch          # Should show: * main\ngit log --oneline   # Should show your 2 README commits\n\n# YOUR TURN: complete the steps below\n\n# 1. Create and switch to a feature branch\n# git checkout -b feature/project-structure\n\n# 2. Create PROJECT.md with content\n# (use your editor, or: echo \"# My Project\" > PROJECT.md)\n\n# 3. Stage and commit PROJECT.md\n# git add PROJECT.md\n# git commit -m \"...\"\n\n# 4. Make another change and commit\n# (add a line to PROJECT.md)\n# git add PROJECT.md\n# git commit -m \"...\"\n\n# 5. Check your log\n# git log --oneline\n\n# 6. Switch back to main\n# git checkout main\n\n# 7. Verify PROJECT.md is gone\n# ls\n\n# 8. Show both branches\n# git branch",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Run git branch before and after switching, the * tells you which branch you're on.",
+        "If PROJECT.md still shows up after switching to main, check that you actually committed it on the feature branch (not just staged).",
+        "Use a meaningful commit message, describe what you added, not just \"add file\".",
+        "If git checkout main says \"error: pathspec main did not match\", run git log --oneline to find your branch name, it might be \"master\" in older Git versions."
+      ],
+      "expectedOutput": "# After completing all steps, your final git branch output:\n$ git branch\n  feature/project-structure\n* main\n\n# ls on main should NOT show PROJECT.md\n$ ls\nREADME.md"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Git is not just a tool, it's the backbone of every professional software workflow. The habits you build today (committing often, writing clear messages, always branching for new work) are the same ones that make senior engineers efficient and trustworthy collaborators.",
+      "reviewQuestions": [
+        "What is the difference between Git's working directory, staging area, and repository?",
+        "What does git init do, and where does it store its data?",
+        "What does git status tell you, and why should you run it frequently?",
+        "What is the difference between git diff and git diff --staged?",
+        "Why is a good commit message important? Give an example of a good and a bad one.",
+        "What is a Git branch, and what problem does it solve?",
+        "What is the difference between git branch name and git checkout -b name?",
+        "What happens to your files on disk when you switch branches?",
+        "What does the * symbol mean in git branch output?",
+        "Why should you never commit directly to main in a team project?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Create a new folder and Git repo from scratch. Make 3 separate commits, each adding a different file with meaningful messages. Run git log --oneline to verify.",
+        "**Exercise 2:** Create a branch called experiment/dark-mode. Add a file called STYLE.md. Switch back to main and confirm the file disappears.",
+        "**Exercise 3:** Modify a file, run git diff, then stage it and run git diff --staged, then commit. Write down what changed between each command's output.",
+        "**Exercise 4:** Create two branches from main (feature/a and feature/b). Make different commits on each. Switch between them and observe how the files change.",
+        "**Exercise 5:** Write a one-page cheat sheet of the 8 Git commands covered today with one example per command."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Find out what git stash does and use it to \"pause\" work on one branch, switch to another, do some work there, then return and \"resume\" the stashed work.",
+        "**Challenge 2:** Create two branches, make different changes to the same line of the same file on each branch, then merge them into main and resolve the merge conflict manually.",
+        "**Challenge 3:** Use git log --oneline --graph --all to visualize the branch history as a text graph. Write a brief explanation of what you see.",
+        "**Challenge 4:** Research the difference between git merge and git rebase. Write 3 bullet points explaining when you would choose each."
+      ],
+      "explorationQuestions": [
+        "If Git branches are just lightweight pointers to commits, what does that tell you about the cost of creating many branches?",
+        "What would happen to a team's workflow if they only used one branch (main) and no one used feature branches at all?",
+        "Why do you think Git makes you explicitly stage files before committing, instead of just committing everything automatically?",
+        "How does the distributed nature of Git (every developer has the full history locally) change the dynamics of collaboration compared to a centralized system?"
+      ],
+      "keyPoints": [
+        "**Version control:** Records every change to your project over time, who changed what, when, and why.",
+        "**Git's three areas:** Working Directory (your files) -> Staging Area (ready to save) -> Repository (permanent history).",
+        "**git init:** Creates a new Git repository in the current folder (creates the hidden .git/ folder).",
+        "**git status:** Shows the state of all files, untracked, modified, or staged. Run it constantly.",
+        "**git add:** Moves changes from working directory to staging area. Nothing is committed until you add it.",
+        "**git commit -m \"...\":** Takes a permanent snapshot of everything in the staging area. Write WHY, not what.",
+        "**git diff:** Shows what changed in working directory vs last commit. Use --staged to see what's about to be committed.",
+        "**git log --oneline:** Shows the project history, each commit with its hash and message, newest first.",
+        "**Branches:** Independent lines of development. Lightweight labels pointing to commits, nearly free to create.",
+        "**git checkout -b name:** Creates a new branch and switches to it in one step, the most common way to start new work.",
+        "**Switching branches:** Git updates your working directory to match the branch, files literally change on disk.",
+        "**main branch convention:** Keep main stable; do all new work on feature branches and merge when ready."
+      ]
+    }
+  }
+]

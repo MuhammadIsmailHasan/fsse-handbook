@@ -1,0 +1,504 @@
+[
+  {
+    "id": "module-4-week-1-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Same Task, Three Different AI Tools",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: AI Tools Landscape -> Part 1B: Brief & Prompt Hands-On -> Part 2A: Matching Tools to the Workflow -> Part 2B: Worked Brief\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|---------------------------------|\n| 25 min | Part 1A: AI Tools Landscape | Theory + live tool demo |\n| 25 min | Part 1B: Project Brief & Prompts | Guided Kiro session |\n| 10 min | Break | — |\n| 25 min | Part 2A: Matching Tools to Workflow | Theory + walkthrough |\n| 25 min | Part 2B: The Complete Brief | Review + worked example |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): one task, three tools\n\nHere is the **exact same task** handed to three different AI coding tools:\n\n> *\"Add drag-and-drop card functionality to the task management app.\"*\n\nLook at how differently each tool responds:\n\n```text\n┌─────────────────────────────────────────────────────────────┐\n│ KIRO (spec-driven)                                          │\n│ \"Before I build this, let me write the spec. I will create  │\n│  requirements.md with user stories + EARS criteria, then    │\n│  design.md, then tasks.md. Approve each before I code.\"     │\n├─────────────────────────────────────────────────────────────┤\n│ CLAUDE CODE (agentic)                                       │\n│ \"On it. Reading design.md... I'll add a PATCH               │\n│  /cards/<id>/position Flask endpoint, update the SQLAlchemy │\n│  model, and wire the React handler. Running tests now.\"     │\n├─────────────────────────────────────────────────────────────┤\n│ COPILOT (inline assistant)                                  │\n│ // you type:  const useDragAndDrop = (                      │\n│ // it suggests the rest of the hook, line by line, as you   │\n│ // keep typing inside your editor.                          │\n└─────────────────────────────────────────────────────────────┘\n```\n\n> **Which one would you reach for first?** There is no single right answer, and that is the point. Each tool is built for a *different moment* in how software gets made.\n\n**Discussion (5 min):** With a partner, decide which of the three you would use to (a) plan a brand-new feature from scratch, (b) implement one specific endpoint, and (c) finish a function you are halfway through typing. Keep your answers, you will check them against the tool categories during the lecture.\n\n### Recap: connecting to your journey\n- Last lecture you turned a fuzzy idea into a precise `requirements.md`. **Where do you think that spec actually comes from?** Today you write the document that feeds it.\n- An AI agent builds whatever you specify. **If three tools answer the same request so differently, how much do you think the *wording of your request* matters?**\n- Tomorrow you submit a real project brief to Kiro. **What would make that brief a good input, or a bad one?**",
+      "learningObjectives": [
+        "Distinguish the three categories of AI development tools (spec-driven, agentic, inline) and when to reach for each",
+        "Map each tool category to the point in the workflow where it adds the most value",
+        "Write a complete project brief structured as effective AI input (overview, roles, features, stack, non-functional requirements)",
+        "Apply the 5 principles of a good engineering prompt: scope, output format, technical context, constraints, and reasoning",
+        "Prepare the real project brief that you will submit to Kiro to generate the task management app spec"
+      ],
+      "context": "AI tools are only as good as what you feed them. Today you learn which tool fits which moment, then write the actual project brief and the prompts that will drive Kiro to build the task management app tomorrow.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The AI Tools Landscape: Three Categories",
+    "order": 2,
+    "content": {
+      "text": "## Not all AI coding tools do the same job\n\nIt is tempting to think of \"AI coding tools\" as one thing. They are not. They fall into **three categories**, and each is built for a different moment in the workflow. We will use one running example for all three: the **task management app** you specced last lecture.\n\n| Category | Example tools | The moment it shines | What you give it |\n| -------- | ------------- | -------------------- | ---------------- |\n| **Spec-driven** | **Kiro** | At the **start** — planning a feature | A brief / idea it produces specs |\n| **Agentic coding** | **Claude Code** | **During** implementation | A task it edits files, runs commands |\n| **Inline assistant** | **Cursor, GitHub Copilot** | **While you type** | Your half-written code it completes it |\n\n### 1. Spec-driven tools (Kiro): use at the *start*\n\nA spec-driven tool plans before it builds. You describe what you want, and it produces structured specs (`requirements.md`, `design.md`, `tasks.md`) that you approve before any code is written.\n\n> **Task app example:** you hand Kiro your project brief, and it generates a `requirements.md` with user stories and EARS acceptance criteria for boards, cards, and drag-and-drop. You review the plan first, code second.\n\n### 2. Agentic coding tools (Claude Code): use *during* implementation\n\nAn agentic tool takes a concrete task and carries it out across your codebase: reading files, editing several at once, running tests, fixing what breaks, all autonomously, with you reviewing.\n\n> **Task app example:** *\"Implement the PATCH /cards/<id>/position Flask endpoint based on design.md.\"* The agent reads the design, writes the route, updates the SQLAlchemy model, and runs the tests.\n\n### 3. Inline assistant tools (Cursor, Copilot): use *while you code*\n\nAn inline assistant lives in your editor and completes code as you type, autocomplete on steroids. It does not plan or run commands; it predicts the next lines.\n\n> **Task app example:** you start typing `const useDragAndDrop = (` for a React custom hook, and Copilot autocompletes the hook body line by line while you stay in control of every keystroke.\n\n These categories overlap and blur (Cursor has an agent mode, Kiro can chat conversationally) but the **center of gravity** of each tool is different. Knowing the center of gravity tells you which one to reach for.\n\n The most common beginner mistake is using the wrong tool for the moment: trying to plan a whole feature through line-by-line autocomplete, or using a spec-driven workflow to finish a one-line function. Match the tool to the moment.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Anatomy of a Project Brief That AI Can Build From",
+    "order": 3,
+    "content": {
+      "text": "## The brief is the seed of the whole spec\n\nBefore Kiro writes a single `requirements.md`, it needs a **project brief**, a short, structured document that describes the whole app. A good brief is not a paragraph of wishes; it has a predictable anatomy. Get the brief right and the generated spec is right. Feed it a vague brief and you get a vague app, fast.\n\n### The five sections of an AI-ready brief\n\n| Section | Answers | Why the AI needs it |\n| ------- | ------- | ------------------- |\n| **1. Project context & purpose** | What is this and why does it exist? | Anchors every decision the agent makes |\n| **2. Target users & goals** | Who uses it, and what are they trying to do? | Drives the roles and the user stories |\n| **3. Core features (with scope boundaries)** | What is in — and explicitly *out*? | Stops the agent inventing scope |\n| **4. Technical constraints & stack** | What is it built with? | Makes generated code match your project |\n| **5. Non-functional requirements** | How well must it perform? | Turns \"fast/secure\" into measurable targets |\n\n### 1. Project context & purpose\nOne or two sentences: what the product is and the problem it solves. *\"A team task management app where members organize work on boards of columns and cards, like Trello.\"*\n\n### 2. Target users & goals\nName the **roles** and what each can do. For the task app there are three: **Guest** (read-only / limited), **Member** (creates and edits cards), **Admin** (manages the board and members). Roles become the actors in your user stories.\n\n### 3. Core features: with scope boundaries\nList the features *and* draw the line around them. The boundary is as important as the list: it is what stops the agent gold-plating. The task app's core features: **boards, columns, cards, comments, drag-and-drop, notifications, search, analytics.**\n\n### 4. Technical constraints & stack\nName the exact stack so generated code fits. The task app's stack:\n- **Frontend:** Next.js + React + TypeScript + Tailwind CSS\n- **Backend:** Flask + Python\n- **Database:** PostgreSQL with SQLAlchemy\n\n### 5. Non-functional requirements\nThe measurable quality bar (you learned these last lecture). At minimum: a **response-time** target and a **concurrent-users** target, e.g. *\"API responses under 300 ms\"* and *\"support 200 concurrent users per board.\"*\n\n Skipping section 3's **scope boundaries** or section 4's **exact stack** are the two failures that hurt most: the agent either builds features you never asked for, or generates code in the wrong framework.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The 5 Principles of a Good Engineering Prompt",
+    "order": 4,
+    "content": {
+      "text": "## A brief sets the project; prompts drive each step\n\nThe brief describes the whole app. Once you are working with the agent, you steer it one **prompt** at a time. A weak prompt (*\"add drag and drop\"*) gives the agent too much freedom and you get a guess. A strong prompt boxes the problem in. There are **five principles**, and the best prompts use all five.\n\n### Principle 1: Be specific about scope\nSay exactly *what* to build, down to the data and the place it lives.\n\n> (wrong) *\"Track card order.\"*\n> (correct) *\"Implement card position tracking using a FLOAT `order` column on the `cards` table in PostgreSQL.\"*\n\n### Principle 2: Specify the output format\nTell the agent the *shape* of the answer you want back.\n\n> (correct) *\"Generate the result as a list of Flask API endpoints, each with method, path, request body shape, and response shape.\"*\n\n### Principle 3: Provide technical context\nName the stack and surroundings so the code fits your project.\n\n> (correct) *\"...using Flask with SQLAlchemy and PostgreSQL.\"*\n\n### Principle 4: State constraints explicitly\nSay what the agent must **not** do, or the boundaries it must respect.\n\n> (correct) *\"Do not use WebSockets, use HTTP polling for notifications.\"*\n\n### Principle 5: Ask for reasoning\nMake the agent explain its choice so you can review the decision, not just the code.\n\n> (correct) *\"Explain why you chose this position-tracking approach.\"*\n\n### All five together\n\n> *\"Implement card position tracking using a FLOAT `order` column on the `cards` table **(scope)**, in PostgreSQL with Flask and SQLAlchemy **(context)**. Generate it as a list of API endpoints with method, path, request body, and response shape **(format)**. Do not use WebSockets for any live updates **(constraint)**. Explain why you chose the FLOAT order approach over integer reindexing **(reasoning)**.\"*\n\n The five principles are the same discipline as a good acceptance criterion: replace every adjective and every \"somehow\" with a concrete, checkable instruction.\n\n A prompt can be long and still be vague. Length is not the point, **specificity** is. \"Build a good drag-and-drop system, make it fast and clean\" is wordy and still useless.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 1: Write the Task Management Project Brief",
+    "order": 5,
+    "content": {
+      "instructions": "You will write the **real project brief for the task management application**, the exact document you submit to Kiro tomorrow to generate the spec. Draft it in the editor below, then paste it into Kiro.\n\nYour brief must contain all **five required sections** from the anatomy you just learned:\n\n1. **Overview**, what the app is and the problem it solves (1–2 sentences).\n2. **User roles**, **Guest, Member, Admin**, each with what it can and cannot do.\n3. **Core features**, **boards, columns, cards, comments, drag-and-drop, notifications, search, analytics**, and a short scope boundary (what is out for v1).\n4. **Tech stack**, **Next.js + React + TypeScript + Tailwind CSS** (frontend), **Flask + Python** (backend), **PostgreSQL with SQLAlchemy** (database).\n5. **Non-functional requirements**, at least **two measurable** ones, including a **response-time** target and a **concurrent-users** target.\n\n**In Kiro:** open the **Specs** panel -> **+** -> name the spec `task-management-app`. Work in **Supervised mode**. Paste your brief, then ask the agent: *\"Review my project brief, is any section vague, missing a scope boundary, or missing a measurable target? List the gaps.\"* You stay the author; Kiro is the reviewer. Tomorrow this brief becomes the seed of `requirements.md`.",
+      "guidanceSteps": [
+        "Step 1: In the editor below, fill in every section of the template, replace each [bracketed] placeholder with real content for the task management app.",
+        "Step 2: For each of the three roles (Guest, Member, Admin), write one line of what it CAN do and one boundary of what it CANNOT.",
+        "Step 3: List all eight core features, then add one \"Out of scope (v1)\" line so the agent does not invent extras.",
+        "Step 4: Write the tech stack exactly (frontend, backend, and database) so generated code targets the right frameworks.",
+        "Step 5: Write at least two non-functional requirements with numbers: one response-time target and one concurrent-users target.",
+        "Step 6: In Kiro, open Specs -> + -> name it \"task-management-app\", paste your brief, and ask the agent to list any gaps. Revise, you decide what to accept."
+      ],
+      "starterCode": "# Project Brief — Task Management Application\n\n## 1. Overview\n[1-2 sentences: what the app is and the problem it solves.]\n\n## 2. User Roles\n- Guest: [what a guest can do] / cannot: [boundary]\n- Member: [what a member can do] / cannot: [boundary]\n- Admin: [what an admin can do] / cannot: [boundary]\n\n## 3. Core Features\n- Boards: [one line]\n- Columns: [one line]\n- Cards: [one line]\n- Comments: [one line]\n- Drag-and-drop: [one line]\n- Notifications: [one line]\n- Search: [one line]\n- Analytics: [one line]\n\nOut of scope (v1): [name 1-2 things you are deliberately NOT building yet]\n\n## 4. Tech Stack\n- Frontend: Next.js + React + TypeScript + Tailwind CSS\n- Backend: Flask + Python\n- Database: PostgreSQL with SQLAlchemy\n\n## 5. Non-functional Requirements\n1. [Response-time target with a number, e.g. API responses under ___ ms]\n2. [Concurrent-users target with a number, e.g. support ___ concurrent users]\n",
+      "language": "pseudocode",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "For roles, think about access: a Guest usually reads a shared board but cannot edit; a Member creates and moves cards; an Admin manages columns, members, and board settings.",
+        "A scope boundary is concrete: \"Out of scope (v1): file attachments and email notifications.\" It tells the agent where to stop.",
+        "Make every non-functional requirement measurable. \"Fast\" is not a target; \"API responses under 300 ms for 95% of requests\" is.",
+        "If a feature is fuzzy, write one example of it in action: \"Search: a Member can find any card across their boards by title keyword.\""
+      ],
+      "expectedOutput": "A complete project brief with all five sections filled. Example of two finished sections:\n\n## 2. User Roles\n- Guest: can view a board they were invited to via link / cannot create, edit, or comment.\n- Member: can create columns, cards, and comments, and drag cards between columns / cannot delete the board or manage members.\n- Admin: can do everything a Member can, plus manage columns, members, and board settings / cannot access other teams' boards.\n\n## 5. Non-functional Requirements\n1. The system shall return API responses in under 300 ms for 95% of requests.\n2. The system shall support at least 200 concurrent users active on the same board without degraded response time.\n\nChecklist:\n- Overview present (1-2 sentences)\n- All three roles (Guest, Member, Admin) with a can + a cannot\n- All eight core features listed + one explicit out-of-scope line\n- Tech stack exact: Next.js/React/TS/Tailwind, Flask/Python, PostgreSQL+SQLAlchemy\n- At least 2 measurable non-functional requirements (response time + concurrent users)",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 2: Rewrite a Weak Prompt Using All 5 Principles",
+    "order": 6,
+    "content": {
+      "instructions": "Now you turn a vague request into an engineering prompt that uses **all five principles**. This is the prompt you will actually send the agent when building the task app.\n\n**Your weak starting prompt:** *\"Add drag-and-drop so cards can move between columns.\"*\n\nRewrite it so it explicitly contains all five:\n1. **Specific scope**, name the data and where it lives (hint: a FLOAT `order` column on the `cards` table tracks position).\n2. **Output format**, say the shape you want back (e.g. a list of Flask endpoints with method, path, request body, response shape).\n3. **Technical context**, name the stack (Flask + SQLAlchemy + PostgreSQL backend; Next.js/React frontend).\n4. **Explicit constraints** (state a boundary (e.g. *do not use WebSockets) use HTTP polling*).\n5. **Request for reasoning**, ask the agent to explain a key choice.\n\n**In Kiro:** use **agentic chat** (the chat panel, not a spec) and send your rewritten prompt against the `task-management-app` spec from Hands-On 1. Compare what the agent returns for your **weak** prompt versus your **strong** one, same task, very different quality. Keep your strong prompt; it is a reusable template.",
+      "guidanceSteps": [
+        "Step 1: In the editor, label five lines (Scope, Format, Context, Constraint, Reasoning) so you can check you hit all five.",
+        "Step 2: Write the scope line: name the exact mechanism (FLOAT order column on the cards table in PostgreSQL).",
+        "Step 3: Write the format line: ask for a list of Flask endpoints, each with method, path, request body shape, and response shape.",
+        "Step 4: Write the context and constraint lines: name the stack, and forbid WebSockets in favor of HTTP polling.",
+        "Step 5: Write the reasoning line: ask the agent to justify the position-tracking approach (FLOAT order vs integer reindexing).",
+        "Step 6: In Kiro agentic chat, send the weak prompt, then the strong one, and compare the two responses side by side."
+      ],
+      "starterCode": "# Prompt Engineering — drag-and-drop for the task app\n\n## Weak prompt (do NOT use)\n\"Add drag-and-drop so cards can move between columns.\"\n\n## Strong prompt (rewrite using ALL 5 principles)\nSCOPE:       // TODO: name the exact data + storage (FLOAT order column on cards table)\nCONTEXT:     // TODO: name the stack (Flask + SQLAlchemy + PostgreSQL; Next.js/React)\nFORMAT:      // TODO: the shape of the answer (list of Flask endpoints: method, path, body, response)\nCONSTRAINT:  // TODO: an explicit boundary (no WebSockets - use HTTP polling)\nREASONING:   // TODO: ask the agent to justify a key decision\n\n## Final single prompt (combine the five lines into one paragraph)\n// TODO: write the one prompt you would actually send the agent\n",
+      "language": "pseudocode",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "You can keep the five labels in your real prompt as headings, agents handle structured prompts well. The labels are not required, but the five ideas are.",
+        "For format, be concrete about the shape: \"method, path, request body shape, response shape\" is far better than \"give me the API\".",
+        "A constraint is a \"do not\" or a \"must\": \"do not use WebSockets\", \"must reuse the existing Card model\".",
+        "The reasoning ask is what lets you review the decision, not just the code: \"explain why FLOAT order beats reindexing every card on each move\"."
+      ],
+      "expectedOutput": "A single strong prompt containing all five principles. Example final prompt:\n\n\"Implement drag-and-drop card reordering for the task management app. Track card position using a FLOAT 'order' column on the cards table (scope), using Flask with SQLAlchemy and PostgreSQL on the backend and the Next.js/React frontend (context). Return the result as a list of Flask API endpoints, each with method, path, request body shape, and response shape (format). Do not use WebSockets for live updates — use HTTP polling (constraint). Explain why you chose the FLOAT order approach over reindexing integer positions on every move (reasoning).\"\n\nChecklist:\n- Specific scope (FLOAT order column on the cards table)\n- Output format (list of endpoints: method, path, request body, response shape)\n- Technical context (Flask + SQLAlchemy + PostgreSQL; Next.js/React)\n- Explicit constraint (no WebSockets / HTTP polling)\n- A request for reasoning (justify the position-tracking choice)",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Tools, Briefs & Prompts",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Tools, Briefs & Prompts",
+      "description": "Tests the three tool categories, the sections of a project brief, and the 5 prompt principles.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Which tool category fits this moment, and which tool is the example?",
+          "codeSnippet": {
+            "code": "You hand over the project brief and ask:\n\"Generate the requirements.md for the task app before writing any code.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which category?"
+          },
+          "options": [
+            "Inline assistant. Copilot",
+            "Spec-driven. Kiro",
+            "Agentic coding. Claude Code",
+            "None, this is not an AI task"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Planning a feature into specs before any code is the spec-driven category, and Kiro is the example tool used at the start of the workflow.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Which tool category is being used here?",
+          "codeSnippet": {
+            "code": "// You type in your editor:\nconst useDragAndDrop = (\n// ...and the tool autocompletes the rest of the hook as you type.",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Identify the category"
+          },
+          "options": [
+            "Spec-driven, it is planning the hook",
+            "Agentic coding, it runs commands across files",
+            "Inline assistant, it completes code as you type in the editor",
+            "It is not an AI tool at all"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Completing code line-by-line inside the editor as you type is the inline assistant category (Cursor, Copilot). It does not plan or run commands.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "This project brief section is missing something important. What?",
+          "codeSnippet": {
+            "code": "## Core Features\n- boards, columns, cards, comments, drag-and-drop,\n  notifications, search, analytics",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the gap"
+          },
+          "options": [
+            "Nothing, the list is complete",
+            "It has no scope boundary (no \"out of scope\" line), so the agent may invent extra features",
+            "Features must be written in JSON",
+            "It should not list drag-and-drop"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A good core-features section draws a boundary. Without an explicit out-of-scope line, the agent has no signal about where to stop and may gold-plate.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "Which of the 5 prompt principles does this prompt MOST clearly violate?",
+          "codeSnippet": {
+            "code": "\"Add drag-and-drop to the app and make it fast and clean.\"",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "What is missing?"
+          },
+          "options": [
+            "Nothing, it is specific enough",
+            "It lacks specific scope and technical context; \"fast and clean\" are adjectives, not instructions",
+            "It asks for too much reasoning",
+            "It over-specifies the output format"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The prompt has no specific scope (what data, where), no technical context (stack), and replaces real instructions with adjectives. Length is not specificity.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Which prompt principle is shown by the highlighted line?",
+          "codeSnippet": {
+            "code": "\"...implement card ordering.\n Do not use WebSockets - use HTTP polling for notifications.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Name the principle"
+          },
+          "options": [
+            "Specify the output format",
+            "State constraints explicitly",
+            "Ask for reasoning",
+            "Provide technical context"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"Do not use WebSockets\" is an explicit constraint, a boundary telling the agent what it must not do.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Which required brief section is this line part of?",
+          "codeSnippet": {
+            "code": "Frontend: Next.js + React + TypeScript + Tailwind CSS\nBackend: Flask + Python\nDatabase: PostgreSQL with SQLAlchemy",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which section?"
+          },
+          "options": [
+            "Non-functional requirements",
+            "User roles",
+            "Technical constraints & stack",
+            "Overview"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Naming the exact frameworks and database is the technical constraints & stack section, it makes the agent generate code that targets the right tools.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Matching the Tool to the Moment",
+    "order": 8,
+    "content": {
+      "text": "## Back to the warm-up question\n\nRemember the three answers you wrote in the warm-up? Here is the decision guide. The trick is to match the tool's **center of gravity** to where you are in the work.\n\n| Where you are | Reach for | Why |\n| ------------- | --------- | --- |\n| Planning a new feature from a brief | **Spec-driven (Kiro)** | It turns intent into reviewable specs before code exists |\n| Implementing one well-defined task | **Agentic (Claude Code)** | It executes across files and runs commands autonomously |\n| Finishing code you are mid-typing | **Inline (Cursor / Copilot)** | It predicts the next lines without leaving the editor |\n\n### Walking the task app through all three\n\n1. **Start (spec-driven):** you give Kiro the project brief -> it generates `requirements.md` for boards, cards, drag-and-drop. You review the plan.\n2. **Build (agentic):** with the design approved, you tell Claude Code *\"implement the PATCH /cards/<id>/position Flask endpoint based on design.md\"* -> it edits the route, the model, and the tests.\n3. **Polish (inline):** while hand-writing the React side, you type `const useDragAndDrop = (` and Copilot autocompletes the hook body.\n\n### The same instinct as last lecture\n\nThis maps onto the AI development life cycle you learned: spec-driven tools dominate the **Requirements and Design** phases; agentic tools dominate **Implementation and Testing**; inline assistants help **everywhere you are typing**. You do not pick one tool for the whole project, you switch tools as the work changes shape.\n\n A senior engineer's habit: name the moment first (\"I am planning\" vs \"I am implementing\" vs \"I am typing\"), then pick the tool. The wrong tool for the moment feels like fighting the tool.\n\n Do not force one tool to do everything. Planning a whole feature through autocomplete is painful; finishing a one-line function by writing a full spec is wasteful.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "How Your Brief Becomes Kiro's Input Tomorrow",
+    "order": 9,
+    "content": {
+      "text": "## The brief is not a throwaway: it feeds two Kiro surfaces\n\nThe project brief you wrote in Hands-On 1 is the seed for the work you do tomorrow. It flows into Kiro in two ways.\n\n### 1. Into the spec `requirements.md`\n\nWhen you create the `task-management-app` spec and ask Kiro to generate requirements, it reads your brief and turns each section into structured requirements:\n\n- **Overview** -> the spec's Introduction.\n- **User roles** -> the actors in each user story (\"As a Member...\", \"As an Admin...\").\n- **Core features** -> one requirement per feature, each with EARS acceptance criteria.\n- **Non-functional requirements** -> the spec's non-functional section, already measurable.\n\n### 2. Into steering `product.md` and `tech.md`\n\nKiro keeps persistent context in `.kiro/steering/`. Your brief maps almost one-to-one onto the two default steering files:\n\n| Brief section | Steering file |\n| ------------- | ------------- |\n| Overview, user roles, core features | `product.md` (product purpose, users, features) |\n| Tech stack | `tech.md` (frameworks, libraries, constraints) |\n\nBecause steering is loaded into **every** interaction, a brief written into `product.md` and `tech.md` means every future prompt already knows your stack and your users, you stop repeating \"we use Flask and PostgreSQL\" in every message.\n\n This is the real payoff of a structured brief: the better organized it is, the cleaner it slots into both `requirements.md` and the steering files, and the less you have to re-explain later.\n\n A brief missing its tech-stack section produces a weak `tech.md`, and then the agent guesses your stack on every task. The five sections are not bureaucracy, each one feeds a specific downstream artifact.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Prompt Anti-Patterns & the Cost of Vagueness",
+    "order": 10,
+    "content": {
+      "text": "## The same five principles, seen as mistakes to avoid\n\nEvery principle has a matching anti-pattern. Recognising the anti-pattern in your own prompt is how you fix it before you hit send.\n\n| Anti-pattern | The fix (principle) | Task app example fix |\n| ------------ | ------------------- | -------------------- |\n| **Vague scope** — \"add ordering\" | Be specific | \"FLOAT `order` column on the `cards` table\" |\n| **No format** — \"give me the API\" | Specify output format | \"list of endpoints: method, path, body, response\" |\n| **No context** — \"build the backend\" | Provide tech context | \"Flask + SQLAlchemy + PostgreSQL\" |\n| **No boundaries** — \"make it live\" | State constraints | \"no WebSockets — use HTTP polling\" |\n| **No justification** — \"just do it\" | Ask for reasoning | \"explain why FLOAT order beats reindexing\" |\n\n### Before and after\n\n> (wrong) **Before:** *\"Build the notifications feature, make it real-time and scalable.\"*\n>\n> (correct) **After:** *\"Add a notifications feature: notify a Member when mentioned in a card comment (scope), using Flask + SQLAlchemy + PostgreSQL (context). Return the SQLAlchemy model plus the Flask endpoints with method, path, body, and response shape (format). Do not use WebSockets, poll every 30 seconds (constraint). Explain why polling fits this app's scale better than WebSockets (reasoning).\"*\n\nThe \"before\" feels faster to type but costs you more: the agent guesses real-time tech (probably WebSockets), guesses the data model, and returns code in a shape you have to reverse-engineer. The \"after\" gets you a reviewable, correct answer on the first try.\n\n### Why this matters more with an agent\n\nA human teammate fills gaps with judgement and asks clarifying questions. An agent fills gaps with **its best guess** and proceeds confidently. So the cost of a vague prompt is higher with AI, not lower: you get a fast, confident, *wrong* result. **Specificity is how you stay in control.**\n\n A quick self-check before sending any engineering prompt: can I point to scope, format, context, a constraint, and a request for reasoning? If one is missing, add it.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-11",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Brief You Submit to Kiro Tomorrow",
+    "order": 11,
+    "content": {
+      "text": "## From a one-line idea to a complete, AI-ready brief\n\nWatch the whole chain come together. This is the exact document (and the first prompt) you will use tomorrow.\n\n**The idea (one line):** *\"A Trello-style task management app for teams.\"*\n\n**Step 1. Pick the tool for the moment.** You are *planning*, so you reach for the **spec-driven** tool: Kiro. (Tomorrow you switch to agentic Claude Code to build, and inline Copilot while typing, but planning starts in Kiro.)\n\n**Step 2 (Write the structured brief** (all five sections) the complete artifact is below).\n\n**Step 3. Create the spec in Kiro.** Specs panel -> **+** -> name it `task-management-app`. Paste the brief.\n\n**Step 4. Drive generation with a strong, 5-principle prompt:**\n\n> *\"Using the project brief above, generate `requirements.md` for the task management app **(context)**. Produce one requirement per core feature, each as a user story plus EARS acceptance criteria **(format/scope)**. Cover all three roles (Guest, Member, Admin) and the eight features. Do not add features beyond the brief **(constraint)**. After the requirements, briefly explain how you grouped the features **(reasoning)**.\"*\n\n**Step 5. Review and iterate** in Supervised mode. The brief fed the spec; the spec feeds the design; the design feeds the code. Every artifact traces back to the brief you are about to write.\n\nThis is the loop for the rest of the module, and it all starts with the document below.",
+      "codeSnippets": [
+        {
+          "code": "# Project Brief — Task Management Application\n\n## 1. Overview\nA team task management web app, like Trello: members organize work on\nboards made of columns and cards, move cards as work progresses, discuss\nin comments, and track activity. The goal is fast, shared visibility of\nwho is doing what.\n\n## 2. User Roles\n- Guest:  view a board shared via invite link. Cannot create, edit, or comment.\n- Member: create columns, cards, and comments; drag cards between columns;\n          search; receive notifications. Cannot delete the board or manage members.\n- Admin:  everything a Member can, plus manage columns, members, board settings,\n          and view analytics. Cannot access boards of teams they do not belong to.\n\n## 3. Core Features\n- Boards:        a workspace owned by a team.\n- Columns:       ordered lists within a board (e.g. To Do, Doing, Done).\n- Cards:         tasks that live in a column, with title and description.\n- Comments:      threaded messages on a card.\n- Drag-and-drop: move a card between columns; order persists.\n- Notifications: alert a Member when mentioned in a comment (HTTP polling).\n- Search:        find cards across a member's boards by title keyword.\n- Analytics:     per-board counts of cards by column and activity over time.\nOut of scope (v1): file attachments, email digests, third-party integrations.\n\n## 4. Tech Stack\n- Frontend: Next.js + React + TypeScript + Tailwind CSS\n- Backend:  Flask + Python\n- Database: PostgreSQL with SQLAlchemy\n\n## 5. Non-functional Requirements\n1. The system shall return API responses in under 300 ms for 95% of requests.\n2. The system shall support at least 200 concurrent users active on one board\n   without degraded response time.\n3. The system shall restrict each board's data to its team members only.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "The complete project brief, your real Kiro input"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-12",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Tools, Briefs & Prompt Mastery",
+    "order": 12,
+    "content": {
+      "title": "End-of-Lecture Quiz: Tools, Briefs & Prompt Mastery",
+      "description": "Tests tool-to-moment matching, how a brief feeds Kiro, and applying the 5 prompt principles.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "For this moment in the work, which tool category is the best fit?",
+          "codeSnippet": {
+            "code": "The design.md is approved. You need one task done:\n\"Implement the PATCH /cards/<id>/position Flask endpoint.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Pick the category"
+          },
+          "options": [
+            "Inline assistant. Copilot autocomplete",
+            "Agentic coding. Claude Code executes the task across files",
+            "Spec-driven. Kiro writes another spec",
+            "No tool, write it fully by hand"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A single well-defined implementation task from an approved design is the agentic category: Claude Code edits the route, model, and tests autonomously.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Your brief section maps to which Kiro steering file?",
+          "codeSnippet": {
+            "code": "## Tech Stack\nNext.js + React + TypeScript + Tailwind | Flask + Python | PostgreSQL + SQLAlchemy",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which steering file?"
+          },
+          "options": [
+            "product.md",
+            "tech.md",
+            "structure.md",
+            "requirements.md"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The tech-stack section maps to tech.md (frameworks, libraries, tools, constraints). product.md holds purpose, users, and features.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "Which 5-principle elements are MISSING from this prompt?",
+          "codeSnippet": {
+            "code": "\"Implement card position tracking with a FLOAT order column\n on the cards table, returned as a list of Flask endpoints\n with method, path, body, and response shape.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "What is still missing?"
+          },
+          "options": [
+            "Nothing, all five are present",
+            "It has scope and format, but is missing an explicit constraint and a request for reasoning",
+            "It is missing the output format",
+            "It is missing the specific scope"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Scope (FLOAT order column) and format (list of endpoints with shapes) are present, but there is no explicit constraint and no request for reasoning.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "Why is a vague prompt MORE costly with an AI agent than with a human teammate?",
+          "codeSnippet": {
+            "code": "Prompt: \"Build the notifications feature, make it real-time.\"",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "Reason it through"
+          },
+          "options": [
+            "It is not, agents always ask clarifying questions first",
+            "An agent fills gaps with a confident best guess and proceeds, so you get a fast, confident, possibly-wrong result",
+            "Agents refuse vague prompts entirely",
+            "Humans cannot handle vague prompts at all"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A human asks clarifying questions; an agent guesses and proceeds confidently. So vagueness produces a fast but wrong result, specificity keeps you in control.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which required brief section does this content belong to?",
+          "codeSnippet": {
+            "code": "- API responses under 300 ms for 95% of requests\n- support 200 concurrent users on one board",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Name the section"
+          },
+          "options": [
+            "Core features",
+            "Non-functional requirements",
+            "User roles",
+            "Overview"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Measurable quality targets like response time and concurrent users are the non-functional requirements section of the brief.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which prompt principle does the highlighted clause add?",
+          "codeSnippet": {
+            "code": "\"...track card order with a FLOAT column.\n Explain why you chose this over reindexing every card on each move.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Name the principle"
+          },
+          "options": [
+            "Provide technical context",
+            "Specify the output format",
+            "Ask for reasoning",
+            "State constraints explicitly"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Asking the agent to justify its choice is the \"ask for reasoning\" principle, it lets you review the decision, not just the code.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You now know which AI tool fits which moment, and you have written the real project brief and prompts that will drive Kiro to build the task management app. The pattern repeats all module: pick the tool for the moment, feed it a structured brief, and steer it with prompts that name scope, format, context, constraints, and reasoning. Tomorrow your brief becomes a spec, and the spec becomes the app.",
+      "reviewQuestions": [
+        "What are the three categories of AI development tools, and which example tool represents each?",
+        "For each tool category, what moment in the workflow does it fit best?",
+        "What are the five required sections of an AI-ready project brief?",
+        "Why is the \"out of scope\" boundary in the core-features section so important for an agent?",
+        "What are the five principles of a good engineering prompt?",
+        "Which brief sections feed Kiro's product.md, which feed tech.md, and which feed requirements.md?",
+        "Why is a vague prompt more costly with an AI agent than with a human teammate?",
+        "Why is prompt length not the same as prompt specificity?",
+        "What makes a non-functional requirement in a brief measurable rather than just an adjective?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Take the request \"add search to the task app\" and rewrite it as a prompt using all five principles, naming the stack and the exact search behavior.",
+        "**Exercise 2:** Write a one-paragraph project brief for a different app (e.g. a habit tracker) covering all five required sections.",
+        "**Exercise 3:** For three tasks (plan a feature, implement an endpoint, finish a typed-out function), name which tool category you would use and why.",
+        "**Exercise 4:** Take your Hands-On 1 brief and split it into a draft product.md and a draft tech.md for Kiro steering.",
+        "**Exercise 5:** Find a vague prompt you have written before and run it through the 5-principle pre-flight checklist, fixing each gap."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write two versions of the same prompt (a weak one and a strong one) for the analytics feature, and predict how the agent's output will differ.",
+        "**Challenge 2:** Design a brief whose scope boundaries deliberately defer notifications and analytics to v2, and justify why a smaller v1 scope is the better first prompt to Kiro.",
+        "**Challenge 3:** Write a single 5-principle prompt that asks Kiro to generate the full requirements.md for all eight core features, with constraints that prevent it from adding anything outside the brief."
+      ],
+      "explorationQuestions": [
+        "As tools blur (Cursor adds an agent, Kiro adds chat), does the three-category model still help you choose? When does it break down?",
+        "If steering files already carry your stack and users, how much shorter can your day-to-day prompts become?",
+        "Is there a point where a brief is too detailed and starts constraining good ideas the agent might have? Where is the line?",
+        "Which of the five prompt principles do you most often skip, and what does skipping it usually cost you?"
+      ],
+      "keyPoints": [
+        "**Three tool categories:** spec-driven (Kiro), agentic coding (Claude Code), inline assistant (Cursor/Copilot), each built for a different moment.",
+        "**Match the tool to the moment:** planning -> spec-driven; implementing a task -> agentic; typing code -> inline.",
+        "**A project brief has five sections:** overview, user roles, core features (with scope boundary), tech stack, and non-functional requirements.",
+        "**Scope boundaries matter:** an explicit \"out of scope\" line stops the agent inventing features.",
+        "**Name the exact stack:** Next.js/React/TS/Tailwind, Flask/Python, PostgreSQL+SQLAlchemy, so generated code targets the right tools.",
+        "**Non-functional requirements must be measurable:** a response-time number and a concurrent-users number, not \"fast\" and \"scalable\".",
+        "**The 5 prompt principles:** specific scope, output format, technical context, explicit constraints, and a request for reasoning.",
+        "**Length is not specificity:** a long prompt full of adjectives is still vague; concrete instructions are what matter.",
+        "**Vagueness is costlier with AI:** an agent guesses and proceeds confidently, so a vague prompt yields a fast, confident, wrong result.",
+        "**The brief feeds Kiro:** overview/roles/features -> product.md and requirements.md; tech stack -> tech.md; non-functional -> requirements.md.",
+        "**This is your real input:** the brief and prompts you wrote today are exactly what you submit to Kiro tomorrow to generate the task app spec."
+      ]
+    }
+  }
+]

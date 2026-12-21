@@ -1,0 +1,561 @@
+[
+  {
+    "id": "module-2-week-2-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Where Does App Data Live?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------------|---------------------------------|\n| 15 min | Part 1A: Relational Databases (Theory) | Discussion + brief lecture |\n| 35 min | Part 1B: Install PostgreSQL | Guided hands-on |\n| 10 min | Break | — |\n| 35 min | Part 2A: Install pgAdmin + Explore DB | Guided hands-on × 2 |\n| 15 min | Part 2B: Create revoshop_db | Hands-on practice |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Discussion Opener\n\nLook at your phone. You probably have Instagram, Tokopedia, or WhatsApp installed. When you scroll your feed, you see photos from thousands of people. When you search for a product on Tokopedia, results appear in milliseconds.\n\n**Where do you think all of that data is stored?**\n\n- 2 billion Instagram users, each with a profile, posts, and followers?\n- Millions of product listings on Tokopedia, each with a price, stock, and seller?\n- Every chat message you've ever sent on WhatsApp?\n\n**Discussion (5 min):** If you had to store 1 million user records (name, email, password, profile photo URL) what would you use? A text file? Excel? What problems would each approach have?\n\n---\n\n## Recap\n\n- **Module 1:** Pseudocode and logic, thinking like a programmer.\n- **Week 1:** Terminal, Git, GitHub, Markdown, the developer toolkit.\n- **Today:** Databases, where apps store data permanently. If you haven't set up your terminal from Week 1, tell your instructor now.",
+      "learningObjectives": [
+        "Explain what a relational database is and why applications need one",
+        "Install PostgreSQL locally and verify the installation via terminal",
+        "Install pgAdmin, connect to the local server, and create learning_db",
+        "Navigate the pgAdmin interface and explore an existing database visually",
+        "Create the project database revoshop_db and verify it in the server tree"
+      ],
+      "context": "Every web application needs a place to store data permanently and retrieve it reliably. Understanding databases is the foundation of backend development, everything in Weeks 2–6 builds on what you set up today.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is a Relational Database?",
+    "order": 2,
+    "content": {
+      "text": "## The Problem: Data Needs a Home\n\nA text file can store data, but it cannot handle two users writing at the same time, or find one record among millions in milliseconds, or recover from a server crash mid-write. You need a **database**.\n\n---\n\n## Tables, Rows, and Columns\n\nA **relational database** organizes data into **tables**, like spreadsheet tabs with strict rules:\n\n- **Table**: stores one type of entity (e.g., `users`, `products`)\n- **Column**: one attribute with a fixed data type (e.g., `email VARCHAR`, `price NUMERIC`)\n- **Row**: one complete record\n\n### Example: the `users` table\n\n| id | name | email | joined_date |\n|----|---------------|--------------------|-------------|\n| 1 | Budi Santoso | budi@email.com | 2024-01-15 |\n| 2 | Siti Rahayu | siti@email.com | 2024-02-03 |\n\n---\n\n## Why \"Relational\"?\n\nTables link to each other through **ID columns** instead of duplicating data:\n\n| order_id | user_id | total |\n|----------|---------|-----------|\n| 101 | 1 | 12000000 |\n| 102 | 2 | 500000 |\n\n`user_id = 1` points to Budi Santoso in the `users` table. No need to repeat his name and email on every order, we reference his ID. This linking is what makes it **relational**.\n\n---\n\n## Real-World Examples\n\n| Platform | What they store in databases |\n|-----------|---------------------------------------------------|\n| Instagram | Users, posts, likes, comments, followers |\n| Tokopedia | Products, sellers, orders, payments, reviews |\n| WhatsApp | Users, messages, groups, media metadata |\n\n Every app you use daily runs on a database. When you like a post, that like is a row inserted into a database table in milliseconds.\n\n Databases aren't only for big companies, even a simple personal blog needs one to store posts, users, and comments persistently.",
+      "codeSnippets": [
+        {
+          "code": "-- Three related tables — the core of a relational database\n\n-- Table: users\n-- id | name          | email\n--  1 | Budi Santoso  | budi@email.com\n--  2 | Siti Rahayu   | siti@email.com\n\n-- Table: products\n-- id | name    | price\n--  1 | Laptop  | 12000000\n--  2 | Mouse   |   150000\n\n-- Table: orders (links users products via IDs)\n-- id | user_id | product_id | quantity\n--  1 |       1 |          1 |        1   -- Budi bought 1 Laptop\n--  2 |       2 |          2 |        2   -- Siti bought 2 Mice",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Relational Tables. Conceptual Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "PostgreSQL & the Database Hierarchy",
+    "order": 3,
+    "content": {
+      "text": "## What is PostgreSQL?\n\n**PostgreSQL** (often called Postgres) is a free, open-source, production-grade relational database management system trusted by companies from solo startups to Instagram and Spotify.\n\n| Feature | What it means for you |\n|---------|----------------------|\n| Free & open-source | No licensing costs |\n| ACID compliant | Data is safe even during crashes |\n| Full SQL standard | Skills transfer to MySQL, SQLite |\n| High performance | Handles millions of queries/second |\n\n---\n\n## Client-Server Model\n\nPostgreSQL runs as a **server** on your machine. You connect to it using a **client** (terminal `psql` or graphical `pgAdmin`):\n\n```\nYour Flask app  →  PostgreSQL client  →  Server on localhost:5432  →  Database files\n```\n\n- **Port 5432**. PostgreSQL's default port\n- **postgres**: the superuser admin account created during installation\n\n---\n\n## The Object Hierarchy\n\nEverything in PostgreSQL lives in a strict hierarchy:\n\n```\nPostgreSQL Server  (localhost:5432)\n└── Database: learning_db\n    └── Schema: public          (default namespace)\n        ├── Table: users\n        ├── Table: products\n        └── Table: orders\n```\n\n| Level | Example | Purpose |\n|----------|-----------------|--------------------------------------|\n| Server | localhost:5432 | Runs the engine, holds all databases |\n| Database | learning_db | Isolated container for one project |\n| Schema | public | Namespace/folder for tables |\n| Table | users | Stores rows of one entity type |\n\n---\n\n## Common Data Types\n\n| Type | Stores | Example values |\n|------------|-------------------------|--------------------|\n| SERIAL | Auto-increment integer | 1, 2, 3 … |\n| INTEGER | Whole numbers | 42, -7 |\n| VARCHAR(n) | Text up to n chars | 'Budi', 'email@…' |\n| TEXT | Unlimited text | Long descriptions |\n| BOOLEAN | True / false | TRUE, FALSE |\n| NUMERIC | Precise decimals | 12500.99 |\n| TIMESTAMP | Date + time | 2024-01-15 10:30 |\n\n**Primary key rule:** Always use `SERIAL` for your `id` column, never email or name. An integer ID never changes; emails and names do.",
+      "codeSnippets": [
+        {
+          "code": "# psql quick reference — navigate the hierarchy from the terminal\n\n# Connect as the postgres superuser\npsql -U postgres\n\n# List all databases on this server  (= \"Databases\" folder in pgAdmin)\nl\n\n# Connect to a specific database\nc learning_db\n\n# List all tables in the current schema\ndt\n\n# Describe a table (columns, types, constraints)\nd users\n\n# Exit psql\nq",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "psql Navigation Commands"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Tables Up Close: Columns, Keys & NULL",
+    "order": 4,
+    "content": {
+      "text": "## Columns Define the Structure\n\nWhen a table is created, you choose:\n1. **Column name**, what attribute it stores\n2. **Data type**, what kind of data is allowed\n3. **Constraints**, rules all data must follow\n\nExample, a well-designed `users` table:\n\n| Column | Data Type | Constraint |\n|-------------|-------------|--------------------------|\n| id | SERIAL | PRIMARY KEY |\n| name | VARCHAR(100)| NOT NULL |\n| email | VARCHAR(255)| UNIQUE, NOT NULL |\n| is_active | BOOLEAN | DEFAULT TRUE |\n| created_at | TIMESTAMP | DEFAULT NOW() |\n\n---\n\n## Key Constraints\n\n| Constraint | Rule it enforces |\n|-------------|-------------------------------------------------------|\n| PRIMARY KEY | Unique + NOT NULL — every row has one, no duplicates |\n| NOT NULL | Column must always have a value |\n| UNIQUE | No two rows can share this value |\n| DEFAULT | Value used if you don't provide one |\n\n---\n\n## SERIAL: Auto-Increment IDs\n\n`SERIAL` generates integers automatically:\n\n| Insert | id assigned |\n|--------|-------------|\n| Row 1 | 1 |\n| Row 2 | 2 |\n| Row 3 | 3 |\n\nYou never provide the `id` value. PostgreSQL handles it.\n\n---\n\n## NULL vs Empty\n\n**NULL** = no value at all (unknown/absent). Different from:\n- `''`, empty string (zero characters)\n- `0`, the integer zero\n- `FALSE`, the boolean false\n\n**Design rule:** Use NOT NULL on required columns. NULL is for genuinely optional data, not for lazy design.\n\n---\n\n## Viewing Table Structure in pgAdmin\n\nTo inspect any table's columns without SQL:\n1. Expand: Databases -> your_db -> Schemas -> public -> Tables\n2. Click the table name\n3. Right panel -> **\"Columns\"** tab\n4. See each column: name, data type, nullable, default\n\nYou will practice this in the next hands-on steps.",
+      "codeSnippets": [
+        {
+          "code": "-- Preview: what a CREATE TABLE statement looks like\n-- (You write this yourself in Lecture 2 — read it now to connect the concepts)\n\nCREATE TABLE users (\n    id          SERIAL        PRIMARY KEY,        -- auto 1, 2, 3…\n    name        VARCHAR(100)  NOT NULL,           -- required, max 100 chars\n    email       VARCHAR(255)  UNIQUE NOT NULL,    -- required, globally unique\n    is_active   BOOLEAN       DEFAULT TRUE,       -- optional, defaults to true\n    created_at  TIMESTAMP     DEFAULT NOW()       -- auto-set to current time\n);",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Table Definition. SQL Preview"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Install PostgreSQL & Verify via Terminal",
+    "order": 5,
+    "content": {
+      "instructions": "Install PostgreSQL on your local machine step by step, following along in real time. At the end you will confirm the installation is working by running a command in your terminal.",
+      "guidanceSteps": [
+        "Step 1. Download: Go to https://www.postgresql.org/download/ and choose the installer for your OS (Windows, macOS, or Linux). Download the latest stable version (16.x).",
+        "Step 2. Run the installer: Open the downloaded file and follow the wizard. Accept the default installation directory. When the component selection appears, keep all components checked (PostgreSQL Server, pgAdmin, Stack Builder, Command Line Tools).",
+        "Step 3. Set the superuser password: When the wizard asks for a password for the postgres superuser, enter \"postgres123\" (everyone uses this for consistency). Remember it, you will need it every time you connect.",
+        "Step 4. Finish the installation: Leave the default port (5432). Continue through the wizard and click Finish. You can uncheck \"Launch Stack Builder\" on the last screen.",
+        "Step 5. Add PostgreSQL to your PATH (Windows only): Search \"Edit the system environment variables\" -> Environment Variables -> System Variables -> find \"Path\" -> Edit -> New -> add C:\\Program Files\\PostgreSQL\\16\\bin -> OK all dialogs. Then close and reopen your terminal.",
+        "Step 6. Verify the installation: Open your terminal and run: psql --version. You should see output like \"psql (PostgreSQL) 16.x\". If you see \"command not found\", ask for help with your PATH configuration."
+      ],
+      "starterCode": "# Run this in your terminal after installation to verify everything works\n\n# Check the PostgreSQL client version\npsql --version\n\n# Connect to PostgreSQL as the postgres superuser\n# Enter your password when prompted (postgres123)\npsql -U postgres\n\n# Inside psql — list all databases on the server\nl\n\n# Exit psql\nq",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "macOS with Homebrew: brew install postgresql@16, then start it with: brew services start postgresql@16",
+        "Linux (Ubuntu/Debian): sudo apt install postgresql postgresql-contrib, then: sudo systemctl start postgresql",
+        "If psql --version is not found on Windows, double-check the PATH step, restart your terminal after adding the path",
+        "If you already have PostgreSQL installed from a previous project, run psql --version first, you may not need to reinstall"
+      ],
+      "expectedOutput": "$ psql --version\npsql (PostgreSQL) 16.2\n\n$ psql -U postgres\nPassword for user postgres:\npsql (16.2)\nType \"help\" for help.\n\npostgres=# \\l\n                                  List of databases\n   Name    |  Owner   | Encoding |   Collate   |    Ctype\n-----------+----------+----------+-------------+-------------\n postgres  | postgres | UTF8     | en_US.UTF-8 | en_US.UTF-8\n template0 | postgres | UTF8     | en_US.UTF-8 | en_US.UTF-8\n template1 | postgres | UTF8     | en_US.UTF-8 | en_US.UTF-8"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Databases & PostgreSQL Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Databases & PostgreSQL Basics",
+      "description": "Quick check on relational database concepts and the PostgreSQL setup you just completed.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this terminal command output when PostgreSQL is correctly installed?",
+          "codeSnippet": {
+            "code": "psql --version",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "psql: command not found",
+            "psql (PostgreSQL) 16.x",
+            "PostgreSQL server started on port 5432",
+            "Connected to database: postgres"
+          ],
+          "correctAnswer": 1,
+          "explanation": "psql --version prints the installed version of the psql client. Output looks like: psql (PostgreSQL) 16.2. \"Command not found\" means PostgreSQL is not in your PATH.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "A student tries to connect but gets a \"role does not exist\" error. What is wrong?",
+          "codeSnippet": {
+            "code": "psql -U admin -h localhost",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong with this command",
+            "The default PostgreSQL superuser is \"postgres\", not \"admin\"",
+            "The -h flag is not valid for psql",
+            "You must always include a database name with -d"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The PostgreSQL default superuser is called \"postgres\". Using \"admin\" causes a \"role does not exist\" error. Correct command: psql -U postgres -h localhost.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which is the correct hierarchy from largest to smallest in PostgreSQL?",
+          "codeSnippet": {
+            "code": "# PostgreSQL organizes objects in a strict hierarchy.\n# Which order is correct?\n\n# A: Database Server Schema Table\n# B: Server Database Schema Table\n# C: Schema Table Database Server\n# D: Server Schema Database Table",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "A: Database -> Server -> Schema -> Table",
+            "B: Server -> Database -> Schema -> Table",
+            "C: Schema -> Table -> Database -> Server",
+            "D: Server -> Schema -> Database -> Table"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Server (port 5432) -> Database (e.g., learning_db) -> Schema (e.g., public) -> Table (e.g., users). A server holds many databases; each database holds schemas; each schema holds tables.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which psql command lists all databases on the currently connected server?",
+          "codeSnippet": {
+            "code": "# Connected to psql as postgres\n# Which command shows all available databases?\n\npostgres=# ___",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "\\databases",
+            "\\l",
+            "SHOW DATABASES;",
+            "SELECT * FROM databases;"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\\l (backslash-L) lists all databases in psql. SHOW DATABASES; is MySQL syntax and will not work in PostgreSQL.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Which PostgreSQL data type is best for storing product prices like \"12500.99\"?",
+          "codeSnippet": {
+            "code": "-- Designing a products table.\n-- Which type should \"price\" use?\n\nCREATE TABLE products (\n    id     SERIAL        PRIMARY KEY,\n    name   VARCHAR(100)  NOT NULL,\n    price  ???           NOT NULL   -- which type?\n);",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "VARCHAR(10)",
+            "BOOLEAN",
+            "NUMERIC",
+            "TEXT"
+          ],
+          "correctAnswer": 2,
+          "explanation": "NUMERIC stores precise decimal numbers, ideal for prices and financial values. VARCHAR for numbers prevents arithmetic (SUM, AVG). BOOLEAN is only for true/false.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "On which port does PostgreSQL listen by default?",
+          "codeSnippet": {
+            "code": "# pgAdmin \"Register Server\" dialog — Connection tab:\n# Host:     localhost\n# Port:     ????\n# Username: postgres",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "3306",
+            "8080",
+            "5432",
+            "27017"
+          ],
+          "correctAnswer": 2,
+          "explanation": "PostgreSQL's default port is 5432. Port 3306 is MySQL, 8080 is a common HTTP alternative, 27017 is MongoDB.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-7",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Install pgAdmin, Connect & Create learning_db",
+    "order": 7,
+    "content": {
+      "instructions": "Install pgAdmin 4, register a connection to your local PostgreSQL server, and create your first database called `learning_db` through the GUI. Follow each step on your own machine.",
+      "guidanceSteps": [
+        "Step 1. Download pgAdmin 4: Go to https://www.pgadmin.org/download/ and download pgAdmin 4 for your OS. Install it with default settings. pgAdmin is a graphical interface for PostgreSQL, it lets you explore and manage databases without memorizing terminal commands.",
+        "Step 2. Launch pgAdmin: Open pgAdmin 4. The first time it opens, it asks you to set a master password for pgAdmin itself (different from your postgres password). Set one you will remember.",
+        "Step 3. Register your local server: In the left Browser panel, right-click \"Servers\" -> \"Register\" -> \"Server\". A dialog opens. On the \"General\" tab, set Name to \"Local PostgreSQL\".",
+        "Step 4. Fill in connection details: Click the \"Connection\" tab. Fill in: Host = localhost, Port = 5432, Maintenance database = postgres, Username = postgres, Password = postgres123 (the password you set during PostgreSQL installation). Tick \"Save password\". Click Save.",
+        "Step 5. Verify the connection: Expand \"Local PostgreSQL\" in the browser tree. You should see a \"Databases\" folder. Expand it, you will see the system databases (postgres, template0, template1). If you see these, the connection works.",
+        "Step 6. Create learning_db: Right-click on \"Databases\" -> \"Create\" -> \"Database\". In the dialog, set the database name to \"learning_db\". Leave all other fields as default. Click Save. Verify that \"learning_db\" now appears in the browser tree."
+      ],
+      "starterCode": "# After creating learning_db in pgAdmin, verify it from terminal too\n\n# Connect to PostgreSQL\npsql -U postgres\n\n# List databases — learning_db must appear in this list\nl\n\n# Connect to learning_db directly\nc learning_db\n\n# Confirm you are in the right database\nconninfo",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If pgAdmin shows \"Connection refused\" when you save: the PostgreSQL service may not be running. Windows: open Services -> find \"postgresql-x64-16\" -> Start. macOS: brew services start postgresql@16",
+        "The pgAdmin master password and the postgres database password are two separate passwords, do not confuse them",
+        "If you closed pgAdmin and it asks for the master password again, use the one you set in Step 2",
+        "Database name is case-sensitive, type exactly \"learning_db\" with an underscore, all lowercase"
+      ],
+      "expectedOutput": "# pgAdmin browser tree after Step 6:\nServers\n└── Local PostgreSQL\n    └── Databases\n        ├── learning_db   ← newly created!\n        ├── postgres\n        ├── template0\n        └── template1\n\n# Terminal confirmation:\n$ psql -U postgres -c \"\\l\" | grep learning_db\n learning_db | postgres | UTF8 | ..."
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Tour pgAdmin & Explore a Real Database",
+    "order": 8,
+    "content": {
+      "instructions": "A pre-built sample database called `demo_store` will be loaded into your server. You will explore it visually in pgAdmin, browsing tables, viewing row data, and reading column properties. No SQL required yet; this is all point-and-click.",
+      "guidanceSteps": [
+        "Step 1. Load the sample database: Using the provided SQL file (demo_store.sql), open the pgAdmin Query Tool on your postgres database (right-click postgres -> Query Tool). Paste the SQL and press F5 to run it. Refresh the Databases folder, demo_store should now appear.",
+        "Step 2. Explore the pgAdmin layout: Click on \"demo_store\" in the browser tree. Notice the right panel switches to a Dashboard showing server metrics. Find the Query Tool button () in the toolbar and the Properties panel on the right. Take 1 minute to identify: Browser panel (left), Main panel (right), Toolbar (top).",
+        "Step 3. Count the tables: Expand demo_store -> Schemas -> public -> Tables. How many tables are there? Write the number in your notes. Right-click \"Tables\" -> \"Properties\" to see aggregate info.",
+        "Step 4. View table structure: Click the \"users\" table in the browser tree. In the right panel, click the \"Columns\" tab. Read the columns: name, data type, is nullable, default. Identify which column is the primary key. Do the same for the \"products\" table.",
+        "Step 5. Browse row data: Right-click on \"users\" -> \"View/Edit Data\" -> \"All Rows\". A data grid opens showing all rows. Scroll through the data. Click a column header to sort. Then do the same for \"products\" and \"orders\".",
+        "Step 6. Find the relationships: In the \"orders\" table data, find a column ending in \"_id\". Which table does it reference? Can you match an order's user_id to a row in the users table? Discuss with the person next to you."
+      ],
+      "starterCode": "-- Exploration queries you can run in the pgAdmin Query Tool\n-- to confirm what you see visually in the browser tree\n\n-- List all tables in the current database\nSELECT table_name\nFROM information_schema.tables\nWHERE table_schema = 'public'\nORDER BY table_name;\n\n-- Count rows in each table\nSELECT 'users'    AS table_name, COUNT(*) AS rows FROM users\nUNION ALL\nSELECT 'products',               COUNT(*)         FROM products\nUNION ALL\nSELECT 'orders',                 COUNT(*)         FROM orders;",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If demo_store does not appear after running the SQL file, click the refresh icon (circular arrow) next to \"Databases\" in the browser tree",
+        "To sort rows in the data grid, just click any column header, click again to reverse the sort order",
+        "If \"View/Edit Data\" shows an error, make sure you have connected to demo_store (double-click it first so it turns bold in the browser tree)",
+        "Look for columns named user_id, product_id, or order_id, these are foreign keys linking to other tables"
+      ],
+      "expectedOutput": "# After exploring, you should be able to answer:\n# 1. How many tables are in demo_store? e.g. 4\n# 2. What columns does the users table have? id, name, email, role, created_at\n# 3. What does user_id in orders refer to? the id column in the users table\n# 4. How many rows are in the products table? varies per sample data"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: An E-Commerce Database",
+    "order": 9,
+    "content": {
+      "text": "## How a Platform like Tokopedia Structures Its Data\n\nLet's look at a simplified e-commerce database, the type you would explore in pgAdmin if you joined a backend team. This connects what you just explored in the demo_store to a real-world scenario.\n\n---\n\n## Why Four Tables Instead of One?\n\n| Problem with one giant table | Solution |\n|------------------------------|----------|\n| User data repeated on every order | Store users once, reference by id |\n| Change email update 10,000 rows | Change one row in users table |\n| Product data mixed with transactions | Separate: products table vs orders table |\n\n**Each table has one responsibility.** This is the core database design principle.\n\n---\n\n## The Four Core Tables\n\n### users: everyone with an account\n\n| Column | Type | Note |\n|------------|--------------|-------------------------|\n| id | SERIAL | Primary key |\n| name | VARCHAR(100) | Display name |\n| email | VARCHAR(255) | Unique login identifier |\n| role | VARCHAR(20) | 'buyer' or 'seller' |\n| created_at | TIMESTAMP | Registration time |\n\n### products: items listed for sale\n\n| Column | Type | Note |\n|-----------|--------------|------------------------------|\n| id | SERIAL | Primary key |\n| seller_id | INTEGER | Links to users.id (seller) |\n| name | VARCHAR(255) | Product name |\n| price | NUMERIC | Price in rupiah |\n| stock | INTEGER | Available quantity |\n\n### orders: each checkout transaction\n\n| Column | Type | Note |\n|------------|-------------|--------------------------|\n| id | SERIAL | Primary key |\n| user_id | INTEGER | Links to users.id (buyer)|\n| total | NUMERIC | Order total |\n| status | VARCHAR(20) | 'pending', 'delivered' |\n| ordered_at | TIMESTAMP | When order was placed |\n\n### order_items: individual items within each order\n\n| Column | Type | Note |\n|------------|---------|----------------------------|\n| id | SERIAL | Primary key |\n| order_id | INTEGER | Links to orders.id |\n| product_id | INTEGER | Links to products.id |\n| quantity | INTEGER | Quantity purchased |\n| unit_price | NUMERIC | Price locked at purchase time |\n\n---\n\n## Reading the Relationships\n\nEvery `_id` column is a link to another table:\n- `products.seller_id` -> \"which user listed this product?\"\n- `orders.user_id` -> \"which user placed this order?\"\n- `order_items.order_id` -> \"which order does this item belong to?\"\n- `order_items.product_id` -> \"which product was ordered?\"\n\nIn Lectures 4 and 5, you will write SQL to query across these relationships.",
+      "codeSnippets": [
+        {
+          "code": "-- What this e-commerce data looks like across four tables in pgAdmin\n\n-- users\n-- id | name                | email              | role   | created_at\n--  1 | Budi Santoso        | budi@email.com     | buyer  | 2024-01-15 09:00\n--  2 | Toko Gadget Jakarta | toko@gadgetjkt.id  | seller | 2023-06-01 10:00\n--  3 | Siti Rahayu         | siti@gmail.com     | buyer  | 2024-03-10 14:00\n\n-- products\n-- id | seller_id | name            | price     | stock\n--  1 |         2 | Laptop ASUS ROG | 15000000  |   20\n--  2 |         2 | Mouse Logitech  |   250000  |  150\n\n-- orders\n-- id | user_id | total     | status    | ordered_at\n--  1 |       1 | 15250000  | delivered | 2024-04-01 11:30\n--  2 |       3 |   250000  | shipped   | 2024-04-05 09:15\n\n-- order_items\n-- id | order_id | product_id | quantity | unit_price\n--  1 |        1 |          1 |        1 | 15000000  -- Order 1: 1 Laptop\n--  2 |        1 |          2 |        1 |   250000  -- Order 1: 1 Mouse\n--  3 |        2 |          2 |        1 |   250000  -- Order 2: 1 Mouse\n\n-- Story: Budi (id=1) placed order #1 1 Laptop + 1 Mouse total 15,250,000\n-- Siti (id=3) placed order #2 1 Mouse total 250,000",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "E-commerce Database. Four Tables, Sample Data"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "pgAdmin Interface: Quick Reference",
+    "order": 10,
+    "content": {
+      "text": "## The Three Areas You Use Every Day\n\nNow that you have pgAdmin installed and explored a real database, here is a condensed reference for the three parts of the interface you will use in every lecture.\n\n---\n\n## 1: The Browser Panel (Left)\n\nThe object tree, your map of everything on the server:\n\n```\nServers\n└── Local PostgreSQL\n    └── Databases\n        └── learning_db\n            └── Schemas\n                └── public\n                    └── Tables       ← your tables live here\n```\n\n**Key actions:**\n- **▶ arrow**: expand a node\n- **Right-click**: context menu with all available actions\n- **Double-click a database**: connect to it (turns bold)\n\n---\n\n## 2: The Query Tool\n\nWhere you write and run SQL (starting Lecture 3):\n\n| Action | How |\n|--------|-----|\n| Open Query Tool | Right-click any database \"Query Tool\" |\n| Run a query | Press **F5** or click the ▶ play button |\n| See results | Bottom pane — rows appear as a table |\n| See row count | Status bar at the bottom |\n\n---\n\n## 3: View/Edit Data\n\nBrowse table rows without SQL:\n\n1. Right-click a table -> **\"View/Edit Data\"** -> **\"All Rows\"**\n2. Rows appear in a grid, scroll, sort by clicking column headers\n3. Use **\"First 100 Rows\"** for large production tables\n\n---\n\n## Properties Panel\n\nClick any object to see its metadata on the right:\n- **Database:** owner, encoding, size on disk\n- **Table:** columns, constraints, row count (Statistics tab)\n- **Column:** data type, nullable, default value\n\n---\n\n## Exploration Checklist (use this every time you meet a new database)\n\n| Step | Action | What you learn |\n|------|--------|----------------|\n| 1 | Expand Tables folder | How many entities the app tracks |\n| 2 | Click table Columns tab | What attributes each entity has |\n| 3 | View/Edit Data First 100 Rows | What real data looks like |\n| 4 | Look for `_id` columns | These link to other tables |\n| 5 | Check which columns are NOT NULL | These are required fields |\n\n**Professional habit:** Always explore table structure before writing a query. A query assuming a column named `email` fails if it is actually `user_email`.",
+      "codeSnippets": [
+        {
+          "code": "-- Safe read-only exploration queries for the pgAdmin Query Tool\n-- Run these on any database to understand its structure quickly\n\n-- List all tables in the current database\nSELECT table_name\nFROM information_schema.tables\nWHERE table_schema = 'public'\nORDER BY table_name;\n\n-- See all columns of a specific table\nSELECT column_name, data_type, is_nullable, column_default\nFROM information_schema.columns\nWHERE table_name = 'users'\nORDER BY ordinal_position;\n\n-- Count rows in a table\nSELECT COUNT(*) AS total_rows FROM users;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Exploration Queries. Safe, Read-Only"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Setup & SQL Client Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Setup & SQL Client Mastery",
+      "description": "Test your full understanding of pgAdmin navigation, database structure, data types, and PostgreSQL concepts.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "After connecting to psql, how do you switch into the learning_db database?",
+          "codeSnippet": {
+            "code": "# Currently at the psql prompt\npostgres=# ___",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "USE learning_db;",
+            "\\connect learning_db",
+            "\\c learning_db",
+            "SELECT DATABASE(learning_db);"
+          ],
+          "correctAnswer": 2,
+          "explanation": "\\c learning_db is the psql shortcut to connect to a database. \\connect learning_db also works, but \\c is the standard shorthand. USE is MySQL syntax.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is the design problem with this table?",
+          "codeSnippet": {
+            "code": "CREATE TABLE users (\n    email       VARCHAR(255)  PRIMARY KEY,  -- used as primary key\n    name        VARCHAR(100)  NOT NULL,\n    created_at  TIMESTAMP     DEFAULT NOW()\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the design problem"
+          },
+          "options": [
+            "Nothing is wrong, email is a valid primary key",
+            "VARCHAR cannot be a PRIMARY KEY type",
+            "If a user changes their email, all foreign key references break, use a SERIAL INTEGER id instead",
+            "PRIMARY KEY requires a separate UNIQUE constraint"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Emails can change. If \"budi@old.com\" becomes \"budi@new.com\", every table that stores that email as a foreign key must also update. A SERIAL id never changes, always use that for primary keys.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "In pgAdmin, how do you view all rows of a table named \"products\" without writing SQL?",
+          "codeSnippet": {
+            "code": "# pgAdmin browser tree — you are here:\nServers → Local PostgreSQL → Databases\n  → learning_db → Schemas → public\n    → Tables → products  ← right here",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Click the table name once, rows appear automatically",
+            "Right-click on \"products\" -> View/Edit Data -> All Rows",
+            "Go to Dashboard -> Tables -> products -> Data",
+            "Double-click the database name"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Right-click the table in the browser tree, then select \"View/Edit Data\" -> \"All Rows\". This opens a data grid with all rows, no SQL required.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which data type is correct for a column that stores only true or false?",
+          "codeSnippet": {
+            "code": "CREATE TABLE users (\n    id         SERIAL        PRIMARY KEY,\n    name       VARCHAR(100)  NOT NULL,\n    is_active  ___           DEFAULT TRUE   -- which type?\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Choose the correct data type"
+          },
+          "options": [
+            "VARCHAR(5)",
+            "INTEGER",
+            "BOOLEAN",
+            "TEXT"
+          ],
+          "correctAnswer": 2,
+          "explanation": "BOOLEAN is the correct type for true/false values and supports DEFAULT TRUE natively. VARCHAR(5) would store the string \"true\" which cannot use the DEFAULT TRUE syntax and is less efficient.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "What does user_id = 1 in the orders table mean?",
+          "codeSnippet": {
+            "code": "-- users table:\n-- id | name          | email\n--  1 | Budi Santoso  | budi@email.com\n--  2 | Siti Rahayu   | siti@email.com\n\n-- orders table:\n-- order_id | user_id | total     | status\n--        1 |       1 | 15000000  | delivered\n--        2 |       2 |   750000  | shipped",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "The order contains 1 item",
+            "Order #1 belongs to the user whose id is 1. Budi Santoso",
+            "This is the first order ever placed on the platform",
+            "user_id is the primary key of the orders table"
+          ],
+          "correctAnswer": 1,
+          "explanation": "user_id is a foreign key referencing the users table. user_id = 1 means \"the user with id = 1 (Budi Santoso) placed this order.\" This is the relational link between two tables.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "Three rows are inserted without specifying id. What id values do they receive?",
+          "codeSnippet": {
+            "code": "CREATE TABLE products (\n    id    SERIAL PRIMARY KEY,\n    name  VARCHAR(100) NOT NULL\n);\n\nINSERT INTO products (name) VALUES ('Laptop');\nINSERT INTO products (name) VALUES ('Mouse');\nINSERT INTO products (name) VALUES ('Keyboard');\n\n-- What are the id values of these three rows?",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "All three rows get id = 0",
+            "All three rows get id = NULL",
+            "Rows get id = 1, 2, 3 automatically",
+            "The INSERT fails because id was not provided"
+          ],
+          "correctAnswer": 2,
+          "explanation": "SERIAL auto-increments: 1 for the first insert, 2 for the second, 3 for the third. You never provide SERIAL values manually. PostgreSQL manages them automatically.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Create revoshop_db & Verify Your Setup",
+    "order": 12,
+    "content": {
+      "instructions": "Create the project database for the Revo Shop application, the fullstack e-commerce system you will build throughout this module. Follow the steps and verify each one before moving to the next. By the end, you will have a clean, confirmed development environment ready for Lecture 2.",
+      "guidanceSteps": [
+        "Step 1. Open pgAdmin: Launch pgAdmin 4 and ensure \"Local PostgreSQL\" is connected (it should be expanded in the browser tree showing databases). If it is collapsed, expand it and enter your password.",
+        "Step 2. Create revoshop_db: Right-click on \"Databases\" -> \"Create\" -> \"Database\". In the dialog, type the database name exactly as \"revoshop_db\" (lowercase, with underscore). Leave all other fields as default. Click Save.",
+        "Step 3. Verify in pgAdmin: Confirm that \"revoshop_db\" now appears in the browser tree under Databases. It should appear alongside learning_db and postgres.",
+        "Step 4. Verify via terminal: Open your terminal, run psql -U postgres and then \\l. Confirm revoshop_db appears in the list of databases. Exit with \\q.",
+        "Step 5. Connect to revoshop_db: In pgAdmin, double-click \"revoshop_db\", it should turn bold, indicating you are now connected to it. Expand its Schemas -> public -> Tables. The Tables folder will be empty for now, that is expected. You will add tables in Lecture 2.",
+        "Step 6. Document your setup: Fill in the verification checklist in your notes (the starter code below). Share your pgAdmin screenshot showing revoshop_db in the browser tree with your instructor."
+      ],
+      "starterCode": "# Fill in this setup record — submit it to your instructor\n\n# ── Your Environment ──────────────────────────────────────\n# Operating System: ___\n# PostgreSQL version:\n#   $ psql --version\n#   psql (PostgreSQL) ___\n\n# ── pgAdmin Connection ────────────────────────────────────\n# Server name:  Local PostgreSQL\n# Host:         localhost\n# Port:         5432\n# Username:     postgres\n\n# ── Databases Confirmed ───────────────────────────────────\n# Run this in terminal to confirm both databases exist:\npsql -U postgres -c \"l\"\n\n# Expected output must include:\n#   learning_db   | postgres | UTF8 | ...\n#   revoshop_db   | postgres | UTF8 | ...\n\n# ── Checklist ─────────────────────────────────────────────\n# [ ] psql --version runs without error\n# [ ] pgAdmin connects to Local PostgreSQL\n# [ ] learning_db appears in browser tree\n# [ ] revoshop_db appears in browser tree\n# [ ] Can expand revoshop_db Schemas public Tables (empty is OK)",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Database name is case-sensitive, type exactly \"revoshop_db\" with an underscore, all lowercase",
+        "If pgAdmin does not refresh automatically after creating the database, right-click on \"Databases\" -> \"Refresh\"",
+        "If psql -U postgres asks for a password, enter \"postgres123\", the same password you set during PostgreSQL installation",
+        "Both learning_db and revoshop_db should exist by the end of this step, do not delete learning_db, you will use it in upcoming lectures"
+      ],
+      "expectedOutput": "# Terminal output showing both databases:\n$ psql -U postgres -c \"\\l\"\n                         List of databases\n    Name       |  Owner   | Encoding |\n---------------+----------+----------+\n learning_db   | postgres | UTF8     |\n postgres      | postgres | UTF8     |\n revoshop_db   | postgres | UTF8     |  ← must be here!\n template0     | postgres | UTF8     |\n template1     | postgres | UTF8     |\n\n# pgAdmin browser tree:\nServers\n└── Local PostgreSQL\n    └── Databases\n        ├── learning_db\n        ├── revoshop_db   ← must appear here!\n        └── postgres"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you went from zero to a fully configured local database environment, you installed PostgreSQL, verified it from the terminal, connected pgAdmin, explored a real database visually, and created the project database you will use for the rest of this module. Every lecture from here builds directly on this setup.",
+      "reviewQuestions": [
+        "What is the difference between a database, a schema, and a table? Give a real example of each.",
+        "What is the default port PostgreSQL listens on, and why does it matter when connecting from pgAdmin?",
+        "What is the postgres superuser and why should you not use it for your production application?",
+        "Why do we use auto-incrementing SERIAL IDs instead of emails or names as primary keys?",
+        "What does the SERIAL data type do automatically when you insert a new row without specifying an id?",
+        "In pgAdmin, how do you view all rows in a table without writing any SQL?",
+        "What does NULL mean in a database column? How is it different from an empty string?",
+        "What is the difference between NOT NULL and UNIQUE constraints?",
+        "What does user_id = 3 in an orders table mean, and which table would you look in to find the details for that user?",
+        "What four letters does ACID stand for, and which property guarantees data survives a server crash?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** In pgAdmin, create two additional databases: test_db and sandbox_db. Verify they appear in the browser tree, then delete both. Practice the full create -> verify -> delete workflow.",
+        "**Exercise 2:** Open a terminal, connect with psql -U postgres, then run \\l, \\c learning_db, \\dt, and \\conninfo in sequence. Note what each command outputs and match it to what you see in pgAdmin.",
+        "**Exercise 3:** In pgAdmin, connect to the \"postgres\" system database and expand its Tables folder. Why is it empty? Search online for what the postgres system database is for.",
+        "**Exercise 4:** Draw on paper a table structure for a library system, a books table and a members table. What columns does each need? What is the primary key? What column would a loans table need to link back to both?",
+        "**Exercise 5:** Find the PostgreSQL documentation page on data types. Read about NUMERIC vs FLOAT vs REAL. Which would you use for bank account balances and why?"
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Research the difference between SERIAL and GENERATED ALWAYS AS IDENTITY in PostgreSQL. When was GENERATED ALWAYS introduced and why is it considered the modern replacement?",
+        "**Challenge 2:** In the pgAdmin Query Tool connected to learning_db, run SELECT version(); and SELECT current_database();, what does each return, and what does each part of the output tell you?",
+        "**Challenge 3:** Research how to reset a forgotten postgres superuser password using pg_hba.conf. Document the steps for your operating system, you will very likely need this at some point in your career.",
+        "**Challenge 4:** Find out what happens when you try to create a database named \"revoshop_db\" when one already exists. What error does PostgreSQL return? What SQL clause prevents this error?"
+      ],
+      "explorationQuestions": [
+        "Instagram has over 2 billion users and hundreds of billions of posts. How do companies handle tables this large? Research \"database sharding\" and \"horizontal scaling.\"",
+        "PostgreSQL is free and open-source. How do AWS RDS and Supabase make money offering \"managed PostgreSQL\"? What does \"managed\" actually mean in this context?",
+        "If a relational database requires you to define table structure upfront, how do startups iterate quickly when requirements change weekly? Research \"database migrations\" and tools like Alembic.",
+        "What happens to your database if your laptop dies? Research \"PostgreSQL backup strategies\": pg_dump, continuous archiving, and point-in-time recovery."
+      ],
+      "keyPoints": [
+        "**Relational databases** organize data into linked tables, each table stores one entity type, tables reference each other through ID columns.",
+        "**PostgreSQL** is a free, open-source, production-grade RDBMS that runs as a server process on port 5432.",
+        "**The postgres superuser** is the admin account created at install time. Use it in development only, never for production app connections.",
+        "**pgAdmin 4** is the graphical client. The browser tree navigates: Server -> Databases -> Schemas -> Tables.",
+        "**SERIAL** auto-increments: each new row gets the next integer (1, 2, 3...) automatically, never provide it manually.",
+        "**Primary keys** must be unique and NOT NULL. Always use SERIAL, not email, name, or any changeable value.",
+        "**NULL** means \"no value at all\", distinct from empty string, zero, or false. Use NOT NULL on required columns.",
+        "**Common data types:** SERIAL (auto-ID), INTEGER, VARCHAR(n), TEXT, BOOLEAN, NUMERIC (for prices), TIMESTAMP.",
+        "**View/Edit Data** (right-click table -> View/Edit Data -> All Rows) shows all rows in a grid, no SQL required.",
+        "**Foreign keys** are _id columns that link tables: orders.user_id references users.id to say \"this order belongs to that user.\"",
+        "**Database hierarchy:** Server -> Database -> Schema (public) -> Table, each level is a container for the next.",
+        "**Exploration habit:** Before writing any query, always check the table structure first, column names, types, and constraints."
+      ]
+    }
+  }
+]

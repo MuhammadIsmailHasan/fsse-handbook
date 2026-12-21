@@ -1,0 +1,543 @@
+[
+  {
+    "id": "module-2-week-6-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: How Do You Know Your API Works?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Why Test?] -> [Part 1B: Hands-on. First pytest Tests] -> [Part 2A: assert Variations & pytest.raises()] -> [Part 2B: Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------------|---------------------------------|\n| 25 min | Part 1A: What is unit testing & pytest? | Theory + discussion |\n| 25 min | Part 1B: Hands-on — First pytest tests | Guided coding |\n| 10 min | Break | — |\n| 25 min | Part 2A: assert variations & pytest.raises() | Theory + live demo |\n| 25 min | Part 2B: Exercise — test suite for utilities | Independent practice |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Discussion: How Do You Currently Check Your API?\n\nThink about the Flask API you built in Week 5. After making a change to one of your endpoints, how do you verify it still works?\n\n**Discussion (5 min):** Walk us through your exact steps when you want to confirm your API is still working after a code change.\n\n> Your answer probably sounds like: open Postman, click through each endpoint, check the response manually.\n>\n> Now consider: **what if your API has 50 endpoints, and you just made a change that silently broke 3 of them without any error message?** How long would it take to Postman-test all 50? What if you had to do this 10 times a day as a team?\n>\n> The core insight: **manual testing does not scale**. Professionals don't click through Postman before every deploy, they write automated tests that do it for them in seconds.\n\n---\n\n## Recap from Week 5\n\nBefore we dive in, let's confirm your Week 5 foundations:\n\n1. What does a `200 OK` vs a `404 Not Found` response communicate to the caller?\n2. If a `POST /users` endpoint receives a request body missing the `email` field, what status code should it return and why?\n3. What does `jsonify()` do in a Flask route, why can't you just `return` a Python dict directly?",
+      "learningObjectives": [
+        "Articulate why automated testing is the professional standard over manual API checks",
+        "Identify the anatomy of a pytest test: function naming, assert, and test discovery",
+        "Install pytest, create a tests/ folder, and run a first passing test",
+        "Apply assert variations (==, !=, in) and pytest.raises() to cover happy paths, edge cases, and exceptions",
+        "Write a complete test file for standalone utility functions and interpret pytest -v output"
+      ],
+      "context": "Every professional software team runs automated tests before merging code, a passing test suite is the safety net that lets developers move fast without breaking things. This week you learn to write and run those tests using pytest, Python's industry-standard testing framework.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Automated Testing? The Case Against Postman-ing Everything",
+    "order": 2,
+    "content": {
+      "text": "## The Problem with Manual Testing\n\nAfter every code change you open Postman, navigate to the right request, fill in the body, send it, read the response, and decide if it looks right. For one endpoint that takes 30 seconds. For 50 endpoints it takes 25 minutes, and human eyes miss subtle regressions.\n\nAutomated tests solve this by encoding your expectations as executable code. A 50-endpoint suite can run in under 3 seconds.\n\n## The Testing Pyramid\n\nProfessional teams think about testing in three layers:\n\n```\n         ╔══════════╗\n         ║    E2E   ║  ← Slowest, fewest (full browser/API flows)\n         ╚══════════╝\n       ╔══════════════╗\n       ║  Integration  ║  ← Medium (multiple units working together)\n       ╚══════════════╝\n   ╔══════════════════════╗\n   ║       Unit Tests      ║  ← Fastest, most (single functions in isolation)\n   ╚══════════════════════╝\n```\n\n| Layer | What it tests | Speed | Count |\n|-------|--------------|-------|-------|\n| Unit | One function, one behaviour | Milliseconds | Hundreds |\n| Integration | Multiple components together (e.g. route + DB) | Seconds | Dozens |\n| E2E | Full user flow from UI to database | Minutes | A few |\n\n**This week focuses on the base of the pyramid: unit tests.** They are cheap to write, fast to run, and catch most bugs at the earliest possible moment.\n\n## What is a Unit?\n\nA \"unit\" is the **smallest piece of behaviour** that can be verified in isolation, typically a single function or method. Isolation means:\n\n- No database connections\n- No HTTP requests\n- No file system reads\n\nYou call the function with controlled inputs and assert the output is exactly what you expect.\n\n```python\n# The \"unit\" under test\ndef calculate_discount(price, percent):\n    return price - (price * percent / 100)\n\n# The unit test\ndef test_calculate_discount():\n    result = calculate_discount(100, 20)\n    assert result == 80\n```\n\n> If a test touches a database or makes an HTTP call, it is an integration test, not a unit test. We'll cover integration testing later this week.\n\n## Why pytest?\n\nPython's standard library has `unittest`, but pytest is the industry favourite because:\n\n- **Less boilerplate**: plain functions, no class inheritance required\n- **Better output**: failure messages show the actual vs expected values clearly\n- **Powerful plugins**: `pytest-flask`, `pytest-cov`, and hundreds more\n- **Auto-discovery**: finds every `test_*.py` file and every `def test_` function automatically",
+      "codeSnippets": [
+        {
+          "code": "# unittest style (verbose)\nimport unittest\n\nclass TestDiscount(unittest.TestCase):\n    def test_twenty_percent(self):\n        result = calculate_discount(100, 20)\n        self.assertEqual(result, 80)\n\n# pytest style (clean)\ndef test_twenty_percent():\n    assert calculate_discount(100, 20) == 80",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "unittest vs pytest, same test, less noise"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Anatomy of a pytest Test",
+    "order": 3,
+    "content": {
+      "text": "## The Three Parts of Every Test: Arrange Act Assert\n\nEvery good test has three clearly separated phases, often abbreviated **AAA**:\n\n```\nArrange  →  set up the inputs and any state the function needs\nAct      →  call the function under test\nAssert   →  verify the output matches what you expected\n```\n\nThis structure makes tests readable and makes failures easy to diagnose.\n\n## How pytest Discovers Tests\n\npytest finds tests automatically using these rules:\n\n| Rule | Example |\n|------|---------|\n| File must start with `test_` **or** end with `_test` | `test_utils.py`, `auth_test.py` |\n| Function must start with `test_` | `def test_returns_zero():` |\n| Class (optional) must start with `Test` | `class TestCalculator:` |\n\n> A function named `check_discount` or `verify_output` will be **silently ignored** by pytest. The `test_` prefix is mandatory.\n\n## The `assert` Statement\n\n`assert` is a built-in Python keyword. In normal code, a failed assert raises `AssertionError`. In pytest, that error is caught and turned into a clear failure report.\n\n```python\n# These all work as pytest assertions\nassert result == 80          # equality\nassert result != 0           # inequality\nassert result > 0            # comparison\nassert \"error\" in message    # membership\nassert user is not None      # identity\nassert isinstance(x, int)    # type check\n```\n\npytest rewrites assert statements internally so failure messages show the actual values, you don't need to write custom messages.\n\n## Test File Structure\n\n```\nyour_project/\n├── app/\n│   ├── __init__.py\n│   └── utils.py        ← the code under test\n├── tests/\n│   ├── __init__.py     ← makes tests/ a package (empty file is fine)\n│   └── test_utils.py   ← test file mirrors the module it tests\n└── requirements.txt\n```\n\n> Naming convention: if the source file is `utils.py`, the test file is `test_utils.py`. This makes it immediately obvious what each test file covers.",
+      "codeSnippets": [
+        {
+          "code": "# app/utils.py  — the code under test\ndef calculate_discount(price: float, percent: float) -> float:\n    return price - (price * percent / 100)\n\n\ndef format_currency(amount: float, symbol: str = \"$\") -> str:\n    return f\"{symbol}{amount:.2f}\"",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app/utils.py, source code"
+        },
+        {
+          "code": "# tests/test_utils.py  — test file\n\nfrom app.utils import calculate_discount, format_currency\n\n\n# ── Arrange Act Assert pattern ────────────────────────\ndef test_twenty_percent_discount():\n    # Arrange\n    price = 100.0\n    percent = 20.0\n\n    # Act\n    result = calculate_discount(price, percent)\n\n    # Assert\n    assert result == 80.0\n\n\ndef test_zero_percent_discount_returns_full_price():\n    assert calculate_discount(200.0, 0) == 200.0\n\n\ndef test_format_currency_default_symbol():\n    assert format_currency(9.5) == \"$9.50\"\n\n\ndef test_format_currency_custom_symbol():\n    assert format_currency(9.5, \"€\") == \"€9.50\"",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "tests/test_utils.py, test file"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Installing pytest & Running Your First Test Suite",
+    "order": 4,
+    "content": {
+      "text": "## Installation\n\npytest is installed with pip, ideally inside a virtual environment:\n\n```bash\n# Inside your activated virtual environment\npip install pytest\n\n# Verify installation\npytest --version\n# pytest 8.x.x\n\n# Save to requirements\npip freeze > requirements.txt\n```\n\n> Always install pytest **inside your virtual environment**, not globally. If you run `pytest` and get \"command not found\", your virtual environment is probably not activated.\n\n## Running pytest\n\nRun pytest from your project root (the directory that contains the `tests/` folder):\n\n| Command | What it does |\n|---------|-------------|\n| `pytest` | Discovers and runs all tests |\n| `pytest -v` | Verbose — shows each test name + PASSED/FAILED |\n| `pytest tests/test_utils.py` | Run one specific file |\n| `pytest tests/test_utils.py::test_twenty_percent_discount` | Run one specific test |\n| `pytest -k \"discount\"` | Run tests whose name contains \"discount\" |\n| `pytest -x` | Stop after the first failure |\n\n## Reading pytest Output\n\n```\n$ pytest -v\n\n========================= test session starts ==========================\nplatform darwin -- Python 3.12.0, pytest-8.1.1\ncollected 4 items\n\ntests/test_utils.py::test_twenty_percent_discount       PASSED  [ 25%]\ntests/test_utils.py::test_zero_percent_discount_...     PASSED  [ 50%]\ntests/test_utils.py::test_format_currency_default_symbol PASSED  [ 75%]\ntests/test_utils.py::test_format_currency_custom_symbol  PASSED  [100%]\n\n========================== 4 passed in 0.03s ===========================\n```\n\nWhen a test **fails**, pytest shows exactly what went wrong:\n\n```\nFAILED tests/test_utils.py::test_twenty_percent_discount\n\n    def test_twenty_percent_discount():\n        result = calculate_discount(100.0, 20.0)\n>       assert result == 90.0\nE       AssertionError: assert 80.0 == 90.0\n```\n\nThe `>` line is where the assertion failed. The `E` line shows the actual vs expected values. **Read these lines, they tell you exactly what broke.**",
+      "codeSnippets": [
+        {
+          "code": "# Full setup sequence from scratch\n# 1. Create and activate virtual environment\npython -m venv venv\nsource venv/bin/activate        # Mac/Linux\n# venv\\Scripts\\activate        # Windows\n\n# 2. Install pytest\npip install pytest\npip freeze > requirements.txt\n\n# 3. Create project structure\nmkdir -p app tests\ntouch app/__init__.py\ntouch tests/__init__.py\n\n# 4. Run tests\npytest -v",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Terminal, full setup sequence"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Writing Your First pytest Tests",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, you will set up a minimal Python project, write a small utility module, and write your first pytest test file. You will run the tests, see them pass, then intentionally break one to read a real failure message.",
+      "guidanceSteps": [
+        "Step 1: Create the project structure, mkdir -p app tests; touch app/__init__.py tests/__init__.py",
+        "Step 2: Write the utility functions in app/utils.py (starter code below)",
+        "Step 3: Create tests/test_utils.py and write one test per function",
+        "Step 4: Run pytest -v and confirm all tests pass (green output)",
+        "Step 5: Deliberately change one assert to an incorrect expected value, re-run pytest, and read the failure message together",
+        "Step 6: Fix the broken assertion and confirm the suite is green again"
+      ],
+      "starterCode": "# app/utils.py\n# Utility functions we will test together\n\ndef add(a, b):\n    return a + b\n\n\ndef is_palindrome(text):\n    cleaned = text.lower().replace(\" \", \"\")\n    return cleaned == cleaned[::-1]\n\n\ndef clamp(value, minimum, maximum):\n    # TODO: return value clamped between minimum and maximum\n    pass\n\n\ndef celsius_to_fahrenheit(celsius):\n    # TODO: implement the conversion formula\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "clamp() should return minimum if value < minimum, maximum if value > maximum, otherwise value",
+        "celsius_to_fahrenheit formula: (celsius * 9/5) + 32",
+        "Run pytest --tb=short to get compact failure output if the full traceback is overwhelming"
+      ],
+      "expectedOutput": "$ pytest -v\n\n========================= test session starts ==========================\ncollected 6 items\n\ntests/test_utils.py::test_add_positive_numbers       PASSED  [ 16%]\ntests/test_utils.py::test_add_negative_numbers       PASSED  [ 33%]\ntests/test_utils.py::test_is_palindrome_true         PASSED  [ 50%]\ntests/test_utils.py::test_is_palindrome_false        PASSED  [ 66%]\ntests/test_utils.py::test_clamp_within_range         PASSED  [ 83%]\ntests/test_utils.py::test_celsius_to_fahrenheit      PASSED  [100%]\n\n========================== 6 passed in 0.04s ==========================="
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: pytest Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: pytest Basics",
+      "description": "Tests understanding of test discovery, assert, and running pytest",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does pytest do when it runs this file?",
+          "codeSnippet": {
+            "code": "# tests/test_math.py\n\ndef check_addition():\n    assert 1 + 1 == 2\n\ndef test_subtraction():\n    assert 5 - 3 == 2",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Runs both check_addition and test_subtraction",
+            "Runs only test_subtraction, check_addition is ignored",
+            "Raises an error because check_addition is missing a return value",
+            "Skips the entire file because not all functions start with test_"
+          ],
+          "correctAnswer": 1,
+          "explanation": "pytest only discovers functions whose names start with `test_`. `check_addition` does not match the discovery rule so it is silently skipped.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This test always passes even though the function is broken. What is wrong?",
+          "codeSnippet": {
+            "code": "def double(x):\n    return x  # bug: should return x * 2\n\ndef test_double():\n    result = double(4)\n    print(result)   # prints 4",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the issue"
+          },
+          "options": [
+            "print() is not allowed inside a test function",
+            "There is no assert statement, the test never checks the result",
+            "The function name does not start with test_double correctly",
+            "result should be assigned inside an assert"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A test with no `assert` always passes regardless of what the function returns. Without an assertion, pytest has nothing to verify.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which command shows each test name with PASSED or FAILED next to it?",
+          "codeSnippet": {
+            "code": "# Running pytest from the terminal\n$ pytest ___",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the flag"
+          },
+          "options": [
+            "-v",
+            "--show",
+            "-d",
+            "--names"
+          ],
+          "correctAnswer": 0,
+          "explanation": "`pytest -v` enables verbose mode, printing each test name alongside its result.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Which file and function will pytest discover?",
+          "codeSnippet": {
+            "code": "# Option A\n# filename: utils_test.py\ndef test_format():\n    assert format_name(\"alice\") == \"Alice\"\n\n# Option B\n# filename: helpers.py\ndef test_trim():\n    assert trim(\"  hi  \") == \"hi\"\n\n# Option C\n# filename: test_validators.py\ndef validate_email():\n    assert \"@\" in \"a@b.com\"\n\n# Option D\n# filename: test_validators.py\ndef test_email_valid():\n    assert \"@\" in \"a@b.com\"",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 3,
+          "explanation": "pytest requires the file to start with `test_` (or end with `_test.py`) AND the function to start with `test_`. Option D satisfies both rules. Option A has a valid function in a valid `_test.py` file, also correct! But Option D is the most unambiguous match for the `test_` prefix file rule.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What is the output of this pytest run?",
+          "codeSnippet": {
+            "code": "# tests/test_sample.py\ndef test_first():\n    assert 1 + 1 == 2\n\ndef test_second():\n    assert \"hello\"[0] == \"H\"  # lowercase h, not H",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "2 passed",
+            "1 passed, 1 failed, test_second fails because \"hello\"[0] is \"h\" not \"H\"",
+            "2 failed, pytest is case-sensitive so both tests fail",
+            "SyntaxError, string indexing is not allowed in assert"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`\"hello\"[0]` returns the lowercase `\"h\"`. The assertion `\"h\" == \"H\"` is False, so test_second fails. test_first passes because 1+1==2 is True.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "assert Variations: Testing More Than Just Equality",
+    "order": 7,
+    "content": {
+      "text": "## Beyond ==\n\nMost beginners use only `assert result == expected`. But a good test suite uses the full range of Python's comparison and membership operators, all via the plain `assert` keyword.\n\n| Assertion | Use case |\n|-----------|----------|\n| `assert x == y` | Exact equality |\n| `assert x != y` | Confirm two values differ |\n| `assert x > y` / `x < y` | Numeric range check |\n| `assert x in collection` | Membership — list, dict key, substring |\n| `assert x not in collection` | Absence from a collection |\n| `assert x is None` | Explicit None check (prefer `is` over `==`) |\n| `assert x is not None` | Confirm a value was returned |\n| `assert isinstance(x, SomeType)` | Type check |\n| `assert len(collection) == n` | Collection size |\n\n> Use the most **specific** assertion that fits. `assert result > 0` is more informative than `assert result`, when it fails, you know whether result was zero or negative.\n\n## Testing for Exceptions with pytest.raises()\n\nSome functions are *supposed* to raise exceptions for invalid inputs. To test that behaviour, use `pytest.raises()` as a context manager:\n\n```python\nimport pytest\n\ndef divide(a, b):\n    if b == 0:\n        raise ValueError(\"Cannot divide by zero\")\n    return a / b\n\ndef test_divide_by_zero_raises():\n    with pytest.raises(ValueError):\n        divide(10, 0)\n```\n\nInside the `with` block, call the function that should raise. If the exception is raised, the test **passes**. If no exception is raised, the test **fails**.\n\n### Checking the exception message\n\n```python\ndef test_divide_by_zero_message():\n    with pytest.raises(ValueError) as exc_info:\n        divide(10, 0)\n    assert \"Cannot divide by zero\" in str(exc_info.value)\n```\n\n`exc_info.value` is the actual exception object, you can inspect its message.\n\n## Writing Intentionally Failing Tests\n\nDuring development you sometimes write a test for behaviour you haven't implemented yet (test-driven development). Mark it clearly:\n\n```python\nimport pytest\n\n@pytest.mark.xfail(reason=\"feature not implemented yet\")\ndef test_future_feature():\n    assert my_unbuilt_function() == 42\n```\n\nAn `xfail` test that fails is shown as `XFAIL` (expected, not a problem). An `xfail` test that passes is shown as `XPASS` (unexpected, investigate why it started working).",
+      "codeSnippets": [
+        {
+          "code": "# tests/test_string_utils.py\nimport pytest\nfrom app.string_utils import slugify, truncate, extract_mentions\n\n\ndef test_slugify_replaces_spaces_with_hyphens():\n    assert slugify(\"Hello World\") == \"hello-world\"\n\n\ndef test_slugify_output_is_lowercase():\n    result = slugify(\"UPPER CASE\")\n    assert result == result.lower()\n\n\ndef test_truncate_long_text():\n    result = truncate(\"Hello World\", max_length=5)\n    assert len(result) <= 5\n\n\ndef test_truncate_short_text_unchanged():\n    assert truncate(\"Hi\", max_length=10) == \"Hi\"\n\n\ndef test_extract_mentions_returns_list():\n    result = extract_mentions(\"Hey @alice and @bob!\")\n    assert isinstance(result, list)\n    assert \"alice\" in result\n    assert \"bob\" in result\n    assert len(result) == 2\n\n\ndef test_extract_mentions_empty_string():\n    assert extract_mentions(\"no mentions here\") == []\n\n\ndef test_slugify_empty_string_raises():\n    with pytest.raises(ValueError):\n        slugify(\"\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Full assert variations example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Naming Conventions & Organising Test Files",
+    "order": 8,
+    "content": {
+      "text": "## Why Naming Matters\n\nTest names are documentation. When a test fails in CI at 2 AM, the name tells you instantly what broke, before you open any file.\n\n### Bad names (tell you nothing useful)\n```python\ndef test_1():       ...\ndef test_thing():   ...\ndef test_func():    ...\n```\n\n### Good names (describe behaviour)\n```python\ndef test_register_user_returns_201_on_success():   ...\ndef test_register_user_returns_400_when_email_missing():   ...\ndef test_discount_is_zero_when_percent_is_zero():   ...\n```\n\n### Naming pattern to follow\n```\ntest_[function_name]_[scenario]_[expected_result]\n```\n\nExamples:\n- `test_calculate_tax_on_zero_price_returns_zero`\n- `test_parse_date_with_invalid_format_raises_value_error`\n- `test_get_user_by_id_returns_none_when_not_found`\n\n## One Assert Per Test (Guideline, Not a Rule)\n\nPrefer one logical assertion per test. If a test has 10 asserts and the 3rd fails, you never see if asserts 4–10 also failed.\n\n```python\n# Less clear — what exactly failed?\ndef test_user_object():\n    user = create_user(\"alice\", \"alice@example.com\")\n    assert user.name == \"alice\"\n    assert user.email == \"alice@example.com\"\n    assert user.is_active == True\n    assert user.created_at is not None\n\n# More diagnostic — each failure is isolated\ndef test_create_user_sets_name():\n    user = create_user(\"alice\", \"alice@example.com\")\n    assert user.name == \"alice\"\n\ndef test_create_user_sets_email():\n    user = create_user(\"alice\", \"alice@example.com\")\n    assert user.email == \"alice@example.com\"\n\ndef test_create_user_is_active_by_default():\n    user = create_user(\"alice\", \"alice@example.com\")\n    assert user.is_active is True\n```\n\n> This is a guideline, not a law. Grouping closely related asserts in one test is fine when they are logically inseparable.\n\n## Organising Multiple Test Files\n\nAs your app grows, mirror the source structure in `tests/`:\n\n```\napp/\n├── utils.py\n├── validators.py\n└── models/\n    └── user.py\n\ntests/\n├── __init__.py\n├── test_utils.py\n├── test_validators.py\n└── models/\n    ├── __init__.py\n    └── test_user.py\n```",
+      "codeSnippets": [
+        {
+          "code": "# tests/test_validators.py\n\nfrom app.validators import validate_email, validate_age\n\n\n# ── validate_email ─────────────────────────────────────────\ndef test_validate_email_accepts_valid_address():\n    assert validate_email(\"user@example.com\") is True\n\n\ndef test_validate_email_rejects_missing_at_sign():\n    assert validate_email(\"userexample.com\") is False\n\n\ndef test_validate_email_rejects_empty_string():\n    assert validate_email(\"\") is False\n\n\n# ── validate_age ───────────────────────────────────────────\ndef test_validate_age_accepts_18():\n    assert validate_age(18) is True\n\n\ndef test_validate_age_rejects_negative_number():\n    assert validate_age(-1) is False\n\n\ndef test_validate_age_rejects_string_input():\n    import pytest\n    with pytest.raises(TypeError):\n        validate_age(\"eighteen\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "tests/test_validators.py, good naming convention"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Running pytest: Flags, Output, & Debugging Failures",
+    "order": 9,
+    "content": {
+      "text": "## The Most Useful pytest Flags\n\n```\npytest                       # run everything\npytest -v                    # verbose — show each test name\npytest -x                    # stop after first failure\npytest -k \"discount\"         # only tests whose name contains \"discount\"\npytest tests/test_utils.py   # one file\npytest tests/test_utils.py::test_add   # one test\npytest --tb=short            # shorter traceback (less noise)\npytest --tb=no               # no traceback — just pass/fail counts\npytest -q                    # quiet — minimal output (good for CI)\n```\n\n## Anatomy of a Failure Message\n\n```\nFAILED tests/test_utils.py::test_calculate_discount\n\n    def test_calculate_discount():\n        price = 100.0\n        percent = 20.0\n>       assert calculate_discount(price, percent) == 90.0\nE       AssertionError: assert 80.0 == 90.0\nE        +  where 80.0 = calculate_discount(100.0, 20.0)\n\ntests/test_utils.py:12: AssertionError\n```\n\n| Line | Meaning |\n|------|---------|\n| `FAILED tests/...` | Which test failed and its full path |\n| Lines without prefix | The test function body (context) |\n| `>` line | The exact line where the assertion failed |\n| `E AssertionError` | What was asserted and what the actual values were |\n| `tests/...:12` | File and line number — click to jump directly |\n\n## Reading a Passing + Failing Summary\n\n```\n$ pytest -v\n\ncollected 8 items\n\ntests/test_utils.py::test_add_positive        PASSED\ntests/test_utils.py::test_add_negative        PASSED\ntests/test_utils.py::test_clamp_in_range      PASSED\ntests/test_utils.py::test_clamp_below_min     FAILED\ntests/test_utils.py::test_palindrome_true     PASSED\ntests/test_utils.py::test_palindrome_false    PASSED\ntests/test_validators.py::test_email_valid    PASSED\ntests/test_validators.py::test_email_invalid  PASSED\n\n====================== 1 failed, 7 passed in 0.05s ======================\n```\n\nThe final line is your **exit status**, in CI pipelines, a non-zero exit code (any failure) blocks the deploy automatically.\n\n> Always aim for a **fully green suite** before committing. One failing test means your build is broken for everyone on the team.",
+      "codeSnippets": [
+        {
+          "code": "# Common debugging workflow when a test fails\n\n# 1. Run with -v to see which test failed\npytest -v\n\n# 2. Run just that test with full traceback\npytest tests/test_utils.py::test_clamp_below_min -v\n\n# 3. If the output is too long, shorten it\npytest tests/test_utils.py::test_clamp_below_min --tb=short\n\n# 4. Add a print statement to the function under test,\n#    then run with -s to see stdout\npytest tests/test_utils.py::test_clamp_below_min -s\n\n# 5. Once fixed, run everything to confirm nothing else broke\npytest",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Debugging workflow, terminal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Testing an E-commerce Utility Module",
+    "order": 10,
+    "content": {
+      "text": "## Scenario\n\nYou are joining a small team building an e-commerce backend. The previous developer wrote a `pricing.py` utility module but left no tests. You have been asked to write a full test suite before adding any new features, this is a common task when working on existing codebases.\n\nBelow is the module and its complete test suite. Read through both carefully, notice how each test name documents expected behaviour, how `pytest.raises()` is used for guard clauses, and how edge cases are explicitly covered.",
+      "codeSnippets": [
+        {
+          "code": "# app/pricing.py  — the utility module under test\n\nTAX_RATE = 0.10  # 10% VAT\n\n\ndef calculate_subtotal(items: list[dict]) -> float:\n    \"\"\"Sum price * quantity for each item in the cart.\"\"\"\n    if not items:\n        raise ValueError(\"Cart cannot be empty\")\n    total = 0.0\n    for item in items:\n        total += item[\"price\"] * item[\"quantity\"]\n    return round(total, 2)\n\n\ndef apply_discount(subtotal: float, code: str) -> float:\n    \"\"\"Apply a promotional discount code to a subtotal.\"\"\"\n    codes = {\"SAVE10\": 0.10, \"SAVE20\": 0.20, \"HALFOFF\": 0.50}\n    if code not in codes:\n        raise ValueError(f\"Unknown discount code: {code}\")\n    discount = subtotal * codes[code]\n    return round(subtotal - discount, 2)\n\n\ndef calculate_tax(subtotal: float) -> float:\n    \"\"\"Calculate VAT on the subtotal.\"\"\"\n    if subtotal < 0:\n        raise ValueError(\"Subtotal cannot be negative\")\n    return round(subtotal * TAX_RATE, 2)\n\n\ndef format_price(amount: float, currency: str = \"USD\") -> str:\n    \"\"\"Format a float as a currency string.\"\"\"\n    symbols = {\"USD\": \"$\", \"EUR\": \"€\", \"GBP\": \"£\"}\n    symbol = symbols.get(currency, currency)\n    return f\"{symbol}{amount:.2f}\"",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app/pricing.py, source module"
+        },
+        {
+          "code": "# tests/test_pricing.py  — complete test suite\n\nimport pytest\nfrom app.pricing import (\n    calculate_subtotal,\n    apply_discount,\n    calculate_tax,\n    format_price,\n)\n\n\n# ── calculate_subtotal ─────────────────────────────────────\n\ndef test_calculate_subtotal_single_item():\n    cart = [{\"price\": 29.99, \"quantity\": 1}]\n    assert calculate_subtotal(cart) == 29.99\n\n\ndef test_calculate_subtotal_multiple_items():\n    cart = [\n        {\"price\": 10.00, \"quantity\": 2},\n        {\"price\": 5.50, \"quantity\": 3},\n    ]\n    assert calculate_subtotal(cart) == 36.50  # 20.00 + 16.50\n\n\ndef test_calculate_subtotal_empty_cart_raises():\n    with pytest.raises(ValueError) as exc_info:\n        calculate_subtotal([])\n    assert \"empty\" in str(exc_info.value).lower()\n\n\n# ── apply_discount ─────────────────────────────────────────\n\ndef test_apply_discount_ten_percent():\n    assert apply_discount(100.00, \"SAVE10\") == 90.00\n\n\ndef test_apply_discount_fifty_percent():\n    assert apply_discount(80.00, \"HALFOFF\") == 40.00\n\n\ndef test_apply_discount_unknown_code_raises():\n    with pytest.raises(ValueError):\n        apply_discount(100.00, \"INVALID\")\n\n\n# ── calculate_tax ──────────────────────────────────────────\n\ndef test_calculate_tax_ten_percent_of_subtotal():\n    assert calculate_tax(200.00) == 20.00\n\n\ndef test_calculate_tax_zero_subtotal():\n    assert calculate_tax(0.00) == 0.00\n\n\ndef test_calculate_tax_negative_raises():\n    with pytest.raises(ValueError):\n        calculate_tax(-50.00)\n\n\n# ── format_price ───────────────────────────────────────────\n\ndef test_format_price_usd_default():\n    assert format_price(9.99) == \"$9.99\"\n\n\ndef test_format_price_euro():\n    assert format_price(9.99, \"EUR\") == \"€9.99\"\n\n\ndef test_format_price_unknown_currency_uses_code_as_symbol():\n    assert format_price(9.99, \"JPY\") == \"JPY9.99\"",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "tests/test_pricing.py, complete real-world test suite"
+        },
+        {
+          "code": "$ pytest -v tests/test_pricing.py\n\n========================= test session starts ==========================\ncollected 12 items\n\ntests/test_pricing.py::test_calculate_subtotal_single_item          PASSED\ntests/test_pricing.py::test_calculate_subtotal_multiple_items       PASSED\ntests/test_pricing.py::test_calculate_subtotal_empty_cart_raises    PASSED\ntests/test_pricing.py::test_apply_discount_ten_percent              PASSED\ntests/test_pricing.py::test_apply_discount_fifty_percent            PASSED\ntests/test_pricing.py::test_apply_discount_unknown_code_raises      PASSED\ntests/test_pricing.py::test_calculate_tax_ten_percent_of_subtotal   PASSED\ntests/test_pricing.py::test_calculate_tax_zero_subtotal             PASSED\ntests/test_pricing.py::test_calculate_tax_negative_raises           PASSED\ntests/test_pricing.py::test_format_price_usd_default                PASSED\ntests/test_pricing.py::test_format_price_euro                       PASSED\ntests/test_pricing.py::test_format_price_unknown_currency_uses...   PASSED\n\n========================= 12 passed in 0.06s ==========================",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "pytest -v output, all green"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: pytest Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: pytest Mastery",
+      "description": "Tests assert variations, pytest.raises(), test naming, and output interpretation",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What happens when pytest runs this test?",
+          "codeSnippet": {
+            "code": "import pytest\n\ndef safe_divide(a, b):\n    if b == 0:\n        raise ZeroDivisionError(\"b cannot be zero\")\n    return a / b\n\ndef test_divide_by_zero():\n    with pytest.raises(ZeroDivisionError):\n        safe_divide(10, 0)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "FAILED, pytest.raises() catches the error so it never reaches assert",
+            "PASSED, the exception is raised as expected",
+            "ERROR. ZeroDivisionError crashes the test runner",
+            "SKIPPED, pytest ignores context managers inside tests"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`pytest.raises(ZeroDivisionError)` expects that exception to be raised. When `safe_divide(10, 0)` raises it, the test PASSES.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is wrong with this use of pytest.raises()?",
+          "codeSnippet": {
+            "code": "def test_invalid_code_raises():\n    with pytest.raises(ValueError):\n        result = apply_discount(100, \"SAVE10\")\n    assert result == 90.0",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "pytest.raises() cannot be used with assert in the same test",
+            "\"SAVE10\" is a valid code, no ValueError is raised, so the test fails",
+            "result is not accessible outside the with block",
+            "apply_discount returns a float, not an int, type mismatch"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"SAVE10\" is a valid discount code, so `apply_discount` returns `90.0` without raising. Because no `ValueError` is raised inside the `with pytest.raises()` block, pytest marks the test as FAILED.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Which assert statement correctly tests that a username appears in a list of admin usernames?",
+          "codeSnippet": {
+            "code": "admins = get_admin_usernames()\nusername = \"alice\"\n\n# Which assertion is correct?",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Choose the right assert"
+          },
+          "options": [
+            "assert username == admins",
+            "assert username in admins",
+            "assert admins.contains(username)",
+            "assert username is admins"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`assert username in admins` uses Python's `in` operator to test membership. `.contains()` does not exist on lists, `==` compares the whole list, and `is` tests identity (same object in memory).",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "A test suite has 20 tests. You run `pytest -x`. After 7 tests, one fails. What happens?",
+          "codeSnippet": {
+            "code": "# Running with -x flag\n$ pytest -x\n\ncollected 20 items\n\ntests/test_utils.py::test_add             PASSED\ntests/test_utils.py::test_subtract        PASSED\n...\ntests/test_pricing.py::test_discount      FAILED\n# What happens next?",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "pytest continues and runs the remaining 13 tests",
+            "pytest stops immediately after the first failure and reports 1 failed, 6 passed",
+            "pytest marks the remaining 13 tests as skipped",
+            "pytest reruns the failed test 3 times before stopping"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The `-x` flag (short for `--exitfirst`) tells pytest to stop after the first failure. This is useful when you want to focus on one problem at a time.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "Which test name best follows the recommended naming convention?",
+          "codeSnippet": {
+            "code": "# Option A\ndef test_discount():\n    assert apply_discount(100, \"SAVE10\") == 90\n\n# Option B\ndef test_apply_discount_with_valid_code_returns_reduced_price():\n    assert apply_discount(100, \"SAVE10\") == 90\n\n# Option C\ndef test_1():\n    assert apply_discount(100, \"SAVE10\") == 90\n\n# Option D\ndef discount_test():\n    assert apply_discount(100, \"SAVE10\") == 90",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B follows the `test_[function]_[scenario]_[expected]` pattern, it clearly describes what is being tested, under what conditions, and what the expected result is. Option D won't even be discovered by pytest (no `test_` prefix).",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "This test checks that a function returns None for a missing user. What assert should fill the blank?",
+          "codeSnippet": {
+            "code": "def get_user_by_id(user_id, database):\n    return database.get(user_id)  # returns None if not found\n\ndef test_get_user_returns_none_when_not_found():\n    db = {1: \"alice\", 2: \"bob\"}\n    result = get_user_by_id(99, db)\n    ___ result is None",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "check",
+            "assert",
+            "verify",
+            "expect"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`assert` is the pytest keyword for verifying expectations. All other options are not valid Python keywords for this purpose.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Write a Full Test Suite for Utility Functions",
+    "order": 12,
+    "content": {
+      "problemStatement": "You have been handed a utility module for a student grade management system. Your job is to write a complete pytest test suite for it.\n\nThe module (`app/grade_utils.py`) is already written and provided as starter code. You must write `tests/test_grade_utils.py` with at least **3 test cases per function**, a happy path, an edge case, and an invalid input case.\n\nOnce all tests are written, run `pytest -v` and fix any failing tests before submitting.",
+      "requirements": [
+        "Create tests/test_grade_utils.py that imports all 4 functions from app/grade_utils.py",
+        "Write at least 3 tests for calculate_average, happy path, single grade, empty list",
+        "Write at least 3 tests for letter_grade, one for each grade band and one boundary value",
+        "Write at least 3 tests for is_passing, above threshold, exactly at threshold, below threshold",
+        "Write at least 3 tests for format_report, standard output, and an invalid input that raises",
+        "Use assert variations: ==, !=, in, is, isinstance where appropriate",
+        "Use pytest.raises() for at least 2 tests that verify exception behaviour",
+        "All test names must follow the test_[function]_[scenario]_[expected] pattern",
+        "Run pytest -v and confirm 0 failures before submitting"
+      ],
+      "starterCode": "# app/grade_utils.py  — DO NOT MODIFY THIS FILE\n# Write your tests in tests/test_grade_utils.py\n\ndef calculate_average(grades: list[float]) -> float:\n    \"\"\"Return the average of a list of grades (0-100).\n    Raises ValueError if the list is empty.\n    \"\"\"\n    if not grades:\n        raise ValueError(\"grades list cannot be empty\")\n    return round(sum(grades) / len(grades), 2)\n\n\ndef letter_grade(score: float) -> str:\n    \"\"\"Convert a numeric score to a letter grade.\n    A: 90-100  B: 80-89  C: 70-79  D: 60-69  F: 0-59\n    Raises ValueError if score is outside 0-100.\n    \"\"\"\n    if not 0 <= score <= 100:\n        raise ValueError(f\"Score must be between 0 and 100, got {score}\")\n    if score >= 90:\n        return \"A\"\n    elif score >= 80:\n        return \"B\"\n    elif score >= 70:\n        return \"C\"\n    elif score >= 60:\n        return \"D\"\n    return \"F\"\n\n\ndef is_passing(score: float, threshold: float = 60.0) -> bool:\n    \"\"\"Return True if score >= threshold.\"\"\"\n    return score >= threshold\n\n\ndef format_report(name: str, score: float) -> str:\n    \"\"\"Return a formatted grade report string.\n    Raises TypeError if name is not a string or score is not a number.\n    \"\"\"\n    if not isinstance(name, str):\n        raise TypeError(\"name must be a string\")\n    if not isinstance(score, (int, float)):\n        raise TypeError(\"score must be a number\")\n    grade = letter_grade(score)\n    status = \"PASSING\" if is_passing(score) else \"FAILING\"\n    return f\"{name} | Score: {score} | Grade: {grade} | Status: {status}\"\n\n\n# ─── YOUR TASK: create tests/test_grade_utils.py ────────────\n# Tests to write:\n#\n# calculate_average:\n#   - test_calculate_average_of_multiple_grades\n#   - test_calculate_average_of_single_grade\n#   - test_calculate_average_empty_list_raises\n#\n# letter_grade:\n#   - test_letter_grade_90_and_above_returns_A\n#   - test_letter_grade_70_to_79_returns_C\n#   - test_letter_grade_below_zero_raises\n#\n# is_passing:\n#   - test_is_passing_above_threshold_returns_true\n#   - test_is_passing_exactly_at_threshold_returns_true\n#   - test_is_passing_below_threshold_returns_false\n#\n# format_report:\n#   - test_format_report_contains_name_and_grade\n#   - test_format_report_failing_student_shows_failing_status\n#   - test_format_report_non_string_name_raises\n",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Import all 4 functions at the top: from app.grade_utils import calculate_average, letter_grade, is_passing, format_report",
+        "For calculate_average([85.0]), the result should equal 85.0, a list with one item still has an average",
+        "A boundary value test for is_passing: is_passing(60.0) should return True because 60 >= 60",
+        "Use \"PASSING\" in result or \"FAILING\" in result to check format_report output without hardcoding the full string",
+        "For the exception tests, use: with pytest.raises(ValueError): and with pytest.raises(TypeError):"
+      ],
+      "expectedOutput": "$ pytest -v tests/test_grade_utils.py\n\n========================= test session starts ==========================\ncollected 12+ items\n\ntests/test_grade_utils.py::test_calculate_average_of_multiple_grades     PASSED\ntests/test_grade_utils.py::test_calculate_average_of_single_grade        PASSED\ntests/test_grade_utils.py::test_calculate_average_empty_list_raises      PASSED\ntests/test_grade_utils.py::test_letter_grade_90_and_above_returns_A      PASSED\ntests/test_grade_utils.py::test_letter_grade_70_to_79_returns_C          PASSED\ntests/test_grade_utils.py::test_letter_grade_below_zero_raises           PASSED\ntests/test_grade_utils.py::test_is_passing_above_threshold_returns_true  PASSED\ntests/test_grade_utils.py::test_is_passing_exactly_at_threshold...       PASSED\ntests/test_grade_utils.py::test_is_passing_below_threshold_returns_false PASSED\ntests/test_grade_utils.py::test_format_report_contains_name_and_grade    PASSED\ntests/test_grade_utils.py::test_format_report_failing_student_shows...   PASSED\ntests/test_grade_utils.py::test_format_report_non_string_name_raises     PASSED\n\n========================= 12 passed in 0.06s =========================="
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You have gone from manually clicking through Postman to writing automated tests that run in milliseconds, this is the shift from hobbyist to professional. Every remaining week-6 lecture builds on pytest: next we apply it to Flask routes, then to database queries, then to performance testing. The habit you build today, write a test before you ship, will define your engineering reputation.",
+      "reviewQuestions": [
+        "What is the difference between a unit test and an integration test?",
+        "Why does pytest require function names to start with test_?",
+        "What does the -v flag do and when would you use -x instead?",
+        "Why is a test with no assert statement dangerous?",
+        "How does pytest.raises() work, when does a test using it pass vs fail?",
+        "What is the AAA pattern and why does it make tests easier to read?",
+        "If a test name is test_1, what problem does that cause when the test fails in CI?",
+        "What does `assert \"error\" in message` test, and how is that different from `assert message == \"error\"`?",
+        "Why is assert result is None preferred over assert result == None?",
+        "What happens if you put assert statements outside a test_ function?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add 3 more test cases to your grade_utils suite, specifically boundary values: score = 0, score = 100, score = 59.9.",
+        "**Exercise 2:** Write a `string_utils.py` module with `reverse_string()`, `count_vowels()`, and `capitalize_words()`. Write a full test file for it.",
+        "**Exercise 3:** Introduce a deliberate bug into one of your utility functions, run pytest, and document what the failure message tells you.",
+        "**Exercise 4:** Use `pytest -k` to run only the tests related to `is_passing` and verify you can target a subset of tests.",
+        "**Exercise 5:** Add a `conftest.py` file to your tests/ folder with a pytest fixture that provides a sample grade list, reuse it in 3 tests."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Install `pytest-cov` (`pip install pytest-cov`) and run `pytest --cov=app`, interpret the coverage percentage and identify which lines are not covered.",
+        "**Challenge 2:** Refactor your test file to use a pytest fixture (`@pytest.fixture`) that returns a pre-built grade list, removing duplicated setup code.",
+        "**Challenge 3:** Write a parameterized test using `@pytest.mark.parametrize` that tests `letter_grade` for all 5 grade bands in a single test function.",
+        "**Challenge 4:** Write a test that intentionally uses `@pytest.mark.xfail` to mark an unimplemented function, then implement the function and watch the xfail become an xpass."
+      ],
+      "explorationQuestions": [
+        "If you have 200 unit tests but zero integration tests, how confident should you be that your Flask API actually works end-to-end?",
+        "When would you choose to skip a test using `@pytest.mark.skip` rather than deleting it?",
+        "Test-Driven Development (TDD) says write the test before the code, what benefits and friction does that approach introduce?",
+        "How would you test a function that calls an external API like Stripe or SendGrid without making real API calls?",
+        "If two developers work on the same codebase and one writes 10 tests while the other writes 100, who is adding more value?"
+      ],
+      "keyPoints": [
+        "**Automated testing scales; manual testing does not**, a 50-endpoint API cannot be Postman-tested reliably on every commit.",
+        "**Unit tests test one function in isolation**, no database, no HTTP, no file system; those are integration tests.",
+        "**pytest discovers tests automatically**, files must match `test_*.py` or `*_test.py` and functions must start with `test_`.",
+        "**assert is plain Python**, pytest rewrites it to show actual vs expected values in failure messages.",
+        "**pytest.raises() verifies exceptions**, the test passes only if the specified exception is raised inside the `with` block.",
+        "**-v shows verbose output**, use it always during development; use -q or --tb=no in CI summary views.",
+        "**-x stops at first failure**, useful when debugging; remove it when you want to see all failures at once.",
+        "**Good test names are documentation**, `test_apply_discount_unknown_code_raises` tells you more than `test_3`.",
+        "**One assert per test is a guideline**, follow it when possible; group only logically inseparable asserts.",
+        "**Mirror source structure in tests/**, `app/utils.py` pairs with `tests/test_utils.py`.",
+        "**A green suite is the CI gate**, any failure blocks the deploy automatically.",
+        "**The AAA pattern (Arrange -> Act -> Assert) makes tests readable**, keep the three phases visually distinct."
+      ]
+    }
+  }
+]

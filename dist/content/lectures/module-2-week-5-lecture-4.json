@@ -1,0 +1,101 @@
+[
+  {
+    "id": "module-2-week-5-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Build Day Kickoff",
+    "order": 1,
+    "content": {
+      "overview": "**Session Duration:** 2 Hours; **Format:** Kickoff -> Check-in -> Build Time -> Standup\n\n## Session Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------|-------------------------------------------|\n| 10 min | Kickoff | Orientation & goals for today |\n| 10 min | Pre-Work Check-in | Self-assessment & plan for today |\n| 80 min | Build Time | Independent project work + mentor support |\n| 10 min | Break | — |\n| 10 min | Standup | Share progress, blockers, next steps |\n\n---\n\n## What Is Build Day?\n\nBuild Day is your dedicated time to make real progress on your project assignment. There are no new lectures, no quizzes, just you, your code, and a mentor standing by to help.\n\nThis mirrors how real development teams work: a block of focused time, a clear goal, and a team you can lean on.\n\n## House Rules\n\n- **Stay focused.** Close distractions, put on headphones, open your project.\n- **Try first.** Spend at least 10 minutes debugging before calling for help. Document what you tried.\n- **Ask clearly.** When you ask the mentor, share: what you're trying to do, what you tried, and what error or result you're seeing.\n- **Help each other.** Discussing a problem with a teammate often solves it before the mentor arrives.\n- **Commit frequently.** Every working checkpoint deserves a `git commit`.",
+      "learningObjectives": [
+        "Make measurable progress on the project assignment",
+        "Practice working independently on a real codebase",
+        "Ask effective, precise questions when blocked",
+        "Build the habit of committing code at every working checkpoint"
+      ],
+      "context": "In the real world, most of a developer's time is spent in unstructured work sessions like this one, reading docs, debugging, building features, and collaborating. Build Day trains exactly that.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Pre-Work Check-in",
+    "order": 2,
+    "content": {
+      "text": "## Where Are You Right Now?\n\nBefore you start building, take 5 minutes to answer these questions honestly. You can write them down or share them verbally with your mentor.\n\n### Self-Assessment\n\n| Question | Your Answer |\n|----------|-------------|\n| Which part of the project have I completed? | |\n| Which part am I working on today? | |\n| What is blocking me right now? | |\n| What do I plan to finish by the end of this session? | |\n\n---\n\n## How to Ask for Help Effectively\n\nWhen you get stuck, the temptation is to immediately call the mentor. Resist that for at least **10 minutes**. Try:\n\n1. **Re-read the error message** carefully, the answer is usually in there\n2. **Check your previous lectures** for the relevant example\n3. **Google the exact error**. Stack Overflow is your friend\n4. **Rubber duck debug**, explain the problem to yourself out loud\n\nIf you're still stuck after 10 minutes, call the mentor using this format:\n\n```\nI'm trying to: [goal]\nI expected:    [expected behavior]\nWhat happened: [actual behavior / error message]\nWhat I tried:  [at least 2 things you already attempted]\n```\n\nThis format gets you unblocked faster, the mentor immediately knows your context."
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-4-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Build Time",
+    "order": 3,
+    "content": {
+      "instructions": "Open your project assignment brief and start building. Your mentor is available the entire session, flag them whenever you've been blocked for more than 10 minutes.\n\nFocus on completing **one working feature at a time**. A committed, working endpoint is worth more than half-finished code across three features.",
+      "guidanceSteps": [
+        "Open your project brief and identify which requirements you haven't completed yet",
+        "Pick ONE requirement to focus on this session, write it down",
+        "Set up your environment: activate venv, start PostgreSQL, run flask run",
+        "Write code in small steps and test in Postman after each change",
+        "Commit every time something works: git add . && git commit -m \"feat: ...\"",
+        "If stuck for 10+ min, call the mentor using the structured format from the check-in step"
+      ],
+      "starterCode": "# Session checklist — update as you go\n\n# [ ] Environment running (venv active, Flask running, DB connected)\n# [ ] Today's goal: _______________________________________________\n# [ ] Feature 1: _________________________________________________\n# [ ] Feature 2 (stretch): _______________________________________\n# [ ] All changes committed to git before session ends",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "If you can't remember a Flask pattern, check the Week 4 or Week 5 lecture steps",
+        "If your DB connection fails, verify DATABASE_URL and confirm PostgreSQL is running",
+        "If Postman returns HTML instead of JSON, there's an unhandled exception, check the terminal for the traceback",
+        "Small commits beat one big commit at the end, aim to commit every 20–30 minutes"
+      ],
+      "expectedOutput": "By the end of this session:\n- At least one new working feature committed to git\n- No uncommitted work-in-progress code left behind\n- A clear note of what you'll tackle next session"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-4-step-4",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "End-of-Session Standup",
+    "order": 4,
+    "content": {
+      "closingStatement": "Build Day is done. Every line of working, committed code you wrote today is real progress, the same kind of progress that ships products in real engineering teams.",
+      "reviewQuestions": [
+        "What did you complete today? (Be specific, name the endpoint or feature)",
+        "Did you hit any blockers? How did you resolve them?",
+        "What will you work on in your next session?",
+        "Did you commit all your changes? Run git status to confirm nothing is left behind.",
+        "Is there anything you're still confused about that should be covered in an upcoming lecture?"
+      ],
+      "practiceExercises": [
+        "**Before next session:** Read your remaining project requirements and note which ones you haven't started",
+        "**Before next session:** Push all committed code to GitHub, not just committed locally",
+        "**Stretch:** Review a teammate's code and leave one constructive comment"
+      ],
+      "challengeProblems": [
+        "**Challenge:** If you finished your planned features, pick the hardest remaining requirement and start it",
+        "**Challenge:** Add at least one edge-case test in Postman (invalid data, missing field, non-existent ID)"
+      ],
+      "explorationQuestions": [
+        "What would happen if two developers worked on the same file simultaneously without coordination?",
+        "How do real teams decide what to work on during a sprint?",
+        "What makes a good commit message?"
+      ],
+      "keyPoints": [
+        "**One feature at a time:** finishing one thing completely is better than starting three things",
+        "**Commit often:** every working checkpoint deserves a commit, it's a free save point",
+        "**Structured help requests:** always describe goal, expected behavior, actual behavior, and what you tried",
+        "**Read errors carefully:** most error messages contain the fix if you read them fully",
+        "**Environment first:** always verify Flask is running and the DB is connected before debugging logic"
+      ]
+    }
+  }
+]

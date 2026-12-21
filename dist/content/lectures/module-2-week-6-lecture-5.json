@@ -1,0 +1,511 @@
+[
+  {
+    "id": "module-2-week-6-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Can You Use This API from Your Phone?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Deployment Concepts] -> [Part 1B: Deploy the API] -> [Part 2A: Production Database] -> [Part 2B: Deploy the Database]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|------------------------------------|\n| 25 min | Part 1A: From Localhost to Cloud | Theory + deployment overview |\n| 25 min | Part 1B: Hands-On 1 | Deploy Flask API to Render |\n| 10 min | Break | — |\n| 25 min | Part 2A: Production Database | Theory + managed PostgreSQL |\n| 25 min | Part 2B: Hands-On 2 | Deploy database + test live API |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Scenario\n\nOpen your GitHub repository on your phone right now.\n\nYou can see the code, but can you **use** the API? Can you send a POST request to `http://localhost:5000/products` from your phone?\n\nNo. `localhost` means *this specific machine*. The moment you close your laptop, the API stops existing for the rest of the world.\n\n**Discussion (5 min):** What would need to be true for your API to be reachable from any phone, anywhere in the world?\n\nThink about:\n- Where does the code need to run?\n- What address would people use to find it?\n- Who manages the server?\n\nThe answer: *a server with a public IP address that runs 24/7*. Cloud hosting is the packaged, managed version of exactly that.\n\n---\n\n**Recap from Lecture 4:**\n- What does a `.env` file contain, and why is it never committed to Git?\n- What is the difference between `os.environ['KEY']` and `os.getenv('KEY', 'default')`?\n- What file tells Git to ignore `.env`?",
+      "learningObjectives": [
+        "Explain the journey from localhost to a live public URL",
+        "Prepare a Flask app for production with gunicorn, Procfile, and requirements.txt",
+        "Deploy a Flask API to Render by connecting a GitHub repository",
+        "Provision a managed PostgreSQL database on Render and link it via DATABASE_URL",
+        "Run Flask-Migrate migrations against a production database and verify CRUD with Postman"
+      ],
+      "context": "Every API you build in this programme runs on localhost until now. Deployment is the skill that turns your project from a local demo into a live product that teammates, employers, and users can actually reach. This is the final lecture of the programme, you leave with a real URL.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Journey: Localhost to Production",
+    "order": 2,
+    "content": {
+      "text": "## Why localhost Is Not Enough\n\nWhen you run `flask run` on your laptop, Flask starts a web server that listens on `127.0.0.1:5000`. That address (`127.0.0.1`) is a **loopback address**: it only routes traffic back to your own machine.\n\n| Address | Who can reach it |\n|---------|-----------------|\n| `localhost` / `127.0.0.1` | Only your own machine |\n| Your machine's LAN IP (e.g. `192.168.1.42`) | Devices on the same Wi-Fi network |\n| A public IP address | Anyone on the internet |\n\nA cloud hosting platform gives your app a **public IP** and a **domain name** without you having to manage a physical server.\n\n## The Deployment Journey\n\n```\nYour laptop (code)\n    │\n    ▼ git push\nGitHub (code storage)\n    │\n    ▼ platform detects push\nRender (cloud platform)\n    ├── Pulls latest code from GitHub\n    ├── Installs packages: pip install -r requirements.txt\n    ├── Reads env vars from dashboard\n    └── Starts app: gunicorn app:app\n         │\n         ▼\nPublic URL: https://my-api.onrender.com\n    │\n    ▼ accessible from anywhere\nBrowser / Postman / Mobile app\n```\n\n## What the Platform Does For You\n\n| Task | Without Platform | With Platform |\n|------|-----------------|---------------|\n| Server hardware | Rent and maintain a physical server | Managed — you pay per usage or free tier |\n| OS & security patches | Apply manually | Platform handles automatically |\n| Domain & HTTPS | Configure DNS and TLS certificates | Provided by default |\n| Scaling | Add servers manually | Configure slider in dashboard |\n| Env vars | SSH into server, edit config files | Set in web dashboard |\n\n**Key insight:** A cloud platform is essentially a managed computer that runs your code 24/7, accessible via a URL the platform provides.\n\n## Render: What We Use\n\nRender (render.com) is a cloud platform with:\n- A **free tier** sufficient for this programme's Flask APIs\n- **GitHub integration**: push to GitHub, Render deploys automatically\n- **Managed PostgreSQL**: provision a database in the same dashboard\n- **Environment variable management**: no SSH required\n\n**Free tier note:** Render's free web services spin down after 15 minutes of inactivity. The first request after sleep takes ~30 seconds. This is normal for development, paid plans keep apps always-on."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Preparing Your App for Deployment",
+    "order": 3,
+    "content": {
+      "text": "## Three Files Every Deployment Needs\n\nBefore a cloud platform can run your app, three things must be in your repository:\n\n### 1. `requirements.txt`: the dependency manifest\n\nRender runs `pip install -r requirements.txt` to install packages. Without this file, your app crashes immediately because Flask, SQLAlchemy, etc. are not available.\n\nGenerate it with:\n```bash\npip freeze > requirements.txt\n```\n\nThis writes every installed package and its exact version. It is a snapshot of your virtual environment.\n\n### 2. `gunicorn`: the production web server\n\nFlask's built-in development server is not safe for production. Gunicorn is the standard choice for Python APIs.\n\n```bash\npip install gunicorn\npip freeze > requirements.txt   # re-run to include gunicorn\n```\n\n### 3. `Procfile`: the start command\n\nRender (and most platforms) look for a file named exactly `Procfile` (capital P, no extension) in the project root. It tells the platform how to start your app.\n\n```\nweb: gunicorn app:app\n```\n\n- `web`, the process type (a web process responds to HTTP requests)\n- `gunicorn`, the WSGI server\n- `app:app`, `<filename>:<flask_object_name>`\n\n**Common mistakes:**\n- Naming it `procfile` (lowercase), platforms are case-sensitive\n- Using `flask run` instead of `gunicorn`, this works but is unsafe for production\n- Forgetting to re-run `pip freeze` after installing gunicorn\n\n## The .gitignore Check\n\nBefore pushing, confirm `.gitignore` includes:\n\n```\n.env\n__pycache__/\n*.pyc\nvenv/\n```\n\nThe `.env` file must never reach GitHub. Environment variables are set directly in the Render dashboard.\n\n## Project Structure Before Deployment\n\n```\nmy-flask-api/\n├── app.py              ← Flask application\n├── models.py           ← SQLAlchemy models\n├── requirements.txt    ← pip freeze output (includes gunicorn)\n├── Procfile            ← web: gunicorn app:app\n├── .env                ← NEVER commit (in .gitignore)\n├── .env.example        ← Safe template — commit this\n├── .gitignore          ← includes .env, venv/, __pycache__/\n└── migrations/         ← Flask-Migrate folder (commit this)\n```",
+      "codeSnippets": [
+        {
+          "code": "# Step 1: Activate your virtual environment\nsource venv/bin/activate   # macOS/Linux\n# venv\\Scripts\\activate   # Windows\n\n# Step 2: Install gunicorn\npip install gunicorn\n\n# Step 3: Generate requirements.txt\npip freeze > requirements.txt\n\n# Step 4: Create the Procfile (exact filename — capital P, no extension)\necho \"web: gunicorn app:app\" > Procfile\n\n# Step 5: Verify the Procfile content\ncat Procfile\n# Output: web: gunicorn app:app\n\n# Step 6: Confirm gunicorn is in requirements.txt\ngrep gunicorn requirements.txt\n# Output: gunicorn==21.2.0",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Preparing the app for deployment"
+        },
+        {
+          "code": "# requirements.txt — example output from pip freeze\n# Every package your app needs to run\nFlask==3.0.0\nFlask-Migrate==4.0.5\nFlask-SQLAlchemy==3.1.1\ngunicorn==21.2.0\npsycopg2-binary==2.9.9\npython-dotenv==1.0.0\nSQLAlchemy==2.0.23\nWerkzeug==3.0.1",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "requirements.txt example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Connecting GitHub to a Hosting Platform",
+    "order": 4,
+    "content": {
+      "text": "## How GitHub Integration Works\n\nRender connects to your GitHub account and watches a specific repository and branch. When you push new commits, Render automatically:\n\n1. Detects the new commit via a GitHub webhook\n2. Pulls the latest code\n3. Runs the build command (`pip install -r requirements.txt`)\n4. Replaces the running app with the new version (zero-downtime deploy)\n\nThis is called **continuous deployment (CD)**, you push code, the world gets the update.\n\n## Creating a Render Account\n\n1. Go to **render.com** and sign up with your GitHub account\n2. Authorize Render to access your repositories\n3. From the dashboard, click **New -> Web Service**\n4. Connect the repository containing your Flask API\n5. Render auto-detects Python and suggests build/start commands\n\n## Build & Start Configuration\n\n| Field | Value |\n|-------|-------|\n| **Environment** | Python |\n| **Build Command** | `pip install -r requirements.txt` |\n| **Start Command** | `gunicorn app:app` (or auto-read from Procfile) |\n| **Branch** | `main` |\n| **Region** | Closest to your users |\n\n**If Render detects a Procfile**, it reads the start command from there automatically. Explicit Start Command field takes priority.\n\n## Reading Build Logs\n\nAfter triggering a deploy, Render shows a live build log:\n\n```\n==> Cloning from https://github.com/user/my-flask-api\n==> Checking out commit abc1234 in branch main\n==> Running build command: pip install -r requirements.txt\n    Collecting Flask==3.0.0\n    Collecting gunicorn==21.2.0\n    ...\n    Successfully installed Flask gunicorn SQLAlchemy ...\n==> Build successful 🎉\n==> Starting service with: gunicorn app:app\n[2024-01-15 10:30:00 +0000] [1] [INFO] Starting gunicorn 21.2.0\n[2024-01-15 10:30:00 +0000] [1] [INFO] Listening at: http://0.0.0.0:10000\n```\n\n**If the build fails**, the most common causes are:\n- `requirements.txt` is missing or incomplete\n- A package name is misspelled in requirements.txt\n- The Procfile references the wrong filename (`app:app` but your file is `main.py`)\n- Missing `psycopg2-binary` for PostgreSQL support\n\n## The First Deploy Will Fail (That's Expected)\n\nYour app needs a `DATABASE_URL` environment variable. On first deploy, this is not set yet, the app will start and immediately crash when it tries to connect to the database.\n\nThis is normal. We fix it in the hands-on by:\n1. Deploying the app skeleton first\n2. Then provisioning the database\n3. Then setting the `DATABASE_URL` and redeploying",
+      "codeSnippets": [
+        {
+          "code": "# Common build failure: missing psycopg2 for PostgreSQL\n# Error in Render build log:\n# ModuleNotFoundError: No module named 'psycopg2'\n#\n# Fix: add psycopg2-binary to your requirements.txt\n# (psycopg2-binary includes the C library — no system deps needed)\n\n# requirements.txt must include:\n# psycopg2-binary==2.9.9\n\n# Common start failure: wrong module:app reference\n# Error: Failed to find attribute 'app' in 'application'\n# This means your Procfile says: web: gunicorn application:app\n# But your file is named app.py, not application.py\n#\n# Fix: web: gunicorn app:app matches app.py",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Diagnosing build failures"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Deploy the Flask API",
+    "order": 5,
+    "content": {
+      "instructions": "Prepare and deploy the Flask API from Week 5 to Render. By the end of this hands-on, the API will be live at a public URL, even though it will crash on database connection (that is fixed in Hands-On 2). Follow along step by step.",
+      "guidanceSteps": [
+        "Step 1: Install gunicorn and regenerate requirements.txt, run `pip install gunicorn` then `pip freeze > requirements.txt`, confirm gunicorn and psycopg2-binary are both listed",
+        "Step 2: Create the Procfile, create a file named exactly `Procfile` (capital P, no extension) in the project root with the content: `web: gunicorn app:app`",
+        "Step 3: Verify .gitignore, open .gitignore and confirm `.env`, `venv/`, and `__pycache__/` are present; never commit secrets",
+        "Step 4: Push to GitHub, stage all files (`git add Procfile requirements.txt`), commit with message \"chore: add deployment files\", and push to main branch",
+        "Step 5: Create Render Web Service, sign in at render.com, click New -> Web Service, connect the GitHub repo, set Build Command to `pip install -r requirements.txt` and Start Command to `gunicorn app:app`, then click Deploy",
+        "Step 6: Watch build logs, observe Render pulling the code, installing packages, and starting gunicorn; note the public URL assigned (e.g. `https://my-api.onrender.com`)"
+      ],
+      "starterCode": "# Check your project has these files before deploying\n\n# 1. Verify requirements.txt includes all needed packages\n# Run: cat requirements.txt\n# Should include: Flask, Flask-SQLAlchemy, Flask-Migrate,\n#                 gunicorn, psycopg2-binary, python-dotenv\n\n# 2. Create Procfile\n# File: Procfile (in project root)\nweb: gunicorn app:app\n\n# 3. Verify app.py loads DATABASE_URL from environment\nimport os\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\nfrom flask_migrate import Migrate\nfrom dotenv import load_dotenv\n\nload_dotenv()\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///dev.db')\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\n\ndb = SQLAlchemy(app)\nmigrate = Migrate(app, db)",
+      "language": "bash",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "If gunicorn is missing from requirements.txt, run `pip install gunicorn` then `pip freeze > requirements.txt` again",
+        "The Procfile filename has no extension, not Procfile.txt, just Procfile",
+        "If Render cannot find `app`, check your Procfile: `web: gunicorn app:app` means the first `app` is your filename (app.py) and the second is the Flask object name",
+        "A crash on first deploy is expected, the DATABASE_URL is not set yet; this is fixed in Hands-On 2"
+      ],
+      "expectedOutput": "Build log shows:\n==> Running build command: pip install -r requirements.txt\n==> Build successful\n==> Starting service with: gunicorn app:app\n[INFO] Listening at: http://0.0.0.0:10000\n\nPublic URL assigned: https://your-app-name.onrender.com\n(App may show a database connection error — expected at this stage)"
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Deployment Fundamentals",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Deployment Fundamentals",
+      "description": "Tests understanding of localhost vs production, Procfile, gunicorn, and requirements.txt",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this Procfile tell Render to do when starting the app?",
+          "codeSnippet": {
+            "code": "web: gunicorn app:app",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Procfile"
+          },
+          "options": [
+            "Start Flask development server on port 5000",
+            "Start gunicorn using the Flask object named `app` inside `app.py`",
+            "Run `python app.py` in the background",
+            "Install dependencies from app.py"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`gunicorn app:app` means: use gunicorn to serve the Flask object called `app` found in the file `app.py`. The first `app` is the module (filename without .py) and the second is the variable name.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this requirements.txt?",
+          "codeSnippet": {
+            "code": "Flask==3.0.0\nFlask-SQLAlchemy==3.1.1\nFlask-Migrate==4.0.5\npython-dotenv==1.0.0",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "requirements.txt, spot the issue"
+          },
+          "options": [
+            "Flask version is too old",
+            "Missing gunicorn (production WSGI server) and psycopg2-binary (PostgreSQL driver)",
+            "python-dotenv should not be in requirements.txt",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without `gunicorn`, the platform cannot start the app in production mode. Without `psycopg2-binary`, the app cannot connect to PostgreSQL. Both must be in requirements.txt.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Why does a Flask app crash immediately on first deploy to Render, even though the code is correct?",
+          "codeSnippet": {
+            "code": "# app.py — reads DATABASE_URL from environment\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ['DATABASE_URL']\n\n# Build log:\n# ==> Build successful\n# ==> Starting service with: gunicorn app:app\n# KeyError: 'DATABASE_URL'",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "gunicorn is not compatible with Flask",
+            "The DATABASE_URL environment variable has not been set in the Render dashboard yet",
+            "SQLAlchemy is not installed",
+            "The Procfile is missing"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Environment variables must be set manually in the Render dashboard. Unlike locally where .env is loaded by python-dotenv, the production server has no .env file, values must be configured in the platform's environment settings.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which command generates the requirements.txt file from your current virtual environment?",
+          "codeSnippet": {
+            "code": "# Which command correctly creates requirements.txt?\n# Option A:\npip list > requirements.txt\n\n# Option B:\npip freeze > requirements.txt\n\n# Option C:\npip install requirements.txt\n\n# Option D:\npip export > requirements.txt",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Choose the correct command"
+          },
+          "options": [
+            "pip list > requirements.txt",
+            "pip freeze > requirements.txt",
+            "pip install requirements.txt",
+            "pip export > requirements.txt"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`pip freeze` outputs installed packages in `package==version` format, which pip can read with `pip install -r requirements.txt`. `pip list` uses a different format not compatible with `pip install -r`. `pip install -r` reads from the file rather than writing to it.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Which address is accessible from a phone on a different Wi-Fi network?",
+          "codeSnippet": {
+            "code": "# Four addresses — which one is publicly reachable?\n# A: http://localhost:5000/products\n# B: http://127.0.0.1:5000/products\n# C: http://192.168.1.42:5000/products\n# D: https://my-api.onrender.com/products",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "http://localhost:5000/products",
+            "http://127.0.0.1:5000/products",
+            "http://192.168.1.42:5000/products",
+            "https://my-api.onrender.com/products"
+          ],
+          "correctAnswer": 3,
+          "explanation": "`localhost` and `127.0.0.1` are loopback addresses accessible only on the same machine. `192.168.1.42` is a private LAN address only reachable within the same local network. Only a public URL like `onrender.com` is reachable from anywhere on the internet.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Environment Variables in Production",
+    "order": 7,
+    "content": {
+      "text": "## No .env File on the Server\n\nYour `.env` file is in `.gitignore`, it never reaches GitHub, and therefore never reaches Render. This is correct.\n\nBut your app needs `DATABASE_URL`, `SECRET_KEY`, and other values to run. How does production get them?\n\n**Answer:** You set them directly in the platform dashboard.\n\n## Setting Env Vars in Render\n\nIn the Render dashboard for your web service:\n\n1. Click **Environment** in the left sidebar\n2. Click **Add Environment Variable**\n3. Enter the key (e.g. `DATABASE_URL`) and value (the connection string)\n4. Click **Save Changes**. Render redeploys automatically\n\nRender encrypts these values at rest. They are never visible in logs or to other services.\n\n## Mirroring Your .env File\n\nYour `.env` file on your laptop contains:\n```\nDATABASE_URL=postgresql://user:pass@localhost:5432/mydb\nSECRET_KEY=dev-secret-key-do-not-use-in-prod\nFLASK_ENV=development\n```\n\nIn Render, you set:\n| Key | Value |\n|-----|-------|\n| `DATABASE_URL` | The **production** PostgreSQL URL (from Render's database dashboard) |\n| `SECRET_KEY` | A **new, strong** random string — never reuse your dev key |\n| `FLASK_ENV` | `production` |\n\n**Never set `FLASK_ENV=development` in production.** Development mode enables the interactive debugger, which executes arbitrary Python on your server if triggered.\n\n## Generating a Strong SECRET_KEY\n\n```python\n# Run this once in your terminal to generate a secure key:\npython -c \"import secrets; print(secrets.token_hex(32))\"\n# Output: a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2\n```\n\nCopy that value into Render's `SECRET_KEY` environment variable.\n\n**Best practice:** Keep a `.env.example` committed to your repo with all the key names but no values. Teammates and deployment checklists use it as a reference for which variables to configure.",
+      "codeSnippets": [
+        {
+          "code": "# .env.example — committed to GitHub (no real values)\nDATABASE_URL=postgresql://user:password@host:5432/dbname\nSECRET_KEY=replace-with-generated-secret\nFLASK_ENV=production\n\n# app.py — reads from environment in both dev and production\nimport os\nfrom dotenv import load_dotenv\n\nload_dotenv()  # loads .env locally; ignored on Render (no .env file there)\n\napp.config['SECRET_KEY'] = os.environ['SECRET_KEY']\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ['DATABASE_URL']",
+          "language": "python",
+          "lineNumbers": true,
+          "label": ".env.example and app.py configuration"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Managed PostgreSQL in the Cloud",
+    "order": 8,
+    "content": {
+      "text": "## Why Not Use Your Laptop's PostgreSQL?\n\nYour local PostgreSQL runs on `localhost`. When your API is deployed to Render, it runs on Render's servers, not your laptop. Render's server cannot connect to `localhost:5432` on your machine.\n\nYou need a **managed PostgreSQL database** hosted in the cloud, accessible via a public connection URL.\n\n## What Is a Managed Database?\n\nA **managed database** is a PostgreSQL instance that a cloud provider:\n- Runs on their infrastructure (you don't manage the server)\n- Makes accessible via a connection string (URL)\n- Backs up automatically\n- Handles updates and patching\n\nRender provides managed PostgreSQL. Other providers include AWS RDS, Supabase, ElephantSQL, and Neon.\n\n## The DATABASE_URL Connection String\n\nPostgreSQL connection strings follow this format:\n\n```\npostgresql://USERNAME:PASSWORD@HOST:PORT/DATABASE_NAME\n```\n\nExample from Render:\n```\npostgresql://myuser:AbC123xyz@dpg-ch1234-a.oregon-postgres.render.com/mydb_xyz\n```\n\n| Part | Meaning |\n|------|---------|\n| `myuser` | PostgreSQL username |\n| `AbC123xyz` | PostgreSQL password |\n| `dpg-ch1234-a.oregon-postgres.render.com` | Render's database host |\n| `5432` | Default PostgreSQL port (often omitted) |\n| `mydb_xyz` | Database name |\n\nYour Flask app reads this URL from the `DATABASE_URL` environment variable via `os.environ['DATABASE_URL']`.\n\n## Production vs Development Database\n\n| | Local Dev | Production |\n|---|-----------|-----------|\n| **Host** | localhost | Render's server address |\n| **Data** | Test data, can be reset anytime | Real / demo data — do not drop tables casually |\n| **Migrations** | Run with `flask db upgrade` locally | Run with `flask db upgrade` against the prod DB |\n| **Backups** | None (it's just dev) | Managed by Render automatically |\n\n**Important:** Your production database starts empty. Flask-Migrate does not automatically run migrations on deploy. You must run `flask db upgrade` manually against the production database after provisioning it."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Running Migrations in Production",
+    "order": 9,
+    "content": {
+      "text": "## The Migration Problem\n\nWhen you run `flask db upgrade` locally, Flask-Migrate applies all pending migration scripts to your local database. In production, this does not happen automatically.\n\nYour production database is freshly provisioned, it has no tables. You must run migrations against it manually.\n\n## How to Run Migrations Against the Production Database\n\nThere are two approaches:\n\n### Approach 1: One-Time Shell Command (Render Shell)\n\nRender provides a web shell for running commands against your deployed service:\n\n1. In the Render dashboard, open your web service\n2. Click the **Shell** tab\n3. Run:\n```bash\nflask db upgrade\n```\n\nRender's shell runs inside your deployed environment, so `DATABASE_URL` is already set. Flask-Migrate connects to the production database automatically.\n\n### Approach 2: Run Locally Against the Production DATABASE_URL\n\n```bash\n# Temporarily set DATABASE_URL to the production connection string\nexport DATABASE_URL=\"postgresql://myuser:AbC123xyz@dpg-ch1234.render.com/myapi_prod\"\n\n# Run migrations — this connects to the PRODUCTION database\nflask db upgrade\n\n# Unset when done\nunset DATABASE_URL\n```\n\n**Caution with Approach 2:** You are connecting to the production database from your laptop. Any mistake (like `flask db downgrade`) affects real data. Approach 1 is safer for beginners.\n\n## Verifying the Migration Ran\n\nAfter running migrations, the production database should have your tables. Verify by checking the Render shell:\n\n```bash\n# In Render shell — connect to the production database\nflask shell\n>>> from app import db\n>>> db.engine.table_names()\n# Output: ['product', 'alembic_version']\n```\n\nOr test directly in Postman, a POST request to the live API will succeed instead of returning a 500 error.\n\n## The Full Deployment Checklist\n\n```\n[ ] 1. gunicorn in requirements.txt\n[ ] 2. psycopg2-binary in requirements.txt\n[ ] 3. Procfile: web: gunicorn app:app\n[ ] 4. .env in .gitignore\n[ ] 5. Code pushed to GitHub\n[ ] 6. Render Web Service created and deployed\n[ ] 7. Render PostgreSQL database provisioned\n[ ] 8. DATABASE_URL set in Render environment variables\n[ ] 9. flask db upgrade run against production database\n[ ] 10. Live URL tested in Postman — CRUD works\n```",
+      "codeSnippets": [
+        {
+          "code": "# Render Shell — run after DATABASE_URL is set\nflask db upgrade\n\n# Expected output:\n# INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.\n# INFO  [alembic.runtime.migration] Will assume transactional DDL.\n# INFO  [alembic.runtime.migration] Running upgrade  -> a1b2c3d4e5f6, initial migration\n\n# Confirm tables exist:\nflask shell\n>>> from app import db\n>>> from sqlalchemy import inspect\n>>> inspector = inspect(db.engine)\n>>> inspector.get_table_names()\n['alembic_version', 'product']",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Running migrations via Render Shell"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Complete Production Deployment",
+    "order": 10,
+    "content": {
+      "text": "## A Real Flask API Deployment: End to End\n\nThis is the complete set of files and commands for a production-ready Flask products API. This mirrors exactly what students deploy in Hands-On 2.\n\n### File: app.py\n\n```python\nimport os\nfrom flask import Flask, jsonify, request\nfrom flask_sqlalchemy import SQLAlchemy\nfrom flask_migrate import Migrate\nfrom dotenv import load_dotenv\n\nload_dotenv()\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ['DATABASE_URL']\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\napp.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'fallback-for-dev')\n\ndb = SQLAlchemy(app)\nmigrate = Migrate(app, db)\n\n\nclass Product(db.Model):\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n    price = db.Column(db.Float, nullable=False)\n\n    def to_dict(self):\n        return {'id': self.id, 'name': self.name, 'price': self.price}\n\n\n@app.route('/products', methods=['GET'])\ndef get_products():\n    return jsonify([p.to_dict() for p in Product.query.all()]), 200\n\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data or 'name' not in data or 'price' not in data:\n        return jsonify({'error': 'name and price required'}), 400\n    product = Product(name=data['name'], price=data['price'])\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n\n\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get_or_404(id)\n    return jsonify(product.to_dict()), 200\n\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get_or_404(id)\n    data = request.get_json()\n    if 'name' in data:\n        product.name = data['name']\n    if 'price' in data:\n        product.price = data['price']\n    db.session.commit()\n    return jsonify(product.to_dict()), 200\n\n\n@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get_or_404(id)\n    db.session.delete(product)\n    db.session.commit()\n    return jsonify({'message': 'deleted'}), 200\n\n\nif __name__ == '__main__':\n    app.run()\n```\n\n### File: Procfile\n\n```\nweb: gunicorn app:app\n```\n\n### Render Environment Variables\n\n| Variable | Value |\n|----------|-------|\n| `DATABASE_URL` | PostgreSQL Internal URL from Render database dashboard |\n| `SECRET_KEY` | Output of `python -c \"import secrets; print(secrets.token_hex(32))\"` |\n| `FLASK_ENV` | `production` |\n\n### Postman Test Sequence\n\nAfter `flask db upgrade`:\n\n```\nPOST   https://my-api.onrender.com/products   {\"name\": \"Laptop\", \"price\": 999.99}  → 201\nGET    https://my-api.onrender.com/products                                         → 200\nGET    https://my-api.onrender.com/products/1                                       → 200\nPUT    https://my-api.onrender.com/products/1  {\"price\": 899.99}                   → 200\nDELETE https://my-api.onrender.com/products/1                                       → 200\nGET    https://my-api.onrender.com/products   (should be empty list now)            → 200\n```",
+      "codeSnippets": [
+        {
+          "code": "# Deployment commands — run in this exact order\n\n# 1. Install production dependencies\npip install gunicorn psycopg2-binary\npip freeze > requirements.txt\n\n# 2. Ensure Procfile exists\ncat Procfile\n# web: gunicorn app:app\n\n# 3. Push to GitHub\ngit add requirements.txt Procfile\ngit commit -m \"chore: add deployment files\"\ngit push origin main\n\n# 4. On Render: New Web Service Connect repo Deploy\n\n# 5. On Render: New PostgreSQL Create database\n# Copy the \"Internal Database URL\"\n\n# 6. In Render Web Service Environment:\n# DATABASE_URL = <paste Internal Database URL>\n# SECRET_KEY = <generate with secrets.token_hex(32)>\n\n# 7. In Render Web Service Shell:\nflask db upgrade\n\n# 8. Test in Postman:\n# POST https://your-app.onrender.com/products\n# Body: {\"name\": \"Test Product\", \"price\": 49.99}",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Full deployment sequence"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Deployment Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Deployment Mastery",
+      "description": "Tests the full deployment flow: environment variables, database provisioning, migrations, and live API testing",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this command output, and when should you run it?",
+          "codeSnippet": {
+            "code": "pip freeze > requirements.txt",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Installs packages listed in requirements.txt, run before deployment",
+            "Writes all installed packages and versions to requirements.txt, run after installing new packages",
+            "Deletes requirements.txt, run to start fresh",
+            "Lists packages in requirements.txt, run to verify contents"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`pip freeze` outputs all installed packages in `name==version` format. The `>` operator writes this output to requirements.txt, overwriting it. Run this after `pip install <something>` to capture the new dependency.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "The deployed app returns a 500 error on every request. What is the likely cause?",
+          "codeSnippet": {
+            "code": "# Render build log:\n# ==> Build successful\n# ==> Starting service with: gunicorn app:app\n# [INFO] Listening at: http://0.0.0.0:10000\n\n# Render error log after request:\n# sqlalchemy.exc.OperationalError:\n#   (psycopg2.OperationalError) could not translate host name\n#   \"localhost\" to address: Name or service not known",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Production error log"
+          },
+          "options": [
+            "gunicorn is not installed",
+            "The Procfile is wrong",
+            "DATABASE_URL is still set to localhost, not updated to the production database URL",
+            "Flask-Migrate is not installed"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The error \"could not translate host name localhost\" means the app is trying to connect to a database on `localhost`, which does not exist on the cloud server. The DATABASE_URL environment variable was not updated to the Render PostgreSQL connection string.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "After provisioning the production database and setting DATABASE_URL, a POST to the live API returns: `sqlalchemy.exc.ProgrammingError: relation \"product\" does not exist`. What must you do?",
+          "codeSnippet": {
+            "code": "# POST https://my-api.onrender.com/products\n# Body: {\"name\": \"Laptop\", \"price\": 999}\n# Response: 500 Internal Server Error\n# Error: sqlalchemy.exc.ProgrammingError:\n#         (psycopg2.errors.UndefinedTable)\n#         relation \"product\" does not exist",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Drop and recreate the database",
+            "Run `flask db upgrade` against the production database to create the tables",
+            "Restart the Render service",
+            "Add `db.create_all()` to app.py"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The production database was provisioned empty, no tables exist. Flask-Migrate does not run migrations automatically on deploy. You must run `flask db upgrade` in the Render Shell (or locally with the production DATABASE_URL) to apply all migration scripts and create the tables.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which is the correct way to set the SECRET_KEY for a production Flask app on Render?",
+          "codeSnippet": {
+            "code": "# Option A: hardcode in app.py\napp.config['SECRET_KEY'] = 'my-super-secret-key'\n\n# Option B: read from environment in app.py, set value in Render dashboard\napp.config['SECRET_KEY'] = os.environ['SECRET_KEY']\n# Render dashboard Environment: SECRET_KEY = <generated token>\n\n# Option C: put in Procfile\nweb: gunicorn app:app SECRET_KEY=my-secret\n\n# Option D: put in requirements.txt\nSECRET_KEY=my-super-secret-key",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Choose the correct approach"
+          },
+          "options": [
+            "Option A, hardcode in app.py",
+            "Option B, read from environment in code, set value in dashboard",
+            "Option C, put in Procfile",
+            "Option D, put in requirements.txt"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is correct. Code reads from `os.environ`, the value is never in the source code. The actual secret is set in Render's environment dashboard where it is encrypted and not visible in logs. This follows the 12-factor app methodology: configuration in the environment, not in code.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What is the expected HTTP status code when successfully creating a product via the live API?",
+          "codeSnippet": {
+            "code": "# Postman request:\n# POST https://my-api.onrender.com/products\n# Headers: Content-Type: application/json\n# Body:\n{\n    \"name\": \"Wireless Mouse\",\n    \"price\": 29.99\n}\n\n# app.py endpoint:\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    product = Product(name=data['name'], price=data['price'])\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200 OK",
+            "201 Created",
+            "204 No Content",
+            "202 Accepted"
+          ],
+          "correctAnswer": 1,
+          "explanation": "201 Created is the correct HTTP status for a successful POST that creates a new resource. 200 OK is for requests that succeed without creating something new. The code explicitly returns `201`, this is what you should see in Postman after a successful product creation.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why does Render use the \"Internal Database URL\" rather than the \"External Database URL\" when connecting the web service to the database?",
+          "codeSnippet": {
+            "code": "# Render PostgreSQL dashboard provides two URLs:\n# External URL: postgresql://user:pass@dpg-abc.render.com:5432/db\n# Use this from your local machine (Postman, pgAdmin, flask db upgrade)\n#\n# Internal URL: postgresql://user:pass@dpg-abc-internal:5432/db\n# Use this from other Render services\n#\n# You set DATABASE_URL in your web service to: ???",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "External URL, it works from anywhere",
+            "Internal URL, it routes traffic within Render's private network, avoiding external bandwidth charges and reducing latency",
+            "Either works, there is no difference",
+            "Internal URL, external URLs are blocked on the free tier"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The Internal URL routes traffic within Render's private network. This is faster (lower latency), free from egress bandwidth charges, and does not expose the database connection to the public internet. When your web service and database are both on Render, always use the Internal URL for DATABASE_URL.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Deploy the Database",
+    "order": 12,
+    "content": {
+      "instructions": "Provision a managed PostgreSQL database on Render, connect it to the deployed Flask API via DATABASE_URL, run migrations against the production database, and verify full CRUD works via Postman using the live public URL. This is the culmination of the entire module, students finish with a real, publicly accessible API.",
+      "guidanceSteps": [
+        "Step 1: Create PostgreSQL on Render, in the Render dashboard click New -> PostgreSQL, give it a name, choose the free plan, and click Create Database; wait for it to become available",
+        "Step 2: Copy the Internal Database URL, on the database info page, find \"Internal Database URL\" (not External) and copy it to the clipboard",
+        "Step 3: Set DATABASE_URL on the web service, go to the Web Service -> Environment tab, add a new variable: key = `DATABASE_URL`, value = paste the Internal URL; click Save Changes",
+        "Step 4: Run migrations, open the Web Service -> Shell tab and run `flask db upgrade`; confirm the output shows migrations applied with no errors",
+        "Step 5: Test CRUD in Postman, open Postman and run all four operations against the live URL: POST a new product (expect 201), GET all products (expect 200 with the product in the list), PUT to update the price (expect 200), DELETE the product (expect 200), then GET again to confirm the list is empty",
+        "Step 6: Share the live URL, copy the public URL from the Render dashboard and share it with your group; optionally open it on a phone to confirm it is reachable from outside the local network"
+      ],
+      "starterCode": "# Postman requests to run against the live API\n# Replace YOUR_APP_NAME with your actual Render service name\n\n# 1. CREATE — POST /products\n# URL: https://YOUR_APP_NAME.onrender.com/products\n# Method: POST\n# Headers: Content-Type: application/json\n# Body (raw JSON):\n{\n    \"name\": \"Laptop\",\n    \"price\": 999.99\n}\n# Expected: 201 Created\n# Response: {\"id\": 1, \"name\": \"Laptop\", \"price\": 999.99}\n\n# 2. READ ALL — GET /products\n# URL: https://YOUR_APP_NAME.onrender.com/products\n# Method: GET\n# Expected: 200 OK\n# Response: [{\"id\": 1, \"name\": \"Laptop\", \"price\": 999.99}]\n\n# 3. READ ONE — GET /products/1\n# URL: https://YOUR_APP_NAME.onrender.com/products/1\n# Method: GET\n# Expected: 200 OK\n\n# 4. UPDATE — PUT /products/1\n# URL: https://YOUR_APP_NAME.onrender.com/products/1\n# Method: PUT\n# Body: {\"price\": 899.99}\n# Expected: 200 OK\n# Response: {\"id\": 1, \"name\": \"Laptop\", \"price\": 899.99}\n\n# 5. DELETE — DELETE /products/1\n# URL: https://YOUR_APP_NAME.onrender.com/products/1\n# Method: DELETE\n# Expected: 200 OK\n# Response: {\"message\": \"deleted\"}",
+      "language": "bash",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Use the Internal Database URL (not External) for DATABASE_URL, this is faster and cheaper within Render",
+        "If `flask db upgrade` fails with \"relation alembic_version does not exist\", the DATABASE_URL is likely wrong, double-check it was pasted correctly",
+        "If Postman returns 500 after setting DATABASE_URL, trigger a manual redeploy from the Render dashboard, environment variable changes sometimes need a fresh deploy",
+        "The first Postman request to the live URL may take 30 seconds if the free-tier service has gone to sleep, this is normal; subsequent requests are fast",
+        "If DELETE returns 404, the product ID may have changed; use GET /products first to confirm the current ID"
+      ],
+      "expectedOutput": "Postman results against the live API:\nPOST   /products   → 201 {\"id\": 1, \"name\": \"Laptop\", \"price\": 999.99}\nGET    /products   → 200 [{\"id\": 1, \"name\": \"Laptop\", \"price\": 999.99}]\nGET    /products/1 → 200 {\"id\": 1, \"name\": \"Laptop\", \"price\": 999.99}\nPUT    /products/1 → 200 {\"id\": 1, \"name\": \"Laptop\", \"price\": 899.99}\nDELETE /products/1 → 200 {\"message\": \"deleted\"}\nGET    /products   → 200 []\n\nFull CRUD confirmed on live production URL."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You started this programme with pseudocode. Today you deployed a live PostgreSQL-backed REST API to the cloud, a real URL, reachable from any phone in the world. That is the full stack: from data model to public endpoint, secured with environment variables, tested with Postman, and shipped via GitHub. You are a backend engineer.",
+      "reviewQuestions": [
+        "What is the difference between localhost and a public URL, and why can't teammates access your localhost API?",
+        "What does gunicorn do, and why is it required for production deployments instead of `flask run`?",
+        "What is a Procfile and what does the line `web: gunicorn app:app` tell Render?",
+        "Why must `.env` be in `.gitignore`, and how do you configure environment variables in production instead?",
+        "What command generates requirements.txt, and when must you re-run it?",
+        "What is a managed PostgreSQL database, and how does your Flask app connect to it?",
+        "What is the difference between the Internal and External Database URL on Render?",
+        "Why does the production database start empty, and what command creates the tables?",
+        "What HTTP status codes do you expect for POST (create), GET (read), PUT (update), and DELETE operations?",
+        "What does it mean when the first Postman request to a Render free-tier service takes 30 seconds?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a `GET /health` endpoint that returns `{\"status\": \"ok\"}` and the current server time. Deploy the change by pushing to GitHub and verify Render redeploys automatically.",
+        "**Exercise 2:** Add a second model (e.g. `Category`) to the database, create a migration, run `flask db upgrade` in production, and add a `GET /categories` endpoint.",
+        "**Exercise 3:** Set `FLASK_ENV=production` in Render environment variables and confirm that Flask's debug mode is disabled, test by triggering a 500 error and verifying no interactive debugger appears.",
+        "**Exercise 4:** Share your public API URL with a classmate and ask them to run the CRUD test sequence in their own Postman. Verify their requests appear in your Render logs.",
+        "**Exercise 5:** Read your Render deploy logs from the previous deployment and identify what commands Render ran, write them out in order."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Configure Render to run `flask db upgrade` automatically on every deploy using the Pre-Deploy Command setting. Test it by adding a new column to a model and pushing to GitHub.",
+        "**Challenge 2:** Add input validation to all endpoints using Marshmallow or manual checks so that missing fields return a 400 with a descriptive error message. Verify the 400 responses in Postman against the live URL.",
+        "**Challenge 3:** Research Render's Custom Domain feature. Register a free subdomain (e.g. on Freenom or use a .local dev domain) and configure it to point to your Render service. Document the DNS records you had to set.",
+        "**Challenge 4:** Implement pagination on `GET /products` so the endpoint accepts `?page=1&limit=10` query parameters and returns only that page of results. Test with 20+ products in the production database."
+      ],
+      "explorationQuestions": [
+        "What happens to data in a Render free-tier PostgreSQL database after 90 days? How would you back up production data before the free database expires?",
+        "What is a CI/CD pipeline, and how does GitHub Actions fit into the deployment process beyond what Render already does automatically?",
+        "What is the difference between horizontal scaling (more servers) and vertical scaling (bigger server)? Which does Render's paid tier support?",
+        "What is a reverse proxy (like nginx), and why do production setups often put one in front of gunicorn even though gunicorn can handle HTTP directly?",
+        "What is Docker, and how would containerising the Flask app change the deployment workflow compared to what you did today?"
+      ],
+      "keyPoints": [
+        "**localhost is not public:** `127.0.0.1` routes traffic back to your own machine; a cloud platform gives your app a public IP and domain reachable from anywhere",
+        "**gunicorn replaces `flask run`:** The Flask development server is single-threaded and unsafe for production; gunicorn is the standard WSGI server for Python APIs",
+        "**Procfile declares the start command:** `web: gunicorn app:app` tells Render how to start the app; the first `app` is the filename, the second is the Flask object",
+        "**requirements.txt is the dependency manifest:** Render runs `pip install -r requirements.txt` on every deploy; missing packages cause build failures",
+        "**No .env on the server:** Environment variables are set in the platform dashboard, never committed to Git; `load_dotenv()` is ignored on Render (there is no .env file)",
+        "**Managed database = cloud PostgreSQL:** Render provisions a PostgreSQL instance accessible via a connection string; your app uses `DATABASE_URL` to connect the same way in dev and prod",
+        "**Internal URL > External URL:** Within Render, use the Internal Database URL, it is faster, cheaper, and keeps database traffic off the public internet",
+        "**Migrations do not run automatically:** The production database starts empty; `flask db upgrade` must be run manually in the Render Shell after provisioning",
+        "**Continuous deployment:** Every `git push` to main triggers an automatic redeploy on Render, no manual steps after the initial setup",
+        "**Test CRUD end-to-end:** A successful deployment means all five Postman requests (POST, GET all, GET one, PUT, DELETE) return the expected status codes against the live public URL"
+      ]
+    }
+  }
+]

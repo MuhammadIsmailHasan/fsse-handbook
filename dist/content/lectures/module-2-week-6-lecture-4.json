@@ -1,0 +1,512 @@
+[
+  {
+    "id": "module-2-week-6-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Secrets on GitHub",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Security Risk] -> [Part 1B: Hands-On Env Vars] -> [Part 2A: GitHub Prep] -> [Part 2B: Self-Audit]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|---------------------------------|\n| 25 min | Part 1A: Security & Env Vars | Theory + demo of leaked creds |\n| 25 min | Part 1B: Hands-On | Move config to .env |\n| 10 min | Break | — |\n| 25 min | Part 2A: GitHub Preparation | .gitignore, README, hands-on |\n| 25 min | Part 2B: Exercise | Self-audit via GitHub Issues |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Real Incident: Credentials on GitHub\n\nSearch GitHub for: `postgresql://`, you will find hundreds of real connection strings with usernames and passwords committed to public repositories.\n\nHere is what a real leaked credential looks like:\n\n```\npostgresql://admin:SuperSecret123@prod-db.company.com:5432/customers\n```\n\nThis was a real database URL found in a public repo. The company did not notice for 6 months. By then, 2.3 million customer records had been accessed.\n\n**Discussion (5 min):** If you found a database password on GitHub right now, what could you do with it? List 3 specific things an attacker could do.\n\n**Recap from Lecture 3:**\n- What does Locust measure, and how do you interpret a \"failures/s\" spike?\n- What is the difference between a unit test and a load test?\n- How do you run a pytest test file from the terminal?",
+      "learningObjectives": [
+        "Understand the security risks of committing secrets to version control",
+        "Use python-dotenv to manage environment variables with os.getenv()",
+        "Create a .gitignore and .env.example to safely structure a project",
+        "Write a professional README.md for a GitHub repository",
+        "Conduct a security-focused self-audit using GitHub Issues"
+      ],
+      "context": "Every professional software team treats secrets (passwords, API keys, database URLs) as infrastructure, never source code. This lecture teaches the foundational habit that separates junior from senior engineers: never commit a secret.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Secrets in Code Are Dangerous",
+    "order": 2,
+    "content": {
+      "text": "## The Problem: Hardcoded Secrets\n\nWhen you write `app.config['SECRET_KEY'] = 'my_secret_123'` directly in your Python file and push to GitHub, that secret is now:\n\n1. **Public forever**, even if you delete the line, git history preserves it\n2. **Searchable**. GitHub indexes code; automated bots scan for patterns like `SECRET_KEY =` or `postgresql://`\n3. **Shared across environments**, your dev, staging, and prod databases should have different credentials; hardcoding makes separation impossible\n\n## What Attackers Do With Leaked Credentials\n\n| Leaked Secret | What an Attacker Can Do |\n|--------------|-------------------------|\n| Database URL + password | Read, modify, or delete all your data |\n| SECRET_KEY (Flask) | Forge session cookies, log in as any user |\n| AWS/cloud API key | Spin up servers on your bill, exfiltrate data |\n| GitHub token | Push malicious code to your repositories |\n\n**Real cost:** In 2022, an engineer accidentally committed AWS keys to a public repo. Within 3 minutes, automated bots detected and used the keys. The company received a $50,000 AWS bill before the keys were revoked.\n\n## The Git History Problem\n\nDeleting a secret from the current file does **not** remove it from Git history.\n\n```bash\n# An attacker can recover any secret deleted from source files\ngit log --all --full-history -- app.py\ngit show <old-commit-hash>:app.py\n```\n\nThis is why you must **never commit a secret in the first place**, rotating the credential is the only real fix once it has been committed.\n\n**Rule:** If a value changes between environments (dev vs. prod), or is sensitive (passwords, keys, tokens), it belongs in an environment variable, never in source code.",
+      "codeSnippets": [
+        {
+          "code": "# WRONG NEVER DO THIS — hardcoded secrets in source code\napp = Flask(__name__)\napp.config['SECRET_KEY'] = 'my-super-secret-key-123'\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://admin:password123@localhost/mydb'\napp.config['DEBUG'] = True\n\n# CORRECT DO THIS — load from environment variables\nimport os\napp = Flask(__name__)\napp.config['SECRET_KEY'] = os.environ['SECRET_KEY']\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ['DATABASE_URL']\napp.config['DEBUG'] = os.getenv('DEBUG', 'False') == 'True'",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Hardcoded secrets vs environment variables"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "python-dotenv: Loading .env Files",
+    "order": 3,
+    "content": {
+      "text": "## What Is a .env File?\n\nA `.env` file is a plain text file in your project root that stores environment variables as `KEY=VALUE` pairs. It is **never committed to Git**.\n\n## Installing python-dotenv\n\n```bash\npip install python-dotenv\n```\n\nAdd it to `requirements.txt`:\n```\npython-dotenv==1.0.0\n```\n\n## Loading .env in Flask\n\n```python\nfrom dotenv import load_dotenv\nimport os\n\nload_dotenv()  # reads .env file and sets each line as an environment variable\n\napp.config['SECRET_KEY'] = os.environ['SECRET_KEY']\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ['DATABASE_URL']\n```\n\n`load_dotenv()` must be called **before** any `os.getenv()` or `os.environ[]` calls.\n\n## os.getenv() vs os.environ[]\n\n| Method | Behavior if variable is missing | Use when |\n|--------|---------------------------------|----------|\n| `os.environ['KEY']` | Raises `KeyError` — app crashes immediately | Variable is required |\n| `os.getenv('KEY')` | Returns `None` silently | Variable is optional |\n| `os.getenv('KEY', 'default')` | Returns the default value | Variable has a safe fallback |\n\n**Best practice:** Use `os.environ['KEY']` for critical config like `SECRET_KEY` and `DATABASE_URL`. A loud crash on startup is better than a silent `None` causing a confusing error later.\n\n## The .env.example File\n\nYou cannot commit `.env`, but you **should** commit `.env.example`, a safe template documenting what variables are needed:\n\n```bash\n# .env.example — safe to commit, contains NO real values\nSECRET_KEY=your-secret-key-here\nDATABASE_URL=postgresql://localhost/yourdbname\nDEBUG=False\n```\n\nWhen a new developer clones the project, they copy `.env.example` to `.env` and fill in real values.",
+      "codeSnippets": [
+        {
+          "code": "# app.py — complete config loading with python-dotenv\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\nfrom dotenv import load_dotenv\nimport os\n\nload_dotenv()  # must come before any os.environ[] calls\n\napp = Flask(__name__)\n\n# Use os.environ[] for required values — crashes loudly if missing\napp.config['SECRET_KEY'] = os.environ['SECRET_KEY']\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ['DATABASE_URL']\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\n\n# Use os.getenv() with a default for optional values\napp.config['DEBUG'] = os.getenv('DEBUG', 'False') == 'True'\n\ndb = SQLAlchemy(app)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app.py with python-dotenv, complete pattern"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": ".gitignore: Keeping Secrets Out of Git",
+    "order": 4,
+    "content": {
+      "text": "## What Is .gitignore?\n\nA `.gitignore` file tells Git which files and folders to never track. For Python/Flask projects, there are predictable categories that should never reach GitHub.\n\n## Files to Exclude by Category\n\n### 1. Secret Files\n```\n.env\n*.key\n*.pem\n```\n\n### 2. Python Bytecode & Cache\nPython compiles `.py` files to `.pyc` bytecode automatically. These are machine-generated and have no place in version control.\n```\n__pycache__/\n*.py[cod]\n*.pyo\n```\n\n### 3. Virtual Environment\nThe `venv/` folder is hundreds of megabytes of installed packages. Other developers recreate it with `pip install -r requirements.txt`, they do not need your copy.\n```\nvenv/\nenv/\n.venv/\n```\n\n### 4. Editor and OS Files\n```\n.DS_Store       # macOS Finder metadata\n.idea/          # PyCharm\n.vscode/        # VS Code workspace settings\n*.swp           # Vim swap files\n```\n\n### 5. Test and Coverage Artifacts\n```\n.pytest_cache/\nhtmlcov/\n.coverage\n```\n\n**Already-tracked files:** Adding a file to `.gitignore` does **not** stop Git from tracking it if it was committed before. You must run:\n\n```bash\ngit rm --cached .env\n```\n\nThis stops tracking the file without deleting it from your disk. Then commit the removal.\n\n**Tip:** GitHub offers a starter `.gitignore` for Python when you create a new repository. Always select it, then add project-specific entries on top.",
+      "codeSnippets": [
+        {
+          "code": "# .gitignore — complete Python/Flask project\n\n# === SECRET FILES — NEVER COMMIT ===\n.env\n*.key\n*.pem\nsecrets/\n\n# === PYTHON ===\n__pycache__/\n*.py[cod]\n*.pyo\n*.pyd\n.Python\n\n# === VIRTUAL ENVIRONMENT ===\nvenv/\nenv/\n.venv/\nENV/\n\n# === FLASK ===\ninstance/\n.webassets-cache\n\n# === TESTING ===\n.pytest_cache/\n.coverage\nhtmlcov/\n.tox/\n\n# === DATABASE ===\n*.db\n*.sqlite3\n\n# === EDITOR & OS ===\n.DS_Store\n.idea/\n.vscode/\n*.swp\n*.swo\nThumbs.db",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Complete .gitignore for Python/Flask"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Move Config to .env",
+    "order": 5,
+    "content": {
+      "instructions": "You will move all sensitive configuration out of `app.py` and into a `.env` file. The goal: the app still runs correctly, but no credentials appear in source code.",
+      "guidanceSteps": [
+        "Step 1: Install python-dotenv with pip and add it to requirements.txt",
+        "Step 2: Create a .env file in the project root with SECRET_KEY, DATABASE_URL, and DEBUG values",
+        "Step 3: Edit app.py, add load_dotenv() at the top and replace each hardcoded value with os.environ[] or os.getenv()",
+        "Step 4: Create .env.example with placeholder values and no real credentials",
+        "Step 5: Add .env to .gitignore, then verify with git status that .env does not appear as a tracked file",
+        "Step 6: Run the Flask app and run pytest, confirm everything still works with env-based config"
+      ],
+      "starterCode": "# app.py — BEFORE (hardcoded secrets — fix this together)\nfrom flask import Flask, jsonify\nfrom flask_sqlalchemy import SQLAlchemy\nfrom flask_migrate import Migrate\n\napp = Flask(__name__)\n\n# TODO: Replace all hardcoded values below with environment variables\napp.config['SECRET_KEY'] = 'change-me'\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:postgres@localhost:5432/myapp'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\napp.config['DEBUG'] = True\n\ndb = SQLAlchemy(app)\nmigrate = Migrate(app, db)\n\n@app.route('/health')\ndef health():\n    return jsonify({'status': 'ok'})\n\nif __name__ == '__main__':\n    app.run()",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Run: pip install python-dotenv, then add python-dotenv==1.0.0 to requirements.txt",
+        "Call load_dotenv() before any os.environ[] or os.getenv() calls, place it at the very top of app.py after imports",
+        "Use os.environ[\"KEY\"] for SECRET_KEY and DATABASE_URL, these are required and the app should crash if they are missing",
+        "DEBUG is a string in .env (\"True\" or \"False\"), convert it: os.getenv(\"DEBUG\", \"False\") == \"True\""
+      ],
+      "expectedOutput": "# .env (created locally — never committed)\nSECRET_KEY=any-random-string-you-choose\nDATABASE_URL=postgresql://postgres:postgres@localhost:5432/myapp\nDEBUG=True\n\n# .env.example (committed — safe placeholder values only)\nSECRET_KEY=your-secret-key-here\nDATABASE_URL=postgresql://localhost/yourdbname\nDEBUG=False\n\n# Terminal: app runs without errors\n$ flask run\n * Running on http://127.0.0.1:5000\n * Debug mode: on\n\n# Terminal: tests still pass\n$ pytest\n===== 8 passed in 0.42s ====="
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Environment Variables",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Environment Variables",
+      "description": "Test your understanding of secrets management, python-dotenv, and .gitignore",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this code print if the .env file contains DEBUG=True?",
+          "codeSnippet": {
+            "code": "from dotenv import load_dotenv\nimport os\n\nload_dotenv()\ndebug = os.getenv('DEBUG', 'False') == 'True'\nprint(type(debug), debug)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "<class 'str'> True",
+            "<class 'bool'> True",
+            "<class 'str'> False",
+            "Error: DEBUG is not a boolean"
+          ],
+          "correctAnswer": 1,
+          "explanation": "os.getenv() always returns a string. The comparison 'True' == 'True' evaluates to the Python bool True. So debug is of type bool, and print shows <class 'bool'> True.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is the security problem with this code?",
+          "codeSnippet": {
+            "code": "# app.py\nfrom flask import Flask\napp = Flask(__name__)\napp.config['SECRET_KEY'] = 'abc123xyz'\napp.config['SQLALCHEMY_DATABASE_URI'] = \\\n    'postgresql://admin:Pass@localhost/prod'",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the security issue"
+          },
+          "options": [
+            "Flask is imported incorrectly",
+            "Hardcoded credentials will be committed to version control",
+            "SECRET_KEY should be an integer",
+            "SQLALCHEMY_DATABASE_URI is misspelled"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Hardcoding credentials directly in source code means they will be pushed to GitHub and visible to anyone with repository access, including if the repo ever becomes public.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "A developer deleted DATABASE_URL from app.py and committed the change. An attacker already saw it in an earlier commit. What must the developer do?",
+          "codeSnippet": {
+            "code": "# Commit history:\n# abc123 - \"remove hardcoded DATABASE_URL\" current HEAD\n# def456 - \"add database config\" DATABASE_URL visible here\n# ghi789 - \"initial commit\"\n\n# An attacker can still run:\ngit show def456:app.py",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Nothing, deleting the line removes the secret from all history",
+            "Force-push to overwrite the bad commit",
+            "Rotate the credential (change the database password) immediately",
+            "Make the repository private"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Git history is permanent. The secret is still readable in old commits. Making the repo private helps but does not fix the exposure. The only safe action is to rotate (change) the credential so the leaked one is no longer valid.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which option correctly loads environment variables from a .env file before reading them?",
+          "codeSnippet": {
+            "code": "# Option A\nimport os\ndb_url = os.getenv('DATABASE_URL')\n\n# Option B\nfrom dotenv import load_dotenv\nimport os\nload_dotenv()\ndb_url = os.getenv('DATABASE_URL')\n\n# Option C\nfrom dotenv import load_dotenv\nimport os\ndb_url = os.getenv('DATABASE_URL')\nload_dotenv()\n\n# Option D\nimport dotenv\ndotenv.read('.env')\ndb_url = os.getenv('DATABASE_URL')",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which option is correct?"
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is correct: load_dotenv() must be called BEFORE os.getenv(). Option C calls load_dotenv() after, so the variable is read before it is loaded. Option A has no dotenv at all. Option D uses a non-existent API.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "error-identification",
+          "question": "The developer added .env to .gitignore but git status still shows .env as modified. What went wrong?",
+          "codeSnippet": {
+            "code": "# .gitignore now contains:\n.env\n\n# But git status still shows:\n$ git status\nChanges not staged for commit:\n  modified:   .env",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Diagnosing the issue"
+          },
+          "options": [
+            ".gitignore only prevents untracked files, .env was already tracked by Git",
+            "The .gitignore file is in the wrong folder",
+            ".env must be listed with a leading slash: /.env",
+            "git status is a cached result, run git refresh"
+          ],
+          "correctAnswer": 0,
+          "explanation": ".gitignore only prevents untracked files from being added. If .env was committed before .gitignore was created, Git is already tracking it. The fix is: git rm --cached .env, this stops tracking the file without deleting it from disk.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Auditing Your Project Before Pushing",
+    "order": 7,
+    "content": {
+      "text": "## The Pre-Push Security Audit\n\nBefore pushing to GitHub (especially for a public repository) you must audit the project for anything that should not be committed. This is a habit, not a one-time task.\n\n## What to Look For\n\n### 1. Secrets in source files\nSearch your code for patterns that indicate hardcoded secrets:\n\n```bash\ngrep -rn \"SECRET_KEY\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv\"\ngrep -rn \"postgresql://\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv\"\ngrep -rn \"password\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv\"\n```\n\n### 2. Files that should be ignored\n\nRun `git status` and examine every file listed.\n\n| File / Folder | Why to Exclude |\n|--------------|----------------|\n| `.env` | Contains real credentials |\n| `venv/` or `env/` | Hundreds of MB of installed packages |\n| `__pycache__/` | Auto-generated bytecode |\n| `*.pyc` | Compiled Python files |\n| `.pytest_cache/` | Test runner cache |\n| `.DS_Store` | macOS metadata |\n| `instance/` | Flask instance folder (may contain SQLite DB) |\n\n### 3. Checking Git History\n\nIf you have been working on this project for a while, check whether secrets were committed in earlier commits:\n\n```bash\ngit log --all -S \"password\" --oneline\ngit log --all -S \"SECRET_KEY\" --oneline\n```\n\n**Careful:** If you find secrets in history, the credential must be rotated. Cleaning git history (with `git filter-branch` or BFG) is complex and disrupts all collaborators, prevention is always better.",
+      "codeSnippets": [
+        {
+          "code": "# audit.sh — run this before the first push to GitHub\n# Usage: bash audit.sh\n\necho \"=== Checking for hardcoded secrets ===\"\ngrep -rn \"SECRET_KEYs*=\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv|#\"\ngrep -rn \"postgresql://\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv|#\"\ngrep -rn \"passwords*=\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv|#\"\n\necho \"\"\necho \"=== Verifying .gitignore covers .env ===\"\ngrep \"^.env$\" .gitignore && echo \"  ✅ .env is ignored\" || echo \"  ❌ .env is NOT in .gitignore\"\n\necho \"\"\necho \"=== Files staged for commit ===\"\ngit status --short",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Pre-push audit script"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Writing a Professional README.md",
+    "order": 8,
+    "content": {
+      "text": "## Why README Matters\n\nThe README is the first thing a developer (or hiring manager) sees when they open your GitHub repository. A well-written README demonstrates professionalism and shows you think about the developer experience.\n\n## Required Sections for a Flask API Project\n\n**1. Project Title and Description**\nOne paragraph: what the app does, the technology stack, and the problem it solves.\n\n**2. Prerequisites**\nWhat the developer needs installed: Python version, PostgreSQL, pip.\n\n**3. Local Setup**\nStep-by-step numbered instructions to get the app running. Assume the reader has never seen the project.\n\n**4. Running Tests**\nThe exact command to run the test suite.\n\n**5. API Endpoints**\nA table with method, path, description, and example for each endpoint.\n\n**6. Environment Variables**\nList all required variables and what they mean. Reference `.env.example`.\n\n## README Formatting Tips\n\n- Use `##` headers, they render as H2 on GitHub\n- Use backtick fences for multi-line code blocks; GitHub renders them with syntax highlighting\n- Use tables for endpoint documentation. GitHub renders markdown tables cleanly\n- Keep setup as numbered steps, easier to follow than paragraphs\n\n**Tip:** Test your README by cloning your own repo into a new folder and following the setup instructions from scratch. If you get stuck anywhere, the README needs more detail.",
+      "codeSnippets": [
+        {
+          "code": "# My Flask Tasks API\n\nA RESTful API for managing tasks, built with Flask and PostgreSQL.\n\n## Prerequisites\n\n- Python 3.10+\n- PostgreSQL 14+\n- pip\n\n## Local Setup\n\n1. Clone the repository:\n   ```bash\n   git clone https://github.com/yourusername/my-flask-api.git\n   cd my-flask-api\n   ```\n\n2. Create and activate a virtual environment:\n   ```bash\n   python -m venv venv\n   source venv/bin/activate   # Windows: venv\\Scripts\\activate\n   ```\n\n3. Install dependencies:\n   ```bash\n   pip install -r requirements.txt\n   ```\n\n4. Copy the env template and fill in your values:\n   ```bash\n   cp .env.example .env\n   # Edit .env with your database credentials\n   ```\n\n5. Create the database and run migrations:\n   ```bash\n   flask db upgrade\n   ```\n\n6. Start the development server:\n   ```bash\n   flask run\n   ```\n\n## Running Tests\n\n```bash\npytest\n```\n\n## API Endpoints\n\n| Method | Path         | Description      |\n|--------|--------------|------------------|\n| GET    | /tasks       | List all tasks   |\n| POST   | /tasks       | Create a task    |\n| GET    | /tasks/<id> | Get task by ID   |\n| PUT    | /tasks/<id> | Update a task    |\n| DELETE | /tasks/<id> | Delete a task    |\n\n## Environment Variables\n\nSee `.env.example` for all required variables.\n\n| Variable       | Description                              |\n|----------------|------------------------------------------|\n| `SECRET_KEY`   | Flask session encryption key             |\n| `DATABASE_URL` | PostgreSQL connection string             |\n| `DEBUG`        | Enable Flask debug mode (True/False)     |",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Professional README.md template"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "GitHub Repository Setup Best Practices",
+    "order": 9,
+    "content": {
+      "text": "## Creating a Clean Repository\n\nWhen pushing a project to GitHub for the first time, the sequence matters. Pushing before your `.gitignore` is complete risks committing files that should be excluded.\n\n## Recommended First-Push Sequence\n\n1. **Verify .gitignore is complete**, check that `.env`, `venv/`, and `__pycache__/` are all listed\n2. **Confirm `.env` is not tracked**, run `git status` and verify `.env` does not appear\n3. **Run the audit script**, grep for hardcoded secrets one final time\n4. **Stage files**, `git add .`\n5. **Review what will be committed**, `git diff --staged --name-only`\n6. **Commit** with a descriptive message\n7. **Add the GitHub remote** and push\n\n## Branch Protection (Teams)\n\nOn real teams, the `main` branch is protected:\n- No direct pushes to `main`\n- All changes go through Pull Requests\n- PRs require at least one reviewer to approve\n\nThis is the workflow the final exercise mimics, using GitHub Issues to communicate review feedback, exactly as a real team would.\n\n## Using GitHub Issues for Code Review Feedback\n\nGitHub Issues are not just for bug reports. On real teams, reviewers open issues to flag:\n- Security problems found in a repository\n- Missing documentation\n- Configuration mistakes\n\nEach issue has a title, markdown body, labels, and can be assigned to a person. Writing a good issue means being specific: name the file, the line number, the risk, and the exact fix steps.",
+      "codeSnippets": [
+        {
+          "code": "# Complete first-push workflow\n\n# 1. Verify .gitignore\ncat .gitignore | grep -E \"^.env$|^venv/\"\n\n# 2. Check nothing sensitive is tracked\ngit status   # .env should NOT appear here\n\n# 3. Stage all files\ngit add .\n\n# 4. Review staged files — no .env or venv/ should appear\ngit diff --staged --name-only\n\n# 5. Commit with a professional message\ngit commit -m \"feat: initial Flask API project\n\n- REST API with CRUD endpoints for tasks\n- PostgreSQL backend with SQLAlchemy + Flask-Migrate\n- Environment-based config via python-dotenv\n- Full test suite with pytest\"\n\n# 6. Add GitHub remote and push\ngit remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git\ngit push -u origin main\n\necho \"✅ Pushed. Verify on GitHub that .env is not in the file list.\"",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "First-push workflow with verification"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: GitHub Preparation & Push",
+    "order": 10,
+    "content": {
+      "instructions": "You will prepare the Week 5 Flask API project for GitHub. This covers the full preparation workflow: auditing the project for secrets, completing .gitignore, writing README.md, and pushing to a new GitHub repository.",
+      "guidanceSteps": [
+        "Step 1: Run the audit grep commands, check for any remaining hardcoded secrets in .py files",
+        "Step 2: Run git status, identify files that should be excluded and add them to .gitignore",
+        "Step 3: Run git rm --cached for any previously tracked files that should now be ignored",
+        "Step 4: Write README.md, description, setup steps, test instructions, and endpoint table",
+        "Step 5: Create the GitHub repository via the web UI or gh CLI, then add the remote origin",
+        "Step 6: Stage, commit, and push, open GitHub in the browser and verify .env is not listed"
+      ],
+      "starterCode": "# Commands to run step by step during this hands-on\n\n# 1. Audit for hardcoded secrets\ngrep -rn \"SECRET_KEYs*=\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv\"\ngrep -rn \"postgresql://\" . --include=\"*.py\" | grep -v \"os.environ|os.getenv\"\n\n# 2. Check current Git state\ngit status\n\n# 3. If .env was previously committed, untrack it\n# git rm --cached .env\n\n# 4. Stage all files\ngit add .\n\n# 5. Verify staged files — .env and venv/ must NOT appear\ngit diff --staged --name-only\n\n# 6. Commit\ngit commit -m \"feat: secure Flask API ready for review\n\n- Moved all config to .env using python-dotenv\n- Added .env.example with placeholder values\n- Added comprehensive .gitignore\n- Added professional README.md\"\n\n# 7. Push to GitHub\ngit remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git\ngit push -u origin main",
+      "language": "bash",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "If git rm --cached .env says \"pathspec .env did not match any files\", the file was never committed, that is fine, just ensure it is in .gitignore",
+        "README.md must be named exactly README.md (capital letters) for GitHub to display it automatically on the repo homepage",
+        "Use git diff --staged --name-only before every commit to verify no sensitive files are staged",
+        "If git push is rejected with \"Updates were rejected\", the remote has commits your local branch does not, run git pull --rebase origin main first"
+      ],
+      "expectedOutput": "# GitHub repository after push:\n# CORRECT README.md is displayed on the repository homepage\n# CORRECT .env is NOT visible in the file list\n# CORRECT venv/ is NOT visible in the file list\n# CORRECT .env.example IS visible (safe placeholder values only)\n# CORRECT app.py shows os.environ[], not hardcoded credentials\n\n# Terminal output:\n$ git push -u origin main\nEnumerating objects: 18, done.\nCounting objects: 100% (18/18), done.\nWriting objects: 100% (18/18), 5.12 KiB | 5.12 MiB/s, done.\nBranch 'main' set up to track remote branch 'main' from 'origin'."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Security & GitHub Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Security & GitHub Mastery",
+      "description": "Test your understanding of .gitignore, README, secrets management, and the GitHub push workflow",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "The .env file contains SECRET_KEY=hello123. What does this code print?",
+          "codeSnippet": {
+            "code": "from dotenv import load_dotenv\nimport os\n\nload_dotenv()\n\ntry:\n    key = os.environ['SECRET_KEY']\n    print(f\"Key loaded: {len(key)} chars\")\nexcept KeyError:\n    print(\"SECRET_KEY not set\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "SECRET_KEY not set",
+            "Key loaded: 8 chars",
+            "Key loaded: hello123",
+            "Error: load_dotenv() not found"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"hello123\" has 8 characters. load_dotenv() loads the .env file, os.environ[\"SECRET_KEY\"] retrieves it successfully, and len(\"hello123\") = 8.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is wrong with this .gitignore entry for the virtual environment?",
+          "codeSnippet": {
+            "code": "# .gitignore\nvenv\n.env\n__pycache__\n\n# But git status shows:\n$ git status\nUntracked files:\n        venv/lib/python3.10/flask/app.py\n        venv/bin/activate",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Diagnosing .gitignore issue"
+          },
+          "options": [
+            "\"venv\" should be \"venv/\" with a trailing slash to target the directory",
+            ".gitignore must list every file inside venv individually",
+            "venv files can never be excluded by .gitignore",
+            ".env must come before venv in .gitignore"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Without a trailing slash, \"venv\" may only match a file named \"venv\" rather than the directory and all its contents. Using \"venv/\" explicitly targets the directory. Always use the trailing slash for folders in .gitignore.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A student pushed to GitHub and can see .env listed in the repository file browser. What is the correct sequence of steps?",
+          "codeSnippet": {
+            "code": "# Current situation:\n# - .env is visible on GitHub\n# - .env contains real DATABASE_URL and SECRET_KEY\n# - .gitignore was added AFTER the first commit\n\n# Which sequence is correct?",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Delete .env locally, commit, push",
+            "Rotate the credentials -> git rm --cached .env -> commit -> push",
+            "Make the repository private, then delete .env from GitHub",
+            "Add .env to .gitignore and push again"
+          ],
+          "correctAnswer": 1,
+          "explanation": "First rotate the credentials, the exposed ones are now compromised regardless of what happens next. Then git rm --cached .env removes it from tracking without deleting the local file. Adding only .gitignore without git rm --cached will not stop Git from tracking the already-committed file.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which section is MISSING from this README?",
+          "codeSnippet": {
+            "code": "# My Flask Tasks API\n\nA task management API built with Flask.\n\n## Prerequisites\n- Python 3.10+\n- PostgreSQL\n\n## Local Setup\n1. Clone the repo\n2. pip install -r requirements.txt\n3. cp .env.example .env\n4. flask run\n\n## API Endpoints\n| Method | Path    | Description    |\n|--------|---------|----------------|\n| GET    | /tasks  | List all tasks |\n| POST   | /tasks  | Create a task  |",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Review this README"
+          },
+          "options": [
+            "Project title",
+            "How to run tests",
+            "API Endpoints table",
+            "Prerequisites section"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The README is missing a \"Running Tests\" section showing how to run pytest. A professional README must explain how to run the test suite so contributors can verify their changes.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What does git diff --staged --name-only output, and why is it important before committing?",
+          "codeSnippet": {
+            "code": "$ git add .\n$ git diff --staged --name-only\n.env.example\nREADME.md\napp.py\nrequirements.txt\ntests/test_routes.py",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Files that changed content since the last commit",
+            "Files that are staged and will be included in the next commit, check that .env is not listed",
+            "All untracked files in the project directory",
+            "Files that have merge conflicts"
+          ],
+          "correctAnswer": 1,
+          "explanation": "git diff --staged --name-only lists exactly the files that will be committed. Running it before git commit lets you verify that .env or venv/ are not accidentally staged. If .env appeared in this output, you would run git restore --staged .env before committing.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Self Security Audit via GitHub Issues",
+    "order": 12,
+    "content": {
+      "problemStatement": "You will audit your own GitHub repository (your Week 5 Flask API) as if reviewing someone else's code. File every problem you find as GitHub Issues on your own repo, then fix each one and close it out with a comment, the same workflow real engineering teams use for code review, applied to your own work.\n\nBefore starting, review your repository line by line against these criteria, do not assume it already passes:\n1. All sensitive config (SECRET_KEY, DATABASE_URL, DEBUG) is loaded via python-dotenv and os.getenv(), no hardcoded values in app.py\n2. A .env.example file exists with placeholder values and is committed\n3. .env is listed in .gitignore and is NOT visible in the GitHub repository file browser\n4. A README.md exists with: project description, local setup steps, test command, and API endpoint table",
+      "requirements": [
+        "Audit your own repository on GitHub as if it belonged to someone else, be honest about what is actually missing or wrong",
+        "Open a GitHub Issue titled \"Security Review\", check for: hardcoded secrets in .py files, .env visible in the repository, venv/ committed to the repository",
+        "Open a GitHub Issue titled \"Documentation Review\", check the README for missing sections: setup instructions, test command, and API endpoint table",
+        "Each issue must include in Markdown: what you found, why it is a problem, and exact numbered steps to fix it",
+        "Label issues appropriately: \"security\" for secret/gitignore issues, \"documentation\" for README gaps",
+        "If your repository genuinely has no remaining issues, still open at least one issue for the weakest area you can find (e.g. a missing endpoint table row, or a config value that could be tightened), the goal is practicing the workflow, not proving the repo is perfect",
+        "Fix each issue you filed, then close it with a comment explaining what you fixed and the commit hash of the fix"
+      ],
+      "starterCode": "## Issue Title: Security Review — [Your GitHub Username]\n\n## What I Found\n<!-- Describe the specific problem. Name the file and line number. -->\nExample: In app.py line 12, SECRET_KEY is hardcoded as a string literal.\n\n## Why This Is a Problem\n<!-- Explain the security risk in 2-3 sentences. -->\nAny developer with read access can see the secret key.\nIf the repository becomes public, the key is exposed permanently in git history.\n\n## How to Fix It\n1. Install python-dotenv: pip install python-dotenv\n2. Create a .env file: SECRET_KEY=your-actual-key\n3. In app.py, replace the hardcoded value: app.config['SECRET_KEY'] = os.environ['SECRET_KEY']\n4. Add .env to .gitignore\n5. Commit and push\n\n## Label\nsecurity",
+      "language": "bash",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "On GitHub, go to the repository -> Issues tab -> New Issue to open an issue",
+        "To check if .env is committed: look in the repository file browser for a .env file (not .env.example)",
+        "To check for hardcoded secrets: open app.py on GitHub and search for SECRET_KEY, postgresql://, or password",
+        "A good issue is specific, \"I see a problem\" is not helpful; \"app.py line 12 has a hardcoded SECRET_KEY\" is actionable",
+        "When responding to issues on your own repository, include the commit hash: \"Fixed in commit abc1234\""
+      ],
+      "expectedOutput": "Expected outcome — what a complete exercise looks like:\n\nYour repository (passing criteria):\n✅ .env NOT visible in the GitHub file browser\n✅ .env.example IS visible with placeholder values only\n✅ app.py uses os.environ['SECRET_KEY'] and os.environ['DATABASE_URL']\n✅ README.md includes: description, setup steps, test command, endpoint table\n\nIssues you opened on your own repository:\n✅ At least 1 GitHub Issue opened (Security Review or Documentation Review)\n✅ Issue body includes: what was found, why it matters, exact steps to fix\n✅ Issue has an appropriate label (security or documentation)\n\nFix and close-out:\n✅ Every issue you filed is fixed and closed with a comment stating what was fixed and the commit hash of the fix"
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you built the professional habit that separates engineers who get hired from those who do not: you never commit a secret. A clean repository with environment-based config, a thorough .gitignore, and a professional README is now your baseline for every project you push.",
+      "reviewQuestions": [
+        "What is the difference between .env and .env.example, and which one gets committed to Git?",
+        "Why is deleting a hardcoded secret from a source file not enough once it has been pushed to GitHub?",
+        "What does load_dotenv() do, and where in app.py should it be called?",
+        "What is the difference between os.getenv() and os.environ[]? When should you use each?",
+        "What git command stops tracking a file that was previously committed, without deleting it from disk?",
+        "Name four categories of files that should be in .gitignore for a Python/Flask project.",
+        "What are the required sections of a professional README for a Flask API project?",
+        "What does git diff --staged --name-only show, and when should you run it?",
+        "What makes a GitHub Issue useful for code review? What must it include to be actionable?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Start a new Flask project from scratch and set up .env and .gitignore before writing any application code, make it a habit to configure secrets management first.",
+        "**Exercise 2:** Clone an open-source Flask project on GitHub and audit it for hardcoded secrets or missing .gitignore entries. Identify real issues in a real codebase.",
+        "**Exercise 3:** Write an audit.sh script that checks any Python project for hardcoded secrets and missing .gitignore entries, automate the manual audit you did today.",
+        "**Exercise 4:** Extend your README.md with a \"Troubleshooting\" section documenting the three most common setup errors in your project and how to fix them."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Research git-secrets or gitleaks, tools that prevent secrets from being committed. Install one and configure it as a pre-commit hook in your project so secrets are blocked before they ever reach a commit.",
+        "**Challenge 2:** Set up a GitHub Actions workflow that runs a secrets scanner on every pull request, so secrets are caught automatically before they merge to main.",
+        "**Challenge 3:** If a repository already has a secret in its history, research the steps to use BFG Repo Cleaner to remove it. Document the full process including how to coordinate with collaborators after a history rewrite."
+      ],
+      "explorationQuestions": [
+        "How do production platforms like Heroku, Railway, and Fly.io handle environment variables if there is no .env file on the server?",
+        "What is a secrets manager (like AWS Secrets Manager or HashiCorp Vault), and how does it improve on .env files for production systems?",
+        "What is the \"principle of least privilege\" and how does it apply to database credentials in a multi-environment setup?",
+        "How does a team rotate credentials after a security incident, what is the incident response process at a real company?"
+      ],
+      "keyPoints": [
+        "**Never commit secrets:** Any value that is sensitive or environment-specific belongs in .env, never in source code.",
+        "**Git history is permanent:** Deleting a secret from the current file does not remove it from git history, rotate the credential immediately after any exposure.",
+        "**python-dotenv:** Call load_dotenv() before any os.environ[] or os.getenv() calls to load .env into the process environment at runtime.",
+        "**os.environ[] vs os.getenv():** Use os.environ[\"KEY\"] for required config so the app crashes loudly if missing; use os.getenv(\"KEY\", default) for optional config with a safe fallback.",
+        "**.env.example:** A committed, safe template documenting required variables with placeholder values, essential for onboarding new developers.",
+        "**git rm --cached:** Stops Git from tracking an already-committed file without deleting it from disk, the required fix when .env was committed before .gitignore was created.",
+        "**.gitignore must-haves:** .env, venv/, __pycache__/, *.pyc, .pytest_cache/, .DS_Store, instance/.",
+        "**Professional README:** Must include project description, local setup steps, test command, API endpoint table, and environment variable reference at minimum.",
+        "**Pre-push audit:** Run git diff --staged --name-only before every commit to verify no sensitive files are staged.",
+        "**GitHub Issues for review:** A structured communication channel (title, markdown body, label, and actionable fix steps) used by real teams for security and documentation feedback.",
+        "**Sequence matters for first push:** Create .gitignore before running git add, retrofitting requires git rm --cached for every already-tracked file.",
+        "**Credential rotation is the real fix:** If a secret is ever exposed, assume it is compromised and change it immediately, making the repo private is not sufficient."
+      ]
+    }
+  }
+]

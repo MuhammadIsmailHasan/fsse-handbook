@@ -1,0 +1,661 @@
+[
+  {
+    "id": "module-1-week-1-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Questions Can We Ask About Data?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Theory -> Case Studies -> Exercises -> Discussion\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 20 min | Part 1A: Frequency Counting & Duplicates | Theory + case study |\n| 30 min | Part 1B: Exercise 1 | Detect duplicates (pseudocode) |\n| 10 min | Break | — |\n| 20 min | Part 2A: Advanced Patterns + Real-World Example | Case study + walkthrough |\n| 30 min | Part 2B: Exercise 2 | Detect duplicate student IDs |\n| 10 min | Wrap-up & Q&A | Review questions + homework |\n\n---\n\nLook at this messy list of fruit purchases from a grocery store:\n\n```\n[\"apple\", \"banana\", \"apple\", \"orange\", \"banana\", \"apple\", \n \"grape\", \"banana\", \"orange\", \"apple\", \"banana\", \"grape\",\n \"apple\", \"orange\", \"banana\"]\n```\n\n**Discussion (5 min):** What questions could you ask about this data?\n\nThink about it for a moment. What would be useful to know?\n\n**Possible questions:**\n- How many of each fruit was purchased?\n- Which fruit is the most popular?\n- Are there any duplicates? (yes, obviously!)\n- Which fruit appears least often?\n- How many unique fruits are there?\n- What percentage of purchases were apples?",
+      "learningObjectives": [
+        "Understand what frequency counting is and why it's useful in data analysis",
+        "Use dictionary/map structures to count occurrences of items",
+        "Implement algorithms to find the most frequent item in a dataset",
+        "Detect and identify duplicate values in lists",
+        "Apply counting algorithms to solve real-world problems",
+        "Recognize patterns where frequency analysis is needed",
+        "Write efficient pseudocode for counting and frequency problems"
+      ],
+      "context": "All of these questions require **counting** and **frequency analysis**, fundamental skills in programming and data analysis. Today we'll learn the algorithms to answer these questions efficiently.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Frequency Counting?",
+    "order": 2,
+    "content": {
+      "text": "**Frequency counting** is the process of determining how many times each unique item appears in a dataset. It's one of the most common operations in data analysis and programming.\n\n## Real-World Applications\n\nFrequency counting is everywhere:\n\n1. **E-commerce:** Which products are purchased most often?\n2. **Social Media:** Which hashtags are trending?\n3. **Education:** What grade distribution do we have?\n4. **Healthcare:** How many patients have each diagnosis?\n5. **Gaming:** Which character is most popular?\n6. **Text Analysis:** Which words appear most in a document?\n7. **Network Security:** Which IP addresses are making the most requests?\n\n## The Challenge\n\nGiven a list with repeated items, we need to:\n1. Identify each unique item\n2. Count how many times it appears\n3. Store this information efficiently\n\n## The Solution: Dictionary/Map Structure\n\nA **dictionary** (also called a **map** or **hash map**) is perfect for this:\n- **Keys** = unique items (e.g., \"apple\", \"banana\")\n- **Values** = counts (e.g., 5, 3)\n\n```\n{\n  \"apple\": 5,\n  \"banana\": 6,\n  \"orange\": 3,\n  \"grape\": 2\n}\n```\n\n## Why Not Use a List?\n\nYou *could* use a list, but it would be inefficient:\n- You'd need to search through the entire list for each item\n- Updating counts would be slow\n- Code would be more complex\n\nDictionaries give you **instant lookup**, much faster!\n\n## Key Insight\n\nWhenever you need to count occurrences of items, think: **\"I need a dictionary where keys are items and values are counts.\"**",
+      "codeSnippets": [
+        {
+          "code": "// The basic pattern for frequency counting\n\n// 1. Create an empty dictionary to store counts\nSET counts = {}\n\n// 2. Loop through each item in the list\nFOR EACH item IN list:\n    // 3. If item exists in dictionary, increment its count\n    IF item EXISTS IN counts THEN\n        SET counts[item] = counts[item] + 1\n    // 4. If item doesn't exist, initialize it to 1\n    ELSE\n        SET counts[item] = 1\n    END IF\nEND FOR\n\n// 5. Now counts contains the frequency of each item",
+          "language": "pseudocode",
+          "label": "Pseudocode - Basic Frequency Pattern"
+        },
+        {
+          "code": "// Example with fruit list\nSET fruits = [\"apple\", \"banana\", \"apple\", \"orange\", \"banana\", \"apple\"]\nSET counts = {}\n\nFOR EACH fruit IN fruits:\n    IF fruit EXISTS IN counts THEN\n        SET counts[fruit] = counts[fruit] + 1\n    ELSE\n        SET counts[fruit] = 1\n    END IF\nEND FOR\n\n// Result:\n// counts = {\n//   \"apple\": 3,\n//   \"banana\": 2,\n//   \"orange\": 1\n// }\n\nPRINT counts",
+          "language": "pseudocode",
+          "label": "Pseudocode - Fruit Counting Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Counting Exam Grades",
+    "order": 3,
+    "content": {
+      "text": "Let's apply frequency counting to a real educational scenario: analyzing exam grade distribution.\n\n## The Problem\n\nYou're a teacher with a class of 20 students. After grading exams, you have a list of grades:\n\n```\n[\"A\", \"B\", \"B\", \"C\", \"A\", \"B\", \"D\", \"C\", \"B\", \"A\",\n \"C\", \"B\", \"A\", \"C\", \"B\", \"D\", \"A\", \"B\", \"C\", \"A\"]\n```\n\n**Question:** How many students got each grade?\n\n## The Solution\n\nWe'll use the frequency counting pattern with a dictionary.\n\n## Step-by-Step Walkthrough\n\nLet's trace through the first few iterations:\n\n**Initial state:**\n- `grades = [\"A\", \"B\", \"B\", \"C\", ...]`\n- `count = {}`\n\n**Iteration 1:** grade = \"A\"\n- \"A\" not in count\n- Set `count[\"A\"] = 1`\n- `count = {\"A\": 1}`\n\n**Iteration 2:** grade = \"B\"\n- \"B\" not in count\n- Set `count[\"B\"] = 1`\n- `count = {\"A\": 1, \"B\": 1}`\n\n**Iteration 3:** grade = \"B\"\n- \"B\" exists in count (value is 1)\n- Set `count[\"B\"] = 1 + 1 = 2`\n- `count = {\"A\": 1, \"B\": 2}`\n\n**...and so on...**\n\n**Final result:**\n```\n{\n  \"A\": 6,\n  \"B\": 7,\n  \"C\": 5,\n  \"D\": 2\n}\n```\n\n## Displaying the Results\n\nOnce we have the counts, we can display them in a user-friendly format.\n\n## Key Takeaway\n\nThis pattern works for ANY type of data, grades, products, words, user actions, etc. The algorithm stays the same!",
+      "codeSnippets": [
+        {
+          "code": "// Complete pseudocode for grade frequency counting\n\n// Input: List of grades\nSET grades = [\"A\", \"B\", \"B\", \"C\", \"A\", \"B\", \"D\", \"C\", \"B\", \"A\",\n              \"C\", \"B\", \"A\", \"C\", \"B\", \"D\", \"A\", \"B\", \"C\", \"A\"]\n\n// Create empty dictionary to store counts\nSET gradeCount = {}\n\n// Count frequency of each grade\nFOR EACH grade IN grades:\n    IF grade EXISTS IN gradeCount THEN\n        SET gradeCount[grade] = gradeCount[grade] + 1\n    ELSE\n        SET gradeCount[grade] = 1\n    END IF\nEND FOR\n\n// Display results\nPRINT \"Grade Distribution:\"\nPRINT \"==================\"\nFOR EACH grade IN gradeCount:\n    PRINT grade + \": \" + gradeCount[grade] + \" students\"\nEND FOR",
+          "language": "pseudocode",
+          "label": "Pseudocode - Grade Counting"
+        },
+        {
+          "code": "// Output of the program:\n\nGrade Distribution:\n==================\nA: 6 students\nB: 7 students\nC: 5 students\nD: 2 students\n\n// Additional analysis we can do:\nSET totalStudents = LENGTH(grades)  // 20\nSET percentA = (gradeCount[\"A\"] / totalStudents) * 100  // 30%\nSET percentB = (gradeCount[\"B\"] / totalStudents) * 100  // 35%\n\nPRINT \"30% of students got an A\"\nPRINT \"35% of students got a B\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Output and Analysis"
+        },
+        {
+          "code": "// Alternative: Using a function for reusability\n\nFUNCTION countFrequency(items):\n    SET counts = {}\n    \n    FOR EACH item IN items:\n        IF item EXISTS IN counts THEN\n            SET counts[item] = counts[item] + 1\n        ELSE\n            SET counts[item] = 1\n        END IF\n    END FOR\n    \n    RETURN counts\nEND FUNCTION\n\n// Use it for grades\nSET grades = [\"A\", \"B\", \"B\", \"C\", \"A\", \"B\", \"D\"]\nSET gradeCount = countFrequency(grades)\n\n// Use it for anything else!\nSET fruits = [\"apple\", \"banana\", \"apple\"]\nSET fruitCount = countFrequency(fruits)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Reusable Function"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Finding the Most Frequent Item",
+    "order": 4,
+    "content": {
+      "text": "Now let's extend our frequency counting algorithm to answer a new question: **Which item appears most often?**\n\n## The Problem\n\nGiven the same grade data, we want to find:\n1. Which grade appears most frequently?\n2. How many times does it appear?\n\n## The Algorithm\n\nWe'll build on our frequency counting code:\n1. First, count frequencies (we already know how!)\n2. Then, loop through the counts to find the maximum\n\n## Two Approaches\n\n### Approach 1: Find max after counting\nCount everything first, then find the maximum.\n\n### Approach 2: Track max while counting\nKeep track of the maximum as we count (more efficient).\n\n## Key Insight\n\nThis is a common pattern: **count frequencies, then find the maximum**. You'll use this in many real-world scenarios.\n\n## Real-World Applications\n\n- **E-commerce:** Best-selling product\n- **Social Media:** Most popular hashtag\n- **Music Streaming:** Most played song\n- **Website Analytics:** Most visited page\n- **Customer Service:** Most common complaint",
+      "codeSnippets": [
+        {
+          "code": "// Approach 1: Find max after counting\n\n// Step 1: Count frequencies (same as before)\nSET grades = [\"A\", \"B\", \"B\", \"C\", \"A\", \"B\", \"D\", \"C\", \"B\", \"A\",\n              \"C\", \"B\", \"A\", \"C\", \"B\", \"D\", \"A\", \"B\", \"C\", \"A\"]\nSET gradeCount = {}\n\nFOR EACH grade IN grades:\n    IF grade EXISTS IN gradeCount THEN\n        SET gradeCount[grade] = gradeCount[grade] + 1\n    ELSE\n        SET gradeCount[grade] = 1\n    END IF\nEND FOR\n\n// Step 2: Find the grade with maximum count\nSET maxGrade = null\nSET maxCount = 0\n\nFOR EACH grade IN gradeCount:\n    IF gradeCount[grade] > maxCount THEN\n        SET maxCount = gradeCount[grade]\n        SET maxGrade = grade\n    END IF\nEND FOR\n\nPRINT \"Most common grade: \" + maxGrade\nPRINT \"Number of students: \" + maxCount\n// Output: Most common grade: B\n//         Number of students: 7",
+          "language": "pseudocode",
+          "label": "Pseudocode - Approach 1 (Two Passes)"
+        },
+        {
+          "code": "// Approach 2: Track max while counting (more efficient)\n\nSET grades = [\"A\", \"B\", \"B\", \"C\", \"A\", \"B\", \"D\", \"C\", \"B\", \"A\",\n              \"C\", \"B\", \"A\", \"C\", \"B\", \"D\", \"A\", \"B\", \"C\", \"A\"]\nSET gradeCount = {}\nSET maxGrade = null\nSET maxCount = 0\n\n// Count and track maximum simultaneously\nFOR EACH grade IN grades:\n    // Update count\n    IF grade EXISTS IN gradeCount THEN\n        SET gradeCount[grade] = gradeCount[grade] + 1\n    ELSE\n        SET gradeCount[grade] = 1\n    END IF\n    \n    // Check if this is now the maximum\n    IF gradeCount[grade] > maxCount THEN\n        SET maxCount = gradeCount[grade]\n        SET maxGrade = grade\n    END IF\nEND FOR\n\nPRINT \"Most common grade: \" + maxGrade\nPRINT \"Number of students: \" + maxCount",
+          "language": "pseudocode",
+          "label": "Pseudocode - Approach 2 (Single Pass)"
+        },
+        {
+          "code": "// Reusable function to find most frequent item\n\nFUNCTION findMostFrequent(items):\n    SET counts = {}\n    SET mostFrequent = null\n    SET maxCount = 0\n    \n    FOR EACH item IN items:\n        // Update count\n        IF item EXISTS IN counts THEN\n            SET counts[item] = counts[item] + 1\n        ELSE\n            SET counts[item] = 1\n        END IF\n        \n        // Update maximum\n        IF counts[item] > maxCount THEN\n            SET maxCount = counts[item]\n            SET mostFrequent = item\n        END IF\n    END FOR\n    \n    RETURN {\n        item: mostFrequent,\n        count: maxCount\n    }\nEND FUNCTION\n\n// Use it\nSET grades = [\"A\", \"B\", \"B\", \"C\", \"A\", \"B\"]\nSET result = findMostFrequent(grades)\nPRINT \"Most frequent: \" + result.item + \" (\" + result.count + \" times)\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Reusable Function"
+        },
+        {
+          "code": "// Handling ties (multiple items with same max count)\n\nFUNCTION findAllMostFrequent(items):\n    SET counts = {}\n    SET maxCount = 0\n    \n    // Count frequencies\n    FOR EACH item IN items:\n        IF item EXISTS IN counts THEN\n            SET counts[item] = counts[item] + 1\n        ELSE\n            SET counts[item] = 1\n        END IF\n        \n        IF counts[item] > maxCount THEN\n            SET maxCount = counts[item]\n        END IF\n    END FOR\n    \n    // Find all items with max count\n    SET mostFrequent = []\n    FOR EACH item IN counts:\n        IF counts[item] == maxCount THEN\n            ADD item TO mostFrequent\n        END IF\n    END FOR\n    \n    RETURN {\n        items: mostFrequent,\n        count: maxCount\n    }\nEND FUNCTION\n\n// Example with tie\nSET votes = [\"A\", \"B\", \"A\", \"B\", \"C\"]\nSET result = findAllMostFrequent(votes)\n// Result: items = [\"A\", \"B\"], count = 2",
+          "language": "pseudocode",
+          "label": "Pseudocode - Handling Ties"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-5",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Detecting Duplicate Values",
+    "order": 5,
+    "content": {
+      "text": "Now let's tackle another common problem: **finding duplicate values** in a list.\n\n## The Problem\n\nYou have a list of student IDs. Some IDs appear more than once (which shouldn't happen!). You need to identify which IDs are duplicated.\n\n```\nstudentIDs = [101, 102, 103, 101, 104, 105, 102, 106, 103, 107]\n```\n\n**Question:** Which student IDs appear more than once?\n\n**Expected output:** `[101, 102, 103]`\n\n## Why This Matters\n\nDuplicate detection is crucial for:\n- **Data validation:** Ensuring unique IDs, emails, usernames\n- **Data cleaning:** Finding and removing duplicates\n- **Fraud detection:** Identifying suspicious repeated transactions\n- **Quality control:** Catching data entry errors\n\n## The Algorithm\n\nWe can use frequency counting! The pattern is:\n1. Count how many times each ID appears\n2. Filter for IDs that appear more than once\n\n## Two Approaches\n\n### Approach 1: Count first, filter later\nUse our frequency counting algorithm, then filter results.\n\n### Approach 2: Track duplicates as we go\nKeep a set of items we've seen and a set of duplicates.\n\n## Important Distinction\n\n- **Finding duplicates** = which items appear more than once?\n- **Counting duplicates** = how many times does each duplicate appear?\n\nMake sure you understand what the problem is asking for!\n\n## Key Insight\n\nFrequency counting is the foundation. Once you can count, you can answer many related questions: most frequent, least frequent, duplicates, unique items, etc.",
+      "codeSnippets": [
+        {
+          "code": "// Approach 1: Count frequencies, then filter\n\nSET studentIDs = [101, 102, 103, 101, 104, 105, 102, 106, 103, 107]\n\n// Step 1: Count frequencies\nSET counts = {}\nFOR EACH id IN studentIDs:\n    IF id EXISTS IN counts THEN\n        SET counts[id] = counts[id] + 1\n    ELSE\n        SET counts[id] = 1\n    END IF\nEND FOR\n\n// Step 2: Find IDs that appear more than once\nSET duplicates = []\nFOR EACH id IN counts:\n    IF counts[id] > 1 THEN\n        ADD id TO duplicates\n    END IF\nEND FOR\n\nPRINT \"Duplicate IDs: \" + duplicates\n// Output: Duplicate IDs: [101, 102, 103]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Approach 1 (Count & Filter)"
+        },
+        {
+          "code": "// Approach 2: Track duplicates while iterating (more efficient)\n\nSET studentIDs = [101, 102, 103, 101, 104, 105, 102, 106, 103, 107]\nSET seen = {}        // Items we've encountered\nSET duplicates = {}  // Items that are duplicates\n\nFOR EACH id IN studentIDs:\n    IF id EXISTS IN seen THEN\n        // We've seen this before - it's a duplicate!\n        SET duplicates[id] = true\n    ELSE\n        // First time seeing this ID\n        SET seen[id] = true\n    END IF\nEND FOR\n\n// Convert duplicates dictionary to list\nSET duplicateList = []\nFOR EACH id IN duplicates:\n    ADD id TO duplicateList\nEND FOR\n\nPRINT \"Duplicate IDs: \" + duplicateList\n// Output: Duplicate IDs: [101, 102, 103]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Approach 2 (Track While Iterating)"
+        },
+        {
+          "code": "// Detailed output: Show how many times each duplicate appears\n\nSET studentIDs = [101, 102, 103, 101, 104, 105, 102, 106, 103, 107]\nSET counts = {}\n\n// Count frequencies\nFOR EACH id IN studentIDs:\n    IF id EXISTS IN counts THEN\n        SET counts[id] = counts[id] + 1\n    ELSE\n        SET counts[id] = 1\n    END IF\nEND FOR\n\n// Display duplicates with counts\nPRINT \"Duplicate Student IDs:\"\nPRINT \"=====================\"\nFOR EACH id IN counts:\n    IF counts[id] > 1 THEN\n        PRINT \"ID \" + id + \" appears \" + counts[id] + \" times\"\n    END IF\nEND FOR\n\n// Output:\n// Duplicate Student IDs:\n// =====================\n// ID 101 appears 2 times\n// ID 102 appears 2 times\n// ID 103 appears 2 times",
+          "language": "pseudocode",
+          "label": "Pseudocode - Detailed Duplicate Report"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Frequency Counting Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Frequency Counting Basics",
+      "description": "Test your understanding of frequency counting, dictionaries, and basic counting algorithms",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-freq-mid-1",
+          "type": "logic-analysis",
+          "question": "What data structure is best for counting frequencies?",
+          "codeSnippet": {
+            "code": "// We need to count how many times each item appears\nSET items = [\"apple\", \"banana\", \"apple\", \"orange\"]\n\n// Which structure should we use?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "List/Array",
+            "Dictionary/Map",
+            "String",
+            "Integer"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A Dictionary/Map is ideal for frequency counting because it allows instant lookup and update of counts using items as keys.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-mid-2",
+          "type": "code-output",
+          "question": "What is the value of counts[\"B\"] after this code runs?",
+          "codeSnippet": {
+            "code": "SET grades = [\"A\", \"B\", \"B\", \"C\", \"B\"]\nSET counts = {}\n\nFOR EACH grade IN grades:\n    IF grade EXISTS IN counts THEN\n        SET counts[grade] = counts[grade] + 1\n    ELSE\n        SET counts[grade] = 1\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correctAnswer": 2,
+          "explanation": "\"B\" appears 3 times in the list, so counts[\"B\"] = 3.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-mid-3",
+          "type": "error-identification",
+          "question": "What is wrong with this frequency counting code?",
+          "codeSnippet": {
+            "code": "SET items = [\"apple\", \"banana\", \"apple\"]\nSET counts = {}\n\nFOR EACH item IN items:\n    SET counts[item] = counts[item] + 1\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The loop syntax is incorrect",
+            "Missing check if item exists before incrementing",
+            "Dictionary initialization is wrong",
+            "The code is correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The code tries to increment counts[item] even when the item doesn't exist yet. We need to check if it exists first, or initialize it to 0.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-mid-4",
+          "type": "logic-analysis",
+          "question": "After counting frequencies, how do you find the most frequent item?",
+          "codeSnippet": {
+            "code": "// We have counted frequencies\nSET counts = {\"A\": 5, \"B\": 8, \"C\": 3}\n\n// How do we find which item has the highest count?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Sort the dictionary",
+            "Loop through and track the maximum",
+            "Use the first item",
+            "Add all counts together"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We loop through the dictionary and keep track of which item has the highest count so far.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-mid-5",
+          "type": "code-output",
+          "question": "What will be printed?",
+          "codeSnippet": {
+            "code": "SET items = [\"X\", \"Y\", \"X\", \"Z\", \"Y\", \"X\"]\nSET counts = {}\n\nFOR EACH item IN items:\n    IF item EXISTS IN counts THEN\n        SET counts[item] = counts[item] + 1\n    ELSE\n        SET counts[item] = 1\n    END IF\nEND FOR\n\nPRINT counts[\"X\"]",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "2",
+            "3",
+            "6"
+          ],
+          "correctAnswer": 2,
+          "explanation": "\"X\" appears 3 times in the list (positions 0, 2, and 5), so counts[\"X\"] = 3.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-mid-6",
+          "type": "logic-analysis",
+          "question": "Which items are duplicates in this list?",
+          "codeSnippet": {
+            "code": "SET ids = [10, 20, 30, 20, 40, 10, 50]\n\n// Which IDs appear more than once?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "[10, 20]",
+            "[20, 30]",
+            "[10, 20, 30]",
+            "[10, 20, 40]"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Only 10 and 20 appear more than once in the list. 10 appears twice, and 20 appears twice.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-mid-7",
+          "type": "multiple-choice-code",
+          "question": "What should replace the blank to initialize a count to 1?",
+          "codeSnippet": {
+            "code": "SET counts = {}\n\nFOR EACH item IN items:\n    IF item EXISTS IN counts THEN\n        SET counts[item] = counts[item] + 1\n    ELSE\n        _______________\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "SET counts[item] = 0",
+            "SET counts[item] = 1",
+            "SET counts[item] = item",
+            "SET counts = 1"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When we encounter an item for the first time, we initialize its count to 1 (since we just saw it once).",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Exercise: Write Pseudocode to Detect Duplicates",
+    "order": 7,
+    "content": {
+      "text": "Now it's your turn! Let's practice writing pseudocode to detect duplicate student IDs.\n\n## The Challenge\n\n**Given:** A list of student IDs\n```\n[1001, 1002, 1003, 1001, 1004, 1005, 1002, 1006, 1003, 1007, 1008, 1001]\n```\n\n**Task:** Write pseudocode that outputs which IDs appear more than once.\n\n**Expected Output:**\n```\nDuplicate IDs found:\n- ID 1001 appears 3 times\n- ID 1002 appears 2 times\n- ID 1003 appears 2 times\n```\n\n## Requirements\n\nYour pseudocode should:\n1. Use a dictionary to count frequencies\n2. Identify which IDs appear more than once\n3. Display the duplicate IDs and how many times each appears\n4. Handle edge cases (empty list, no duplicates)\n\n## Hints\n\n- Start by counting frequencies (you know this pattern!)\n- Then loop through the counts to find items > 1\n- Think about how to format the output nicely\n\n## Try It Yourself First!\n\nBefore looking at the solution, try writing the pseudocode yourself. Use the patterns we've learned in this lecture.\n\n## Common Mistakes to Avoid\n\n**Mistake 1:** Forgetting to check if an item exists before incrementing\n**Mistake 2:** Not initializing the dictionary\n**Mistake 3:** Checking for duplicates while counting (makes code complex)\n**Mistake 4:** Not handling the case where there are no duplicates\n\n## Extension Challenges\n\nOnce you have the basic solution working:\n1. **Challenge 1:** Modify it to only show IDs that appear exactly 2 times\n2. **Challenge 2:** Sort the output by frequency (most duplicated first)\n3. **Challenge 3:** Calculate what percentage of IDs are duplicates",
+      "codeSnippets": [
+        {
+          "code": "// SOLUTION: Detecting Duplicate Student IDs\n\n// Input data\nSET studentIDs = [1001, 1002, 1003, 1001, 1004, 1005, 1002, \n                  1006, 1003, 1007, 1008, 1001]\n\n// Step 1: Count frequency of each ID\nSET idCounts = {}\n\nFOR EACH id IN studentIDs:\n    IF id EXISTS IN idCounts THEN\n        SET idCounts[id] = idCounts[id] + 1\n    ELSE\n        SET idCounts[id] = 1\n    END IF\nEND FOR\n\n// Step 2: Find and display duplicates\nSET duplicateFound = false\n\nPRINT \"Duplicate IDs found:\"\nFOR EACH id IN idCounts:\n    IF idCounts[id] > 1 THEN\n        PRINT \"- ID \" + id + \" appears \" + idCounts[id] + \" times\"\n        SET duplicateFound = true\n    END IF\nEND FOR\n\n// Step 3: Handle case where no duplicates exist\nIF duplicateFound == false THEN\n    PRINT \"No duplicate IDs found.\"\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete Solution"
+        },
+        {
+          "code": "// Alternative: Using a function for reusability\n\nFUNCTION findDuplicates(ids):\n    // Count frequencies\n    SET counts = {}\n    FOR EACH id IN ids:\n        IF id EXISTS IN counts THEN\n            SET counts[id] = counts[id] + 1\n        ELSE\n            SET counts[id] = 1\n        END IF\n    END FOR\n    \n    // Collect duplicates\n    SET duplicates = {}\n    FOR EACH id IN counts:\n        IF counts[id] > 1 THEN\n            SET duplicates[id] = counts[id]\n        END IF\n    END FOR\n    \n    RETURN duplicates\nEND FUNCTION\n\n// Use the function\nSET studentIDs = [1001, 1002, 1003, 1001, 1004, 1005, 1002]\nSET duplicates = findDuplicates(studentIDs)\n\n// Display results\nIF LENGTH(duplicates) == 0 THEN\n    PRINT \"No duplicate IDs found.\"\nELSE\n    PRINT \"Duplicate IDs found:\"\n    FOR EACH id IN duplicates:\n        PRINT \"- ID \" + id + \" appears \" + duplicates[id] + \" times\"\n    END FOR\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode - Function-Based Solution"
+        },
+        {
+          "code": "// Extension Challenge 1: Only show IDs that appear exactly 2 times\n\nSET studentIDs = [1001, 1002, 1003, 1001, 1004, 1005, 1002, \n                  1006, 1003, 1007, 1008, 1001]\nSET idCounts = {}\n\n// Count frequencies\nFOR EACH id IN studentIDs:\n    IF id EXISTS IN idCounts THEN\n        SET idCounts[id] = idCounts[id] + 1\n    ELSE\n        SET idCounts[id] = 1\n    END IF\nEND FOR\n\n// Show only IDs that appear exactly twice\nPRINT \"IDs that appear exactly 2 times:\"\nFOR EACH id IN idCounts:\n    IF idCounts[id] == 2 THEN\n        PRINT \"- ID \" + id\n    END IF\nEND FOR",
+          "language": "pseudocode",
+          "label": "Pseudocode - Challenge 1 Solution"
+        },
+        {
+          "code": "// Extension Challenge 3: Calculate percentage of duplicates\n\nSET studentIDs = [1001, 1002, 1003, 1001, 1004, 1005, 1002, \n                  1006, 1003, 1007, 1008, 1001]\nSET idCounts = {}\n\n// Count frequencies\nFOR EACH id IN studentIDs:\n    IF id EXISTS IN idCounts THEN\n        SET idCounts[id] = idCounts[id] + 1\n    ELSE\n        SET idCounts[id] = 1\n    END IF\nEND FOR\n\n// Count unique IDs and duplicate IDs\nSET totalUniqueIDs = LENGTH(idCounts)\nSET duplicateIDs = 0\n\nFOR EACH id IN idCounts:\n    IF idCounts[id] > 1 THEN\n        SET duplicateIDs = duplicateIDs + 1\n    END IF\nEND FOR\n\n// Calculate percentage\nSET percentDuplicate = (duplicateIDs / totalUniqueIDs) * 100\n\nPRINT \"Total unique IDs: \" + totalUniqueIDs\nPRINT \"Duplicate IDs: \" + duplicateIDs\nPRINT \"Percentage of IDs that are duplicates: \" + percentDuplicate + \"%\"\n\n// Output:\n// Total unique IDs: 8\n// Duplicate IDs: 3\n// Percentage of IDs that are duplicates: 37.5%",
+          "language": "pseudocode",
+          "label": "Pseudocode - Challenge 3 Solution"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Advanced Patterns: More Frequency Analysis",
+    "order": 8,
+    "content": {
+      "text": "Now that you understand the basics, let's explore more advanced frequency analysis patterns you'll encounter in real-world programming.\n\n## Pattern 1: Finding Least Frequent Item\n\nSometimes you want the item that appears *least* often, not most often.\n\n**Use cases:**\n- Least popular product (needs promotion)\n- Rarest error type (might be edge case)\n- Least active user (needs engagement)\n\n## Pattern 2: Finding All Items Above/Below Threshold\n\nFind all items that appear more than N times, or less than N times.\n\n**Use cases:**\n- Products with low stock (< 10 units)\n- High-frequency customers (> 100 purchases)\n- Spam detection (IP addresses with > 1000 requests)\n\n## Pattern 3: Frequency Distribution\n\nGroup items by their frequency count.\n\n**Use cases:**\n- How many products have 1 sale? 2 sales? 3+ sales?\n- Distribution analysis for statistics\n- Understanding data patterns\n\n## Pattern 4: Top N Most Frequent\n\nFind the top 3, top 5, or top 10 most frequent items.\n\n**Use cases:**\n- Top 10 best-selling products\n- Top 5 most common errors\n- Top 3 trending hashtags\n\n## Key Insight\n\nAll these patterns build on the same foundation: **count frequencies first, then analyze the counts**. Master the basic counting pattern, and you can solve countless variations!",
+      "codeSnippets": [
+        {
+          "code": "// Pattern 1: Finding LEAST frequent item\n\nSET items = [\"A\", \"B\", \"C\", \"A\", \"B\", \"A\", \"D\", \"D\"]\nSET counts = {}\n\n// Count frequencies\nFOR EACH item IN items:\n    IF item EXISTS IN counts THEN\n        SET counts[item] = counts[item] + 1\n    ELSE\n        SET counts[item] = 1\n    END IF\nEND FOR\n\n// Find minimum instead of maximum\nSET minItem = null\nSET minCount = INFINITY  // Start with very large number\n\nFOR EACH item IN counts:\n    IF counts[item] < minCount THEN\n        SET minCount = counts[item]\n        SET minItem = item\n    END IF\nEND FOR\n\nPRINT \"Least frequent item: \" + minItem\nPRINT \"Appears \" + minCount + \" times\"\n// Output: Least frequent item: C\n//         Appears 1 times",
+          "language": "pseudocode",
+          "label": "Pseudocode - Least Frequent Item"
+        },
+        {
+          "code": "// Pattern 2: Items above threshold\n\nSET products = [\"Laptop\", \"Mouse\", \"Laptop\", \"Keyboard\", \"Mouse\", \n                \"Laptop\", \"Monitor\", \"Mouse\", \"Laptop\"]\nSET counts = {}\nSET threshold = 2  // We want items that sold more than 2 times\n\n// Count frequencies\nFOR EACH product IN products:\n    IF product EXISTS IN counts THEN\n        SET counts[product] = counts[product] + 1\n    ELSE\n        SET counts[product] = 1\n    END IF\nEND FOR\n\n// Find items above threshold\nPRINT \"Products with more than \" + threshold + \" sales:\"\nFOR EACH product IN counts:\n    IF counts[product] > threshold THEN\n        PRINT \"- \" + product + \": \" + counts[product] + \" sales\"\n    END IF\nEND FOR\n\n// Output:\n// Products with more than 2 sales:\n// - Laptop: 4 sales\n// - Mouse: 3 sales",
+          "language": "pseudocode",
+          "label": "Pseudocode - Threshold Filter"
+        },
+        {
+          "code": "// Pattern 3: Frequency distribution\n\nSET grades = [\"A\", \"B\", \"B\", \"C\", \"A\", \"B\", \"D\", \"C\", \"B\", \"A\",\n              \"C\", \"B\", \"A\", \"C\", \"B\", \"D\", \"A\", \"B\", \"C\", \"A\"]\nSET gradeCounts = {}\n\n// Count grade frequencies\nFOR EACH grade IN grades:\n    IF grade EXISTS IN gradeCounts THEN\n        SET gradeCounts[grade] = gradeCounts[grade] + 1\n    ELSE\n        SET gradeCounts[grade] = 1\n    END IF\nEND FOR\n\n// Create frequency distribution\nSET distribution = {}  // Key = frequency, Value = count of items with that frequency\n\nFOR EACH grade IN gradeCounts:\n    SET frequency = gradeCounts[grade]\n    \n    IF frequency EXISTS IN distribution THEN\n        SET distribution[frequency] = distribution[frequency] + 1\n    ELSE\n        SET distribution[frequency] = 1\n    END IF\nEND FOR\n\n// Display distribution\nPRINT \"Frequency Distribution:\"\nFOR EACH freq IN distribution:\n    PRINT freq + \" occurrence(s): \" + distribution[freq] + \" grade(s)\"\nEND FOR\n\n// Output:\n// Frequency Distribution:\n// 2 occurrence(s): 1 grade(s)  (D appears 2 times)\n// 5 occurrence(s): 1 grade(s)  (C appears 5 times)\n// 6 occurrence(s): 2 grade(s)  (A and B appear 6-7 times)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Frequency Distribution"
+        },
+        {
+          "code": "// Pattern 4: Top N most frequent items\n\nFUNCTION getTopN(items, n):\n    SET counts = {}\n    \n    // Count frequencies\n    FOR EACH item IN items:\n        IF item EXISTS IN counts THEN\n            SET counts[item] = counts[item] + 1\n        ELSE\n            SET counts[item] = 1\n        END IF\n    END FOR\n    \n    // Convert to list of [item, count] pairs\n    SET pairs = []\n    FOR EACH item IN counts:\n        ADD [item, counts[item]] TO pairs\n    END FOR\n    \n    // Sort by count (descending)\n    SORT pairs BY count DESCENDING\n    \n    // Take top N\n    SET topN = []\n    FOR i FROM 0 TO n-1:\n        IF i < LENGTH(pairs) THEN\n            ADD pairs[i] TO topN\n        END IF\n    END FOR\n    \n    RETURN topN\nEND FUNCTION\n\n// Use it\nSET products = [\"Laptop\", \"Mouse\", \"Laptop\", \"Keyboard\", \"Mouse\", \n                \"Laptop\", \"Monitor\", \"Mouse\", \"Laptop\", \"Headset\"]\nSET top3 = getTopN(products, 3)\n\nPRINT \"Top 3 best-selling products:\"\nFOR EACH [product, count] IN top3:\n    PRINT product + \": \" + count + \" sales\"\nEND FOR\n\n// Output:\n// Top 3 best-selling products:\n// Laptop: 4 sales\n// Mouse: 3 sales\n// Keyboard: 1 sales",
+          "language": "pseudocode",
+          "label": "Pseudocode - Top N Items"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Performance Considerations",
+    "order": 9,
+    "content": {
+      "text": "Understanding the performance of your algorithms is important, especially when working with large datasets.\n\n## Time Complexity\n\n**Time complexity** describes how the runtime grows as the input size increases.\n\n### Our Frequency Counting Algorithm\n\n```\nFOR EACH item IN items:           // Loop N times (N = number of items)\n    IF item EXISTS IN counts:      // Dictionary lookup: O(1)\n        counts[item] = counts[item] + 1\n    ELSE:\n        counts[item] = 1\n    END IF\nEND FOR\n```\n\n**Time Complexity: O(N)**. Linear time\n- We loop through N items once\n- Each dictionary operation (lookup, insert, update) is O(1)\n- Total: N × O(1) = O(N)\n\nThis is **very efficient**! Even with millions of items, it scales well.\n\n## Space Complexity\n\n**Space complexity** describes how much memory the algorithm uses.\n\n### Our Frequency Counting Algorithm\n\n- We store one entry in the dictionary for each *unique* item\n- **Space Complexity: O(K)** where K = number of unique items\n- In worst case (all items unique): K = N, so O(N)\n\n## Why Dictionaries Are Fast\n\nDictionaries use **hash tables** internally:\n- Lookup: O(1) average case\n- Insert: O(1) average case\n- Update: O(1) average case\n\nThis is why dictionaries are perfect for frequency counting!\n\n## Comparison: Dictionary vs List\n\n### Using a Dictionary (Our Approach)\n- **Time:** O(N), loop once through items\n- **Space:** O(K), store K unique items\n- **Fast and efficient!** (correct)\n\n### Using a List (Naive Approach)\n```\nFOR EACH item IN items:                    // N times\n    FOR EACH existing IN countList:        // K times\n        IF existing.item == item:\n            existing.count += 1\n        END IF\n    END FOR\nEND FOR\n```\n- **Time:** O(N × K), nested loops\n- **Space:** O(K), same as dictionary\n- **Much slower!** (wrong)\n\n## Real-World Impact\n\n**Example:** Counting word frequencies in a book\n- Book has 100,000 words\n- 10,000 unique words\n\n**Dictionary approach:**\n- 100,000 operations\n- Completes in milliseconds\n\n**List approach:**\n- 100,000 × 10,000 = 1,000,000,000 operations\n- Could take minutes!\n\n## Key Takeaway\n\nAlways use dictionaries for frequency counting. The performance difference is massive, especially with large datasets.\n\n## When to Optimize\n\n**Don't optimize prematurely!**\n- For small datasets (< 1000 items), any approach works\n- For large datasets (> 100,000 items), use dictionaries\n- Measure first, optimize second\n\n**\"Premature optimization is the root of all evil\"**. Donald Knuth",
+      "codeSnippets": [
+        {
+          "code": "// Efficient: Using dictionary - O(N) time\nFUNCTION countFrequencyEfficient(items):\n    SET counts = {}\n    \n    FOR EACH item IN items:              // N iterations\n        IF item EXISTS IN counts THEN    // O(1) lookup\n            SET counts[item] = counts[item] + 1  // O(1) update\n        ELSE\n            SET counts[item] = 1         // O(1) insert\n        END IF\n    END FOR\n    \n    RETURN counts\nEND FUNCTION\n\n// Total time complexity: O(N)\n// Space complexity: O(K) where K = unique items",
+          "language": "pseudocode",
+          "label": "Pseudocode - Efficient Approach"
+        },
+        {
+          "code": "// Inefficient: Using list - O(N × K) time\nFUNCTION countFrequencyInefficient(items):\n    SET countList = []  // List of {item, count} objects\n    \n    FOR EACH item IN items:                    // N iterations\n        SET found = false\n        \n        FOR EACH entry IN countList:           // K iterations (K = unique items)\n            IF entry.item == item THEN\n                SET entry.count = entry.count + 1\n                SET found = true\n                BREAK\n            END IF\n        END FOR\n        \n        IF found == false THEN\n            ADD {item: item, count: 1} TO countList\n        END IF\n    END FOR\n    \n    RETURN countList\nEND FUNCTION\n\n// Total time complexity: O(N × K)\n// Space complexity: O(K)\n// Much slower than dictionary approach!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Inefficient Approach (Avoid)"
+        },
+        {
+          "code": "// Performance comparison example\n\nSET smallData = [1, 2, 3, 1, 2, 1]  // 6 items, 3 unique\n// Dictionary: 6 operations\n// List: 6 × 3 = 18 operations\n// Difference: 3x slower\n\nSET mediumData = [...1000 items, 100 unique...]\n// Dictionary: 1,000 operations\n// List: 1,000 × 100 = 100,000 operations\n// Difference: 100x slower!\n\nSET largeData = [...100,000 items, 10,000 unique...]\n// Dictionary: 100,000 operations (milliseconds)\n// List: 100,000 × 10,000 = 1,000,000,000 operations (minutes!)\n// Difference: 10,000x slower!!!\n\n// Conclusion: Always use dictionaries for frequency counting!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Performance Comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: E-commerce Product Analytics",
+    "order": 10,
+    "content": {
+      "text": "Let's put everything together in a comprehensive real-world example: analyzing product sales data for an e-commerce platform.\n\n## The Scenario\n\nYou're a data analyst at an online store. You have a log of all product purchases from the past month. Your manager wants insights:\n\n1. **Total sales per product**. How many of each product sold?\n2. **Best-selling product**. Which product sold the most?\n3. **Slow-moving products**. Which products sold less than 5 units?\n4. **Top 3 products**. What are the top 3 best-sellers?\n5. **Duplicate detection**. Are there any duplicate order IDs? (data quality check)\n\n## The Data\n\nPurchase log with 50 transactions:\n- Product names (some repeated)\n- Order IDs (should be unique)\n\n## The Solution\n\nWe'll use multiple frequency analysis techniques to answer all these questions.\n\n## Key Concepts Demonstrated\n\nGood: Basic frequency counting\nGood: Finding maximum (best-seller)\nGood: Threshold filtering (slow-movers)\nGood: Top N items\nGood: Duplicate detection\nGood: Data quality validation\nGood: Business insights from data\n\n## Real-World Impact\n\nThis type of analysis helps businesses:\n- **Inventory management:** Restock popular items\n- **Marketing:** Promote slow-moving products\n- **Data quality:** Catch errors early\n- **Strategy:** Understand customer preferences",
+      "codeSnippets": [
+        {
+          "code": "// E-commerce Product Analytics - Complete System\n\n// Sample data: 50 product purchases\nSET purchases = [\n    \"Laptop\", \"Mouse\", \"Keyboard\", \"Laptop\", \"Monitor\", \"Mouse\",\n    \"Laptop\", \"Headset\", \"Mouse\", \"Keyboard\", \"Laptop\", \"Mouse\",\n    \"Monitor\", \"Laptop\", \"Mouse\", \"Keyboard\", \"Laptop\", \"Headset\",\n    \"Mouse\", \"Laptop\", \"Keyboard\", \"Mouse\", \"Laptop\", \"Monitor\",\n    \"Mouse\", \"Laptop\", \"Keyboard\", \"Mouse\", \"Laptop\", \"Headset\",\n    \"Mouse\", \"Laptop\", \"Mouse\", \"Keyboard\", \"Laptop\", \"Monitor\",\n    \"Mouse\", \"Laptop\", \"Keyboard\", \"Mouse\", \"Laptop\", \"Headset\",\n    \"Mouse\", \"Laptop\", \"Mouse\", \"Keyboard\", \"Laptop\", \"Monitor\",\n    \"Mouse\", \"Laptop\"\n]\n\n// Order IDs (some duplicates for testing)\nSET orderIDs = [\n    1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010,\n    1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020,\n    1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030,\n    1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040,\n    1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1003  // Duplicate!\n]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Sample Data"
+        },
+        {
+          "code": "// Analysis 1: Count sales per product\n\nPRINT \"=========================================\"\nPRINT \"PRODUCT SALES ANALYSIS\"\nPRINT \"=========================================\"\n\nSET productCounts = {}\n\nFOR EACH product IN purchases:\n    IF product EXISTS IN productCounts THEN\n        SET productCounts[product] = productCounts[product] + 1\n    ELSE\n        SET productCounts[product] = 1\n    END IF\nEND FOR\n\nPRINT \"\"\nPRINT \"Total Sales Per Product:\"\nPRINT \"------------------------\"\nFOR EACH product IN productCounts:\n    PRINT product + \": \" + productCounts[product] + \" units\"\nEND FOR\n\n// Output:\n// Total Sales Per Product:\n// ------------------------\n// Laptop: 18 units\n// Mouse: 17 units\n// Keyboard: 8 units\n// Monitor: 4 units\n// Headset: 3 units",
+          "language": "pseudocode",
+          "label": "Pseudocode - Sales Count"
+        },
+        {
+          "code": "// Analysis 2: Find best-selling product\n\nSET bestProduct = null\nSET maxSales = 0\n\nFOR EACH product IN productCounts:\n    IF productCounts[product] > maxSales THEN\n        SET maxSales = productCounts[product]\n        SET bestProduct = product\n    END IF\nEND FOR\n\nPRINT \"\"\nPRINT \"Best-Selling Product:\"\nPRINT \"---------------------\"\nPRINT bestProduct + \" with \" + maxSales + \" units sold\"\nPRINT \"This represents \" + ROUND((maxSales / LENGTH(purchases)) * 100, 1) + \"% of total sales\"\n\n// Output:\n// Best-Selling Product:\n// ---------------------\n// Laptop with 18 units sold\n// This represents 36.0% of total sales",
+          "language": "pseudocode",
+          "label": "Pseudocode - Best Seller"
+        },
+        {
+          "code": "// Analysis 3: Find slow-moving products (< 5 units)\n\nSET threshold = 5\nSET slowMovers = []\n\nFOR EACH product IN productCounts:\n    IF productCounts[product] < threshold THEN\n        ADD product TO slowMovers\n    END IF\nEND FOR\n\nPRINT \"\"\nPRINT \"Slow-Moving Products (< \" + threshold + \" units):\"\nPRINT \"-------------------------------------------\"\nIF LENGTH(slowMovers) == 0 THEN\n    PRINT \"No slow-moving products found.\"\nELSE\n    FOR EACH product IN slowMovers:\n        PRINT \"- \" + product + \": \" + productCounts[product] + \" units (needs promotion!)\"\n    END FOR\nEND IF\n\n// Output:\n// Slow-Moving Products (< 5 units):\n// -------------------------------------------\n// - Monitor: 4 units (needs promotion!)\n// - Headset: 3 units (needs promotion!)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Slow Movers"
+        },
+        {
+          "code": "// Analysis 4: Top 3 best-selling products\n\n// Convert to list of [product, count] pairs\nSET productList = []\nFOR EACH product IN productCounts:\n    ADD [product, productCounts[product]] TO productList\nEND FOR\n\n// Sort by count (descending)\nSORT productList BY count DESCENDING\n\n// Display top 3\nPRINT \"\"\nPRINT \"Top 3 Best-Selling Products:\"\nPRINT \"----------------------------\"\nFOR i FROM 0 TO 2:\n    IF i < LENGTH(productList) THEN\n        SET product = productList[i][0]\n        SET count = productList[i][1]\n        PRINT (i + 1) + \". \" + product + \": \" + count + \" units\"\n    END IF\nEND FOR\n\n// Output:\n// Top 3 Best-Selling Products:\n// ----------------------------\n// 1. Laptop: 18 units\n// 2. Mouse: 17 units\n// 3. Keyboard: 8 units",
+          "language": "pseudocode",
+          "label": "Pseudocode - Top 3"
+        },
+        {
+          "code": "// Analysis 5: Data quality check - Duplicate order IDs\n\nSET orderCounts = {}\nSET duplicates = []\n\nFOR EACH orderID IN orderIDs:\n    IF orderID EXISTS IN orderCounts THEN\n        SET orderCounts[orderID] = orderCounts[orderID] + 1\n        IF orderCounts[orderID] == 2 THEN  // First time we detect it's a duplicate\n            ADD orderID TO duplicates\n        END IF\n    ELSE\n        SET orderCounts[orderID] = 1\n    END IF\nEND FOR\n\nPRINT \"\"\nPRINT \"Data Quality Check:\"\nPRINT \"-------------------\"\nIF LENGTH(duplicates) == 0 THEN\n    PRINT \"✓ All order IDs are unique. Data quality is good!\"\nELSE\n    PRINT \"⚠ WARNING: Duplicate order IDs detected!\"\n    FOR EACH orderID IN duplicates:\n        PRINT \"  - Order ID \" + orderID + \" appears \" + orderCounts[orderID] + \" times\"\n    END FOR\n    PRINT \"  Action required: Investigate and clean data.\"\nEND IF\n\n// Output:\n// Data Quality Check:\n// -------------------\n// WARNING: Duplicate order IDs detected!\n//   - Order ID 1003 appears 2 times\n//   Action required: Investigate and clean data.",
+          "language": "pseudocode",
+          "label": "Pseudocode - Data Quality Check"
+        },
+        {
+          "code": "// Summary Report\n\nPRINT \"\"\nPRINT \"=========================================\"\nPRINT \"SUMMARY REPORT\"\nPRINT \"=========================================\"\nPRINT \"Total transactions: \" + LENGTH(purchases)\nPRINT \"Unique products: \" + LENGTH(productCounts)\nPRINT \"Best seller: \" + bestProduct + \" (\" + maxSales + \" units)\"\nPRINT \"Products needing attention: \" + LENGTH(slowMovers)\nPRINT \"Data quality issues: \" + LENGTH(duplicates) + \" duplicate order IDs\"\nPRINT \"\"\nPRINT \"Recommendations:\"\nPRINT \"1. Restock \" + bestProduct + \" - high demand\"\nPRINT \"2. Create promotion for slow-moving items\"\nPRINT \"3. Investigate duplicate order IDs\"\nPRINT \"4. Consider bundling popular items (Laptop + Mouse)\"\nPRINT \"=========================================\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Summary Report"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Counting & Frequency Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Counting & Frequency Mastery",
+      "description": "Test your complete understanding of frequency counting, finding most/least frequent items, and duplicate detection",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-freq-end-1",
+          "type": "code-output",
+          "question": "What is the value of counts[\"X\"] after this code runs?",
+          "codeSnippet": {
+            "code": "SET items = [\"X\", \"Y\", \"Z\", \"X\", \"Y\", \"X\", \"W\", \"X\"]\nSET counts = {}\n\nFOR EACH item IN items:\n    IF item EXISTS IN counts THEN\n        SET counts[item] = counts[item] + 1\n    ELSE\n        SET counts[item] = 1\n    END IF\nEND FOR\n\nPRINT counts[\"X\"]",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "3",
+            "4",
+            "8"
+          ],
+          "correctAnswer": 2,
+          "explanation": "\"X\" appears 4 times in the list (positions 0, 3, 5, and 7), so counts[\"X\"] = 4.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-end-2",
+          "type": "logic-analysis",
+          "question": "Which item is the most frequent?",
+          "codeSnippet": {
+            "code": "SET data = [\"A\", \"B\", \"C\", \"B\", \"A\", \"B\", \"D\", \"B\", \"C\"]\n\n// After counting frequencies:\n// counts = {\"A\": 2, \"B\": 4, \"C\": 2, \"D\": 1}\n\n// Which item appears most often?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B appears 4 times, which is more than any other item. A and C appear 2 times each, D appears 1 time.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-end-3",
+          "type": "error-identification",
+          "question": "What is wrong with this code for finding the most frequent item?",
+          "codeSnippet": {
+            "code": "SET items = [\"A\", \"B\", \"A\", \"C\", \"B\", \"A\"]\nSET counts = {}\n\nFOR EACH item IN items:\n    IF item EXISTS IN counts THEN\n        SET counts[item] = counts[item] + 1\n    ELSE\n        SET counts[item] = 1\n    END IF\nEND FOR\n\nSET maxItem = null\nSET maxCount = 0\n\nFOR EACH item IN counts:\n    IF counts[item] >= maxCount THEN\n        SET maxCount = counts[item]\n        SET maxItem = item\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the issue"
+          },
+          "options": [
+            "The counting logic is incorrect",
+            "Should use > instead of >= for comparison",
+            "maxCount should start at -1",
+            "The code is correct"
+          ],
+          "correctAnswer": 3,
+          "explanation": "The code is actually correct. Using >= instead of > would work fine for finding the most frequent item, though it might return a different item in case of ties.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-end-4",
+          "type": "logic-analysis",
+          "question": "How many duplicate IDs are in this list?",
+          "codeSnippet": {
+            "code": "SET ids = [100, 200, 300, 200, 400, 100, 500, 300]\n\n// Which IDs appear more than once?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "2 IDs (100 and 200)",
+            "3 IDs (100, 200, and 300)",
+            "4 IDs (all except 400 and 500)",
+            "6 IDs (total duplicates)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Three IDs appear more than once: 100 (appears 2 times), 200 (appears 2 times), and 300 (appears 2 times).",
+          "points": 1
+        },
+        {
+          "id": "q-freq-end-5",
+          "type": "code-output",
+          "question": "What will this code print?",
+          "codeSnippet": {
+            "code": "SET grades = [\"A\", \"B\", \"A\", \"C\", \"B\", \"A\"]\nSET counts = {}\n\nFOR EACH grade IN grades:\n    IF grade EXISTS IN counts THEN\n        SET counts[grade] = counts[grade] + 1\n    ELSE\n        SET counts[grade] = 1\n    END IF\nEND FOR\n\nSET total = 0\nFOR EACH grade IN counts:\n    SET total = total + counts[grade]\nEND FOR\n\nPRINT total",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "3",
+            "6",
+            "9",
+            "12"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The code sums all the counts: A appears 3 times, B appears 2 times, C appears 1 time. Total = 3 + 2 + 1 = 6.",
+          "points": 1
+        },
+        {
+          "id": "q-freq-end-6",
+          "type": "multiple-choice-code",
+          "question": "To find items that appear less than 3 times, which condition should you use?",
+          "codeSnippet": {
+            "code": "SET counts = {\"A\": 5, \"B\": 2, \"C\": 1, \"D\": 4}\n\nFOR EACH item IN counts:\n    IF _____________ THEN\n        PRINT item + \" appears infrequently\"\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "counts[item] > 3",
+            "counts[item] >= 3",
+            "counts[item] < 3",
+            "counts[item] == 3"
+          ],
+          "correctAnswer": 2,
+          "explanation": "To find items appearing less than 3 times, use counts[item] < 3. This would match B (2 times) and C (1 time).",
+          "points": 1
+        },
+        {
+          "id": "q-freq-end-7",
+          "type": "logic-analysis",
+          "question": "What is the time complexity of frequency counting with a dictionary?",
+          "codeSnippet": {
+            "code": "SET items = [/* N items */]\nSET counts = {}\n\nFOR EACH item IN items:           // Loop N times\n    IF item EXISTS IN counts THEN  // O(1) lookup\n        SET counts[item] = counts[item] + 1\n    ELSE\n        SET counts[item] = 1\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "O(1) - Constant time",
+            "O(N) - Linear time",
+            "O(N²) - Quadratic time",
+            "O(N log N) - Logarithmic time"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We loop through N items once, and each dictionary operation is O(1). Total: N × O(1) = O(N) linear time.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Detect Duplicate Student IDs",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are working with a student registration system. Due to a data entry error, some student IDs have been entered multiple times. Your task is to write pseudocode that detects and lists which student IDs appear more than once in the system.",
+      "requirements": [
+        "Create a variable to store the list of student IDs",
+        "Use a dictionary to count how many times each ID appears",
+        "Loop through the dictionary to identify IDs that appear more than once",
+        "Output should list which IDs are duplicates and how many times each appears",
+        "Handle the case where no duplicates are found"
+      ],
+      "starterCode": "// Duplicate Student ID Detection Exercise\nSET studentIDs = [1001, 1002, 1003, 1001, 1004, 1005, 1002, 1006, 1003, 1007, 1008, 1001]\n\n// Step 1: Count frequency of each ID\n// Your code here...\n\n// Step 2: Find and display IDs that appear more than once\n// Your code here...\n\n// Step 3: Handle case where no duplicates exist\n// Your code here...",
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "hints": [
+        "Start with the frequency counting pattern: create an empty dictionary, loop through items, check if exists, increment or initialize",
+        "After counting, loop through the dictionary again to find items where count > 1",
+        "Remember to provide user-friendly output showing both the ID and its count",
+        "Consider what message to show if no duplicates are found"
+      ],
+      "expectedOutput": "Duplicate IDs found:\n- ID 1001 appears 3 times\n- ID 1002 appears 2 times\n- ID 1003 appears 2 times\n\nIf no duplicates exist:\nNo duplicate IDs found."
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Excellent work! You've mastered frequency counting and analysis, fundamental skills that you'll use throughout your programming career. These patterns appear everywhere in real-world applications, from data analysis to web development to machine learning. Keep practicing, and you'll recognize these patterns in countless problems!",
+      "reviewQuestions": [
+        "What is frequency counting and why is it useful?",
+        "Why are dictionaries/maps the best data structure for frequency counting?",
+        "How do you find the most frequent item in a dataset?",
+        "How do you detect duplicate values in a list?",
+        "What is the time complexity of frequency counting with a dictionary?",
+        "How would you find items that appear less than N times?",
+        "What is the difference between counting frequencies and finding duplicates?",
+        "How can frequency analysis help in real-world business decisions?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Given a list of temperatures [25, 30, 25, 28, 30, 25, 32, 28, 25], write pseudocode to find which temperature appears most frequently.",
+        "**Exercise 2:** Write pseudocode to count how many times each word appears in a sentence: \"the cat and the dog and the bird\". Output should show: the=3, cat=1, and=2, dog=1, bird=1.",
+        "**Exercise 3:** Given a list of user IDs from login logs, write pseudocode to identify which users logged in more than 5 times (potential suspicious activity).",
+        "**Exercise 4:** Write pseudocode to find the 3 least frequent items in a dataset. If there are ties, include all items with the same frequency."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write pseudocode for a function that takes a list of numbers and returns a dictionary showing the frequency distribution (how many numbers appear once, twice, three times, etc.). Example: [1,2,2,3,3,3] -> {1: 1, 2: 1, 3: 1} meaning one number appears once, one appears twice, one appears three times.",
+        "**Challenge 2:** Given a list of product purchases and their prices, write pseudocode to find: (a) the most purchased product, (b) the product that generated the most revenue (price × quantity), and (c) the average price per purchase.",
+        "**Challenge 3:** Write pseudocode to detect if a list has any item that appears more than 50% of the time (a \"majority element\"). If yes, return that element; if no, return null. Optimize for O(N) time complexity.",
+        "**Challenge 4:** Given two lists of student IDs (one from Class A, one from Class B), write pseudocode to find: (a) students in both classes, (b) students only in Class A, (c) students only in Class B, and (d) all unique students across both classes."
+      ],
+      "explorationQuestions": [
+        "How would you modify the frequency counting algorithm to handle case-insensitive counting (e.g., \"Apple\" and \"apple\" count as the same)?",
+        "In what real-world scenarios might you need to find the least frequent item instead of the most frequent?",
+        "How could you use frequency analysis to detect anomalies or outliers in data?",
+        "What are some ways to visualize frequency data to make it easier to understand (think about charts and graphs)?"
+      ],
+      "keyPoints": [
+        "Frequency counting determines how many times each unique item appears in a dataset",
+        "Dictionaries/maps are the ideal data structure for frequency counting (O(1) lookup)",
+        "The basic pattern: loop through items, check if exists, increment or initialize to 1",
+        "Finding the most frequent item: count frequencies, then find the maximum",
+        "Detecting duplicates: count frequencies, then filter for counts > 1",
+        "Time complexity of dictionary-based frequency counting is O(N), very efficient",
+        "Frequency analysis has countless real-world applications in business and data science",
+        "Master the basic counting pattern, and you can solve many variations"
+      ]
+    }
+  }
+]

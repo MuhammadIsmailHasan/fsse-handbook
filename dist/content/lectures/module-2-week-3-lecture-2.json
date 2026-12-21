@@ -1,0 +1,575 @@
+[
+  {
+    "id": "module-2-week-3-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: 10 Lines vs 2 Lines",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A Theory] -> [Part 1B Hands-on] -> [Part 2A Theory] -> [Part 2B Hands-on] -> [Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|--------------------------------------|\n| 10 min | Warm-up | Code comparison discussion |\n| 20 min | Part 1A: for loop theory | Syntax, list / range / string iter |\n| 30 min | Part 1B: Hands-on for loop | Product price case study (guided) |\n| 10 min | Break | — |\n| 15 min | Part 2A: while loop theory | Syntax, break, continue, else |\n| 30 min | Part 2B: Hands-on while loop | ATM PIN simulation (guided) |\n| 10 min | Wrap-up & Exercise intro | Independent practice preview |\n| 5 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Which Code Would You Rather Maintain?\n\nLook at these two programs that print the names of 10 students. Both produce **identical output**. Which would you rather work with?\n\n**Version A. No loops (10 print statements):**\n\n```python\nprint(\"Student 1: Andi\")\nprint(\"Student 2: Budi\")\nprint(\"Student 3: Citra\")\nprint(\"Student 4: Dinda\")\nprint(\"Student 5: Eko\")\nprint(\"Student 6: Fajar\")\nprint(\"Student 7: Gita\")\nprint(\"Student 8: Hendra\")\nprint(\"Student 9: Indra\")\nprint(\"Student 10: Joko\")\n```\n\n**Version B. With a loop (2 lines):**\n\n```python\nstudents = [\"Andi\", \"Budi\", \"Citra\", \"Dinda\", \"Eko\", \"Fajar\", \"Gita\", \"Hendra\", \"Indra\", \"Joko\"]\nfor i, name in enumerate(students, 1):\n    print(f\"Student {i}: {name}\")\n```\n\n**Discussion (5 min):** If the student list grew to **1000 names** tomorrow, what would you need to change in Version A? What about Version B? What if the print format changed from \"Student N: Name\" to \"Name (Rank N)\"?\n\n---\n\n## Recap from Lecture 1\n\nBefore we start, a quick check:\n- What is the difference between `int` and `float` in Python?\n- What does an `if/elif/else` block do?\n- How does Python know where a code block starts and ends (what replaces `{}`)?",
+      "learningObjectives": [
+        "Explain why loops exist and apply the DRY principle to repetitive code",
+        "Use a for loop to iterate over lists, ranges, and strings",
+        "Use a while loop to repeat code until a condition becomes false",
+        "Control loop execution with break, continue, and else",
+        "Build real programs: a product price analyzer and an ATM PIN simulator"
+      ],
+      "context": "Loops are the engine behind nearly every real program, from processing database rows to retrying failed API calls. Mastering for and while loops today unlocks every backend task that involves repeating work over data.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Loops Exist: DRY Principle",
+    "order": 2,
+    "content": {
+      "text": "## The Problem Loops Solve\n\nEvery time you copy-paste code and only change one value, you're doing what a loop could do automatically. This is exactly what the **DRY principle** warns against.\n\n> **DRY. Don't Repeat Yourself**\n> Every piece of knowledge must have a single, unambiguous representation in a system.\n\nWhen you write 10 `print()` statements that differ only in the data, you've coupled your logic to your data. Change the data -> rewrite the logic.\n\n## Two Types of Loops in Python\n\nPython has exactly two loop keywords:\n\n| Loop | Use when you know... | Example |\n|------|---------------------|---------|\n| `for` | **how many items** you'll process | iterate over a list, a range, a string |\n| `while` | **a condition** that must stay true | wait for correct input, retry until success |\n\n## The Loop Anatomy\n\nEvery loop has three parts:\n\n```\n1. INITIALIZATION  → what we start with (a list, a counter, etc.)\n2. CONDITION CHECK → should we run another iteration?\n3. BODY            → the code that runs each iteration\n```\n\nIn a `for` loop Python handles the condition automatically. In a `while` loop **you** are responsible for it.\n\n## Real-World Loop Uses\n\nLoops are everywhere in backend development:\n\n| Scenario | Loop type |\n|----------|-----------|\n| Process each row returned from a database query | `for` |\n| Send a request and retry if it fails | `while` |\n| Validate each field in a submitted form | `for` |\n| Keep a server listening for connections | `while` |\n| Calculate totals across a shopping cart | `for` |\n\n**A good rule of thumb:** If you can count the iterations in advance, use `for`. If you're waiting for something to happen, use `while`.",
+      "codeSnippets": [
+        {
+          "code": "# Without a loop — fragile and verbose\nprice1 = 15000\nprice2 = 8500\nprice3 = 3200\ntotal = price1 + price2 + price3\nprint(f\"Total: {total}\")\n\n# With a loop — scalable\nprices = [15000, 8500, 3200]\ntotal = 0\nfor price in prices:\n    total += price\nprint(f\"Total: {total}\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "DRY principle in action"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "for Loop: Iterating Over Sequences",
+    "order": 3,
+    "content": {
+      "text": "## for Loop Syntax\n\n```\nfor <variable> in <sequence>:\n    <body>\n```\n\n- `<variable>` is a **new variable** created for each iteration, it holds the current item\n- `<sequence>` is anything Python can iterate over: list, range, string, tuple, dict...\n- The body is **indented by 4 spaces** (Python's block marker)\n\n## Iterating Over a List\n\nThe most common use, process each item in a collection:\n\n```python\nfruits = [\"apple\", \"banana\", \"mango\"]\nfor fruit in fruits:\n    print(fruit)\n# apple\n# banana\n# mango\n```\n\nThe loop runs once per item. `fruit` is reassigned on each iteration.\n\n## Iterating With range()\n\nWhen you need a counter or a fixed number of repetitions, use `range()`:\n\n| Call | Values produced |\n|------|----------------|\n| `range(5)` | 0, 1, 2, 3, 4 |\n| `range(1, 6)` | 1, 2, 3, 4, 5 |\n| `range(0, 10, 2)` | 0, 2, 4, 6, 8 |\n| `range(5, 0, -1)` | 5, 4, 3, 2, 1 |\n\n```python\nfor i in range(1, 6):\n    print(f\"Attempt {i}\")\n```\n\n## Iterating Over a String\n\nStrings are sequences of characters. Python lets you loop over them directly:\n\n```python\nfor char in \"hello\":\n    print(char)\n# h\n# e\n# l\n# l\n# o\n```\n\n## enumerate(): Index + Value Together\n\nOften you need both the position and the value. `enumerate()` gives you both:\n\n```python\nmenu = [\"Nasi Goreng\", \"Mie Ayam\", \"Soto Ayam\"]\nfor index, item in enumerate(menu, 1):\n    print(f\"{index}. {item}\")\n# 1. Nasi Goreng\n# 2. Mie Ayam\n# 3. Soto Ayam\n```\n\n**Common mistake:** Beginners try to track an index manually with a counter variable. Use `enumerate()` instead, it's cleaner and less error-prone.",
+      "codeSnippets": [
+        {
+          "code": "# Three ways to iterate — same result, different tools\n\n# 1. Over a list\nproducts = [\"Laptop\", \"Mouse\", \"Keyboard\"]\nfor product in products:\n    print(product)\n\n# 2. Over a range (when you need an index)\nfor i in range(len(products)):\n    print(f\"{i}: {products[i]}\")\n\n# 3. enumerate (best of both worlds)\nfor i, product in enumerate(products, 1):\n    print(f\"{i}. {product}\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "for loop, three iteration styles"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "while Loop: Condition-Driven Repetition",
+    "order": 4,
+    "content": {
+      "text": "## while Loop Syntax\n\n```\nwhile <condition>:\n    <body>\n```\n\nPython checks `<condition>` before every iteration. As long as it is `True`, the body runs. The moment it becomes `False`, the loop ends.\n\n## Simple Counter Example\n\n```python\ncount = 1\nwhile count <= 5:\n    print(f\"Count: {count}\")\n    count += 1   # ← critical: must update what the condition checks\nprint(\"Done\")\n```\n\n## The Infinite Loop Trap\n\nIf the condition **never becomes False**, the program hangs forever:\n\n```python\n# DANGER — infinite loop\ncount = 1\nwhile count <= 5:\n    print(count)\n    # forgot count += 1  ← Python never exits this loop\n```\n\n**Rule:** Every `while` loop must have a line inside the body that moves the state toward the exit condition. Ask yourself: \"What makes this condition eventually False?\"\n\n## Waiting for User Input\n\n`while` loops are perfect when you don't know how many tries a user will need:\n\n```python\npassword = \"\"\nwhile password != \"secret\":\n    password = input(\"Enter password: \")\nprint(\"Access granted!\")\n```\n\n## while True + break Pattern\n\nA common pattern is to start with an always-true condition and use `break` to exit on a specific event:\n\n```python\nwhile True:\n    answer = input(\"Type 'quit' to exit: \")\n    if answer == \"quit\":\n        break\n    print(f\"You typed: {answer}\")\nprint(\"Goodbye!\")\n```\n\n**break** immediately exits the loop, skipping any remaining iterations. Use it when a condition inside the body (not the loop header) determines when to stop.\n\n## continue: Skip This Iteration\n\n`continue` skips the rest of the current iteration and jumps to the next check:\n\n```python\nfor i in range(1, 6):\n    if i == 3:\n        continue       # skip 3\n    print(i)\n# prints: 1, 2, 4, 5\n```",
+      "codeSnippets": [
+        {
+          "code": "# while vs for — picking the right tool\n\n# Use FOR when you know the sequence upfront\nscores = [85, 72, 90, 68, 95]\nfor score in scores:\n    if score >= 90:\n        print(f\"High score: {score}\")\n\n# Use WHILE when you're waiting for something\nattempts = 0\nmax_attempts = 3\nwhile attempts < max_attempts:\n    guess = input(\"Guess the number (1-10): \")\n    attempts += 1\n    if guess == \"7\":\n        print(f\"Correct! Took {attempts} attempt(s).\")\n        break\nelse:\n    print(\"Out of attempts!\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "for vs while, when to use each"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Product Price Analyzer",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, you will build a product price analyzer using a `for` loop. The program will:\n1. Calculate the **total price** of all products\n2. Find the **most expensive** item\n3. Find the **cheapest** item\n4. Print only items **above a price threshold**\n\nYou will run each version and verify the output before moving on.",
+      "guidanceSteps": [
+        "Step 1: Define the product list, create a list of tuples (name, price) for 6 products",
+        "Step 2: Use a for loop to calculate total price with an accumulator variable",
+        "Step 3: Find the most expensive item by tracking max_price and max_name inside the loop",
+        "Step 4: Find the cheapest item, follow the same pattern with min_price",
+        "Step 5: Add a threshold filter, inside the loop, use an if statement to print only items above 50000",
+        "Step 6: Wrap everything in a formatted summary printout using f-strings"
+      ],
+      "starterCode": "# Product Price Analyzer\n# Work through each section step by step\n\nproducts = [\n    (\"Laptop\",    12_500_000),\n    (\"Mouse\",        250_000),\n    (\"Keyboard\",     750_000),\n    (\"Monitor\",    4_200_000),\n    (\"Webcam\",       850_000),\n    (\"USB Hub\",      320_000),\n]\n\nTHRESHOLD = 500_000   # items above this price will be highlighted\n\n# ── Section 1: Calculate total ──────────────────────────────\ntotal = 0\n# TODO: loop through products and add each price to total\n\n\nprint(f\"Total price: Rp {total:,}\")\n\n# ── Section 2: Find most expensive ─────────────────────────\nmax_price = 0\nmax_name = \"\"\n# TODO: loop through products, update max_price and max_name\n#       when you find a higher price\n\n\nprint(f\"Most expensive: {max_name} — Rp {max_price:,}\")\n\n# ── Section 3: Find cheapest ────────────────────────────────\nmin_price = products[0][1]   # start with the first price\nmin_name = products[0][0]\n# TODO: loop through products, update min_price and min_name\n#       when you find a lower price\n\n\nprint(f\"Cheapest: {min_name} — Rp {min_price:,}\")\n\n# ── Section 4: Items above threshold ───────────────────────\nprint(f\"\\nItems above Rp {THRESHOLD:,}:\")\n# TODO: loop through products, print only items where price > THRESHOLD\n",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "For Section 1: total += price inside the loop. Unpack the tuple: for name, price in products",
+        "For Section 2: use if price > max_price: inside the loop to update max_price and max_name",
+        "For Section 3: same pattern as Section 2 but flip the condition to if price < min_price",
+        "For Section 4: use if price > THRESHOLD: and print the name and price only when true"
+      ],
+      "expectedOutput": "Total price: Rp 18,870,000\nMost expensive: Laptop — Rp 12,500,000\nCheapest: Mouse — Rp 250,000\n\nItems above Rp 500,000:\n- Laptop: Rp 12,500,000\n- Monitor: Rp 4,200,000\n- Webcam: Rp 850,000\n- Keyboard: Rp 750,000"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: for Loop",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: for Loop",
+      "description": "Check your understanding of for loops, range(), and iteration patterns",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "total = 0\nfor i in range(1, 5):\n    total += i\nprint(total)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "4",
+            "10",
+            "15",
+            "5"
+          ],
+          "correctAnswer": 1,
+          "explanation": "range(1, 5) produces 1, 2, 3, 4. Their sum is 1+2+3+4 = 10.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "What is printed on the last line of output?",
+          "codeSnippet": {
+            "code": "fruits = [\"apple\", \"banana\", \"mango\"]\nfor i, fruit in enumerate(fruits, 1):\n    print(f\"{i}. {fruit}\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "2. banana",
+            "3. mango",
+            "2. mango",
+            "3. banana"
+          ],
+          "correctAnswer": 1,
+          "explanation": "enumerate(fruits, 1) starts the counter at 1. The last item is \"mango\" at index 3, so the last line is \"3. mango\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "What is wrong with this code?",
+          "codeSnippet": {
+            "code": "prices = [100, 200, 300]\nmax_price = 0\nfor price in prices:\n    if price > max_price\n        max_price = price\nprint(max_price)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "max_price should start at -1, not 0",
+            "Missing colon after the if condition",
+            "The for loop variable should be called item, not price",
+            "print() should be inside the loop"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python requires a colon `:` at the end of every `if` statement. The correct line is: `if price > max_price:`",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which range() call produces: 0, 2, 4, 6, 8?",
+          "codeSnippet": {
+            "code": "for i in ___________:\n    print(i)\n# Expected output:\n# 0\n# 2\n# 4\n# 6\n# 8",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "range(8)",
+            "range(0, 10, 2)",
+            "range(0, 8)",
+            "range(2, 10)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "range(0, 10, 2) starts at 0, ends before 10, and steps by 2, giving 0, 2, 4, 6, 8.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "A product catalog has 500 items. You need to print every item name. Which approach is correct?",
+          "codeSnippet": {
+            "code": "# Option A\ncatalog = [...]   # 500 items\nprint(catalog[0])\nprint(catalog[1])\n# ... 498 more print statements\n\n# Option B\ncatalog = [...]   # 500 items\nfor item in catalog:\n    print(item)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A, direct index access is faster",
+            "Option B, the for loop scales to any size without code changes",
+            "Both are equivalent in Python",
+            "Option A, loops are only for numbers"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B uses a loop that works regardless of list size. Option A requires a new print() line for every item, it breaks the DRY principle and cannot scale.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "count = 0\nfor char in \"python\":\n    if char in \"aeiou\":\n        count += 1\nprint(count)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "2",
+            "3",
+            "6"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The vowels in \"python\" are only \"o\". So count is incremented once, and the output is 1.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Loop Control: break, continue, else",
+    "order": 7,
+    "content": {
+      "text": "## Three Ways to Control a Loop\n\nOnce a loop is running, these keywords let you steer its behavior:\n\n| Keyword | Effect | Analogy |\n|---------|--------|---------|\n| `break` | Exit the loop immediately | Emergency stop button |\n| `continue` | Skip this iteration, go to the next | Skip track on a playlist |\n| `else` | Run this block if the loop finished normally (no break) | \"Loop completed cleanly\" handler |\n\n## break: Early Exit\n\nUse `break` when you've found what you're looking for and don't need to continue:\n\n```python\nstudents = [\"Andi\", \"Budi\", \"Citra\", \"Dinda\"]\ntarget = \"Citra\"\n\nfor student in students:\n    if student == target:\n        print(f\"Found: {student}\")\n        break   # stop searching — no need to check the rest\n```\n\n**Careful:** Without `break`, the loop would continue checking \"Dinda\" even after finding \"Citra\".\n\n## continue: Skip One Iteration\n\nUse `continue` when a particular item should be skipped but the loop should keep going:\n\n```python\nprices = [1500, -200, 3000, -500, 8000]   # negative = invalid data\n\ntotal = 0\nfor price in prices:\n    if price < 0:\n        print(f\"Skipping invalid price: {price}\")\n        continue   # skip to the next iteration\n    total += price\n\nprint(f\"Valid total: {total}\")   # 12500\n```\n\n## The for/else and while/else Pattern\n\nPython's `else` block on a loop runs **only if the loop was not exited by a `break`**. This is useful for \"search and report not found\" patterns:\n\n```python\nitems = [\"pen\", \"ruler\", \"eraser\"]\nsearch = \"scissors\"\n\nfor item in items:\n    if item == search:\n        print(f\"Found: {item}\")\n        break\nelse:\n    print(f\"{search} not found in list\")\n# Output: scissors not found in list\n```\n\n**Note:** Think of `else` as \"if you looped through everything without breaking out, do this.\"",
+      "codeSnippets": [
+        {
+          "code": "# Practical example: find first product under budget\nproducts = [\n    (\"Laptop\", 12_500_000),\n    (\"Monitor\", 4_200_000),\n    (\"Webcam\", 850_000),\n    (\"Mouse\", 250_000),\n]\nbudget = 500_000\n\nfor name, price in products:\n    if price <= budget:\n        print(f\"Affordable option: {name} — Rp {price:,}\")\n        break\nelse:\n    print(\"No products within budget\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "break + for/else, first affordable product"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Nested Loops & Common Patterns",
+    "order": 8,
+    "content": {
+      "text": "## Nested Loops\n\nA loop inside another loop. The inner loop completes all its iterations for every single iteration of the outer loop.\n\n```python\nfor row in range(1, 4):        # outer: rows 1, 2, 3\n    for col in range(1, 4):    # inner: cols 1, 2, 3 — repeated 3 times\n        print(f\"({row},{col})\", end=\" \")\n    print()  # newline after each row\n# (1,1) (1,2) (1,3)\n# (2,1) (2,2) (2,3)\n# (3,1) (3,2) (3,3)\n```\n\n**Use case:** Processing a table (rows × columns), generating combinations, working with 2D data.\n\n**Performance warning:** A nested loop over two lists of size N runs N² times. For large datasets this gets slow, but for the data sizes you'll encounter in this course, it's fine.\n\n## Accumulator Pattern\n\nThe most common loop pattern, initialize a variable before the loop, update it inside:\n\n```python\n# Sum\nnumbers = [3, 7, 2, 9, 1]\ntotal = 0\nfor n in numbers:\n    total += n   # accumulate\n\n# Build a new list (list comprehension is a shortcut for this)\ndoubles = []\nfor n in numbers:\n    doubles.append(n * 2)\n```\n\n## Counting Pattern\n\nCount how many items match a condition:\n\n```python\nscores = [85, 52, 90, 67, 78, 41, 95]\npassing = 0\nfor score in scores:\n    if score >= 70:\n        passing += 1\nprint(f\"{passing} out of {len(scores)} students passed\")\n```\n\n## zip(): Iterate Two Lists Together\n\nWhen you have parallel lists and need to process them side by side:\n\n```python\nnames  = [\"Andi\", \"Budi\", \"Citra\"]\nscores = [85, 72, 91]\n\nfor name, score in zip(names, scores):\n    grade = \"A\" if score >= 90 else \"B\" if score >= 75 else \"C\"\n    print(f\"{name}: {score} ({grade})\")\n```",
+      "codeSnippets": [
+        {
+          "code": "# Practical nested loop: print a multiplication table\nprint(\"Multiplication Table (1–5)\")\nprint(\"-\" * 30)\nfor row in range(1, 6):\n    for col in range(1, 6):\n        print(f\"{row * col:4}\", end=\"\")\n    print()\n\n# Output:\n#    1   2   3   4   5\n#    2   4   6   8  10\n#    3   6   9  12  15\n#    4   8  12  16  20\n#    5  10  15  20  25",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Nested loop, multiplication table"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Loop Pitfalls & Best Practices",
+    "order": 9,
+    "content": {
+      "text": "## The 5 Most Common Loop Mistakes\n\n### 1. Off-by-one errors with range()\n\n```python\n# WRONG: only runs 4 times, not 5\nfor i in range(4):\n    print(i)   # 0, 1, 2, 3\n\n# RIGHT: use range(5) for 5 iterations; range(1, 6) for 1..5\nfor i in range(1, 6):\n    print(i)   # 1, 2, 3, 4, 5\n```\n\n### 2. Modifying a list while iterating over it\n\n```python\nnumbers = [1, 2, 3, 4, 5]\n\n# WRONG — skips items because indices shift\nfor n in numbers:\n    if n % 2 == 0:\n        numbers.remove(n)\n\n# RIGHT — iterate a copy, modify the original\nfor n in numbers[:]:\n    if n % 2 == 0:\n        numbers.remove(n)\n```\n\n### 3. Forgetting to update the while condition\n\n```python\n# WRONG — infinite loop\ncount = 0\nwhile count < 5:\n    print(count)\n    # missing: count += 1\n\n# RIGHT\ncount = 0\nwhile count < 5:\n    print(count)\n    count += 1\n```\n\n### 4. Using a loop when a built-in works better\n\n```python\nnumbers = [4, 2, 9, 1, 7]\n\n# Verbose — reinventing the wheel\nmaximum = numbers[0]\nfor n in numbers:\n    if n > maximum:\n        maximum = n\n\n# Pythonic — use built-ins\nmaximum = max(numbers)\ntotal   = sum(numbers)\n```\n\n### 5. Deeply nested loops: hard to read, fix by extracting functions\n\n```python\n# Hard to read\nfor category in categories:\n    for product in category[\"products\"]:\n        for tag in product[\"tags\"]:\n            if tag == \"sale\":\n                print(product[\"name\"])\n\n# Better — extract inner logic to a function\ndef is_on_sale(product):\n    return \"sale\" in product[\"tags\"]\n\nfor category in categories:\n    for product in category[\"products\"]:\n        if is_on_sale(product):\n            print(product[\"name\"])\n```\n\n## Best Practices Summary\n\n| Practice | Why |\n|----------|-----|\n| Use `for` over `while` when possible | `for` can't infinite-loop on a finite sequence |\n| Prefer `enumerate()` over manual index tracking | Cleaner and less error-prone |\n| Use `sum()`, `max()`, `min()` for simple aggregations | Built-ins are faster and more readable |\n| Keep loop bodies short | If a body exceeds ~10 lines, extract a function |\n| Name loop variables clearly | `for product in products` beats `for p in products` |",
+      "codeSnippets": [
+        {
+          "code": "# Safe pattern: validate with a loop before processing\ndef process_prices(prices):\n    valid = []\n    for price in prices:\n        if not isinstance(price, (int, float)):\n            print(f\"Skipping non-numeric value: {price}\")\n            continue\n        if price < 0:\n            print(f\"Skipping negative price: {price}\")\n            continue\n        valid.append(price)\n    return valid\n\nraw = [1500, \"free\", 3000, -200, 8000]\nclean = process_prices(raw)\nprint(f\"Valid prices: {clean}\")\nprint(f\"Total: {sum(clean)}\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Defensive loop, filter before processing"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: ATM PIN Simulator",
+    "order": 10,
+    "content": {
+      "instructions": "Together with the instructor, you will build an ATM PIN simulation using a `while` loop. The program will:\n1. Ask the user to enter their PIN using `input()`\n2. Allow up to **3 attempts** before locking the account\n3. Show how many attempts remain after each wrong PIN\n4. Immediately grant access on a correct PIN\n5. Lock the card after 3 failed attempts\n\nThis models a real-world `while` loop: you don't know how many tries it will take, so you loop until success or until a counter runs out.",
+      "guidanceSteps": [
+        "Step 1: Define CORRECT_PIN = \"1234\" and MAX_ATTEMPTS = 3 as constants",
+        "Step 2: Initialize attempts = 0 before the loop",
+        "Step 3: Start the while loop with condition: attempts < MAX_ATTEMPTS",
+        "Step 4: Inside the loop, use input() to ask for the PIN; increment attempts",
+        "Step 5: Check if the entered PIN matches CORRECT_PIN, if yes, print success and break",
+        "Step 6: If wrong, calculate remaining attempts (MAX_ATTEMPTS - attempts) and warn the user",
+        "Step 7: After the loop, use an else block to print the \"card locked\" message if no break occurred"
+      ],
+      "starterCode": "# ATM PIN Simulator\n# Build this step by step\n\nCORRECT_PIN = \"1234\"\nMAX_ATTEMPTS = 3\n\nprint(\"=\" * 30)\nprint(\"   Welcome to PythonBank ATM\")\nprint(\"=\" * 30)\n\nattempts = 0\n\n# TODO: write a while loop that runs while attempts < MAX_ATTEMPTS\n#\n#   Inside the loop:\n#   1. Ask for the PIN with input()\n#   2. Increment attempts\n# 3. If the PIN matches CORRECT_PIN print success and break\n# 4. Else show how many attempts remain, warn if 1 attempt left\n#\n# After the loop:\n#   Use else: to print a \"card locked\" message (only reached if no break)\n\n\n# Expected output (wrong PIN twice, then correct):\n# ==============================\n#    Welcome to PythonBank ATM\n# ==============================\n# Enter your PIN: 9999\n# no Incorrect PIN. 2 attempt(s) remaining.\n# Enter your PIN: 5678\n# no Incorrect PIN. 1 attempt(s) remaining. Last attempt!\n# Enter your PIN: 1234\n# ok Access granted! Welcome.\n",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "Start the loop with: while attempts < MAX_ATTEMPTS:",
+        "After reading input, increment immediately: attempts += 1",
+        "To check remaining: remaining = MAX_ATTEMPTS - attempts",
+        "The else block after a while loop runs only if the condition became False naturally (no break was hit)",
+        "To warn on last attempt: if remaining == 1: print(\" Last attempt!\")"
+      ],
+      "expectedOutput": "==============================\n   Welcome to PythonBank ATM\n==============================\nEnter your PIN: 9999\n✗ Incorrect PIN. 2 attempt(s) remaining.\nEnter your PIN: 5678\n✗ Incorrect PIN. 1 attempt(s) remaining. ⚠️ Last attempt!\nEnter your PIN: 1234\n✓ Access granted! Welcome.\n\n--- (If all 3 attempts are wrong) ---\nEnter your PIN: 0000\n✗ Incorrect PIN. 2 attempt(s) remaining.\nEnter your PIN: 1111\n✗ Incorrect PIN. 1 attempt(s) remaining. ⚠️ Last attempt!\nEnter your PIN: 2222\n✗ Incorrect PIN. 0 attempt(s) remaining.\n🔒 Card locked. Please visit a branch."
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Loops Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Loops Mastery",
+      "description": "Test your understanding of for loops, while loops, break, continue, and loop patterns",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "for i in range(10):\n    if i % 2 == 0:\n        continue\n    if i > 6:\n        break\n    print(i)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "1 3 5",
+            "1 3 5 7",
+            "0 2 4 6",
+            "1 3 5 7 9"
+          ],
+          "correctAnswer": 0,
+          "explanation": "continue skips even numbers. break exits when i > 6 (i.e., at i=7, before printing). So only 1, 3, 5 are printed.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "How many times does \"hello\" print?",
+          "codeSnippet": {
+            "code": "attempts = 0\nwhile attempts < 3:\n    print(\"hello\")\n    attempts += 1",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "3",
+            "4",
+            "Infinite (never stops)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "attempts starts at 0 and increments each time. The loop runs when 0<3, 1<3, 2<3, that is 3 times. At attempts=3 the condition is False and the loop ends.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "What does the else block do in this loop?",
+          "codeSnippet": {
+            "code": "items = [\"pen\", \"ruler\", \"eraser\"]\nfor item in items:\n    if item == \"scissors\":\n        print(\"Found scissors!\")\n        break\nelse:\n    print(\"Scissors not in list\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Runs after every iteration of the loop",
+            "Runs only if the loop ended without a break",
+            "Runs only if the loop ended with a break",
+            "else on a for loop is a syntax error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The else block runs only when the for loop exhausts all items without hitting a break. Since \"scissors\" is not in the list, the else block runs and prints \"Scissors not in list\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "Why does this while loop run forever?",
+          "codeSnippet": {
+            "code": "pin = \"\"\nwhile pin != \"1234\":\n    print(\"Enter PIN: \")\n    pin == \"1234\"   # user typed this\nprint(\"Access granted\")",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "The while condition should use == not !=",
+            "== is comparison, not assignment, pin is never updated",
+            "print() should use input()",
+            "The condition should check len(pin) == 4"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Line 3 uses == (comparison) instead of = (assignment). The value of `pin` is never changed, so the condition `pin != \"1234\"` is always True, infinite loop.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly accumulates only prices above 1000?",
+          "codeSnippet": {
+            "code": "prices = [500, 1500, 200, 3000, 800, 4500]\ntotal_above = 0\nfor price in prices:\n    _______________\nprint(total_above)   # expected: 9000",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "total_above += price",
+            "if price > 1000: total_above += price",
+            "if price >= 1000: total_above = price",
+            "total_above = total_above + 1000"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We need a condition (if price > 1000) before adding, and we must accumulate (+= price not = price). 1500 + 3000 + 4500 = 9000.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "attempts = 0\nMAX = 3\nwhile attempts < MAX:\n    attempts += 1\n    if attempts == 2:\n        continue\n    print(f\"Attempt {attempts}\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Attempt 1\nAttempt 2\nAttempt 3",
+            "Attempt 1\nAttempt 3",
+            "Attempt 2",
+            "Attempt 1\nAttempt 2"
+          ],
+          "correctAnswer": 1,
+          "explanation": "attempts increments to 1, 2, 3. When attempts==2, continue skips the print. So only \"Attempt 1\" and \"Attempt 3\" are printed.",
+          "points": 1
+        },
+        {
+          "id": "q-end-7",
+          "type": "logic-analysis",
+          "question": "An ATM allows 3 PIN attempts. Which loop structure is most appropriate?",
+          "codeSnippet": {
+            "code": "# Option A\nfor attempt in range(1, 4):\n    pin = input(\"Enter PIN: \")\n    if pin == \"1234\":\n        print(\"Access granted\")\n        break\n\n# Option B\nattempts = 0\nwhile attempts < 3:\n    pin = input(\"Enter PIN: \")\n    attempts += 1\n    if pin == \"1234\":\n        print(\"Access granted\")\n        break",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A only, for loop is cleaner for a known count",
+            "Option B only, while is required for input() loops",
+            "Both are valid, for with range(3) or while with a counter both work",
+            "Neither, you need a recursive function for this"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Both approaches work correctly. A for loop over range(1,4) gives you exactly 3 iterations; a while loop with a counter gives the same. The for version is slightly more concise when the max count is known upfront.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Number Guessing Game + Price Analyzer",
+    "order": 12,
+    "content": {
+      "problemStatement": "You will write a single Python program with **three sections**, each testing a different loop skill from today's lecture.\n\n**Section A. Product Price Analyzer (for loop)**\nGiven a list of product prices, use a `for` loop to calculate the total, find the highest and lowest prices, and print only items above a given threshold.\n\n**Section B. ATM PIN Simulator (while loop)**\nSimulate an ATM: prompt the user for a PIN up to 3 times. Grant access if correct. Lock the account after 3 failed attempts.\n\n**Section C. Number Guessing Game (while loop + counter)**\nGenerate or use a fixed secret number. Loop until the user guesses correctly. Track and display the number of attempts. Give \"too high\" / \"too low\" feedback each round.",
+      "requirements": [
+        "Section A: Use a for loop to iterate over the products list",
+        "Section A: Calculate and print the total price of all items",
+        "Section A: Find and print the most expensive and cheapest item by name and price",
+        "Section A: Print only items above the threshold (use a variable, not a hardcoded number)",
+        "Section B: Use a while loop with a maximum of 3 attempts",
+        "Section B: Use input() to read the PIN each attempt and show remaining attempts after each failure",
+        "Section B: Print a success message immediately on correct PIN; print a lock message if all attempts fail",
+        "Section C: Use a while loop that continues until the correct number is guessed",
+        "Section C: Track the number of attempts with a counter variable",
+        "Section C: Print \"Too high\", \"Too low\", or \"Correct!\" feedback each round",
+        "Section C: Display the total number of attempts when the game ends"
+      ],
+      "starterCode": "# ============================================================\n# Exercise: Loops — Product Analyzer, ATM, Number Guessing\n# ============================================================\n\n# ── Section A: Product Price Analyzer ───────────────────────\nproducts = [\n    (\"Laptop\",    12_500_000),\n    (\"Mouse\",        250_000),\n    (\"Keyboard\",     750_000),\n    (\"Monitor\",    4_200_000),\n    (\"Webcam\",       850_000),\n    (\"USB Hub\",      320_000),\n]\nTHRESHOLD = 500_000\n\n# TODO: calculate total, max, min, and filtered list using a for loop\ntotal = 0\nmax_price = 0\nmax_name  = \"\"\nmin_price = products[0][1]\nmin_name  = products[0][0]\n\n# YOUR CODE HERE (for loop)\n\n\nprint(\"─── Product Summary ───────────────────\")\n# TODO: print total, most expensive, cheapest, and items above threshold\n\n\n# ── Section B: ATM PIN Simulator ────────────────────────────\nprint(\"\\n─── ATM PIN Simulator ─────────────────\")\nCORRECT_PIN  = \"4321\"\nMAX_ATTEMPTS = 3\n\n# TODO: implement the ATM loop with while\n# YOUR CODE HERE\n\n\n# ── Section C: Number Guessing Game ─────────────────────────\nprint(\"\\n─── Number Guessing Game ──────────────\")\nSECRET = 42          # in a real game, use: import random; SECRET = random.randint(1, 100)\nattempts = 0\n\nprint(\"I'm thinking of a number between 1 and 100.\")\n\n# TODO: implement the guessing loop with while\n# - read a guess with int(input(\"Your guess: \"))\n# - increment attempts\n# - print \"Too high!\", \"Too low!\", or \" Correct!\"\n# - break when correct\n# YOUR CODE HERE\n",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "Section A: unpack the tuple inside the loop, for name, price in products:",
+        "Section A: use if price > max_price: max_price = price; max_name = name to track the max",
+        "Section B: use while attempts < MAX_ATTEMPTS: and increment inside the loop before the if check",
+        "Section B: remaining = MAX_ATTEMPTS - attempts to show how many tries are left",
+        "Section C: use int(input(\"Your guess: \")) to convert the string input to a number",
+        "Section C: compare guess to SECRET with if/elif, three branches: too high, too low, correct"
+      ],
+      "expectedOutput": "─── Product Summary ───────────────────\nTotal: Rp 18,870,000\nMost expensive: Laptop — Rp 12,500,000\nCheapest: Mouse — Rp 250,000\nItems above Rp 500,000:\n  - Laptop: Rp 12,500,000\n  - Monitor: Rp 4,200,000\n  - Webcam: Rp 850,000\n  - Keyboard: Rp 750,000\n\n─── ATM PIN Simulator ─────────────────\nEnter PIN: 1111\n✗ Wrong PIN. 2 attempt(s) remaining.\nEnter PIN: 4321\n✓ Access granted!\n\n─── Number Guessing Game ──────────────\nI'm thinking of a number between 1 and 100.\nYour guess: 50\nToo high!\nYour guess: 25\nToo low!\nYour guess: 42\n🎉 Correct! You guessed it in 3 attempt(s)."
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Loops are the backbone of every real program, from processing database rows to retrying failed API calls. You've now got both tools: `for` when you know your sequence, `while` when you're waiting for a condition. Everything we build from Flask routes to data pipelines will use exactly these patterns.",
+      "reviewQuestions": [
+        "What does DRY stand for, and how do loops help you follow it?",
+        "When should you choose a for loop over a while loop?",
+        "What is range(1, 10, 2) and what values does it produce?",
+        "What does enumerate() give you that a plain for loop does not?",
+        "What happens if you forget to update the variable that the while condition checks?",
+        "What is the difference between break and continue?",
+        "When does the else block of a for loop execute?",
+        "What is the accumulator pattern and where did we use it today?",
+        "How do you safely skip invalid items in a loop without stopping the entire loop?",
+        "In the ATM example, why is while better than for even though we know the max attempts?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write a program that reads 5 numbers from the user (using a for loop over range(5)) and prints their average.",
+        "**Exercise 2:** Given a list of student names, use a for loop with enumerate() to print a numbered roster starting from 1.",
+        "**Exercise 3:** Use a while loop to keep asking \"Enter a positive number:\" until the user enters a value greater than 0, then print the number squared.",
+        "**Exercise 4:** Write a program that prints the first 10 Fibonacci numbers (0, 1, 1, 2, 3, 5...) using a for loop and two tracking variables.",
+        "**Exercise 5:** Given a list of mixed values [1, \"hello\", 3.5, None, 7, \"world\"], use a for loop with continue to skip non-integer values and print only the integers."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Extend the product price analyzer to also compute the average price and count how many items are above and below the average.",
+        "**Challenge 2:** Modify the ATM simulator to support two valid PINs (main PIN and emergency PIN), and print a different welcome message depending on which was used.",
+        "**Challenge 3:** Build a word frequency counter, given a sentence string, use a for loop over the words to count how many times each word appears (store counts in a dict).",
+        "**Challenge 4:** Write a prime number checker, given a number n, use a for loop with break and else to determine whether n is prime."
+      ],
+      "explorationQuestions": [
+        "Python has list comprehensions like [x*2 for x in numbers], how are these related to for loops? When would you use one over the other?",
+        "In a web server, there is a loop running 24/7 waiting for incoming requests. What kind of loop do you think that is, and what is its exit condition?",
+        "What would happen if you used a for loop to iterate over a very large file, say, a 10 GB log file? How might Python handle this without loading everything into memory?",
+        "How would you implement a retry mechanism for a network request that might fail, retry up to 5 times with a delay between attempts?"
+      ],
+      "keyPoints": [
+        "**DRY principle:** Loops eliminate copy-pasted code. If you find yourself repeating logic that only differs in data, a loop is the answer.",
+        "**for loop:** Iterates over a known sequence, list, range(), string, tuple. Python manages the counter automatically.",
+        "**range(start, stop, step):** Generates integer sequences. stop is exclusive. Default start=0, default step=1.",
+        "**enumerate(iterable, start=1):** Gives both index and value in a for loop. Prefer it over manual counter variables.",
+        "**while loop:** Repeats as long as a condition is True. You are responsible for moving toward the exit condition.",
+        "**Infinite loop danger:** Always ensure the while body changes what the condition checks, or use break to exit.",
+        "**break:** Immediately exits the loop. Used when you find what you need or when a hard limit is reached.",
+        "**continue:** Skips the rest of the current iteration and moves to the next one. Used to skip invalid data.",
+        "**for/while else:** The else block runs only if the loop finished without a break. Useful for \"not found\" reporting.",
+        "**Accumulator pattern:** Initialize a variable (total=0, max_val=None) before the loop; update it inside.",
+        "**for vs while rule of thumb:** If you can count the iterations, use for. If you are waiting for an event, use while.",
+        "**Built-ins first:** sum(), max(), min(), len() are faster and more readable than hand-written loops for simple aggregations."
+      ]
+    }
+  }
+]

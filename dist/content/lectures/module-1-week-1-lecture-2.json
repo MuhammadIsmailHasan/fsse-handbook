@@ -1,0 +1,599 @@
+[
+  {
+    "id": "module-1-week-1-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Guess the Number Game",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Interactive Game -> Theory -> Case Studies -> Exercises\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 15 min | Part 1A: Warm-up Game | Interactive guessing game |\n| 25 min | Part 1B: Linear & Binary Search | Case study + pseudocode |\n| 10 min | Break | — |\n| 30 min | Part 2A: Algorithm Comparison + Real-World Example | Analysis + walkthrough |\n| 30 min | Part 2B: Exercise | Filtered search practice |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Let's Play: Guess the Number!\n\nI'm thinking of a number between **1 and 100**. Your job is to guess it!\n\n**Rules:**\n- You can guess any number\n- I'll tell you if your guess is \"too high\" or \"too low\"\n- Try to find the number in as few guesses as possible\n\n**Game 1: Random Guessing**\n\nStudent guesses: 50\n-> \"Too low!\"\n\nStudent guesses: 75\n-> \"Too high!\"\n\nStudent guesses: 60\n-> \"Too low!\"\n\nStudent guesses: 70\n-> \"Too high!\"\n\nStudent guesses: 65\n-> \"Correct! You found it in 5 guesses!\"\n\n**Game 2: Strategic Guessing**\n\nStudent guesses: 50 (middle of 1-100)\n-> \"Too low!\" (now we know it's between 51-100)\n\nStudent guesses: 75 (middle of 51-100)\n-> \"Too high!\" (now we know it's between 51-74)\n\nStudent guesses: 62 (middle of 51-74)\n-> \"Too low!\" (now we know it's between 63-74)\n\nStudent guesses: 68 (middle of 63-74)\n-> \"Correct! You found it in 4 guesses!\"\n\n**Discussion (5 min):**\n- Which strategy was better? Why?\n- What pattern did you notice in the strategic approach?\n- How does this relate to searching for data in a computer?",
+      "learningObjectives": [
+        "Understand the fundamental problem of searching in data structures",
+        "Implement and analyze Linear Search algorithm with step counting",
+        "Implement and analyze Binary Search algorithm with step counting",
+        "Compare efficiency of different search algorithms",
+        "Apply search algorithms to solve real-world problems",
+        "Write pseudocode for search variations (filtered search)",
+        "Recognize when to use linear vs binary search"
+      ],
+      "context": "The \"guess the number\" game demonstrates two fundamental search strategies: **Linear Search** (random/sequential guessing) and **Binary Search** (divide and conquer). Today we'll formalize these strategies into algorithms and learn when to use each one.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Searching?",
+    "order": 2,
+    "content": {
+      "text": "**Searching** is the process of finding a specific item (or items) in a collection of data. It's one of the most fundamental operations in computer science.\n\n## Why Searching Matters\n\nSearching is everywhere in computing:\n\n1. **Web Search:** Finding relevant web pages (Google, Bing)\n2. **E-commerce:** Finding products by name or category\n3. **Social Media:** Finding friends, posts, or hashtags\n4. **Databases:** Finding records that match criteria\n5. **File Systems:** Finding files on your computer\n6. **Contact Lists:** Finding a person's phone number\n7. **Gaming:** Finding items in inventory\n\n## The Search Problem\n\n**Given:**\n- A collection of items (list, array, database)\n- A target value we're looking for\n\n**Goal:**\n- Find the position/index of the target\n- Or determine that the target doesn't exist\n\n**Example:**\n```\nList: [10, 25, 3, 47, 18, 92, 56]\nTarget: 47\nResult: Found at index 3\n```\n\n## Two Main Search Strategies\n\n### 1. Linear Search (Sequential Search)\n- Check each item one by one from start to end\n- Works on **any list** (sorted or unsorted)\n- Simple but can be slow for large lists\n\n### 2. Binary Search (Divide and Conquer)\n- Repeatedly divide the search space in half\n- Only works on **sorted lists**\n- Much faster for large lists\n\n## Key Question\n\n**When should you use each algorithm?**\n\nThis is what we'll explore today!\n\n## Real-World Analogy\n\n**Linear Search** = Looking for a book on a messy shelf by checking each book one by one\n\n**Binary Search** = Looking up a word in a dictionary by opening to the middle, then narrowing down\n\nWhich is faster? It depends on whether your data is organized (sorted)!",
+      "codeSnippets": [
+        {
+          "code": "// The basic search problem structure\n\nFUNCTION search(list, target):\n    // Search through the list to find target\n    // Return the index if found\n    // Return -1 if not found\nEND FUNCTION\n\n// Example usage\nSET numbers = [10, 25, 3, 47, 18, 92, 56]\nSET target = 47\nSET result = search(numbers, target)\n\nIF result != -1 THEN\n    PRINT \"Found at index \" + result\nELSE\n    PRINT \"Not found\"\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode - Search Problem Structure"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Linear Search - The Phone Book",
+    "order": 3,
+    "content": {
+      "text": "Let's learn Linear Search through a real-world scenario: searching for a name in an **unsorted phone book**.\n\n## The Problem\n\nYou have a phone book with names in random order (not alphabetically sorted). You need to find \"Sarah Johnson\" and get her phone number.\n\n```\nPhone Book (unsorted):\n1. Mike Chen - 555-0101\n2. Anna Lee - 555-0102\n3. David Kim - 555-0103\n4. Sarah Johnson - 555-0104\n5. Tom Wilson - 555-0105\n6. Lisa Brown - 555-0106\n```\n\n**Question:** How do you find Sarah Johnson?\n\n## The Linear Search Strategy\n\nSince the phone book is **not sorted**, you have no choice but to:\n1. Start at the first entry\n2. Check if it's Sarah Johnson\n3. If not, move to the next entry\n4. Repeat until you find her (or reach the end)\n\nThis is **Linear Search**, checking each item sequentially.\n\n## Step-by-Step Walkthrough\n\n**Step 1:** Check \"Mike Chen\" -> Not a match, continue\n**Step 2:** Check \"Anna Lee\" -> Not a match, continue\n**Step 3:** Check \"David Kim\" -> Not a match, continue\n**Step 4:** Check \"Sarah Johnson\" -> **Match found!** Return phone number\n\n**Total steps:** 4 comparisons\n\n## Counting Steps\n\nLet's count how many operations we perform:\n\n- **Best case:** Target is the first item -> 1 comparison\n- **Worst case:** Target is the last item (or not in list) -> n comparisons (where n = list size)\n- **Average case:** Target is somewhere in the middle -> n/2 comparisons\n\nFor our phone book with 6 entries:\n- Best case: 1 step\n- Worst case: 6 steps\n- Average case: 3 steps\n\n## Important Characteristics\n\n**Advantages:**\n- Good: Works on unsorted lists\n- Good: Simple to understand and implement\n- Good: No preprocessing needed\n\n**Disadvantages:**\n- Avoid: Slow for large lists\n- Avoid: Must check every item in worst case\n- Avoid: Inefficient if you search frequently\n\n## When to Use Linear Search\n\nUse Linear Search when:\n- The list is **small** (< 100 items)\n- The list is **unsorted** and you can't sort it\n- You only need to search **once** or **rarely**\n- Simplicity is more important than speed",
+      "codeSnippets": [
+        {
+          "code": "// Linear Search Algorithm - Phone Book Example\n\n// Phone book data structure\nSET phoneBook = [\n    {name: \"Mike Chen\", phone: \"555-0101\"},\n    {name: \"Anna Lee\", phone: \"555-0102\"},\n    {name: \"David Kim\", phone: \"555-0103\"},\n    {name: \"Sarah Johnson\", phone: \"555-0104\"},\n    {name: \"Tom Wilson\", phone: \"555-0105\"},\n    {name: \"Lisa Brown\", phone: \"555-0106\"}\n]\n\nSET targetName = \"Sarah Johnson\"\nSET steps = 0\n\n// Linear Search\nFOR i FROM 0 TO LENGTH(phoneBook) - 1:\n    SET steps = steps + 1  // Count each comparison\n    \n    IF phoneBook[i].name == targetName THEN\n        PRINT \"Found: \" + phoneBook[i].name\n        PRINT \"Phone: \" + phoneBook[i].phone\n        PRINT \"Steps taken: \" + steps\n        STOP  // Exit the loop\n    END IF\nEND FOR\n\nPRINT \"Not found after \" + steps + \" steps\"\n\n// Output:\n// Found: Sarah Johnson\n// Phone: 555-0104\n// Steps taken: 4",
+          "language": "pseudocode",
+          "label": "Pseudocode - Linear Search with Step Counting"
+        },
+        {
+          "code": "// Generic Linear Search Function\n\nFUNCTION linearSearch(list, target):\n    SET steps = 0\n    \n    FOR i FROM 0 TO LENGTH(list) - 1:\n        SET steps = steps + 1\n        \n        IF list[i] == target THEN\n            RETURN {\n                found: true,\n                index: i,\n                steps: steps\n            }\n        END IF\n    END FOR\n    \n    // Target not found\n    RETURN {\n        found: false,\n        index: -1,\n        steps: steps\n    }\nEND FUNCTION\n\n// Example usage\nSET numbers = [10, 25, 3, 47, 18, 92, 56]\nSET result = linearSearch(numbers, 47)\n\nIF result.found THEN\n    PRINT \"Found at index \" + result.index\n    PRINT \"Steps: \" + result.steps\nELSE\n    PRINT \"Not found\"\n    PRINT \"Steps: \" + result.steps\nEND IF\n\n// Output:\n// Found at index 3\n// Steps: 4",
+          "language": "pseudocode",
+          "label": "Pseudocode - Generic Linear Search Function"
+        },
+        {
+          "code": "// Linear Search - Best, Average, and Worst Cases\n\n// Best Case: Target is first item\nSET list1 = [47, 10, 25, 3, 18, 92, 56]\nSET result1 = linearSearch(list1, 47)\n// Steps: 1 (best case)\n\n// Average Case: Target is in the middle\nSET list2 = [10, 25, 3, 47, 18, 92, 56]\nSET result2 = linearSearch(list2, 47)\n// Steps: 4 (average case)\n\n// Worst Case: Target is last item\nSET list3 = [10, 25, 3, 18, 92, 56, 47]\nSET result3 = linearSearch(list3, 47)\n// Steps: 7 (worst case)\n\n// Worst Case: Target not in list\nSET list4 = [10, 25, 3, 18, 92, 56, 99]\nSET result4 = linearSearch(list4, 47)\n// Steps: 7 (worst case - checked all items)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Linear Search Cases"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Binary Search - The Dictionary",
+    "order": 4,
+    "content": {
+      "text": "Now let's learn a much faster search algorithm: **Binary Search**. We'll use the example of searching for a word in a **sorted dictionary**.\n\n## The Problem\n\nYou need to find the word \"python\" in a dictionary. Unlike the phone book, a dictionary is **sorted alphabetically**.\n\n```\nDictionary (sorted):\nalgorithm, binary, code, data, function, loop, python, search, variable\n```\n\n**Question:** How would you find \"python\" efficiently?\n\n## The Binary Search Strategy\n\nInstead of checking every word from the start, you can:\n1. Open the dictionary to the **middle**\n2. Check if your word comes **before** or **after** the middle word\n3. Eliminate half of the dictionary\n4. Repeat on the remaining half\n\nThis is **Binary Search**, repeatedly dividing the search space in half.\n\n## Why \"Binary\"?\n\n\"Binary\" means \"two parts\". At each step, we divide the list into two halves and eliminate one half.\n\n## The Key Requirement\n\n**Binary Search ONLY works on SORTED lists!**\n\nIf the list is not sorted, you must use Linear Search (or sort it first).\n\n## Real-World Analogy\n\n**Finding a word in a dictionary:**\n- You don't start at \"A\" and flip through every page\n- You open to the middle, see if you're too early or too late\n- You keep narrowing down until you find the word\n\n**Finding a page in a book:**\n- Book has 500 pages, you want page 347\n- Open to middle (page 250) -> too early\n- Open to middle of remaining pages (page 375) -> too late\n- Keep narrowing down\n\n## The Power of Binary Search\n\nWith each step, you eliminate **half** of the remaining items!\n\n- Start: 1000 items\n- After step 1: 500 items\n- After step 2: 250 items\n- After step 3: 125 items\n- After step 4: 62 items\n- After step 5: 31 items\n- After step 6: 15 items\n- After step 7: 7 items\n- After step 8: 3 items\n- After step 9: 1 item\n- After step 10: Found!\n\n**Linear Search would take up to 1000 steps. Binary Search takes only 10 steps!**",
+      "codeSnippets": [
+        {
+          "code": "// Binary Search - Visual Example\n\n// Sorted list of words\nSET words = [\"algorithm\", \"binary\", \"code\", \"data\", \"function\", \n             \"loop\", \"python\", \"search\", \"variable\"]\n// Indices:    0           1         2       3       4\n//             5      6         7         8\n\nSET target = \"python\"\n\n// Step 1: Check middle (index 4)\n// Middle word: \"function\"\n// \"python\" > \"function\" search right half\n\n// Step 2: Check middle of right half (index 6)\n// Middle word: \"python\"\n// \"python\" == \"python\" FOUND!\n\n// Total steps: 2 comparisons\n\n// Compare to Linear Search:\n// Would need to check: algorithm, binary, code, data, function, loop, python\n// Total steps: 7 comparisons",
+          "language": "pseudocode",
+          "label": "Pseudocode - Binary Search Visual Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-5",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Binary Search Algorithm - Step by Step",
+    "order": 5,
+    "content": {
+      "text": "Let's formalize the Binary Search algorithm with detailed pseudocode and step counting.\n\n## The Algorithm\n\nBinary Search uses three pointers:\n- **left:** Start of the search range\n- **right:** End of the search range\n- **middle:** Middle point of the current range\n\n## The Process\n\n1. Calculate the middle index: `middle = (left + right) / 2`\n2. Compare the middle element with the target:\n - If **equal** -> Found! Return the index\n - If **target < middle** -> Search the left half\n - If **target > middle** -> Search the right half\n3. Repeat until found or range is empty\n\n## Step-by-Step Example\n\nLet's search for **47** in this sorted list:\n\n```\n[3, 10, 18, 25, 47, 56, 92]\n 0   1   2   3   4   5   6\n```\n\n**Initial state:**\n- left = 0, right = 6\n- Range: entire list\n\n**Step 1:**\n- middle = (0 + 6) / 2 = 3\n- list[3] = 25\n- 47 > 25 -> search right half\n- Update: left = 4, right = 6\n\n**Step 2:**\n- middle = (4 + 6) / 2 = 5\n- list[5] = 56\n- 47 < 56 -> search left half\n- Update: left = 4, right = 4\n\n**Step 3:**\n- middle = (4 + 4) / 2 = 4\n- list[4] = 47\n- 47 == 47 -> **Found at index 4!**\n\n**Total steps: 3 comparisons**\n\n(Linear Search would have taken 5 steps)\n\n## When to Stop\n\nBinary Search stops when:\n1. **Target found:** middle element equals target\n2. **Target not in list:** left > right (search range is empty)\n\n## Common Mistakes\n\n**Mistake 1:** Forgetting to update left/right pointers\n**Mistake 2:** Using binary search on an unsorted list\n**Mistake 3:** Off-by-one errors in calculating middle\n**Mistake 4:** Infinite loop if pointers aren't updated correctly\n\n## Key Insight\n\nBinary Search is incredibly efficient because it eliminates half of the remaining items with each comparison. This is called **logarithmic time complexity**.",
+      "codeSnippets": [
+        {
+          "code": "// Binary Search Algorithm with Step Counting\n\nFUNCTION binarySearch(list, target):\n    SET left = 0\n    SET right = LENGTH(list) - 1\n    SET steps = 0\n    \n    WHILE left <= right:\n        SET steps = steps + 1\n        \n        // Calculate middle index\n        SET middle = FLOOR((left + right) / 2)\n        \n        // Check middle element\n        IF list[middle] == target THEN\n            RETURN {\n                found: true,\n                index: middle,\n                steps: steps\n            }\n        ELSE IF target < list[middle] THEN\n            // Search left half\n            SET right = middle - 1\n        ELSE\n            // Search right half\n            SET left = middle + 1\n        END IF\n    END WHILE\n    \n    // Target not found\n    RETURN {\n        found: false,\n        index: -1,\n        steps: steps\n    }\nEND FUNCTION\n\n// Example usage\nSET numbers = [3, 10, 18, 25, 47, 56, 92]\nSET result = binarySearch(numbers, 47)\n\nPRINT \"Found: \" + result.found\nPRINT \"Index: \" + result.index\nPRINT \"Steps: \" + result.steps\n\n// Output:\n// Found: true\n// Index: 4\n// Steps: 3",
+          "language": "pseudocode",
+          "label": "Pseudocode - Binary Search with Step Counting"
+        },
+        {
+          "code": "// Binary Search - Detailed Trace\n\nSET list = [3, 10, 18, 25, 47, 56, 92]\nSET target = 47\n\n// Initial state\nSET left = 0, right = 6\n\n// Iteration 1\nPRINT \"Step 1: left=0, right=6\"\nSET middle = (0 + 6) / 2 = 3\nPRINT \"  middle=3, list[3]=25\"\nPRINT \"  47 > 25, search right half\"\nSET left = 4\nPRINT \"  New range: left=4, right=6\"\n\n// Iteration 2\nPRINT \"Step 2: left=4, right=6\"\nSET middle = (4 + 6) / 2 = 5\nPRINT \"  middle=5, list[5]=56\"\nPRINT \"  47 < 56, search left half\"\nSET right = 4\nPRINT \"  New range: left=4, right=4\"\n\n// Iteration 3\nPRINT \"Step 3: left=4, right=4\"\nSET middle = (4 + 4) / 2 = 4\nPRINT \"  middle=4, list[4]=47\"\nPRINT \"  47 == 47, FOUND!\"\nPRINT \"  Index: 4, Steps: 3\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Binary Search Detailed Trace"
+        },
+        {
+          "code": "// Binary Search - Target Not Found Example\n\nSET list = [3, 10, 18, 25, 47, 56, 92]\nSET target = 30  // Not in list\n\n// Iteration 1\nSET left = 0, right = 6\nSET middle = 3, list[3] = 25\n// 30 > 25, search right\nSET left = 4\n\n// Iteration 2\nSET left = 4, right = 6\nSET middle = 5, list[5] = 56\n// 30 < 56, search left\nSET right = 4\n\n// Iteration 3\nSET left = 4, right = 4\nSET middle = 4, list[4] = 47\n// 30 < 47, search left\nSET right = 3\n\n// Now left (4) > right (3) STOP\n// Target not found\n// Steps: 3",
+          "language": "pseudocode",
+          "label": "Pseudocode - Binary Search Not Found"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Search Algorithms Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Search Algorithms Basics",
+      "description": "Test your understanding of Linear Search and Binary Search fundamentals",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-search-mid-1",
+          "type": "logic-analysis",
+          "question": "Which search algorithm can work on an unsorted list?",
+          "codeSnippet": {
+            "code": "// Given an unsorted list\nSET numbers = [47, 10, 92, 3, 56, 18, 25]\n\n// Which algorithm can search this list?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Only Linear Search",
+            "Only Binary Search",
+            "Both Linear and Binary Search",
+            "Neither algorithm works"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Linear Search works on any list (sorted or unsorted). Binary Search requires the list to be sorted first.",
+          "points": 1
+        },
+        {
+          "id": "q-search-mid-2",
+          "type": "code-output",
+          "question": "How many steps does Linear Search take to find 92?",
+          "codeSnippet": {
+            "code": "SET numbers = [10, 25, 3, 47, 18, 92, 56]\nSET target = 92\nSET steps = 0\n\nFOR i FROM 0 TO LENGTH(numbers) - 1:\n    SET steps = steps + 1\n    IF numbers[i] == target THEN\n        PRINT steps\n        STOP\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "3",
+            "5",
+            "6",
+            "7"
+          ],
+          "correctAnswer": 2,
+          "explanation": "92 is at index 5 (the 6th position), so Linear Search takes 6 steps to find it.",
+          "points": 1
+        },
+        {
+          "id": "q-search-mid-3",
+          "type": "logic-analysis",
+          "question": "What is the maximum number of steps Linear Search takes for a list of 100 items?",
+          "codeSnippet": {
+            "code": "SET list = [/* 100 items */]\nSET target = /* some value */\n\n// Worst case: target is last item or not in list\n// How many comparisons?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "10",
+            "50",
+            "100",
+            "200"
+          ],
+          "correctAnswer": 2,
+          "explanation": "In the worst case, Linear Search must check every item. For 100 items, that's 100 comparisons.",
+          "points": 1
+        },
+        {
+          "id": "q-search-mid-4",
+          "type": "multiple-choice-code",
+          "question": "What should replace the blank to calculate the middle index in Binary Search?",
+          "codeSnippet": {
+            "code": "FUNCTION binarySearch(list, target):\n    SET left = 0\n    SET right = LENGTH(list) - 1\n    \n    WHILE left <= right:\n        SET middle = _______________\n        \n        IF list[middle] == target THEN\n            RETURN middle\n        END IF\n    END WHILE\nEND FUNCTION",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "left + right",
+            "(left + right) / 2",
+            "right - left",
+            "left / 2"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The middle index is calculated as (left + right) / 2, which gives us the midpoint of the current search range.",
+          "points": 1
+        },
+        {
+          "id": "q-search-mid-5",
+          "type": "code-output",
+          "question": "In Binary Search, if target > list[middle], what should we do?",
+          "codeSnippet": {
+            "code": "SET list = [3, 10, 18, 25, 47, 56, 92]\nSET target = 56\nSET middle = 3  // list[3] = 25\n\n// 56 > 25, so what do we do next?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Search the left half (indices 0-2)",
+            "Search the right half (indices 4-6)",
+            "Return -1 (not found)",
+            "Start over from the beginning"
+          ],
+          "correctAnswer": 1,
+          "explanation": "If target > list[middle], the target must be in the right half. We update left = middle + 1.",
+          "points": 1
+        },
+        {
+          "id": "q-search-mid-6",
+          "type": "error-identification",
+          "question": "What is wrong with this Binary Search implementation?",
+          "codeSnippet": {
+            "code": "FUNCTION binarySearch(list, target):\n    SET left = 0\n    SET right = LENGTH(list) - 1\n    \n    WHILE left <= right:\n        SET middle = (left + right) / 2\n        \n        IF list[middle] == target THEN\n            RETURN middle\n        ELSE IF target < list[middle] THEN\n            SET right = middle\n        ELSE\n            SET left = middle\n        END IF\n    END WHILE\n    \n    RETURN -1\nEND FUNCTION",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The while condition is wrong",
+            "The middle calculation is wrong",
+            "Should use middle - 1 and middle + 1 when updating pointers",
+            "The return value is wrong"
+          ],
+          "correctAnswer": 2,
+          "explanation": "When updating pointers, we should use right = middle - 1 and left = middle + 1. Otherwise, we might get stuck in an infinite loop.",
+          "points": 1
+        },
+        {
+          "id": "q-search-mid-7",
+          "type": "logic-analysis",
+          "question": "Why is Binary Search faster than Linear Search for large sorted lists?",
+          "codeSnippet": {
+            "code": "// Linear Search: checks each item one by one\n// For 1000 items: up to 1000 steps\n\n// Binary Search: eliminates half each time\n// For 1000 items: up to 10 steps\n\n// Why is Binary Search so much faster?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "It uses less memory",
+            "It eliminates half of the remaining items with each step",
+            "It checks multiple items at once",
+            "It sorts the list first"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Binary Search is faster because it eliminates half of the remaining items with each comparison, dramatically reducing the number of steps needed.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Comparing Search Algorithms",
+    "order": 7,
+    "content": {
+      "text": "Now that we understand both algorithms, let's compare them side by side to understand when to use each one.\n\n## Performance Comparison\n\nLet's see how many steps each algorithm takes for different list sizes:\n\n| List Size | Linear Search (Worst) | Binary Search (Worst) |\n|-----------|----------------------|----------------------|\n| 10 items | 10 steps | 4 steps |\n| 100 items | 100 steps | 7 steps |\n| 1,000 items | 1,000 steps | 10 steps |\n| 10,000 items | 10,000 steps | 14 steps |\n| 1,000,000 items | 1,000,000 steps | 20 steps |\n\n**The difference is dramatic!** For 1 million items:\n- Linear Search: up to 1,000,000 comparisons\n- Binary Search: up to 20 comparisons\n\n## Feature Comparison\n\n| Feature | Linear Search | Binary Search |\n|---------|--------------|---------------|\n| **Works on unsorted lists?** | yes Yes | no No |\n| **Works on sorted lists?** | yes Yes | yes Yes |\n| **Speed for small lists** | Fast enough | Fast |\n| **Speed for large lists** | Slow | Very fast |\n| **Complexity** | Simple | Moderate |\n| **Memory usage** | Low | Low |\n\n## When to Use Each Algorithm\n\n### Use Linear Search When:\n1. **List is unsorted** and you can't sort it\n2. **List is small** (< 100 items), speed difference is negligible\n3. **Searching once**, not worth sorting first\n4. **Simplicity matters**, easier to understand and implement\n\n### Use Binary Search When:\n1. **List is already sorted** (or you can sort it once)\n2. **List is large** (> 100 items), significant speed improvement\n3. **Searching frequently**, sorting once pays off\n4. **Performance matters**, need fast search times\n\n## Real-World Decision Making\n\n**Scenario 1: Contact List on Phone**\n- Size: ~200 contacts\n- Sorted: Yes (alphabetically)\n- Frequency: Search often\n- **Choice: Binary Search** (correct)\n\n**Scenario 2: Today's To-Do List**\n- Size: ~10 tasks\n- Sorted: No (by priority, not searchable order)\n- Frequency: Scan occasionally\n- **Choice: Linear Search** (correct)\n\n**Scenario 3: Product Database**\n- Size: 100,000 products\n- Sorted: Yes (by product ID)\n- Frequency: Thousands of searches per day\n- **Choice: Binary Search** (correct)\n\n**Scenario 4: Recent Browser History**\n- Size: ~50 pages\n- Sorted: No (by time visited)\n- Frequency: Occasional search\n- **Choice: Linear Search** (correct)\n\n## Key Insight\n\nThere's no \"best\" algorithm, it depends on your data and requirements. Understanding the trade-offs helps you make informed decisions.",
+      "codeSnippets": [
+        {
+          "code": "// Performance Comparison Example\n\nSET sortedList = [3, 10, 18, 25, 47, 56, 92, 101, 205, 318]\nSET target = 318\n\n// Linear Search\nSET linearResult = linearSearch(sortedList, target)\nPRINT \"Linear Search Steps: \" + linearResult.steps\n// Output: Linear Search Steps: 10\n\n// Binary Search\nSET binaryResult = binarySearch(sortedList, target)\nPRINT \"Binary Search Steps: \" + binaryResult.steps\n// Output: Binary Search Steps: 4\n\n// Binary Search is 2.5x faster even for just 10 items!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Performance Comparison"
+        },
+        {
+          "code": "// Decision Helper Function\n\nFUNCTION chooseSearchAlgorithm(listSize, isSorted, searchFrequency):\n    IF NOT isSorted THEN\n        RETURN \"Linear Search (list not sorted)\"\n    END IF\n    \n    IF listSize < 100 THEN\n        RETURN \"Linear Search (small list, either works)\"\n    END IF\n    \n    IF searchFrequency == \"frequent\" THEN\n        RETURN \"Binary Search (large list, frequent searches)\"\n    ELSE\n        RETURN \"Linear Search (infrequent searches)\"\n    END IF\nEND FUNCTION\n\n// Examples\nPRINT chooseSearchAlgorithm(50, false, \"frequent\")\n// Output: Linear Search (list not sorted)\n\nPRINT chooseSearchAlgorithm(10000, true, \"frequent\")\n// Output: Binary Search (large list, frequent searches)\n\nPRINT chooseSearchAlgorithm(80, true, \"rare\")\n// Output: Linear Search (small list, either works)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Algorithm Selection Helper"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: E-commerce Product Search",
+    "order": 8,
+    "content": {
+      "text": "Let's apply our search algorithms to a realistic scenario: searching for products in an online store.\n\n## The Scenario\n\nYou're building an e-commerce website. You have a database of products with IDs and names. Customers search for products by ID.\n\n**Product Database:**\n```\nProducts (sorted by ID):\n[\n  {id: 1001, name: \"Laptop\"},\n  {id: 1005, name: \"Mouse\"},\n  {id: 1012, name: \"Keyboard\"},\n  {id: 1023, name: \"Monitor\"},\n  {id: 1045, name: \"Webcam\"},\n  {id: 1067, name: \"Headphones\"},\n  {id: 1089, name: \"USB Cable\"},\n  {id: 1101, name: \"Desk Lamp\"}\n]\n```\n\n**Customer Request:** Find product with ID 1045\n\n## Solution: Binary Search\n\nSince products are sorted by ID, we can use Binary Search for fast lookup.\n\n## Step-by-Step Execution\n\n**Initial State:**\n- left = 0, right = 7\n- Search range: all 8 products\n\n**Step 1:**\n- middle = (0 + 7) / 2 = 3\n- products[3].id = 1023\n- 1045 > 1023 -> search right half\n- Update: left = 4, right = 7\n\n**Step 2:**\n- middle = (4 + 7) / 2 = 5\n- products[5].id = 1067\n- 1045 < 1067 -> search left half\n- Update: left = 4, right = 4\n\n**Step 3:**\n- middle = (4 + 4) / 2 = 4\n- products[4].id = 1045\n- 1045 == 1045 -> **Found!**\n\n**Result:** Product \"Webcam\" found in 3 steps\n\n(Linear Search would have taken 5 steps)\n\n## Why This Matters\n\nIn a real e-commerce site with 100,000 products:\n- **Linear Search:** Up to 100,000 comparisons\n- **Binary Search:** Up to 17 comparisons\n\nFor a site with 1000 searches per second:\n- **Linear Search:** Could require 100 million comparisons/second\n- **Binary Search:** Only 17,000 comparisons/second\n\n**That's a 5,882x improvement!**\n\n## Real-World Optimization\n\nMost databases use even more advanced search structures (like B-trees and hash tables), but they're all based on the same principle: **avoid checking every item**.",
+      "codeSnippets": [
+        {
+          "code": "// E-commerce Product Search Implementation\n\n// Product database (sorted by ID)\nSET products = [\n    {id: 1001, name: \"Laptop\", price: 999},\n    {id: 1005, name: \"Mouse\", price: 25},\n    {id: 1012, name: \"Keyboard\", price: 75},\n    {id: 1023, name: \"Monitor\", price: 299},\n    {id: 1045, name: \"Webcam\", price: 89},\n    {id: 1067, name: \"Headphones\", price: 149},\n    {id: 1089, name: \"USB Cable\", price: 12},\n    {id: 1101, name: \"Desk Lamp\", price: 45}\n]\n\nFUNCTION searchProductByID(products, targetID):\n    SET left = 0\n    SET right = LENGTH(products) - 1\n    SET steps = 0\n    \n    WHILE left <= right:\n        SET steps = steps + 1\n        SET middle = FLOOR((left + right) / 2)\n        \n        IF products[middle].id == targetID THEN\n            RETURN {\n                found: true,\n                product: products[middle],\n                steps: steps\n            }\n        ELSE IF targetID < products[middle].id THEN\n            SET right = middle - 1\n        ELSE\n            SET left = middle + 1\n        END IF\n    END WHILE\n    \n    RETURN {\n        found: false,\n        product: null,\n        steps: steps\n    }\nEND FUNCTION\n\n// Customer searches for product ID 1045\nSET result = searchProductByID(products, 1045)\n\nIF result.found THEN\n    PRINT \"Product found: \" + result.product.name\n    PRINT \"Price: $\" + result.product.price\n    PRINT \"Search completed in \" + result.steps + \" steps\"\nELSE\n    PRINT \"Product not found\"\nEND IF\n\n// Output:\n// Product found: Webcam\n// Price: $89\n// Search completed in 3 steps",
+          "language": "pseudocode",
+          "label": "Pseudocode - E-commerce Product Search"
+        },
+        {
+          "code": "// Comparison: Linear vs Binary for Product Search\n\n// Test with same product database\nSET targetID = 1089  // USB Cable (near the end)\n\n// Linear Search\nSET linearSteps = 0\nFOR i FROM 0 TO LENGTH(products) - 1:\n    SET linearSteps = linearSteps + 1\n    IF products[i].id == targetID THEN\n        BREAK\n    END IF\nEND FOR\n\n// Binary Search\nSET binaryResult = searchProductByID(products, targetID)\n\nPRINT \"Linear Search: \" + linearSteps + \" steps\"\nPRINT \"Binary Search: \" + binaryResult.steps + \" steps\"\nPRINT \"Binary Search is \" + (linearSteps / binaryResult.steps) + \"x faster\"\n\n// Output:\n// Linear Search: 7 steps\n// Binary Search: 3 steps\n// Binary Search is 2.33x faster",
+          "language": "pseudocode",
+          "label": "Pseudocode - Performance Comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Search Variations: Beyond Finding One Item",
+    "order": 9,
+    "content": {
+      "text": "So far we've learned to find a single item. But real-world problems often require variations of search:\n\n## Common Search Variations\n\n### 1. Find All Matches\nInstead of finding the first occurrence, find **all** items that match.\n\n**Example:** Find all students named \"John\" in a class list.\n\n### 2. Filtered Search\nFind all items that meet certain criteria.\n\n**Example:** Find all students with scores above 80.\n\n### 3. Range Search\nFind all items within a range.\n\n**Example:** Find all products priced between $50 and $100.\n\n### 4. Partial Match Search\nFind items that partially match a pattern.\n\n**Example:** Find all names starting with \"Mar\" (Mary, Mark, Maria).\n\n### 5. Find First/Last Occurrence\nIn a list with duplicates, find the first or last occurrence.\n\n**Example:** In [1, 2, 3, 3, 3, 4, 5], find first and last position of 3.\n\n## Focus: Filtered Search\n\nToday we'll focus on **filtered search**, finding all items that meet a condition.\n\nThis is extremely common in real applications:\n- \"Show all products under $50\"\n- \"Find all students who passed the exam\"\n- \"List all orders from last month\"\n- \"Show all available hotel rooms\"\n\n## The Algorithm\n\nFiltered search is similar to linear search, but instead of stopping at the first match, we:\n1. Check every item\n2. Collect all items that match the criteria\n3. Return the collection\n\n## Key Difference from Regular Search\n\n**Regular Search:**\n- Returns: single item (or index)\n- Stops: when first match is found\n\n**Filtered Search:**\n- Returns: list of all matching items\n- Stops: only after checking all items\n\n## Important Note\n\nFor filtered search, we usually **must use Linear Search** because:\n- We need to check every item (can't eliminate half)\n- Items matching the criteria might be scattered throughout the list\n- Binary Search doesn't help unless we're searching for exact values",
+      "codeSnippets": [
+        {
+          "code": "// Filtered Search Pattern\n\nFUNCTION filteredSearch(list, condition):\n    SET results = []  // Empty list to store matches\n    \n    FOR EACH item IN list:\n        IF condition(item) THEN\n            ADD item TO results\n        END IF\n    END FOR\n    \n    RETURN results\nEND FUNCTION\n\n// Example: Find all numbers greater than 50\nSET numbers = [25, 60, 15, 80, 45, 90, 30, 70]\n\nFUNCTION isGreaterThan50(num):\n    RETURN num > 50\nEND FUNCTION\n\nSET result = filteredSearch(numbers, isGreaterThan50)\nPRINT result\n// Output: [60, 80, 90, 70]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Filtered Search Pattern"
+        },
+        {
+          "code": "// Real-World Example: Find Students with High Scores\n\nSET students = [\n    {name: \"Alice\", score: 85},\n    {name: \"Bob\", score: 72},\n    {name: \"Charlie\", score: 91},\n    {name: \"Diana\", score: 68},\n    {name: \"Eve\", score: 88},\n    {name: \"Frank\", score: 75}\n]\n\nFUNCTION findHighScorers(students, threshold):\n    SET highScorers = []\n    \n    FOR EACH student IN students:\n        IF student.score >= threshold THEN\n            ADD student TO highScorers\n        END IF\n    END FOR\n    \n    RETURN highScorers\nEND FUNCTION\n\n// Find all students with score >= 80\nSET result = findHighScorers(students, 80)\n\nPRINT \"Students with score >= 80:\"\nFOR EACH student IN result:\n    PRINT student.name + \": \" + student.score\nEND FOR\n\n// Output:\n// Students with score >= 80:\n// Alice: 85\n// Charlie: 91\n// Eve: 88",
+          "language": "pseudocode",
+          "label": "Pseudocode - Find High-Scoring Students"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Filtered Search: Step-by-Step Guide",
+    "order": 10,
+    "content": {
+      "text": "Let's dive deeper into filtered search with a detailed example and step counting.\n\n## The Problem\n\nYou have a list of student scores. Find all students who scored above 80.\n\n```\nStudents:\n[\n  {name: \"Alice\", score: 85},\n  {name: \"Bob\", score: 72},\n  {name: \"Charlie\", score: 91},\n  {name: \"Diana\", score: 68},\n  {name: \"Eve\", score: 88},\n  {name: \"Frank\", score: 75},\n  {name: \"Grace\", score: 95}\n]\n```\n\n**Goal:** Find all students with score > 80\n\n## Step-by-Step Execution\n\n**Initial state:**\n- results = []\n- threshold = 80\n\n**Step 1:** Check Alice (score: 85)\n- 85 > 80? Yes -> Add to results\n- results = [{name: \"Alice\", score: 85}]\n\n**Step 2:** Check Bob (score: 72)\n- 72 > 80? No -> Skip\n\n**Step 3:** Check Charlie (score: 91)\n- 91 > 80? Yes -> Add to results\n- results = [{name: \"Alice\", score: 85}, {name: \"Charlie\", score: 91}]\n\n**Step 4:** Check Diana (score: 68)\n- 68 > 80? No -> Skip\n\n**Step 5:** Check Eve (score: 88)\n- 88 > 80? Yes -> Add to results\n- results = [{name: \"Alice\", score: 85}, {name: \"Charlie\", score: 91}, {name: \"Eve\", score: 88}]\n\n**Step 6:** Check Frank (score: 75)\n- 75 > 80? No -> Skip\n\n**Step 7:** Check Grace (score: 95)\n- 95 > 80? Yes -> Add to results\n- results = [{name: \"Alice\", score: 85}, {name: \"Charlie\", score: 91}, {name: \"Eve\", score: 88}, {name: \"Grace\", score: 95}]\n\n**Total steps:** 7 comparisons (checked all students)\n**Results found:** 4 students\n\n## Key Characteristics\n\n1. **Must check all items:** Can't stop early\n2. **Returns multiple results:** Not just one item\n3. **Order preserved:** Results appear in same order as original list\n4. **Always O(n) time:** Must examine every item\n\n## Variations\n\nYou can filter by any criteria:\n- **Numeric:** score > 80, age < 18, price between 50 and 100\n- **String:** name starts with \"A\", email ends with \".edu\"\n- **Boolean:** isActive == true, hasDiscount == true\n- **Complex:** (score > 80 AND attendance > 90) OR extraCredit == true\n\n## Pro Tip\n\nIn real programming, many languages have built-in filter functions that do this automatically. But understanding the algorithm helps you write efficient code and debug problems.",
+      "codeSnippets": [
+        {
+          "code": "// Complete Filtered Search with Step Counting\n\nSET students = [\n    {name: \"Alice\", score: 85},\n    {name: \"Bob\", score: 72},\n    {name: \"Charlie\", score: 91},\n    {name: \"Diana\", score: 68},\n    {name: \"Eve\", score: 88},\n    {name: \"Frank\", score: 75},\n    {name: \"Grace\", score: 95}\n]\n\nFUNCTION findStudentsAboveThreshold(students, threshold):\n    SET results = []\n    SET steps = 0\n    \n    FOR EACH student IN students:\n        SET steps = steps + 1\n        \n        IF student.score > threshold THEN\n            ADD student TO results\n        END IF\n    END FOR\n    \n    RETURN {\n        students: results,\n        steps: steps,\n        count: LENGTH(results)\n    }\nEND FUNCTION\n\n// Find students with score > 80\nSET result = findStudentsAboveThreshold(students, 80)\n\nPRINT \"Found \" + result.count + \" students in \" + result.steps + \" steps:\"\nFOR EACH student IN result.students:\n    PRINT \"- \" + student.name + \": \" + student.score\nEND FOR\n\n// Output:\n// Found 4 students in 7 steps:\n// - Alice: 85\n// - Charlie: 91\n// - Eve: 88\n// - Grace: 95",
+          "language": "pseudocode",
+          "label": "Pseudocode - Filtered Search with Step Counting"
+        },
+        {
+          "code": "// Multiple Filter Criteria Example\n\nFUNCTION findStudentsWithCriteria(students, minScore, minAttendance):\n    SET results = []\n    \n    FOR EACH student IN students:\n        // Check multiple conditions\n        IF student.score >= minScore AND student.attendance >= minAttendance THEN\n            ADD student TO results\n        END IF\n    END FOR\n    \n    RETURN results\nEND FUNCTION\n\n// Example data with attendance\nSET students = [\n    {name: \"Alice\", score: 85, attendance: 95},\n    {name: \"Bob\", score: 90, attendance: 75},\n    {name: \"Charlie\", score: 78, attendance: 92}\n]\n\n// Find students with score >= 80 AND attendance >= 90\nSET result = findStudentsWithCriteria(students, 80, 90)\n\n// Output: Alice (85, 95) - meets both criteria\n// Bob (90, 75) - high score but low attendance, excluded\n// Charlie (78, 92) - high attendance but low score, excluded",
+          "language": "pseudocode",
+          "label": "Pseudocode - Multiple Filter Criteria"
+        },
+        {
+          "code": "// Flexible Filter Function\n\nFUNCTION filterList(list, filterFunction):\n    SET results = []\n    \n    FOR EACH item IN list:\n        IF filterFunction(item) THEN\n            ADD item TO results\n        END IF\n    END FOR\n    \n    RETURN results\nEND FUNCTION\n\n// Example 1: Filter numbers\nSET numbers = [10, 25, 30, 45, 50, 65, 70]\nSET evenNumbers = filterList(numbers, FUNCTION(n) RETURN n % 2 == 0)\n// Result: [10, 30, 50, 70]\n\n// Example 2: Filter students\nSET students = [{name: \"Alice\", score: 85}, {name: \"Bob\", score: 72}]\nSET passed = filterList(students, FUNCTION(s) RETURN s.score >= 75)\n// Result: [{name: \"Alice\", score: 85}]\n\n// Example 3: Filter strings\nSET names = [\"Alice\", \"Bob\", \"Anna\", \"Charlie\", \"Amy\"]\nSET aNames = filterList(names, FUNCTION(n) RETURN n[0] == \"A\")\n// Result: [\"Alice\", \"Anna\", \"Amy\"]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Flexible Filter Function"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Searching Algorithms Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Searching Algorithms Mastery",
+      "description": "Test your complete understanding of Linear Search, Binary Search, and filtered search variations",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-search-end-1",
+          "type": "code-output",
+          "question": "How many steps does Binary Search take to find 92 in this sorted list?",
+          "codeSnippet": {
+            "code": "SET list = [3, 10, 18, 25, 47, 56, 92]\nSET target = 92\n\n// Step 1: middle = 3, list[3] = 25, 92 > 25, search right\n// Step 2: middle = 5, list[5] = 56, 92 > 56, search right\n// Step 3: middle = 6, list[6] = 92, FOUND!\n\n// How many steps?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "3",
+            "4",
+            "7"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Binary Search takes 3 steps to find 92: first checking index 3 (25), then index 5 (56), then index 6 (92 - found!).",
+          "points": 1
+        },
+        {
+          "id": "q-search-end-2",
+          "type": "logic-analysis",
+          "question": "For a sorted list of 1000 items, approximately how many steps does Binary Search take in the worst case?",
+          "codeSnippet": {
+            "code": "SET list = [/* 1000 sorted items */]\n\n// Binary Search eliminates half each time:\n// 1000 500 250 125 62 31 15 7 3 1\n\n// How many steps?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "About 10 steps",
+            "About 100 steps",
+            "About 500 steps",
+            "About 1000 steps"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Binary Search takes approximately log₂(1000) ≈ 10 steps. Each step eliminates half of the remaining items.",
+          "points": 1
+        },
+        {
+          "id": "q-search-end-3",
+          "type": "error-identification",
+          "question": "What is wrong with using Binary Search on this list?",
+          "codeSnippet": {
+            "code": "SET numbers = [47, 10, 92, 3, 56, 18, 25]\nSET target = 56\n\nSET result = binarySearch(numbers, target)\n// Result: Not found (but 56 is in the list!)\n\n// What went wrong?",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "The target value is wrong",
+            "The list is not sorted",
+            "Binary Search doesn't work with numbers",
+            "The list is too small"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Binary Search requires a sorted list. This list [47, 10, 92, 3, 56, 18, 25] is unsorted, so Binary Search won't work correctly.",
+          "points": 1
+        },
+        {
+          "id": "q-search-end-4",
+          "type": "code-output",
+          "question": "How many items will be in the results list?",
+          "codeSnippet": {
+            "code": "SET scores = [85, 72, 91, 68, 88, 75, 95, 82]\nSET results = []\n\nFOR EACH score IN scores:\n    IF score >= 80 THEN\n        ADD score TO results\n    END IF\nEND FOR\n\nPRINT LENGTH(results)",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "3",
+            "4",
+            "5",
+            "8"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Five scores are >= 80: 85, 91, 88, 95, and 82. So results will contain 5 items.",
+          "points": 1
+        },
+        {
+          "id": "q-search-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which condition correctly filters for students with score > 80?",
+          "codeSnippet": {
+            "code": "SET students = [\n    {name: \"Alice\", score: 85},\n    {name: \"Bob\", score: 72},\n    {name: \"Charlie\", score: 91}\n]\n\nFOR EACH student IN students:\n    IF _______________ THEN\n        ADD student TO results\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "student > 80",
+            "score > 80",
+            "student.score > 80",
+            "students.score > 80"
+          ],
+          "correctAnswer": 2,
+          "explanation": "We need to access the score property of the student object using student.score, then compare it to 80.",
+          "points": 1
+        },
+        {
+          "id": "q-search-end-6",
+          "type": "logic-analysis",
+          "question": "Why must filtered search check all items in the list?",
+          "codeSnippet": {
+            "code": "// Filtered search: Find all scores > 80\nSET scores = [85, 72, 91, 68, 88, 75, 95, 82]\n\n// Why can't we stop early like regular search?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Because the list is unsorted",
+            "Because we need to find ALL matches, not just the first one",
+            "Because filtered search is slower",
+            "Because we need to count the results"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Filtered search must check every item because we need to find ALL items that match the criteria, not just the first one. Matches could be anywhere in the list.",
+          "points": 1
+        },
+        {
+          "id": "q-search-end-7",
+          "type": "code-output",
+          "question": "What is the value of left and right after the first iteration?",
+          "codeSnippet": {
+            "code": "SET list = [10, 20, 30, 40, 50, 60, 70, 80]\nSET target = 70\nSET left = 0\nSET right = 7\n\n// First iteration\nSET middle = (0 + 7) / 2 = 3\n// list[3] = 40\n// 70 > 40, so search right half\n\n// What are left and right now?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "left = 0, right = 3",
+            "left = 4, right = 7",
+            "left = 3, right = 7",
+            "left = 0, right = 7"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Since target (70) > list[middle] (40), we search the right half. We update left = middle + 1 = 4, and right stays 7.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Find All Students with Score Above 80",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are given a list of students with their names and exam scores. Write pseudocode to find and display all students who scored above 80, along with counting how many steps (comparisons) your algorithm takes.",
+      "requirements": [
+        "Create a list of at least 8 students with names and scores",
+        "Write a filtered search algorithm to find all students with score > 80",
+        "Count and display the number of steps (comparisons) your algorithm takes",
+        "Display the results showing each student's name and score",
+        "Handle the case where no students score above 80",
+        "Test your pseudocode with different threshold values (e.g., 70, 85, 90)"
+      ],
+      "starterCode": "// Filtered Search Exercise: Find High-Scoring Students\n\n// Step 1: Create student data\nSET students = [\n    {name: \"Alice\", score: 85},\n    {name: \"Bob\", score: 72},\n    {name: \"Charlie\", score: 91},\n    {name: \"Diana\", score: 68},\n    {name: \"Eve\", score: 88},\n    {name: \"Frank\", score: 75},\n    {name: \"Grace\", score: 95},\n    {name: \"Henry\", score: 82}\n]\n\n// Step 2: Set the threshold\nSET threshold = 80\n\n// Step 3: Initialize variables\nSET results = []\nSET steps = 0\n\n// Step 4: Write your filtered search algorithm here\n// TODO: Loop through students\n// TODO: Check if score > threshold\n// TODO: Count steps\n// TODO: Add matching students to results\n\n// Step 5: Display results\n// TODO: Print number of students found\n// TODO: Print number of steps taken\n// TODO: Print each student's name and score",
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "hints": [
+        "Use a FOR EACH loop to iterate through all students",
+        "Increment the steps counter for each student you check",
+        "Use an IF statement to check if student.score > threshold",
+        "Add matching students to the results list using ADD or APPEND",
+        "After the loop, check if results is empty to handle the \"no matches\" case",
+        "Remember: filtered search must check ALL items, so steps will equal the number of students"
+      ],
+      "expectedOutput": "Example output for threshold = 80:\n\nFound 5 students with score > 80\nSteps taken: 8 (checked all students)\n\nHigh-scoring students:\n- Alice: 85\n- Charlie: 91\n- Eve: 88\n- Grace: 95\n- Henry: 82\n\n---\n\nExample output for threshold = 90:\n\nFound 2 students with score > 90\nSteps taken: 8 (checked all students)\n\nHigh-scoring students:\n- Charlie: 91\n- Grace: 95\n\n---\n\nExample output for threshold = 100:\n\nFound 0 students with score > 100\nSteps taken: 8 (checked all students)\n\nNo students scored above 100."
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today we explored the fundamental problem of searching and learned two powerful algorithms: Linear Search for unsorted data and Binary Search for sorted data. Understanding when to use each algorithm is a crucial skill in programming and problem-solving.",
+      "reviewQuestions": [
+        "What is the main difference between Linear Search and Binary Search?",
+        "Why does Binary Search require a sorted list?",
+        "In the worst case, how many steps does Linear Search take for a list of n items?",
+        "In the worst case, how many steps does Binary Search take for a list of n items?",
+        "When would you choose Linear Search over Binary Search?",
+        "What is filtered search and how is it different from regular search?",
+        "Why must filtered search check all items in the list?",
+        "How do you calculate the middle index in Binary Search?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write pseudocode for Linear Search that returns the index of the target item. Test it with a list of 10 numbers and count the steps for best, average, and worst cases.",
+        "**Exercise 2:** Write pseudocode for Binary Search to find a student by ID in a sorted list of 100 students. Calculate how many steps it takes in the worst case.",
+        "**Exercise 3:** Create a filtered search algorithm to find all products in a price range (e.g., between $50 and $100). Include step counting.",
+        "**Exercise 4:** Compare Linear Search and Binary Search performance by searching for the same item in a sorted list of 1000 numbers. Count and compare the steps taken by each algorithm."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Modify Binary Search to find the FIRST occurrence of a target in a list with duplicates. For example, in [1, 2, 3, 3, 3, 4, 5], find the first position of 3 (index 2).",
+        "**Challenge 2:** Write pseudocode for a \"jump search\" algorithm that combines ideas from both Linear and Binary Search. Jump ahead by fixed steps, then do linear search in the block.",
+        "**Challenge 3:** Create a filtered search that finds all students who meet MULTIPLE criteria: score > 80 AND attendance > 90 AND hasExtraCredit == true. Count how many students meet all three conditions.",
+        "**Challenge 4:** Design an algorithm that determines whether a list is sorted (ascending order). If it is sorted, use Binary Search; if not, use Linear Search. Test with both sorted and unsorted lists."
+      ],
+      "explorationQuestions": [
+        "How do search engines like Google search through billions of web pages so quickly? What algorithms might they use?",
+        "In a real database with millions of records, what data structures and algorithms are used to make searches fast?",
+        "How would you search for a person's name in a phone book if names are sorted by last name but you only know the first name?",
+        "What are the trade-offs between sorting a list once and using Binary Search versus using Linear Search multiple times on an unsorted list?"
+      ],
+      "keyPoints": [
+        "Linear Search checks each item sequentially and works on any list (sorted or unsorted)",
+        "Binary Search repeatedly divides the search space in half and requires a sorted list",
+        "Linear Search takes up to n steps for n items; Binary Search takes up to log₂(n) steps",
+        "For small lists (< 100 items), the performance difference is negligible",
+        "For large lists (> 1000 items), Binary Search is dramatically faster",
+        "Filtered search finds ALL items matching criteria and must check every item",
+        "Choose Linear Search for unsorted data or infrequent searches; choose Binary Search for sorted data and frequent searches",
+        "Understanding algorithm efficiency helps you write faster, more scalable programs"
+      ]
+    }
+  }
+]

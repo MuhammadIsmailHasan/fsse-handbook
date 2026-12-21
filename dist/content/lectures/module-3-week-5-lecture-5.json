@@ -1,0 +1,569 @@
+[
+  {
+    "id": "module-3-week-5-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Cart That Forgets, and the Button That Should Not Exist",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Context + HTTP theory -> Hands-On 1 (Cart) -> Hands-On 2 (Product CRUD) -> Mid Quiz -> Side-effects theory -> Hands-On 3 (Category CRUD) -> Hands-On with AI (Toasts)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------------|---------------------------------|\n| 20 min | Part 1A: Context API + HTTP verbs | Theory + live demo |\n| 40 min | Part 1B: Cart Context + Product CRUD | Guided coding (live preview) |\n| 10 min | Break | — |\n| 20 min | Part 2A: Side effects after a mutation | Theory + patterns |\n| 20 min | Part 2B: Category CRUD + Toasts (with AI) | Independent build + AI pairing |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nA customer adds three items to their RevoShop cart, accidentally hits refresh, and... the cart is empty. Their selections lived in a `useState` that resets on every page load. Meanwhile, on a product card, a **logged-out** visitor sees a big \"Add to cart\" button, they click it, the cart updates client-side, and then checkout rejects them because they were never signed in. Two bugs, one root cause: **state and UI that do not reflect reality.**\n\n**Discussion (5 min):** *Where should the cart actually live so any component can read it AND it survives a refresh?* And *should a logged-out user even SEE an \"Add to cart\" button, or should the UI offer them a \"Login to buy\" link instead?*\n\n**Recap from Lecture 3 & 4:** You built `AuthContext` (`useAuth()` exposing `currentUser`, `isLoggedIn`) and the route wrappers (`ProtectedRoute`, `AdminRoute`), and you can fetch `GET /products` into a dashboard table. Today we add a **second** Context for the cart, learn the three \"writing\" HTTP verbs (POST / PUT / DELETE), and handle what happens **after** a write succeeds or fails, closing modals, refreshing tables, updating local state, and surfacing backend errors.",
+      "learningObjectives": [
+        "Build CartContext with a CartItem shape, persist to localStorage with useEffect, wrap layout with <CartProvider>, and gate AddToCartButton behind isLoggedIn",
+        "Wire CreateProductForm to POST /products: 201 closes the modal + router.refresh(), 400 parses { error } into a form-level message",
+        "Build EditProductForm pre-populated from GET /products/[id], PUT on submit: 200 updates state with .map(), 404 shows a form-level error",
+        "Implement DELETE with an inline \"Are you sure?\" confirm: 200 .filter()s the row out, 400 shows the backend \"active orders\" message",
+        "Build a Category CRUD page in AdminRoute and add a react-hot-toast notification system across all POST / PUT / DELETE / cart handlers"
+      ],
+      "context": "Every real storefront has a cart that must survive a refresh and a dashboard where admins create, edit, and delete data over HTTP. This lecture connects the React UI you have been building to the Module 2 Flask backend with the full set of write operations, and the side effects (refresh, re-render, toasts, error messages) that make those operations feel finished to the user.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Context API: State Any Component Can Reach",
+    "order": 2,
+    "content": {
+      "text": "You already met one Context in Lecture 2, `AuthContext`. The Context API is React's built-in way to share state **without passing props down through every layer**. The cart is the textbook case: a \"Add to cart\" button deep in a product card needs to update a count shown in the header, two completely different branches of the tree.\n\n## The problem Context solves\n\nWithout Context you \"prop-drill\", thread `cart` and `setCart` through `Layout` -> `Page` -> `ProductGrid` -> `ProductCard` -> `AddToCartButton`, even though only the first and last care. Context lets the button read and update the cart directly.\n\n## The three pieces\n\n| Piece | Role |\n|-------|------|\n| `createContext()` | creates the channel |\n| `<Provider value={...}>` | wraps the tree and supplies the value |\n| `useContext()` (via a custom hook) | any descendant reads the value |\n\n## The CartItem shape\n\nA cart is an array of `CartItem`. Decide the shape up front, it is the contract every handler relies on:\n\n```\ninterface CartItem {\n  id: number;\n  name: string;\n  price: number;\n  qty: number;\n}\n```\n\n## A custom hook hides useContext\n\nInstead of importing both `useContext` and the context object everywhere, expose one hook:\n\n```\nexport function useCart() {\n  return useContext(CartContext);\n}\n```\n\nNow a component just calls `const { items, addToCart } = useCart()`, clean and identical to `useAuth()`.\n\n{{snippet:0}}\n\n Two Contexts can coexist: `<AuthProvider><CartProvider>{children}</CartProvider></AuthProvider>` in `app/layout.tsx`. Each is its own independent channel.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { createContext, useContext, useState } from 'react';\n\nconst CartContext = createContext(null);\n\nexport function CartProvider({ children }: { children: React.ReactNode }) {\n  const [items, setItems] = useState([]);\n\n  function addToCart(product) {\n    setItems((prev) => [...prev, { ...product, qty: 1 }]);\n  }\n\n  return (\n    <CartContext.Provider value={{ items, addToCart }}>\n      {children}\n    </CartContext.Provider>\n  );\n}\n\n// One hook hides useContext from every consumer\nexport function useCart() {\n  return useContext(CartContext);\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "CartContext.tsx, provider + hook"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "POST, PUT, DELETE: The Three Ways to Change Data",
+    "order": 3,
+    "content": {
+      "text": "Week 4 used `GET` to *read* data. Changing data needs three more verbs, each mapped to a CRUD operation and an expected status code from your Flask backend.\n\n## The verb CRUD status map\n\n| Verb | CRUD | Endpoint | Success | Common failure |\n|------|------|----------|---------|----------------|\n| `POST` | **C**reate | `/products` | `201 Created` | `400` validation |\n| `GET` | **R**ead | `/products/[id]` | `200 OK` | `404` not found |\n| `PUT` | **U**pdate | `/products/[id]` | `200 OK` | `404` / `400` |\n| `DELETE` | **D**elete | `/products/[id]` | `200 OK` | `400` constraint |\n\n## fetch with a method and a body\n\nA write request differs from a `GET` in three ways: the `method`, a JSON `body`, and the `Content-Type` header.\n\n```\nconst res = await fetch(base + '/products', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ name, price, stock, category }),\n});\n```\n\n## res.ok is the success gate\n\n`fetch` does **not** throw on a 400 or 404, a \"real\" HTTP response, even an error one, is still a resolved promise. You must check the status yourself:\n\n```\nif (res.ok) {\n  // 2xx — success path\n} else {\n  const body = await res.json();   // Flask sends { \"error\": \"...\" }\n  setError(body.error);            // show it\n}\n```\n\n`res.ok` is `true` for any 2xx. For finer control, read `res.status` (e.g. distinguish `404` from `400`).\n\n{{snippet:0}}\n\n The #1 beginner bug: assuming `fetch` throws on a 404. It does not. If you forget the `res.ok` check, your code treats a Flask error like a success and crashes downstream when the expected data is missing.\n\n Your Flask backend returns a consistent error shape (`{ \"error\": \"message\" }`) so the frontend can always do `const { error } = await res.json()` to get a human-readable message to display.",
+      "codeSnippets": [
+        {
+          "code": "// CREATE — POST returns 201 with the new resource\nasync function createProduct(data) {\n  const res = await fetch(base + '/products', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify(data),\n  });\n  if (res.status === 201) return await res.json();      // the created product\n  const { error } = await res.json();                   // 400 -> { error }\n  throw new Error(error);\n}\n\n// DELETE — 200 on success, 400 if a constraint blocks it\nasync function deleteProduct(id) {\n  const res = await fetch(base + '/products/' + id, { method: 'DELETE' });\n  if (res.ok) return true;\n  const { error } = await res.json();                   // \"product has active orders\"\n  throw new Error(error);\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "fetch with POST and DELETE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Cart Context & AddToCartButton",
+    "order": 4,
+    "content": {
+      "instructions": "Build the cart that survives a refresh and a button that respects who is logged in. This single file sets up `CartContext` + `useCart()`, a `CartProvider` that loads/saves to `localStorage`, and two `ProductCard`s. One card simulates a **logged-in** user (sees \"Add to cart\"), the other a **logged-out** user (sees a \"Login to buy\" link instead).\n\nComplete TODO 1 (persist the cart with a `useEffect`) and TODO 2 (render the \"Login to buy\" link when `isLoggedIn` is false). After Run Code, add items, then use the simulated \"Refresh\" button, the cart count should survive.",
+      "guidanceSteps": [
+        "Step 1: Read CartContext + useCart() + the CartItem shape ({ id, name, price, qty }) so you know the contract.",
+        "Step 2: Note the load effect, useEffect([]) reads localStorage.getItem(\"cart\") once on mount and seeds the state.",
+        "Step 3: Complete TODO 1, a second useEffect([items]) that calls localStorage.setItem(\"cart\", JSON.stringify(items)) every time items changes.",
+        "Step 4: Read addToCart, it bumps qty with .map() if the item exists, otherwise appends a new CartItem.",
+        "Step 5: Complete TODO 2 in AddToCartButton, when !isLoggedIn, return a \"Login to buy\" link; otherwise the \"Add to cart\" button.",
+        "Step 6: Click Run Code, add items on the logged-in card, click \"Refresh (reload cart)\" and confirm the count persists."
+      ],
+      "starterCode": "import { createContext, useContext, useState, useEffect } from 'react';\n\n// ===== CartContext: holds an array of CartItem { id, name, price, qty } =====\nconst CartContext = createContext(null);\nfunction useCart() { return useContext(CartContext); }\n\nfunction CartProvider({ children }) {\n  const [items, setItems] = useState([]);\n\n  // Load the saved cart ONCE on mount — this is what survives a refresh.\n  useEffect(() => {\n    const saved = localStorage.getItem('cart');\n    if (saved) setItems(JSON.parse(saved));\n  }, []);\n\n  // TODO 1: persist the cart to localStorage whenever \"items\" changes.\n  //   useEffect(() => {\n  //     localStorage.setItem('cart', JSON.stringify(items));\n  //   }, [items]);\n\n  function addToCart(product) {\n    setItems((prev) => {\n      const found = prev.find((i) => i.id === product.id);\n      if (found) {\n        return prev.map((i) =>\n          i.id === product.id ? { ...i, qty: i.qty + 1 } : i\n        );\n      }\n      return [...prev, { id: product.id, name: product.name, price: product.price, qty: 1 }];\n    });\n  }\n\n  const count = items.reduce((sum, i) => sum + i.qty, 0);\n\n  return (\n    <CartContext.Provider value={{ items, addToCart, count }}>\n      {children}\n    </CartContext.Provider>\n  );\n}\n\nconst rp = (n) => 'Rp ' + n.toLocaleString('id-ID');\n\n// ===== AddToCartButton: only logged-in users may add to cart =====\nfunction AddToCartButton({ product, isLoggedIn }) {\n  const { addToCart } = useCart();\n\n  // TODO 2: when NOT logged in, render a \"Login to buy\" link instead of the button.\n  //   if (!isLoggedIn) {\n  //     return <a href=\"/login\" className=\"block text-center text-sm text-blue-600 border border-blue-300 rounded px-3 py-2\">Login to buy</a>;\n  //   }\n\n  return (\n    <button\n      onClick={() => addToCart(product)}\n      className=\"w-full text-sm bg-gray-900 text-white rounded px-3 py-2\"\n    >Add to cart</button>\n  );\n}\n\nfunction ProductCard({ product, isLoggedIn }) {\n  return (\n    <div className=\"border rounded-lg p-4 bg-white w-44\">\n      <p className=\"font-semibold\">{product.name}</p>\n      <p className=\"text-sm text-gray-600 mb-1\">{rp(product.price)}</p>\n      <span className=\"inline-block text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 mb-3\">In stock</span>\n      <p className=\"text-xs text-gray-400 mb-2\">isLoggedIn: {String(isLoggedIn)}</p>\n      <AddToCartButton product={product} isLoggedIn={isLoggedIn} />\n    </div>\n  );\n}\n\nfunction CartBar() {\n  const { count } = useCart();\n  return <p className=\"mt-4 text-sm font-medium\">Cart ({count} item{count === 1 ? '' : 's'})</p>;\n}\n\nexport default function App() {\n  // A \"Refresh\" button remounts CartProvider so you can SEE localStorage reload.\n  const [mountKey, setMountKey] = useState(0);\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <div className=\"flex items-center gap-3 mb-4\">\n        <h1 className=\"text-lg font-bold\">RevoShop</h1>\n        <button\n          onClick={() => setMountKey((k) => k + 1)}\n          className=\"ml-auto text-xs border rounded px-2 py-1\"\n        >Refresh (reload cart)</button>\n      </div>\n\n      <CartProvider key={mountKey}>\n        <div className=\"flex gap-4\">\n          <ProductCard product={{ id: 1, name: 'Laptop Stand', price: 250000 }} isLoggedIn={true} />\n          <ProductCard product={{ id: 2, name: 'Mouse', price: 150000 }} isLoggedIn={false} />\n        </div>\n        <CartBar />\n      </CartProvider>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: uncomment the useEffect with [items] deps, it runs after every change, mirroring the load effect that runs on mount.",
+        "TODO 2: the early return must come BEFORE the button return, once you return the link, the button code never runs.",
+        "String(isLoggedIn) is just to display the boolean as text on the card; the real gate is the if (!isLoggedIn) check.",
+        "After adding items, click \"Refresh (reload cart)\", it remounts the provider, which re-reads localStorage, proving persistence works.",
+        "addToCart uses .map() to bump qty on a repeat add and the spread [...prev, newItem] to append a new one, never mutate prev directly."
+      ],
+      "expectedOutput": "Two product cards — one logged in, one logged out — plus a persistent cart count:\n\n┌──────────────────────────────────────────────────┐\n│ RevoShop                  [Refresh (reload cart)]│\n├──────────────────────────────────────────────────┤\n│ ┌──────────────┐  ┌──────────────┐               │\n│ │ Laptop Stand │  │ Mouse        │               │  < ProductCard x2\n│ │ Rp 250.000   │  │ Rp 150.000   │               │\n│ │ [In stock]   │  │ [In stock]   │               │\n│ │ isLoggedIn:  │  │ isLoggedIn:  │               │\n│ │   true       │  │   false      │               │\n│ │ [Add to cart]│  │ Login to buy │               │  < button vs link\n│ └──────────────┘  └──────────────┘               │\n│ Cart (1 item)                                    │  < survives Refresh\n└──────────────────────────────────────────────────┘\n\nChecklist:\n- The logged-in card (Laptop Stand) shows an \"Add to cart\" button\n- The logged-out card (Mouse) shows a \"Login to buy\" link instead\n- Clicking \"Add to cart\" increases the \"Cart (N items)\" count\n- Clicking \"Refresh (reload cart)\" KEEPS the count (loaded from localStorage)\n- The cart is an array of CartItem { id, name, price, qty }"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Product CRUD on the Dashboard",
+    "order": 5,
+    "content": {
+      "instructions": "Wire the three write operations on the admin dashboard. Mock endpoints stand in for Flask: `mockCreate`, `mockUpdate`, and `mockDelete` each return a `{ ok, status, body }` shape so you can practice the real `res.ok` / `res.status` branching. The `Mouse` product is rigged to have **active orders**, so deleting it returns `400` with a backend error, proving the failure path.\n\nComplete the three handlers: TODO 1 (CREATE, 201 closes the modal, then \"refresh\" the table; 400 shows a form error), TODO 2 (UPDATE, 200 `.map()`s the change into local state), and TODO 3 (DELETE, 200 `.filter()`s the row out; 400 shows the backend message inline).",
+      "guidanceSteps": [
+        "Step 1: Read mockCreate / mockUpdate / mockDelete, each resolves to { ok, status, body }, exactly what res.ok and res.json() give you from fetch.",
+        "Step 2: Complete TODO 1 (handleCreate), on status 201: setProducts append + close the modal + clear the form; on 400: setFormError(body.error).",
+        "Step 3: Complete TODO 2 (handleUpdate), on 200: setProducts(products.map((p) => p.id === updated.id ? updated : p)); on 404: setFormError.",
+        "Step 4: Complete TODO 3 (handleDelete), on res.ok: setProducts(products.filter((p) => p.id !== id)); on 400: setRowError(body.error) on that row.",
+        "Step 5: Note the DELETE flow: clicking \"Del\" sets confirmId first, the inline \"Are you sure?\" appears, and only \"Yes, delete\" calls handleDelete.",
+        "Step 6: Run Code. Create a product, edit one, delete \"Laptop Stand\" (works), then delete \"Mouse\" (blocked with \"active orders\")."
+      ],
+      "starterCode": "import { useState } from 'react';\n\nconst rp = (n) => 'Rp ' + n.toLocaleString('id-ID');\nlet nextId = 3;\n\n// ===== Mock Flask endpoints — each returns { ok, status, body } =====\nfunction mockCreate(data) {\n  return new Promise((resolve) => setTimeout(() => {\n    if (!data.name.trim()) return resolve({ ok: false, status: 400, body: { error: 'Name is required' } });\n    resolve({ ok: true, status: 201, body: { id: nextId++, ...data } });\n  }, 300));\n}\nfunction mockUpdate(id, data) {\n  return new Promise((resolve) => setTimeout(() => {\n    resolve({ ok: true, status: 200, body: { id, ...data } });\n  }, 300));\n}\nfunction mockDelete(id) {\n  return new Promise((resolve) => setTimeout(() => {\n    // Product #2 (\"Mouse\") has active orders -> backend blocks the delete.\n    if (id === 2) return resolve({ ok: false, status: 400, body: { error: 'Cannot delete — product has active orders' } });\n    resolve({ ok: true, status: 200, body: {} });\n  }, 300));\n}\n\nexport default function DashboardPage() {\n  const [products, setProducts] = useState([\n    { id: 1, name: 'Laptop Stand', price: 250000 },\n    { id: 2, name: 'Mouse', price: 150000 },\n  ]);\n  const [showCreate, setShowCreate] = useState(false);\n  const [name, setName] = useState('');\n  const [price, setPrice] = useState('');\n  const [formError, setFormError] = useState('');\n  const [confirmId, setConfirmId] = useState(null);  // which row is asking \"Are you sure?\"\n  const [rowError, setRowError] = useState('');       // a failed DELETE message\n\n  async function handleCreate() {\n    setFormError('');\n    const res = await mockCreate({ name, price: Number(price) });\n    // TODO 1: on 201 -> setProducts([...products, res.body]); setShowCreate(false); setName(''); setPrice('');\n    //         on 400 -> setFormError(res.body.error);\n  }\n\n  async function handleUpdate(id, newName) {\n    const res = await mockUpdate(id, { name: newName });\n    // TODO 2: on 200 -> setProducts(products.map((p) => p.id === id ? res.body : p));\n  }\n\n  async function handleDelete(id) {\n    setRowError('');\n    const res = await mockDelete(id);\n    // TODO 3: on res.ok -> setProducts(products.filter((p) => p.id !== id)); setConfirmId(null);\n    //         on 400   -> setRowError(res.body.error);\n  }\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <p className=\"text-xs text-gray-500 mb-3\">localhost:3000/dashboard</p>\n\n      <div className=\"flex items-center gap-3 mb-4\">\n        <h1 className=\"text-xl font-semibold mr-auto\">Products</h1>\n        <button onClick={() => setShowCreate((s) => !s)} className=\"px-3 py-1.5 bg-gray-900 text-white rounded text-sm\">+ New product</button>\n      </div>\n\n      {showCreate && (\n        <div className=\"border rounded-lg p-4 bg-white mb-4 max-w-sm\">\n          <p className=\"font-medium mb-2\">New product</p>\n          <input value={name} onChange={(e) => setName(e.target.value)} placeholder=\"Name\" className=\"w-full border rounded px-3 py-2 mb-2\" />\n          <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder=\"Price\" className=\"w-full border rounded px-3 py-2 mb-2\" />\n          {formError && <p className=\"text-sm text-red-600 mb-2\">{formError}</p>}\n          <button onClick={handleCreate} className=\"px-3 py-1.5 bg-gray-900 text-white rounded text-sm\">Create</button>\n        </div>\n      )}\n\n      <table className=\"w-full text-sm bg-white border rounded-lg overflow-hidden\">\n        <thead className=\"bg-gray-100 text-left\">\n          <tr><th className=\"p-3\">Name</th><th className=\"p-3\">Price</th><th className=\"p-3\">Actions</th></tr>\n        </thead>\n        <tbody>\n          {products.map((p) => (\n            <tr key={p.id} className=\"border-t align-top\">\n              <td className=\"p-3 font-medium\">{p.name}</td>\n              <td className=\"p-3\">{rp(p.price)}</td>\n              <td className=\"p-3\">\n                <div className=\"flex gap-2\">\n                  <button onClick={() => handleUpdate(p.id, p.name + ' (edited)')} className=\"px-2 py-1 border rounded\">Edit</button>\n                  <button onClick={() => { setConfirmId(p.id); setRowError(''); }} className=\"px-2 py-1 border rounded text-red-600\">Del</button>\n                </div>\n                {confirmId === p.id && (\n                  <div className=\"mt-2 border border-amber-300 bg-amber-50 rounded p-2\">\n                    <p className=\"text-amber-800 mb-2\">&#9888; Delete &quot;{p.name}&quot;? This cannot be undone.</p>\n                    <div className=\"flex gap-2\">\n                      <button onClick={() => setConfirmId(null)} className=\"px-2 py-1 border rounded\">Cancel</button>\n                      <button onClick={() => handleDelete(p.id)} className=\"px-2 py-1 bg-red-600 text-white rounded\">Yes, delete</button>\n                    </div>\n                    {rowError && <p className=\"text-sm text-red-600 mt-2\">{rowError}</p>}\n                  </div>\n                )}\n              </td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: branch on res.status === 201 vs 400. The 201 path appends res.body, closes the modal (setShowCreate(false)), and clears the inputs.",
+        "TODO 2: .map() returns a NEW array where the matching id is swapped for res.body and every other product is left untouched.",
+        "TODO 3: .filter((p) => p.id !== id) keeps every product EXCEPT the deleted one. Also setConfirmId(null) so the confirm box closes.",
+        "Deleting \"Laptop Stand\" (id 1) succeeds; deleting \"Mouse\" (id 2) returns 400 with \"active orders\", show res.body.error in the row.",
+        "The \"Edit\" button here just appends \" (edited)\" to prove the .map() updates state, the real EditProductForm comes in the theory + exercise."
+      ],
+      "expectedOutput": "The dashboard with inline delete confirmation and a blocked delete:\n\n┌──────────────────────────────────────────────────┐\n│ localhost:3000/dashboard                         │\n├──────────────────────────────────────────────────┤\n│ Products                          [+ New product]│\n├──────────────────────────────────────────────────┤\n│ Name           Price        Actions              │\n│ Laptop Stand   Rp 250.000   [Edit] [Del]         │\n│ Mouse          Rp 150.000   [Edit] [Del]         │\n│   Delete \"Mouse\"? This cannot be undone.         │  < inline confirm\n│   [Cancel] [Yes, delete]                         │\n│   Cannot delete — product has active orders      │  < 400 error\n└──────────────────────────────────────────────────┘\n\nChecklist:\n- \"+ New product\" toggles a CreateProductForm; submitting appends the product and closes it\n- Empty name -> the form shows \"Name is required\" (400 path) without closing\n- \"Edit\" updates the matching row via .map() (name gets \" (edited)\")\n- \"Del\" shows an inline \"Are you sure?\" confirm before any request\n- Deleting \"Laptop Stand\" removes the row via .filter()\n- Deleting \"Mouse\" is blocked: \"Cannot delete — product has active orders\" (400)"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Context & HTTP Writes",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Context & HTTP Writes",
+      "description": "Tests the Context API pieces, localStorage persistence, the write verbs, res.ok branching, and the create/update/delete state patterns.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Which hook call lets any descendant read the cart without prop-drilling?",
+          "codeSnippet": {
+            "code": "const CartContext = createContext(null);\nexport function useCart() {\n  return ____(CartContext);\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "useState",
+            "useEffect",
+            "useContext",
+            "useReducer"
+          ],
+          "correctAnswer": 2,
+          "explanation": "useContext(CartContext) reads the nearest matching Provider value. Wrapping it in a custom useCart() hook hides that detail from every consumer.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This effect is meant to persist the cart on every change, but it only ever saves the empty initial cart. Why?",
+          "codeSnippet": {
+            "code": "useEffect(() => {\n  localStorage.setItem('cart', JSON.stringify(items));\n}, []);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "localStorage cannot store arrays",
+            "The dependency array is empty, so it runs once on mount instead of when items changes",
+            "JSON.stringify should be JSON.parse",
+            "It must use useState not useEffect"
+          ],
+          "correctAnswer": 1,
+          "explanation": "With [] the effect runs only on mount, saving the initial []. To persist every update the dependency array must be [items] so it re-runs whenever items changes.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "A POST /products returns 400. Why does this code crash instead of showing the error?",
+          "codeSnippet": {
+            "code": "const res = await fetch(base + '/products', { method: 'POST', body });\nconst product = await res.json();\nsetProducts([...products, product]);  // product is { error: \"...\" }",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "fetch threw an exception on the 400",
+            "It never checks res.ok, so it treats the { error } body as a product",
+            "POST cannot send a body",
+            "await is missing on fetch"
+          ],
+          "correctAnswer": 1,
+          "explanation": "fetch does NOT throw on 4xx. Without an if (res.ok) gate, the { error } body is pushed into the products array as if it were a real product. Always branch on res.ok / res.status first.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which array method updates the one edited product in local state, leaving the rest unchanged?",
+          "codeSnippet": {
+            "code": "// PUT /products/5 returned 200 with the updated product\nsetProducts(products.____((p) => p.id === updated.id ? updated : p));",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "filter",
+            "map",
+            "find",
+            "forEach"
+          ],
+          "correctAnswer": 1,
+          "explanation": ".map() returns a new array the same length as the old one, swapping only the matching id for the updated object. filter would drop rows; find returns a single item; forEach returns nothing.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "After a successful DELETE, which line removes the product from local state?",
+          "codeSnippet": {
+            "code": "// DELETE /products/5 returned 200\nsetProducts(products.____((p) => p.id !== 5));",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "map",
+            "filter",
+            "splice",
+            "pop"
+          ],
+          "correctAnswer": 1,
+          "explanation": ".filter((p) => p.id !== 5) keeps every product whose id is NOT 5, producing a new array without the deleted row. splice/pop mutate in place and are wrong for React state.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "A POST succeeds with 201. What status check correctly enters the success branch?",
+          "codeSnippet": {
+            "code": "const res = await mockCreate(data); // { ok: true, status: 201 }\nif (____) {\n  closeModal();\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Pick the condition"
+          },
+          "options": [
+            "res.status === 200",
+            "res.ok",
+            "res.error",
+            "!res"
+          ],
+          "correctAnswer": 1,
+          "explanation": "res.ok is true for ANY 2xx, including 201. Hard-coding === 200 would miss the 201 a POST returns. res.ok is the general success gate.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "After the Write: router.refresh(), .map(), .filter()",
+    "order": 7,
+    "content": {
+      "text": "A write request is only half the job. The other half is the **side effect**, what the UI does *after* the server confirms. Get this wrong and the data is saved but the screen still shows the old version, which feels broken to the user.\n\n## Two strategies to reflect a change\n\n| Strategy | How | When |\n|----------|-----|------|\n| **Server refetch** | `router.refresh()` re-runs the server component and re-pulls data | after CREATE, when you want the canonical server list |\n| **Local state update** | `.map()` / `.filter()` patch the array you already have | after UPDATE / DELETE, for an instant response |\n\n## router.refresh() after CREATE\n\nAfter `POST /products` returns `201`, the new product exists on the server but your table was rendered before it. `router.refresh()` tells Next.js to re-fetch the server data and re-render, the new row appears without a full page reload:\n\n```\nif (res.status === 201) {\n  setShowModal(false);   // close the create modal\n  router.refresh();      // re-pull the product list from the server\n}\n```\n\n## .map() after UPDATE\n\nAfter `PUT /products/[id]` returns `200`, you already hold the products array. Swap just the edited one:\n\n```\nsetProducts((prev) =>\n  prev.map((p) => (p.id === updated.id ? updated : p))\n);\n```\n\nEvery product is returned unchanged **except** the one whose id matches, that one becomes the server's updated copy.\n\n## .filter() after DELETE\n\nAfter `DELETE /products/[id]` returns `200`, drop the row:\n\n```\nsetProducts((prev) => prev.filter((p) => p.id !== deletedId));\n```\n\n`.filter()` keeps everything whose id is **not** the deleted one.\n\n{{snippet:0}}\n\n `.map()`, `.filter()`, and the spread `[...]` all return **new** arrays, never mutate state in place with `push`, `splice`, or `prev[i] = ...`. React only re-renders when the array reference changes.\n\n Rule of thumb: **CREATE -> `router.refresh()`** (let the server assign the id and ordering), **UPDATE/DELETE -> local `.map()`/`.filter()`** (instant, you already know exactly what changed).",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { useRouter } from 'next/navigation';\n\nfunction CreateProductForm({ onClose }) {\n  const router = useRouter();\n\n  async function handleSubmit(data) {\n    const res = await fetch(base + '/products', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(data),\n    });\n    if (res.status === 201) {\n      onClose();          // close the modal\n      router.refresh();   // re-pull the server-rendered product table\n    } else {\n      const { error } = await res.json();\n      setFormError(error);  // 400 -> show it on the form\n    }\n  }\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "CREATE -> close modal + router.refresh()"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Form-level Errors & Pre-populated Edit Forms",
+    "order": 8,
+    "content": {
+      "text": "Two write-flow details separate a toy demo from a real dashboard: **showing the backend's error where the user can act on it**, and **pre-filling an edit form** so the user changes data instead of re-typing it.\n\n## Surfacing the Flask { error } body\n\nYour Module 2 backend returns errors as `{ \"error\": \"human message\" }`. The frontend parses that and shows it **near the thing that failed**:\n\n| Failure | Where to show it |\n|---------|------------------|\n| `POST` 400 (validation) | form-level message inside the create modal |\n| `PUT` 404 (gone) | form-level message inside the edit modal |\n| `DELETE` 400 (constraint) | inline, on the row being deleted |\n\n```\nif (!res.ok) {\n  const { error } = await res.json();\n  setFormError(error);   // e.g. \"Cannot delete — product has active orders\"\n  return;\n}\n```\n\nNotice the backend message is shown **verbatim**, it already says exactly what is wrong (\"product has active orders\"), so the frontend does not invent its own wording.\n\n## Pre-populating EditProductForm from GET /products/[id]\n\nAn edit form should open **already filled in**. Fetch the current values on mount and seed the form state:\n\n```\nconst [form, setForm] = useState(null);\n\nuseEffect(() => {\n  fetch(base + '/products/' + id)\n    .then((r) => {\n      if (r.status === 404) { setNotFound(true); return null; }\n      return r.json();\n    })\n    .then((data) => data && setForm(data));   // { name, price, stock, category }\n}, [id]);\n```\n\nBind each input to `form` with a controlled `value` + `onChange`, so the fields start with the existing data and the user edits from there.\n\n## The PUT response: 200 vs 404\n\n```\nconst res = await fetch(base + '/products/' + id, {\n  method: 'PUT',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify(form),\n});\nif (res.status === 200) {\n  const updated = await res.json();\n  setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));\n} else if (res.status === 404) {\n  setFormError('This product no longer exists.');\n}\n```\n\n{{snippet:0}}\n\n A `404` on `PUT` means someone deleted the product between the time the form opened and the time it was submitted. Handle it as a form-level error rather than letting the `.map()` silently match nothing.\n\n Pre-population is just \"fetch on mount -> seed state -> controlled inputs.\" It is the same `GET` you learned in Week 4, feeding a form instead of a table.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { useState, useEffect } from 'react';\n\nfunction EditProductForm({ id, onSaved }) {\n  const [form, setForm] = useState(null);\n  const [formError, setFormError] = useState('');\n\n  // Pre-populate from GET /products/[id]\n  useEffect(() => {\n    fetch(base + '/products/' + id)\n      .then((r) => r.json())\n      .then(setForm);\n  }, [id]);\n\n  async function handleSubmit() {\n    const res = await fetch(base + '/products/' + id, {\n      method: 'PUT',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(form),\n    });\n    if (res.status === 200) onSaved(await res.json());\n    else if (res.status === 404) setFormError('This product no longer exists.');\n  }\n\n  if (!form) return <p>Loading…</p>;\n  return (\n    <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>\n      <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />\n      {formError && <p className=\"text-red-600\">{formError}</p>}\n      <button>Save changes</button>\n    </form>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "EditProductForm, pre-populated + PUT"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete RevoShop CRUD Dashboard",
+    "order": 9,
+    "content": {
+      "text": "Here is the whole picture, every piece from this lecture working together in the RevoShop admin. The cart context feeds the storefront; the product dashboard does full CRUD; the category page (your exercise) mirrors it; and toasts (your last hands-on) narrate every operation.\n\n## The whole system the user sees\n\n```text\n┌────────────────────────────────────────────────────────────┐\n│  Storefront — AddToCartButton gated by isLoggedIn          │\n│   Laptop Stand  Rp 250.000  [In stock]  [Add to cart]      │  < logged in\n│   Mouse         Rp 150.000  [In stock]   Login to buy      │  < logged out\n├────────────────────────────────────────────────────────────┤\n│  /dashboard  —  Product CRUD                               │\n│   Laptop Stand   Rp 250.000   [Edit] [Del]                 │\n│     Delete \"Mouse\"? This cannot be undone.                 │  < inline confirm\n│     [Cancel] [Yes, delete]                                 │\n│   Cannot delete — product has active orders                │  < 400 error\n│   ┌── Edit product ─────────────────────────┐              │\n│   │ Name      Laptop Stand                   │             │  < pre-populated\n│   │ Price     275000                         │             │    from GET /[id]\n│   │ Stock     10                             │             │\n│   │ Category  Accessories                    │             │\n│   │ [Cancel]  [Save changes]                 │             │  < PUT -> .map()\n│   └──────────────────────────────────────────┘             │\n├────────────────────────────────────────────────────────────┤\n│  /dashboard/categories  (AdminRoute)  —  your exercise     │\n│   Categories                       [+ New category]        │\n│   Electronics   12   [Edit] [Del]                          │\n│   Accessories    8   [Edit] [Del]                          │\n│   Cannot delete — category has linked products             │  < 400 error\n├────────────────────────────────────────────────────────────┤\n│  Toasts  (your last hands-on, with AI)                     │\n│   [v Product created]  [v Category updated]  [v Added]     │  < success\n│   [x Failed to delete product]  [x Cannot delete category] │  < error\n└────────────────────────────────────────────────────────────┘\n```\n\n## How the data flows on a single DELETE\n\n1. Admin clicks **Del** -> `confirmId` is set -> the inline \"Are you sure?\" appears.\n2. Admin clicks **Yes, delete** -> `DELETE /products/[id]`.\n3. **200** -> `setProducts(prev.filter((p) => p.id !== id))` removes the row instantly, and `toast.success('Product deleted')` confirms it.\n4. **400** (active orders) -> `setRowError(error)` shows the backend message inline, and `toast.error(error)` flashes it.\n\nThe same skeleton (confirm -> request -> branch on `res.ok` -> patch state -> toast) repeats for every entity in the app.\n\n Notice nothing here trusts the client: the backend assigns ids on CREATE, enforces the \"active orders\" and \"linked products\" constraints on DELETE, and the frontend only ever *reflects* the server's decision.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { useState, useEffect } from 'react';\nimport { useRouter } from 'next/navigation';\nimport { showSuccess, showError } from '@/lib/toast';\n\nfunction ProductRow({ product, onChange }) {\n  const [confirming, setConfirming] = useState(false);\n\n  async function remove() {\n    const res = await fetch(base + '/products/' + product.id, { method: 'DELETE' });\n    if (res.ok) {\n      onChange((prev) => prev.filter((p) => p.id !== product.id));  // .filter()\n      showSuccess('Product deleted');\n    } else {\n      const { error } = await res.json();\n      showError(error);   // \"Cannot delete — product has active orders\"\n    }\n    setConfirming(false);\n  }\n\n  return (\n    <tr>\n      <td>{product.name}</td>\n      <td>{'Rp ' + product.price.toLocaleString('id-ID')}</td>\n      <td>\n        {!confirming ? (\n          <button onClick={() => setConfirming(true)}>Del</button>\n        ) : (\n          <>\n            <span>Delete \"{product.name}\"?</span>\n            <button onClick={() => setConfirming(false)}>Cancel</button>\n            <button onClick={remove}>Yes, delete</button>\n          </>\n        )}\n      </td>\n    </tr>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "ProductRow, confirm + DELETE + .filter() + toast"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-10",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: CRUD & Side Effects Mastery",
+    "order": 10,
+    "content": {
+      "title": "End-of-Lecture Quiz: CRUD & Side Effects Mastery",
+      "description": "Tests the side-effect strategies (router.refresh / map / filter), pre-populated edit forms, backend error handling, and the toast layer.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "After POST /products returns 201, what is the recommended side effect to show the new row?",
+          "codeSnippet": {
+            "code": "if (res.status === 201) {\n  setShowModal(false);\n  ____;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Pick the side effect"
+          },
+          "options": [
+            "window.location.reload()",
+            "router.refresh()",
+            "nothing, it appears automatically",
+            "router.push(\"/dashboard\")"
+          ],
+          "correctAnswer": 1,
+          "explanation": "router.refresh() re-runs the server fetch and re-renders the table without a full page reload, so the server-assigned id and ordering are correct. window.location.reload() works but throws away all client state and is much heavier.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This update mutates state directly. Why will the UI NOT re-render?",
+          "codeSnippet": {
+            "code": "const i = products.findIndex((p) => p.id === updated.id);\nproducts[i] = updated;\nsetProducts(products);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "findIndex is not a function",
+            "It mutates the same array reference, so React sees no change",
+            "setProducts needs await",
+            "updated must be wrapped in an array"
+          ],
+          "correctAnswer": 1,
+          "explanation": "React re-renders only when the array REFERENCE changes. Mutating products[i] and passing the same array back is the same reference. Use .map() to return a new array: products.map((p) => p.id === updated.id ? updated : p).",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "How should EditProductForm pre-populate its fields when it opens?",
+          "codeSnippet": {
+            "code": "const [form, setForm] = useState(null);\nuseEffect(() => {\n  fetch(base + '/products/' + id)\n    .then((r) => r.json())\n    .then(____);\n}, [id]);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "setProducts",
+            "setForm",
+            "console.log",
+            "router.refresh"
+          ],
+          "correctAnswer": 1,
+          "explanation": "GET /products/[id] returns the current product; setForm seeds the form state so the controlled inputs open already filled in. The user edits from the existing values instead of re-typing them.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "A PUT /products/5 returns 404. What does that most likely mean, and how should you handle it?",
+          "codeSnippet": {
+            "code": "const res = await fetch(base + '/products/5', { method: 'PUT', body });\nif (res.status === 200) { /* ... */ }\nelse if (res.status === 404) { /* ??? */ }",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "The server is down, retry the request",
+            "The product was deleted after the form opened, show a form-level error",
+            "The body was malformed, it is really a 400",
+            "PUT does not support 404"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A 404 on PUT means the target no longer exists (it was deleted in the meantime). Show a form-level message like \"This product no longer exists\" instead of letting the .map() match nothing silently.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "The backend returns { \"error\": \"Cannot delete, category has linked products\" } with status 400. What should the UI display?",
+          "codeSnippet": {
+            "code": "if (!res.ok) {\n  const { error } = await res.json();\n  setRowError(error);\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "A generic \"Something went wrong\" message",
+            "The backend error text verbatim: \"Cannot delete, category has linked products\"",
+            "Nothing, 400s are silent",
+            "The HTTP status number 400"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The Flask { error } body already contains a precise, human-readable message. Show it verbatim so the user knows exactly why the delete was blocked and what to fix.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "In the toast helper, which call should a successful POST trigger?",
+          "codeSnippet": {
+            "code": "import toast from 'react-hot-toast';\nexport const showSuccess = (msg) => toast.____(msg);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "error",
+            "loading",
+            "success",
+            "dismiss"
+          ],
+          "correctAnswer": 2,
+          "explanation": "toast.success(msg) shows the green confirmation used for any 2xx result. toast.error is for 4xx/5xx, and toast.loading is for an in-flight request you later resolve.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Category CRUD in AdminRoute",
+    "order": 11,
+    "content": {
+      "instructions": "Build `app/dashboard/categories/page.tsx`, conceptually wrapped in `AdminRoute`. It fetches `GET /categories` on mount and renders every category in a table with a **Products** count and Edit / Del actions. Mock endpoints (`mockGet`, `mockCreate`, `mockUpdate`, `mockDelete`) stand in for Flask, and the **Accessories** category is rigged to have linked products, so deleting it returns `400`.\n\nThis mirrors the Product CRUD from Hands-On 2 (same four operations, same response branching) applied to categories. Complete the four TODOs so each operation updates the table correctly.",
+      "guidanceSteps": [
+        "Step 1: On mount, GET /categories fills the table (one row per category: Name, Products count, Actions).",
+        "Step 2: POST /categories from a \"+ New category\" form (single name field): on 201, refresh the list by appending the created category.",
+        "Step 3: PUT /categories/[id] from an Edit form pre-filled with the existing name: on 200, update local state with .map().",
+        "Step 4: DELETE /categories/[id]: show an inline \"Are you sure?\" confirm first, then on 200 remove the row with .filter().",
+        "Step 5: Confirm DELETE 400 (category has linked products) shows the backend error message directly.",
+        "Step 6: Keep the whole page conceptually wrapped in AdminRoute (admin-only)."
+      ],
+      "starterCode": "import { useState, useEffect } from 'react';\n\nlet nextId = 3;\n\n// ===== Mock Flask /categories endpoints — each returns { ok, status, body } =====\nfunction mockGet() {\n  return new Promise((resolve) => setTimeout(() => resolve([\n    { id: 1, name: 'Electronics', productCount: 12 },\n    { id: 2, name: 'Accessories', productCount: 8 },\n  ]), 300));\n}\nfunction mockCreate(name) {\n  return new Promise((resolve) => setTimeout(() => {\n    if (!name.trim()) return resolve({ ok: false, status: 400, body: { error: 'Name is required' } });\n    resolve({ ok: true, status: 201, body: { id: nextId++, name, productCount: 0 } });\n  }, 300));\n}\nfunction mockUpdate(id, name) {\n  return new Promise((resolve) => setTimeout(() => resolve({ ok: true, status: 200, body: { id, name, productCount: 0 } }), 300));\n}\nfunction mockDelete(id) {\n  return new Promise((resolve) => setTimeout(() => {\n    // Category #2 (\"Accessories\") still has linked products -> blocked.\n    if (id === 2) return resolve({ ok: false, status: 400, body: { error: 'Cannot delete — category has linked products' } });\n    resolve({ ok: true, status: 200, body: {} });\n  }, 300));\n}\n\n// Pretend this page is wrapped: <AdminRoute><CategoriesPage /></AdminRoute>\nexport default function CategoriesPage() {\n  const [categories, setCategories] = useState([]);\n  const [loading, setLoading] = useState(true);\n  const [showCreate, setShowCreate] = useState(false);\n  const [newName, setNewName] = useState('');\n  const [confirmId, setConfirmId] = useState(null);\n  const [rowError, setRowError] = useState('');\n\n  // TODO 1: fetch GET /categories on mount.\n  //   useEffect(() => {\n  //     mockGet().then((data) => { setCategories(data); setLoading(false); });\n  //   }, []);\n\n  async function handleCreate() {\n    const res = await mockCreate(newName);\n    // TODO 2: on 201 -> setCategories([...categories, res.body]); setShowCreate(false); setNewName('');\n  }\n\n  async function handleRename(id) {\n    const res = await mockUpdate(id, prompt('New name?') || 'Renamed');\n    // TODO 3: on 200 -> setCategories(categories.map((c) => c.id === id ? res.body : c));\n  }\n\n  async function handleDelete(id) {\n    setRowError('');\n    const res = await mockDelete(id);\n    // TODO 4: on res.ok -> setCategories(categories.filter((c) => c.id !== id)); setConfirmId(null);\n    //         on 400   -> setRowError(res.body.error);\n  }\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <p className=\"text-xs text-gray-500 mb-3\">localhost:3000/dashboard/categories</p>\n\n      <div className=\"flex items-center gap-3 mb-4\">\n        <h1 className=\"text-xl font-semibold mr-auto\">Categories</h1>\n        <button onClick={() => setShowCreate((s) => !s)} className=\"px-3 py-1.5 bg-gray-900 text-white rounded text-sm\">+ New category</button>\n      </div>\n\n      {showCreate && (\n        <div className=\"border rounded-lg p-4 bg-white mb-4 max-w-sm\">\n          <p className=\"font-medium mb-2\">New category</p>\n          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder=\"Category name\" className=\"w-full border rounded px-3 py-2 mb-2\" />\n          <button onClick={handleCreate} className=\"px-3 py-1.5 bg-gray-900 text-white rounded text-sm\">Create</button>\n        </div>\n      )}\n\n      {loading ? (\n        <p className=\"text-sm text-gray-500\">Loading categories…</p>\n      ) : (\n        <table className=\"w-full text-sm bg-white border rounded-lg overflow-hidden\">\n          <thead className=\"bg-gray-100 text-left\">\n            <tr><th className=\"p-3\">Name</th><th className=\"p-3\">Products</th><th className=\"p-3\">Actions</th></tr>\n          </thead>\n          <tbody>\n            {categories.map((c) => (\n              <tr key={c.id} className=\"border-t align-top\">\n                <td className=\"p-3 font-medium\">{c.name}</td>\n                <td className=\"p-3\">{c.productCount}</td>\n                <td className=\"p-3\">\n                  <div className=\"flex gap-2\">\n                    <button onClick={() => handleRename(c.id)} className=\"px-2 py-1 border rounded\">Edit</button>\n                    <button onClick={() => { setConfirmId(c.id); setRowError(''); }} className=\"px-2 py-1 border rounded text-red-600\">Del</button>\n                  </div>\n                  {confirmId === c.id && (\n                    <div className=\"mt-2 border border-amber-300 bg-amber-50 rounded p-2\">\n                      <p className=\"text-amber-800 mb-2\">&#9888; Delete &quot;{c.name}&quot;?</p>\n                      <div className=\"flex gap-2\">\n                        <button onClick={() => setConfirmId(null)} className=\"px-2 py-1 border rounded\">Cancel</button>\n                        <button onClick={() => handleDelete(c.id)} className=\"px-2 py-1 bg-red-600 text-white rounded\">Yes, delete</button>\n                      </div>\n                      {rowError && <p className=\"text-sm text-red-600 mt-2\">{rowError}</p>}\n                    </div>\n                  )}\n                </td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      )}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: uncomment the useEffect([]), empty deps means it runs once on mount, exactly like loading a page.",
+        "TODO 2: branch on res.status === 201; append res.body, then close the form and clear newName.",
+        "TODO 3: .map((c) => c.id === id ? res.body : c) swaps only the renamed category and keeps the rest.",
+        "TODO 4: res.ok -> .filter((c) => c.id !== id) and setConfirmId(null); else setRowError(res.body.error).",
+        "Deleting \"Electronics\" (id 1) succeeds; \"Accessories\" (id 2) is blocked with \"category has linked products\".",
+        "This is the Product CRUD pattern re-applied, copy the branching shape from Hands-On 2 and swap product for category."
+      ],
+      "expectedOutput": "The category management page (AdminRoute) after GET /categories resolves:\n\n┌──────────────────────────────────────────────────┐\n│ localhost:3000/dashboard/categories              │\n├──────────────────────────────────────────────────┤\n│ Categories                       [+ New category]│  < toolbar\n├──────────────────────────────────────────────────┤\n│ Name          Products   Actions                 │  < table head\n│ Electronics   12          [Edit] [Del]           │\n│ Accessories   8           [Edit] [Del]           │\n│   Delete \"Accessories\"?                          │  < inline confirm\n│   [Cancel] [Yes, delete]                         │\n│   Cannot delete — category has linked products   │  < 400 error\n└──────────────────────────────────────────────────┘\n\nChecklist:\n- GET /categories fills the table on mount (Electronics 12, Accessories 8)\n- \"+ New category\" reveals a single-name form; Create appends the new category (201)\n- \"Edit\" renames a category and updates the row via .map() (200)\n- \"Del\" shows an inline \"Are you sure?\" before the request\n- Deleting \"Electronics\" removes the row via .filter() (200)\n- Deleting \"Accessories\" is blocked: \"Cannot delete — category has linked products\" (400)\n- The page is conceptually wrapped in AdminRoute (admin-only)"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On with AI: Toast Notification System",
+    "order": 12,
+    "content": {
+      "instructions": "Every operation you built today (add to cart, create/update/delete a product or category) currently succeeds or fails **silently**. The final polish is a **toast notification system**: a small message that slides in to confirm a success or announce a failure. In a real Next.js app you install `react-hot-toast`, add `<Toaster />` to `app/layout.tsx`, and create a `lib/toast.ts` helper wrapping `toast.success()` / `toast.error()` / `toast.loading()`.\n\n**Work WITH the AI here.** Ask it to scaffold the `lib/toast.ts` helper and to wire toasts into your handlers. This runnable file simulates the library with a tiny in-file `Toaster` + `showSuccess` / `showError` so you can see toasts render. Complete TODO 1 (success toast after a 2xx) and TODO 2 (error toast after a 4xx) on the handlers.",
+      "guidanceSteps": [
+        "Step 1: In a real app: `npm install react-hot-toast`, then add <Toaster /> once in app/layout.tsx so toasts can appear on any page.",
+        "Step 2: Ask the AI: \"Create lib/toast.ts that wraps react-hot-toast with showSuccess(msg), showError(msg), and showLoading(msg).\" Review what it returns.",
+        "Step 3: In this file, read the simulated ToastProvider + showSuccess/showError so you understand the success/error API shape.",
+        "Step 4: Complete TODO 1, after a successful (2xx) operation, call showSuccess with a clear message (\"Product created\", \"Added to cart\").",
+        "Step 5: Complete TODO 2, after a failed (4xx) operation, call showError(res.body.error) so the backend message is toasted.",
+        "Step 6: Run Code, click each button, and confirm green success toasts and red error toasts appear and auto-dismiss."
+      ],
+      "starterCode": "import { createContext, useContext, useState, useCallback } from 'react';\n\n// ===== Simulated react-hot-toast: a Toaster + a toast() API =====\nconst ToastContext = createContext(null);\nlet pushToast = () => {};\n\nfunction ToastViewport() {\n  const { toasts } = useContext(ToastContext);\n  return (\n    <div className=\"fixed top-4 right-4 flex flex-col gap-2 z-50\">\n      {toasts.map((t) => (\n        <div\n          key={t.id}\n          className={\n            'px-3 py-2 rounded shadow text-sm border ' +\n            (t.type === 'success'\n              ? 'bg-green-50 border-green-300 text-green-700'\n              : 'bg-red-50 border-red-300 text-red-700')\n          }\n        >{t.type === 'success' ? '\\u2713 ' : '\\u2717 '}{t.message}</div>\n      ))}\n    </div>\n  );\n}\n\nfunction ToastProvider({ children }) {\n  const [toasts, setToasts] = useState([]);\n  pushToast = useCallback((type, message) => {\n    const id = Date.now() + Math.random();\n    setToasts((prev) => [...prev, { id, type, message }]);\n    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 2500);\n  }, []);\n  return (\n    <ToastContext.Provider value={{ toasts }}>\n      {children}\n      <ToastViewport />\n    </ToastContext.Provider>\n  );\n}\n\n// ===== lib/toast.ts equivalent — the helper you would import everywhere =====\nconst showSuccess = (msg) => pushToast('success', msg);\nconst showError = (msg) => pushToast('error', msg);\n\n// ===== Mock operations, each returning { ok, status, body } =====\nconst ok = (body) => Promise.resolve({ ok: true, status: 200, body });\nconst created = (body) => Promise.resolve({ ok: true, status: 201, body });\nconst fail = (error) => Promise.resolve({ ok: false, status: 400, body: { error } });\n\nfunction Dashboard() {\n  async function createProduct() {\n    const res = await created({ id: 9, name: 'New Product' });\n    // TODO 1: on a 2xx -> showSuccess('Product created successfully');\n  }\n\n  async function addToCart() {\n    const res = await ok({ added: true });\n    // TODO 1 (cont): on a 2xx -> showSuccess('Added to cart');\n  }\n\n  async function deleteProduct() {\n    const res = await fail('Failed to delete product');\n    // TODO 2: on a 4xx -> showError(res.body.error);\n  }\n\n  async function deleteCategory() {\n    const res = await fail('Cannot delete category');\n    // TODO 2 (cont): on a 4xx -> showError(res.body.error);\n  }\n\n  const btn = 'px-3 py-2 rounded text-sm border bg-white';\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <h1 className=\"text-lg font-bold mb-4\">Toast notifications — all operations</h1>\n      <div className=\"flex flex-wrap gap-2\">\n        <button onClick={createProduct} className={btn}>Create product</button>\n        <button onClick={addToCart} className={btn}>Add to cart</button>\n        <button onClick={deleteProduct} className={btn}>Delete product (fails)</button>\n        <button onClick={deleteCategory} className={btn}>Delete category (fails)</button>\n      </div>\n      <p className=\"text-xs text-gray-500 mt-4\">Click each button — toasts appear top-right and auto-dismiss.</p>\n    </main>\n  );\n}\n\nexport default function App() {\n  return (\n    <ToastProvider>\n      <Dashboard />\n    </ToastProvider>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "with-ai",
+      "hints": [
+        "TODO 1: guard with if (res.ok) { showSuccess(\"...\"); }, res.ok is true for 200 and 201.",
+        "TODO 2: guard with if (!res.ok) { showError(res.body.error); }, the backend message is already in res.body.error.",
+        "In a real app the import is: import toast from \"react-hot-toast\"; export const showSuccess = (m) => toast.success(m);",
+        "Add <Toaster /> exactly once, in app/layout.tsx (not in every page) so it overlays the whole app.",
+        "Ask the AI to also add a showLoading(msg) that returns an id you dismiss when the request resolves, for slow operations."
+      ],
+      "expectedOutput": "Clicking the buttons fires green success and red error toasts (top-right):\n\n┌──────────────────────────────────────────────────┐\n│ Toast notifications — all operations             │\n│ [Create product] [Add to cart]                   │\n│ [Delete product (fails)] [Delete category(fails)]│\n│                                                  │\n│                      ┌───────────────────────┐   │\n│                      │ v Product created     │   │  < toast.success\n│                      ├───────────────────────┤   │\n│                      │ v Added to cart       │   │\n│                      ├───────────────────────┤   │\n│                      │ x Failed to delete    │   │  < toast.error\n│                      └───────────────────────┘   │\n└──────────────────────────────────────────────────┘\n\nChecklist:\n- A 2xx operation fires showSuccess (green toast): \"Product created\", \"Added to cart\"\n- A 4xx operation fires showError (red toast) with the backend message verbatim\n- Toasts appear top-right and auto-dismiss after a couple seconds\n- In a real app: react-hot-toast installed, <Toaster /> in app/layout.tsx, lib/toast.ts helper\n- Every POST / PUT / DELETE / cart handler now narrates its result with a toast"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You connected the React UI to the full set of backend write operations. A second Context (CartContext) shares the cart across the whole tree and survives a refresh via a localStorage useEffect, while AddToCartButton respects isLoggedIn by offering a \"Login to buy\" link instead. On the dashboard you wired POST (201 -> close modal + router.refresh()), PUT (200 -> .map() into local state, pre-populated from GET /[id], 404 -> form error), and DELETE (inline confirm -> 200 .filter(), 400 -> backend message verbatim). You re-applied that exact pattern to category CRUD inside AdminRoute, then layered a react-hot-toast system over every handler so each operation narrates its success or failure. This is full-stack CRUD as production apps actually ship it.",
+      "reviewQuestions": [
+        "What three pieces make up a Context, and what does the custom useCart() hook hide?",
+        "How does the cart survive a page refresh, and which dependency array does the persist effect use?",
+        "Why does AddToCartButton render a \"Login to buy\" link instead of the button when isLoggedIn is false?",
+        "Which HTTP verb and success status map to Create, Update, and Delete?",
+        "Why must you check res.ok before reading the response as success data?",
+        "After a successful CREATE, why prefer router.refresh() over a local array push?",
+        "Which array methods reflect an UPDATE and a DELETE in local state, and why must they return new arrays?",
+        "How does EditProductForm pre-populate, and what does a 404 on PUT mean?",
+        "Where should a DELETE 400 (\"active orders\") message be shown, and in whose words?",
+        "What three steps install and wire react-hot-toast across the app?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a removeFromCart(id) and clearCart() to CartContext and wire buttons for them.",
+        "**Exercise 2:** Show the cart total (sum of price * qty) in the header, formatted as Rp.",
+        "**Exercise 3:** Add a Stock and Category field to CreateProductForm and POST all four fields.",
+        "**Exercise 4:** Replace the prompt()-based rename with a real pre-populated EditCategoryForm in a modal.",
+        "**Exercise 5:** Add a toast.loading() before each request that you dismiss when it resolves."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Make the cart optimistic, update UI immediately, then roll back if the backend POST /cart fails.",
+        "**Challenge 2:** Debounce the persist effect so localStorage is written at most once per second during rapid cart edits.",
+        "**Challenge 3:** Build a single useCrud(resource) hook that returns { items, create, update, remove } reused by both products and categories."
+      ],
+      "explorationQuestions": [
+        "When is local state patching (.map/.filter) better than refetching, and when does refetching win?",
+        "What are the trade-offs of storing the cart in localStorage versus on the server tied to the user account?",
+        "How would optimistic updates change the toast flow, and how do you reconcile a failed optimistic write?"
+      ],
+      "keyPoints": [
+        "**Context API:** createContext + <Provider value> + a useX() hook sharing state with no prop-drilling, the cart lives here, like auth.",
+        "**CartItem shape:** an array of { id, name, price, qty }; addToCart bumps qty with .map() or appends with the spread.",
+        "**localStorage persistence:** a useEffect([items]) writes the cart on every change; a useEffect([]) loads it on mount so it survives a refresh.",
+        "**Gated UI:** AddToCartButton returns a \"Login to buy\" link when !isLoggedIn, logged-out users never see \"Add to cart\".",
+        "**Write verbs:** POST->201 Create, PUT->200 Update, DELETE->200 Delete; failures are 400 (validation/constraint) or 404 (gone).",
+        "**res.ok gate:** fetch does NOT throw on 4xx, always branch on res.ok / res.status before treating the body as success.",
+        "**CREATE side effect:** on 201, close the modal and router.refresh() to re-pull the server list; show the { error } body on 400.",
+        "**UPDATE side effect:** on 200, .map() the matching id to the server copy; EditProductForm pre-populates from GET /[id]; 404 -> form error.",
+        "**DELETE side effect:** inline \"Are you sure?\" -> on 200 .filter() the row out -> on 400 show the backend message (\"active orders\") verbatim.",
+        "**Immutable updates:** .map(), .filter(), and [...] return NEW arrays, never mutate state with push/splice or React will not re-render.",
+        "**AdminRoute reuse:** the category CRUD page is the product CRUD pattern re-applied behind the admin-only guard.",
+        "**Toasts:** install react-hot-toast, add <Toaster /> to layout once, wrap toast.success/error in lib/toast.ts, and call it on every 2xx and 4xx."
+      ]
+    }
+  }
+]

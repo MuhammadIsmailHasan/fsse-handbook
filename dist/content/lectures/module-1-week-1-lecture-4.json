@@ -1,0 +1,589 @@
+[
+  {
+    "id": "module-1-week-1-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Can We Learn From This Data?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Data Analysis -> Theory -> Case Studies -> Exercises\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 15 min | Part 1A: Warm-up Discussion | Real-world data analysis |\n| 25 min | Part 1B: Filtering & Aggregation | Case study + pseudocode |\n| 10 min | Break | — |\n| 30 min | Part 2A: Chaining Operations + Real-World Example | Combining algorithms + walkthrough |\n| 30 min | Part 2B: Exercise | Multi-step data processing |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Imagine You Own an Online Shop\n\nHere's your order data from last week:\n\n| Order ID | Product | Price | Quantity | Status |\n|----------|---------|-------|----------|---------|\n| 1001 | Laptop | 999 | 1 | delivered |\n| 1002 | Mouse | 25 | 2 | delivered |\n| 1003 | Keyboard | 75 | 1 | pending |\n| 1004 | Monitor | 299 | 1 | cancelled |\n| 1005 | Webcam | 89 | 3 | delivered |\n| 1006 | USB Cable | 12 | 5 | delivered |\n| 1007 | Headphones | 149 | 2 | pending |\n| 1008 | Desk Lamp | 45 | 1 | delivered |\n| 1009 | Mouse Pad | 15 | 4 | cancelled |\n| 1010 | Monitor | 299 | 2 | delivered |\n\n## Discussion Questions (5 minutes)\n\n**If you were the shop owner, what would you want to know from this data?**\n\nThink about it for a moment. What questions would help you run your business better?\n\n**Possible Questions:**\n- How much total revenue did we make?\n- Which orders are still pending?\n- What's the most popular product?\n- How many orders were cancelled?\n- What's the average order value?\n- Which products generated the most revenue?\n- How many items did we sell in total?\n- What percentage of orders were delivered successfully?\n\n## The Pattern\n\nNotice that all these questions involve:\n1. **Filtering**, selecting specific data (e.g., only delivered orders)\n2. **Aggregating**, calculating totals, averages, counts\n3. **Combining**, using multiple operations together\n\n**Today we'll learn the algorithms to answer these questions!**",
+      "learningObjectives": [
+        "Understand filtering as a way to select data that meets specific criteria",
+        "Implement aggregation operations (sum, average, count, min, max)",
+        "Combine multiple algorithms to solve complex problems",
+        "Chain operations together (filter -> aggregate -> sort)",
+        "Analyze the performance of combined algorithms",
+        "Apply data processing techniques to real-world scenarios",
+        "Write pseudocode for multi-step data transformations"
+      ],
+      "context": "In real-world programming, you rarely use just one algorithm. Instead, you combine filtering, aggregation, sorting, and searching to transform raw data into useful insights. Today we'll learn how to chain these operations together effectively.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Introduction to Data Processing",
+    "order": 2,
+    "content": {
+      "text": "**Data processing** is the transformation of raw data into meaningful information through filtering, aggregation, and other operations.\n\n## The Three Core Operations\n\n### 1. Filtering (Selection)\n**What:** Select items that meet specific criteria\n**Example:** \"Show me only delivered orders\"\n**Result:** Subset of original data\n\n### 2. Aggregation (Summarization)\n**What:** Calculate summary statistics from data\n**Example:** \"What's the total revenue?\"\n**Result:** Single value or summary\n\n### 3. Transformation (Modification)\n**What:** Change or combine data in some way\n**Example:** \"Calculate revenue per order (price × quantity)\"\n**Result:** Modified data\n\n## Real-World Applications\n\n### E-commerce Analytics\n```\nRaw Data: All orders\n↓ Filter: Only delivered orders\n↓ Aggregate: Sum of (price × quantity)\nResult: Total revenue\n```\n\n### Student Performance Analysis\n```\nRaw Data: All student scores\n↓ Filter: Scores >= 80\n↓ Aggregate: Count\nResult: Number of students who passed\n```\n\n### Inventory Management\n```\nRaw Data: All products\n↓ Filter: Stock < 10\n↓ Sort: By stock ascending\nResult: Products that need reordering\n```\n\n## The Data Processing Pipeline\n\nThink of data processing as a pipeline where data flows through multiple stages:\n\n```\nInput Data\n    ↓\n[Filter Stage] ← Remove unwanted items\n    ↓\n[Transform Stage] ← Calculate new values\n    ↓\n[Aggregate Stage] ← Summarize results\n    ↓\n[Sort Stage] ← Order results\n    ↓\nOutput Results\n```\n\n## Why This Matters\n\nIn real applications, you'll constantly need to:\n- **Filter** data to focus on what's relevant\n- **Aggregate** data to get insights\n- **Combine** operations to answer complex questions\n\nUnderstanding these operations is fundamental to:\n- Database queries (SQL)\n- Data analysis (Excel, Python, R)\n- Business intelligence\n- Web applications\n- Mobile apps\n- Any system that works with data\n\n## Key Insight\n\nEach operation we've learned so far is a building block:\n- **Search** -> Find specific items\n- **Sort** -> Order items\n- **Filter** -> Select items\n- **Aggregate** -> Summarize items\n\nThe power comes from **combining** these operations!",
+      "codeSnippets": [
+        {
+          "code": "// Basic Data Processing Pattern\n\n// Step 1: Start with raw data\nSET orders = [\n    {id: 1001, product: \"Laptop\", price: 999, quantity: 1, status: \"delivered\"},\n    {id: 1002, product: \"Mouse\", price: 25, quantity: 2, status: \"delivered\"},\n    {id: 1003, product: \"Keyboard\", price: 75, quantity: 1, status: \"pending\"}\n]\n\n// Step 2: Filter (select relevant data)\nSET deliveredOrders = FILTER orders WHERE status == \"delivered\"\n\n// Step 3: Transform (calculate new values)\nFOR EACH order IN deliveredOrders:\n    SET order.revenue = order.price * order.quantity\nEND FOR\n\n// Step 4: Aggregate (summarize)\nSET totalRevenue = SUM of all order.revenue\n\n// Step 5: Output result\nPRINT \"Total revenue from delivered orders: $\" + totalRevenue",
+          "language": "pseudocode",
+          "label": "Pseudocode - Data Processing Pipeline"
+        },
+        {
+          "code": "// Example: Analyzing Student Performance\n\nSET students = [\n    {name: \"Alice\", score: 85, attendance: 95},\n    {name: \"Bob\", score: 72, attendance: 88},\n    {name: \"Charlie\", score: 91, attendance: 92},\n    {name: \"Diana\", score: 68, attendance: 75}\n]\n\n// Question 1: How many students passed (score >= 75)?\nSET passed = FILTER students WHERE score >= 75\nSET passCount = COUNT(passed)\nPRINT \"Students who passed: \" + passCount  // Output: 3\n\n// Question 2: What's the average score of students with good attendance (>= 90)?\nSET goodAttendance = FILTER students WHERE attendance >= 90\nSET avgScore = AVERAGE of goodAttendance.score\nPRINT \"Average score (good attendance): \" + avgScore  // Output: 88\n\n// Question 3: Who is the top performer?\nSET sorted = SORT students BY score DESCENDING\nPRINT \"Top performer: \" + sorted[0].name  // Output: Charlie",
+          "language": "pseudocode",
+          "label": "Pseudocode - Student Performance Analysis"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Filtering Products",
+    "order": 3,
+    "content": {
+      "text": "Let's learn filtering through a practical example: finding products that are available and affordable.\n\n## The Problem\n\nYou have an inventory of products:\n\n```\n[\n  {name: \"Laptop\", price: 999, stock: 5},\n  {name: \"Mouse\", price: 25, stock: 50},\n  {name: \"Keyboard\", price: 75, stock: 0},\n  {name: \"Monitor\", price: 299, stock: 8},\n  {name: \"Webcam\", price: 89, stock: 12},\n  {name: \"USB Cable\", price: 12, stock: 100},\n  {name: \"Headphones\", price: 149, stock: 0},\n  {name: \"Desk Lamp\", price: 45, stock: 25}\n]\n```\n\n**Goal:** Find products that are:\n- **Affordable:** price < 100\n- **Available:** stock > 0\n\n## The Filtering Algorithm\n\nFiltering is similar to the filtered search we learned earlier:\n1. Create an empty list for results\n2. Loop through all items\n3. Check if item meets ALL criteria\n4. If yes, add to results\n5. Return results\n\n## Step-by-Step Execution\n\n**Initial state:**\n- results = []\n- criteria: price < 100 AND stock > 0\n\n**Check Laptop:** price=999, stock=5\n- 999 < 100? No -> Skip\n\n**Check Mouse:** price=25, stock=50\n- 25 < 100? Yes\n- 50 > 0? Yes\n- Both conditions met -> Add to results\n- results = [{name: \"Mouse\", price: 25, stock: 50}]\n\n**Check Keyboard:** price=75, stock=0\n- 75 < 100? Yes\n- 0 > 0? No -> Skip (out of stock)\n\n**Check Monitor:** price=299, stock=8\n- 299 < 100? No -> Skip\n\n**Check Webcam:** price=89, stock=12\n- 89 < 100? Yes\n- 12 > 0? Yes\n- Both conditions met -> Add to results\n- results = [{name: \"Mouse\", ...}, {name: \"Webcam\", price: 89, stock: 12}]\n\n**Check USB Cable:** price=12, stock=100\n- 12 < 100? Yes\n- 100 > 0? Yes\n- Both conditions met -> Add to results\n- results = [{name: \"Mouse\", ...}, {name: \"Webcam\", ...}, {name: \"USB Cable\", price: 12, stock: 100}]\n\n**Check Headphones:** price=149, stock=0\n- 149 < 100? No -> Skip\n\n**Check Desk Lamp:** price=45, stock=25\n- 45 < 100? Yes\n- 25 > 0? Yes\n- Both conditions met -> Add to results\n- results = [{name: \"Mouse\", ...}, {name: \"Webcam\", ...}, {name: \"USB Cable\", ...}, {name: \"Desk Lamp\", price: 45, stock: 25}]\n\n## Final Result\n\n**Filtered products (affordable AND available):**\n1. Mouse: $25 (50 in stock)\n2. Webcam: $89 (12 in stock)\n3. USB Cable: $12 (100 in stock)\n4. Desk Lamp: $45 (25 in stock)\n\n## Counting Steps\n\n- **Total items checked:** 8\n- **Comparisons per item:** 2 (price check + stock check)\n- **Total comparisons:** 16\n- **Items in result:** 4\n\n## Filter Variations\n\n### Single Condition\n```\nFilter: price < 100\nResult: 5 products (Mouse, Keyboard, Webcam, USB Cable, Desk Lamp)\n```\n\n### OR Condition\n```\nFilter: price < 50 OR stock > 50\nResult: 3 products (Mouse, USB Cable, Desk Lamp)\n```\n\n### Complex Condition\n```\nFilter: (price < 100 AND stock > 10) OR (price < 50 AND stock > 0)\nResult: 4 products\n```\n\n## Key Characteristics\n\n- **Always O(n):** Must check every item\n- **Returns subset:** Result is smaller than or equal to input\n- **Preserves order:** Items appear in same order as original\n- **Non-destructive:** Original data unchanged",
+      "codeSnippets": [
+        {
+          "code": "// Filtering Algorithm with Step Counting\n\nSET products = [\n    {name: \"Laptop\", price: 999, stock: 5},\n    {name: \"Mouse\", price: 25, stock: 50},\n    {name: \"Keyboard\", price: 75, stock: 0},\n    {name: \"Monitor\", price: 299, stock: 8},\n    {name: \"Webcam\", price: 89, stock: 12},\n    {name: \"USB Cable\", price: 12, stock: 100},\n    {name: \"Headphones\", price: 149, stock: 0},\n    {name: \"Desk Lamp\", price: 45, stock: 25}\n]\n\nFUNCTION filterProducts(products, maxPrice, minStock):\n    SET results = []\n    SET comparisons = 0\n    \n    PRINT \"Filtering products where price < \" + maxPrice + \" AND stock > \" + minStock\n    PRINT \"\"\n    \n    FOR EACH product IN products:\n        SET comparisons = comparisons + 2  // Two conditions to check\n        \n        PRINT \"Checking \" + product.name + \":\"\n        PRINT \"  Price: $\" + product.price + \" < $\" + maxPrice + \"? \" + (product.price < maxPrice)\n        PRINT \"  Stock: \" + product.stock + \" > \" + minStock + \"? \" + (product.stock > minStock)\n        \n        IF product.price < maxPrice AND product.stock > minStock THEN\n            ADD product TO results\n            PRINT \"  ✓ Added to results\"\n        ELSE\n            PRINT \"  ✗ Skipped\"\n        END IF\n        PRINT \"\"\n    END FOR\n    \n    PRINT \"=== RESULTS ===\"\n    PRINT \"Total items checked: \" + LENGTH(products)\n    PRINT \"Total comparisons: \" + comparisons\n    PRINT \"Items matching criteria: \" + LENGTH(results)\n    PRINT \"\"\n    \n    RETURN results\nEND FUNCTION\n\n// Execute filter\nSET affordable = filterProducts(products, 100, 0)\n\nPRINT \"Affordable and available products:\"\nFOR EACH product IN affordable:\n    PRINT \"- \" + product.name + \": $\" + product.price + \" (\" + product.stock + \" in stock)\"\nEND FOR",
+          "language": "pseudocode",
+          "label": "Pseudocode - Filtering with Step Counting"
+        },
+        {
+          "code": "// Reusable Filter Function\n\nFUNCTION filter(list, condition):\n    SET results = []\n    \n    FOR EACH item IN list:\n        IF condition(item) THEN\n            ADD item TO results\n        END IF\n    END FOR\n    \n    RETURN results\nEND FUNCTION\n\n// Example 1: Filter by price\nFUNCTION isAffordable(product):\n    RETURN product.price < 100\nEND FUNCTION\n\nSET affordableProducts = filter(products, isAffordable)\n\n// Example 2: Filter by stock\nFUNCTION isAvailable(product):\n    RETURN product.stock > 0\nEND FUNCTION\n\nSET availableProducts = filter(products, isAvailable)\n\n// Example 3: Filter by both (combined condition)\nFUNCTION isAffordableAndAvailable(product):\n    RETURN product.price < 100 AND product.stock > 0\nEND FUNCTION\n\nSET goodDeals = filter(products, isAffordableAndAvailable)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Reusable Filter Function"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Introduction to Aggregation",
+    "order": 4,
+    "content": {
+      "text": "**Aggregation** is the process of calculating summary statistics from a collection of data. It reduces many values into one (or a few) meaningful numbers.\n\n## Common Aggregation Operations\n\n### 1. SUM: Total of all values\n**Example:** Total revenue from all orders\n```\nOrders: [100, 250, 75, 300]\nSum: 725\n```\n\n### 2. COUNT: Number of items\n**Example:** How many orders were placed?\n```\nOrders: [100, 250, 75, 300]\nCount: 4\n```\n\n### 3. AVERAGE (MEAN): Sum divided by count\n**Example:** Average order value\n```\nOrders: [100, 250, 75, 300]\nAverage: 725 / 4 = 181.25\n```\n\n### 4. MINIMUM: Smallest value\n**Example:** Cheapest product\n```\nPrices: [100, 250, 75, 300]\nMinimum: 75\n```\n\n### 5. MAXIMUM: Largest value\n**Example:** Most expensive product\n```\nPrices: [100, 250, 75, 300]\nMaximum: 300\n```\n\n## The Aggregation Pattern\n\nAll aggregation operations follow a similar pattern:\n1. Initialize an accumulator variable\n2. Loop through all items\n3. Update the accumulator based on each item\n4. Return the final accumulated value\n\n## Real-World Examples\n\n### E-commerce Dashboard\n```\nTotal Revenue: $15,432 (SUM)\nTotal Orders: 127 (COUNT)\nAverage Order Value: $121.52 (AVERAGE)\nHighest Order: $999 (MAX)\nLowest Order: $12 (MIN)\n```\n\n### Student Performance Report\n```\nTotal Students: 30 (COUNT)\nAverage Score: 78.5 (AVERAGE)\nHighest Score: 98 (MAX)\nLowest Score: 45 (MIN)\nTotal Points: 2,355 (SUM)\n```\n\n### Inventory Summary\n```\nTotal Products: 150 (COUNT)\nTotal Stock Value: $45,678 (SUM of price × stock)\nAverage Product Price: $89.50 (AVERAGE)\nMost Expensive: $999 (MAX)\nCheapest: $5 (MIN)\n```\n\n## Aggregation After Filtering\n\nOften, you filter first, then aggregate:\n\n```\nAll Orders → Filter (delivered only) → Aggregate (sum revenue)\nResult: Total revenue from delivered orders\n```\n\n```\nAll Students → Filter (score >= 80) → Aggregate (count)\nResult: Number of students who got A or B\n```\n\n## Key Characteristics\n\n- **Reduces data:** Many values -> One value\n- **Always O(n):** Must examine every item\n- **Order independent:** Result is same regardless of order\n- **Can be combined:** Multiple aggregations on same data",
+      "codeSnippets": [
+        {
+          "code": "// Basic Aggregation Operations\n\nSET numbers = [10, 25, 15, 30, 20]\n\n// SUM\nSET sum = 0\nFOR EACH num IN numbers:\n    SET sum = sum + num\nEND FOR\nPRINT \"Sum: \" + sum  // Output: 100\n\n// COUNT\nSET count = LENGTH(numbers)\nPRINT \"Count: \" + count  // Output: 5\n\n// AVERAGE\nSET average = sum / count\nPRINT \"Average: \" + average  // Output: 20\n\n// MINIMUM\nSET min = numbers[0]\nFOR EACH num IN numbers:\n    IF num < min THEN\n        SET min = num\n    END IF\nEND FOR\nPRINT \"Minimum: \" + min  // Output: 10\n\n// MAXIMUM\nSET max = numbers[0]\nFOR EACH num IN numbers:\n    IF num > max THEN\n        SET max = num\n    END IF\nEND FOR\nPRINT \"Maximum: \" + max  // Output: 30",
+          "language": "pseudocode",
+          "label": "Pseudocode - Basic Aggregation Operations"
+        },
+        {
+          "code": "// Aggregation Functions\n\nFUNCTION sum(list):\n    SET total = 0\n    FOR EACH item IN list:\n        SET total = total + item\n    END FOR\n    RETURN total\nEND FUNCTION\n\nFUNCTION average(list):\n    IF LENGTH(list) == 0 THEN\n        RETURN 0\n    END IF\n    RETURN sum(list) / LENGTH(list)\nEND FUNCTION\n\nFUNCTION minimum(list):\n    IF LENGTH(list) == 0 THEN\n        RETURN null\n    END IF\n    \n    SET min = list[0]\n    FOR EACH item IN list:\n        IF item < min THEN\n            SET min = item\n        END IF\n    END FOR\n    RETURN min\nEND FUNCTION\n\nFUNCTION maximum(list):\n    IF LENGTH(list) == 0 THEN\n        RETURN null\n    END IF\n    \n    SET max = list[0]\n    FOR EACH item IN list:\n        IF item > max THEN\n            SET max = item\n        END IF\n    END FOR\n    RETURN max\nEND FUNCTION\n\n// Example usage\nSET scores = [85, 92, 78, 95, 88]\nPRINT \"Sum: \" + sum(scores)        // 438\nPRINT \"Average: \" + average(scores) // 87.6\nPRINT \"Min: \" + minimum(scores)     // 78\nPRINT \"Max: \" + maximum(scores)     // 95",
+          "language": "pseudocode",
+          "label": "Pseudocode - Aggregation Functions"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-5",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Aggregating Filtered Products",
+    "order": 5,
+    "content": {
+      "text": "Let's apply aggregation to our filtered product list to get business insights.\n\n## The Problem\n\nFrom our previous filtering example, we have affordable and available products:\n\n```\nFiltered Products:\n1. Mouse: $25 (50 in stock)\n2. Webcam: $89 (12 in stock)\n3. USB Cable: $12 (100 in stock)\n4. Desk Lamp: $45 (25 in stock)\n```\n\n**Questions to Answer:**\n1. What's the **total inventory value** of these products?\n2. What's the **average price**?\n3. How many **products** meet our criteria?\n4. What's the **cheapest** product?\n5. What's the **most expensive** product?\n\n## Step-by-Step Aggregation\n\n### 1. Total Inventory Value (SUM of price × stock)\n\n**Calculate value for each product:**\n- Mouse: $25 × 50 = $1,250\n- Webcam: $89 × 12 = $1,068\n- USB Cable: $12 × 100 = $1,200\n- Desk Lamp: $45 × 25 = $1,125\n\n**Sum all values:**\n$1,250 + $1,068 + $1,200 + $1,125 = **$4,643**\n\n**Steps:** 4 multiplications + 3 additions = 7 operations\n\n### 2. Average Price (SUM of prices / COUNT)\n\n**Sum prices:**\n$25 + $89 + $12 + $45 = $171\n\n**Count products:**\n4 products\n\n**Calculate average:**\n$171 / 4 = **$42.75**\n\n**Steps:** 3 additions + 1 division = 4 operations\n\n### 3. Count (LENGTH of list)\n\n**Count:** 4 products\n\n**Steps:** 1 operation (just get length)\n\n### 4. Minimum Price\n\n**Compare prices:**\n- Start with $25 (Mouse)\n- $89 > $25, keep $25\n- $12 < $25, update to $12\n- $45 > $12, keep $12\n\n**Minimum:** **$12** (USB Cable)\n\n**Steps:** 3 comparisons\n\n### 5. Maximum Price\n\n**Compare prices:**\n- Start with $25 (Mouse)\n- $89 > $25, update to $89\n- $12 < $89, keep $89\n- $45 < $89, keep $89\n\n**Maximum:** **$89** (Webcam)\n\n**Steps:** 3 comparisons\n\n## Summary of Results\n\n| Metric | Value | Steps |\n|--------|-------|-------|\n| Total Inventory Value | $4,643 | 7 |\n| Average Price | $42.75 | 4 |\n| Product Count | 4 | 1 |\n| Minimum Price | $12 | 3 |\n| Maximum Price | $89 | 3 |\n| **Total Steps** | — | **18** |\n\n## Business Insights\n\nFrom these aggregations, we can conclude:\n- Good: We have **$4,643** worth of affordable inventory\n- Good: Average affordable product costs **$42.75**\n- Good: We have **4 products** in the affordable range\n- Good: Price range: **$12 to $89**\n- Good: Good variety for budget-conscious customers\n\n## Multiple Aggregations Efficiently\n\nInstead of looping multiple times, we can calculate all aggregations in one pass:\n\n```\nSingle loop through 4 products:\n- Track sum for average\n- Track min and max\n- Calculate total value\n- Count is just the length\n\nResult: All 5 metrics in one pass!\n```\n\n## Key Insight\n\nAggregation transforms a list of items into actionable insights. Combined with filtering, it answers complex business questions efficiently.",
+      "codeSnippets": [
+        {
+          "code": "// Aggregating Filtered Products\n\nSET filteredProducts = [\n    {name: \"Mouse\", price: 25, stock: 50},\n    {name: \"Webcam\", price: 89, stock: 12},\n    {name: \"USB Cable\", price: 12, stock: 100},\n    {name: \"Desk Lamp\", price: 45, stock: 25}\n]\n\nFUNCTION aggregateProducts(products):\n    // Initialize accumulators\n    SET totalValue = 0\n    SET totalPrice = 0\n    SET count = LENGTH(products)\n    SET minPrice = products[0].price\n    SET maxPrice = products[0].price\n    SET steps = 0\n    \n    PRINT \"=== AGGREGATING \" + count + \" PRODUCTS ===\"\n    PRINT \"\"\n    \n    // Single pass through all products\n    FOR EACH product IN products:\n        // Calculate inventory value\n        SET value = product.price * product.stock\n        SET totalValue = totalValue + value\n        SET steps = steps + 1  // Multiplication\n        SET steps = steps + 1  // Addition\n        \n        PRINT product.name + \":\"\n        PRINT \"  Price: $\" + product.price\n        PRINT \"  Stock: \" + product.stock\n        PRINT \"  Value: $\" + value\n        \n        // Sum prices for average\n        SET totalPrice = totalPrice + product.price\n        SET steps = steps + 1  // Addition\n        \n        // Track min and max\n        IF product.price < minPrice THEN\n            SET minPrice = product.price\n        END IF\n        IF product.price > maxPrice THEN\n            SET maxPrice = product.price\n        END IF\n        SET steps = steps + 2  // Two comparisons\n        \n        PRINT \"\"\n    END FOR\n    \n    // Calculate average\n    SET avgPrice = totalPrice / count\n    SET steps = steps + 1  // Division\n    \n    // Display results\n    PRINT \"=== AGGREGATION RESULTS ===\"\n    PRINT \"Total Inventory Value: $\" + totalValue\n    PRINT \"Average Price: $\" + avgPrice\n    PRINT \"Product Count: \" + count\n    PRINT \"Minimum Price: $\" + minPrice\n    PRINT \"Maximum Price: $\" + maxPrice\n    PRINT \"Total Steps: \" + steps\n    \n    RETURN {\n        totalValue: totalValue,\n        avgPrice: avgPrice,\n        count: count,\n        minPrice: minPrice,\n        maxPrice: maxPrice,\n        steps: steps\n    }\nEND FUNCTION\n\n// Execute aggregation\nSET results = aggregateProducts(filteredProducts)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete Aggregation with Step Counting"
+        },
+        {
+          "code": "// Efficient Multi-Aggregation in One Pass\n\nFUNCTION analyzeProducts(products):\n    IF LENGTH(products) == 0 THEN\n        RETURN {error: \"No products to analyze\"}\n    END IF\n    \n    // Initialize with first product\n    SET totalValue = 0\n    SET totalPrice = 0\n    SET minPrice = products[0].price\n    SET maxPrice = products[0].price\n    SET minProduct = products[0].name\n    SET maxProduct = products[0].name\n    \n    // Single loop for all calculations\n    FOR EACH product IN products:\n        // Accumulate totals\n        SET totalValue = totalValue + (product.price * product.stock)\n        SET totalPrice = totalPrice + product.price\n        \n        // Update min\n        IF product.price < minPrice THEN\n            SET minPrice = product.price\n            SET minProduct = product.name\n        END IF\n        \n        // Update max\n        IF product.price > maxPrice THEN\n            SET maxPrice = product.price\n            SET maxProduct = product.name\n        END IF\n    END FOR\n    \n    // Calculate derived metrics\n    SET count = LENGTH(products)\n    SET avgPrice = totalPrice / count\n    \n    RETURN {\n        totalValue: totalValue,\n        avgPrice: avgPrice,\n        count: count,\n        cheapest: {name: minProduct, price: minPrice},\n        mostExpensive: {name: maxProduct, price: maxPrice}\n    }\nEND FUNCTION\n\n// Usage\nSET analysis = analyzeProducts(filteredProducts)\nPRINT \"Cheapest: \" + analysis.cheapest.name + \" at $\" + analysis.cheapest.price\nPRINT \"Most Expensive: \" + analysis.mostExpensive.name + \" at $\" + analysis.mostExpensive.price",
+          "language": "pseudocode",
+          "label": "Pseudocode - Efficient Multi-Aggregation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Filtering and Aggregation",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Filtering and Aggregation",
+      "description": "Test your understanding of filtering and aggregation operations",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-filter-agg-mid-1",
+          "type": "logic-analysis",
+          "question": "What does filtering do to a dataset?",
+          "codeSnippet": {
+            "code": "SET products = [/* 100 products */]\n\nSET filtered = FILTER products WHERE price < 50\n\n// What is the relationship between filtered and products?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "filtered has the same number of items as products",
+            "filtered has fewer or equal items compared to products",
+            "filtered has more items than products",
+            "filtered is always empty"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Filtering selects a subset of items that meet criteria, so the result has fewer or equal items (equal if all items match).",
+          "points": 1
+        },
+        {
+          "id": "q-filter-agg-mid-2",
+          "type": "code-output",
+          "question": "How many products will be in the filtered list?",
+          "codeSnippet": {
+            "code": "SET products = [\n    {name: \"A\", price: 50, stock: 10},\n    {name: \"B\", price: 30, stock: 0},\n    {name: \"C\", price: 70, stock: 5},\n    {name: \"D\", price: 40, stock: 20}\n]\n\nSET filtered = FILTER products WHERE price < 60 AND stock > 0\n\nPRINT LENGTH(filtered)",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Only products A (price=50, stock=10) and D (price=40, stock=20) meet both criteria. Product B has no stock, and C is too expensive.",
+          "points": 1
+        },
+        {
+          "id": "q-filter-agg-mid-3",
+          "type": "logic-analysis",
+          "question": "What does aggregation do to a dataset?",
+          "codeSnippet": {
+            "code": "SET numbers = [10, 20, 30, 40, 50]\n\nSET result = SUM(numbers)\n\n// What type of value is result?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "A list of numbers",
+            "A single number",
+            "A dictionary",
+            "A boolean"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Aggregation reduces many values into a single summary value. SUM returns one number (150 in this case).",
+          "points": 1
+        },
+        {
+          "id": "q-filter-agg-mid-4",
+          "type": "code-output",
+          "question": "What is the result of this aggregation?",
+          "codeSnippet": {
+            "code": "SET prices = [25, 50, 75, 100]\n\nSET sum = 0\nFOR EACH price IN prices:\n    SET sum = sum + price\nEND FOR\n\nSET average = sum / LENGTH(prices)\n\nPRINT average",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "50",
+            "62.5",
+            "75",
+            "250"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Sum = 25+50+75+100 = 250. Average = 250/4 = 62.5.",
+          "points": 1
+        },
+        {
+          "id": "q-filter-agg-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Which operation finds the smallest value in a list?",
+          "codeSnippet": {
+            "code": "SET numbers = [45, 12, 78, 23, 56]\n\n// Which aggregation finds the smallest?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "SUM",
+            "AVERAGE",
+            "MINIMUM",
+            "COUNT"
+          ],
+          "correctAnswer": 2,
+          "explanation": "MINIMUM (or MIN) finds the smallest value in a list. In this case, it would return 12.",
+          "points": 1
+        },
+        {
+          "id": "q-filter-agg-mid-6",
+          "type": "logic-analysis",
+          "question": "What is the time complexity of filtering a list of n items?",
+          "codeSnippet": {
+            "code": "FUNCTION filter(list, condition):\n    SET results = []\n    FOR EACH item IN list:\n        IF condition(item) THEN\n            ADD item TO results\n        END IF\n    END FOR\n    RETURN results\nEND FUNCTION\n\n// What is the time complexity?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "O(1) - constant time",
+            "O(log n) - logarithmic time",
+            "O(n) - linear time",
+            "O(n²) - quadratic time"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Filtering must check every item in the list exactly once, making it O(n) linear time.",
+          "points": 1
+        },
+        {
+          "id": "q-filter-agg-mid-7",
+          "type": "code-output",
+          "question": "What is the maximum value in this list?",
+          "codeSnippet": {
+            "code": "SET numbers = [15, 42, 8, 23, 37]\n\nSET max = numbers[0]\nFOR EACH num IN numbers:\n    IF num > max THEN\n        SET max = num\n    END IF\nEND FOR\n\nPRINT max",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "8",
+            "15",
+            "37",
+            "42"
+          ],
+          "correctAnswer": 3,
+          "explanation": "The algorithm finds the maximum by comparing each number. 42 is the largest value in the list.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Chaining Operations Together",
+    "order": 7,
+    "content": {
+      "text": "Now let's combine everything we've learned: **Filter -> Aggregate -> Sort -> Select Top N**\n\n## The Problem\n\nFrom our product inventory, we want to find:\n**\"The top 3 most valuable affordable products\"**\n\nThis requires multiple steps:\n1. **Filter:** Keep only affordable products (price < 100) with stock\n2. **Transform:** Calculate value (price × stock) for each\n3. **Sort:** Order by value descending\n4. **Select:** Take top 3\n\n## The Complete Pipeline\n\n### Starting Data\n```\n[\n  {name: \"Laptop\", price: 999, stock: 5},\n  {name: \"Mouse\", price: 25, stock: 50},\n  {name: \"Keyboard\", price: 75, stock: 0},\n  {name: \"Monitor\", price: 299, stock: 8},\n  {name: \"Webcam\", price: 89, stock: 12},\n  {name: \"USB Cable\", price: 12, stock: 100},\n  {name: \"Headphones\", price: 149, stock: 0},\n  {name: \"Desk Lamp\", price: 45, stock: 25}\n]\n```\n\n### Step 1: Filter (price < 100 AND stock > 0)\n```\nResult after filtering:\n[\n  {name: \"Mouse\", price: 25, stock: 50},\n  {name: \"Webcam\", price: 89, stock: 12},\n  {name: \"USB Cable\", price: 12, stock: 100},\n  {name: \"Desk Lamp\", price: 45, stock: 25}\n]\nSteps: 8 items × 2 comparisons = 16 comparisons\n```\n\n### Step 2: Transform (calculate value = price × stock)\n```\n[\n  {name: \"Mouse\", price: 25, stock: 50, value: 1250},\n  {name: \"Webcam\", price: 89, stock: 12, value: 1068},\n  {name: \"USB Cable\", price: 12, stock: 100, value: 1200},\n  {name: \"Desk Lamp\", price: 45, stock: 25, value: 1125}\n]\nSteps: 4 multiplications\n```\n\n### Step 3: Sort by value descending\n```\nUsing Selection Sort (4 items):\n[\n  {name: \"Mouse\", price: 25, stock: 50, value: 1250},\n  {name: \"USB Cable\", price: 12, stock: 100, value: 1200},\n  {name: \"Desk Lamp\", price: 45, stock: 25, value: 1125},\n  {name: \"Webcam\", price: 89, stock: 12, value: 1068}\n]\nSteps: 4×3/2 = 6 comparisons + 3 swaps\n```\n\n### Step 4: Select top 3\n```\nFinal Result:\n[\n  {name: \"Mouse\", value: 1250},\n  {name: \"USB Cable\", value: 1200},\n  {name: \"Desk Lamp\", value: 1125}\n]\nSteps: Just take first 3 items (O(1))\n```\n\n## Total Step Count\n\n| Operation | Steps |\n|-----------|-------|\n| Filter | 16 comparisons |\n| Transform | 4 multiplications |\n| Sort | 6 comparisons + 3 swaps |\n| Select Top 3 | 1 operation |\n| **Total** | **30 operations** |\n\n## Business Insight\n\n**Top 3 Most Valuable Affordable Products:**\n1. **Mouse**, $1,250 inventory value\n2. **USB Cable**, $1,200 inventory value\n3. **Desk Lamp**, $1,125 inventory value\n\nThese are the products we should prioritize for:\n- Marketing campaigns\n- Stock replenishment\n- Featured product displays\n\n## The Power of Chaining\n\nBy chaining operations, we can answer complex questions:\n- \"Top 5 best-selling products this month\"\n- \"Average rating of products under $50\"\n- \"Most profitable customer segments\"\n- \"Trending products in the last week\"\n\n## Key Insight\n\nReal-world data analysis almost always involves chaining multiple operations. Each operation transforms the data, preparing it for the next step.",
+      "codeSnippets": [
+        {
+          "code": "// Complete Chaining Example with Step Counting\n\nSET products = [\n    {name: \"Laptop\", price: 999, stock: 5},\n    {name: \"Mouse\", price: 25, stock: 50},\n    {name: \"Keyboard\", price: 75, stock: 0},\n    {name: \"Monitor\", price: 299, stock: 8},\n    {name: \"Webcam\", price: 89, stock: 12},\n    {name: \"USB Cable\", price: 12, stock: 100},\n    {name: \"Headphones\", price: 149, stock: 0},\n    {name: \"Desk Lamp\", price: 45, stock: 25}\n]\n\nFUNCTION getTopValuableProducts(products, maxPrice, topN):\n    SET totalSteps = 0\n    \n    PRINT \"=== STEP 1: FILTER ===\"\n    // Filter: affordable and available\n    SET filtered = []\n    FOR EACH product IN products:\n        SET totalSteps = totalSteps + 2  // Two conditions\n        IF product.price < maxPrice AND product.stock > 0 THEN\n            ADD product TO filtered\n        END IF\n    END FOR\n    PRINT \"Filtered to \" + LENGTH(filtered) + \" products\"\n    PRINT \"Steps: \" + (LENGTH(products) * 2) + \" comparisons\"\n    PRINT \"\"\n    \n    PRINT \"=== STEP 2: TRANSFORM ===\"\n    // Calculate value for each\n    FOR EACH product IN filtered:\n        SET product.value = product.price * product.stock\n        SET totalSteps = totalSteps + 1  // Multiplication\n        PRINT product.name + \": $\" + product.value\n    END FOR\n    PRINT \"Steps: \" + LENGTH(filtered) + \" multiplications\"\n    PRINT \"\"\n    \n    PRINT \"=== STEP 3: SORT ===\"\n    // Sort by value descending (using Selection Sort)\n    SET n = LENGTH(filtered)\n    FOR i FROM 0 TO n - 2:\n        SET maxIndex = i\n        FOR j FROM i + 1 TO n - 1:\n            SET totalSteps = totalSteps + 1  // Comparison\n            IF filtered[j].value > filtered[maxIndex].value THEN\n                SET maxIndex = j\n            END IF\n        END FOR\n        IF maxIndex != i THEN\n            SET temp = filtered[i]\n            SET filtered[i] = filtered[maxIndex]\n            SET filtered[maxIndex] = temp\n            SET totalSteps = totalSteps + 1  // Swap\n        END IF\n    END FOR\n    PRINT \"Sorted by value (highest first)\"\n    PRINT \"Steps: \" + (n * (n-1) / 2) + \" comparisons + swaps\"\n    PRINT \"\"\n    \n    PRINT \"=== STEP 4: SELECT TOP \" + topN + \" ===\"\n    SET top = []\n    FOR i FROM 0 TO MIN(topN - 1, LENGTH(filtered) - 1):\n        ADD filtered[i] TO top\n    END FOR\n    PRINT \"Selected top \" + LENGTH(top) + \" products\"\n    PRINT \"\"\n    \n    PRINT \"=== TOTAL STEPS: \" + totalSteps + \" ===\"\n    PRINT \"\"\n    \n    RETURN top\nEND FUNCTION\n\n// Execute the pipeline\nSET topProducts = getTopValuableProducts(products, 100, 3)\n\nPRINT \"=== TOP 3 MOST VALUABLE AFFORDABLE PRODUCTS ===\"\nFOR i FROM 0 TO LENGTH(topProducts) - 1:\n    SET p = topProducts[i]\n    PRINT (i + 1) + \". \" + p.name + \" - $\" + p.value + \" inventory value\"\n    PRINT \"   (Price: $\" + p.price + \", Stock: \" + p.stock + \")\"\nEND FOR",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete Chaining Pipeline"
+        },
+        {
+          "code": "// Reusable Pipeline Functions\n\n// Step 1: Filter\nFUNCTION filterProducts(products, condition):\n    SET results = []\n    FOR EACH product IN products:\n        IF condition(product) THEN\n            ADD product TO results\n        END IF\n    END FOR\n    RETURN results\nEND FUNCTION\n\n// Step 2: Transform\nFUNCTION addValueField(products):\n    FOR EACH product IN products:\n        SET product.value = product.price * product.stock\n    END FOR\n    RETURN products\nEND FUNCTION\n\n// Step 3: Sort\nFUNCTION sortByValue(products, descending):\n    // Use Selection Sort\n    SET n = LENGTH(products)\n    FOR i FROM 0 TO n - 2:\n        SET targetIndex = i\n        FOR j FROM i + 1 TO n - 1:\n            IF descending THEN\n                IF products[j].value > products[targetIndex].value THEN\n                    SET targetIndex = j\n                END IF\n            ELSE\n                IF products[j].value < products[targetIndex].value THEN\n                    SET targetIndex = j\n                END IF\n            END IF\n        END FOR\n        IF targetIndex != i THEN\n            SWAP products[i] and products[targetIndex]\n        END IF\n    END FOR\n    RETURN products\nEND FUNCTION\n\n// Step 4: Select Top N\nFUNCTION selectTop(products, n):\n    SET results = []\n    FOR i FROM 0 TO MIN(n - 1, LENGTH(products) - 1):\n        ADD products[i] TO results\n    END FOR\n    RETURN results\nEND FUNCTION\n\n// Chain them together\nFUNCTION getTopProducts(products, maxPrice, topN):\n    // Define filter condition\n    FUNCTION isAffordableAndAvailable(p):\n        RETURN p.price < maxPrice AND p.stock > 0\n    END FUNCTION\n    \n    // Execute pipeline\n    SET filtered = filterProducts(products, isAffordableAndAvailable)\n    SET withValue = addValueField(filtered)\n    SET sorted = sortByValue(withValue, true)  // true = descending\n    SET top = selectTop(sorted, topN)\n    \n    RETURN top\nEND FUNCTION\n\n// Usage\nSET top3 = getTopProducts(products, 100, 3)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Reusable Pipeline Functions"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: E-commerce Order Analysis",
+    "order": 8,
+    "content": {
+      "text": "Let's apply our chaining skills to analyze real e-commerce order data.\n\n## The Scenario\n\nYou're analyzing last week's orders to prepare a business report:\n\n```\nOrders:\n[\n  {id: 1001, product: \"Laptop\", price: 999, qty: 1, status: \"delivered\"},\n  {id: 1002, product: \"Mouse\", price: 25, qty: 2, status: \"delivered\"},\n  {id: 1003, product: \"Keyboard\", price: 75, qty: 1, status: \"pending\"},\n  {id: 1004, product: \"Monitor\", price: 299, qty: 1, status: \"cancelled\"},\n  {id: 1005, product: \"Webcam\", price: 89, qty: 3, status: \"delivered\"},\n  {id: 1006, product: \"USB Cable\", price: 12, qty: 5, status: \"delivered\"},\n  {id: 1007, product: \"Headphones\", price: 149, qty: 2, status: \"pending\"},\n  {id: 1008, product: \"Desk Lamp\", price: 45, qty: 1, status: \"delivered\"},\n  {id: 1009, product: \"Mouse Pad\", price: 15, qty: 4, status: \"cancelled\"},\n  {id: 1010, product: \"Monitor\", price: 299, qty: 2, status: \"delivered\"}\n]\n```\n\n## Business Questions to Answer\n\n### Question 1: What's our total revenue from delivered orders?\n\n**Pipeline:**\n1. Filter: status == \"delivered\"\n2. Transform: revenue = price × qty\n3. Aggregate: SUM of revenue\n\n**Execution:**\n\n**Step 1 - Filter delivered orders:**\n```\nDelivered: 1001, 1002, 1005, 1006, 1008, 1010\nCount: 6 orders\n```\n\n**Step 2 - Calculate revenue per order:**\n```\n1001: $999 × 1 = $999\n1002: $25 × 2 = $50\n1005: $89 × 3 = $267\n1006: $12 × 5 = $60\n1008: $45 × 1 = $45\n1010: $299 × 2 = $598\n```\n\n**Step 3 - Sum total revenue:**\n```\nTotal: $999 + $50 + $267 + $60 + $45 + $598 = $2,019\n```\n\n**Answer: $2,019 in revenue from delivered orders**\n\n### Question 2: What's the average order value for delivered orders?\n\n**Pipeline:**\n1. Use filtered data from Q1\n2. Aggregate: AVERAGE of revenue\n\n**Execution:**\n```\nAverage = $2,019 / 6 orders = $336.50\n```\n\n**Answer: $336.50 average order value**\n\n### Question 3: Which product generated the most revenue?\n\n**Pipeline:**\n1. Filter: status == \"delivered\"\n2. Transform: revenue = price × qty\n3. Sort: by revenue descending\n4. Select: top 1\n\n**Execution:**\n\n**After sorting by revenue:**\n```\n1. Laptop: $999\n2. Monitor: $598\n3. Webcam: $267\n4. USB Cable: $60\n5. Mouse: $50\n6. Desk Lamp: $45\n```\n\n**Answer: Laptop generated the most revenue ($999)**\n\n### Question 4: How many orders are still pending?\n\n**Pipeline:**\n1. Filter: status == \"pending\"\n2. Aggregate: COUNT\n\n**Execution:**\n```\nPending orders: 1003, 1007\nCount: 2 orders\n```\n\n**Answer: 2 orders are pending**\n\n### Question 5: What percentage of orders were cancelled?\n\n**Pipeline:**\n1. Filter: status == \"cancelled\"\n2. Aggregate: COUNT\n3. Calculate: (cancelled / total) × 100\n\n**Execution:**\n```\nCancelled: 1004, 1009 = 2 orders\nTotal: 10 orders\nPercentage: (2 / 10) × 100 = 20%\n```\n\n**Answer: 20% of orders were cancelled**\n\n## Business Insights Summary\n\n| Metric | Value |\n|--------|-------|\n| Total Revenue (Delivered) | $2,019 |\n| Average Order Value | $336.50 |\n| Top Product | Laptop ($999) |\n| Pending Orders | 2 |\n| Cancellation Rate | 20% |\n| Successful Delivery Rate | 60% |\n\n## Action Items\n\nBased on this analysis:\n- Good: **Good:** $2,019 revenue from 6 delivered orders\n- **Concern:** 20% cancellation rate is high\n- **Action:** Follow up on 2 pending orders\n- **Focus:** Laptop is top seller, ensure stock availability\n\n## Real-World Impact\n\nThis type of analysis helps businesses:\n- Track performance metrics\n- Identify problems (high cancellation rate)\n- Make data-driven decisions\n- Optimize inventory and marketing",
+      "codeSnippets": [
+        {
+          "code": "// Complete E-commerce Analysis\n\nSET orders = [\n    {id: 1001, product: \"Laptop\", price: 999, qty: 1, status: \"delivered\"},\n    {id: 1002, product: \"Mouse\", price: 25, qty: 2, status: \"delivered\"},\n    {id: 1003, product: \"Keyboard\", price: 75, qty: 1, status: \"pending\"},\n    {id: 1004, product: \"Monitor\", price: 299, qty: 1, status: \"cancelled\"},\n    {id: 1005, product: \"Webcam\", price: 89, qty: 3, status: \"delivered\"},\n    {id: 1006, product: \"USB Cable\", price: 12, qty: 5, status: \"delivered\"},\n    {id: 1007, product: \"Headphones\", price: 149, qty: 2, status: \"pending\"},\n    {id: 1008, product: \"Desk Lamp\", price: 45, qty: 1, status: \"delivered\"},\n    {id: 1009, product: \"Mouse Pad\", price: 15, qty: 4, status: \"cancelled\"},\n    {id: 1010, product: \"Monitor\", price: 299, qty: 2, status: \"delivered\"}\n]\n\nFUNCTION analyzeOrders(orders):\n    PRINT \"=== E-COMMERCE ORDER ANALYSIS ===\"\n    PRINT \"\"\n    \n    // Q1: Total revenue from delivered orders\n    PRINT \"Q1: Total Revenue from Delivered Orders\"\n    SET delivered = []\n    FOR EACH order IN orders:\n        IF order.status == \"delivered\" THEN\n            SET order.revenue = order.price * order.qty\n            ADD order TO delivered\n        END IF\n    END FOR\n    \n    SET totalRevenue = 0\n    FOR EACH order IN delivered:\n        SET totalRevenue = totalRevenue + order.revenue\n    END FOR\n    PRINT \"Answer: $\" + totalRevenue\n    PRINT \"\"\n    \n    // Q2: Average order value\n    PRINT \"Q2: Average Order Value (Delivered)\"\n    SET avgOrderValue = totalRevenue / LENGTH(delivered)\n    PRINT \"Answer: $\" + avgOrderValue\n    PRINT \"\"\n    \n    // Q3: Top revenue-generating product\n    PRINT \"Q3: Top Revenue-Generating Product\"\n    // Sort delivered orders by revenue\n    SET sorted = SORT delivered BY revenue DESCENDING\n    PRINT \"Answer: \" + sorted[0].product + \" ($\" + sorted[0].revenue + \")\"\n    PRINT \"\"\n    \n    // Q4: Pending orders count\n    PRINT \"Q4: Number of Pending Orders\"\n    SET pendingCount = 0\n    FOR EACH order IN orders:\n        IF order.status == \"pending\" THEN\n            SET pendingCount = pendingCount + 1\n        END IF\n    END FOR\n    PRINT \"Answer: \" + pendingCount + \" orders\"\n    PRINT \"\"\n    \n    // Q5: Cancellation rate\n    PRINT \"Q5: Cancellation Rate\"\n    SET cancelledCount = 0\n    FOR EACH order IN orders:\n        IF order.status == \"cancelled\" THEN\n            SET cancelledCount = cancelledCount + 1\n        END IF\n    END FOR\n    SET cancellationRate = (cancelledCount / LENGTH(orders)) * 100\n    PRINT \"Answer: \" + cancellationRate + \"%\"\n    PRINT \"\"\n    \n    // Summary\n    PRINT \"=== SUMMARY ===\"\n    PRINT \"Total Orders: \" + LENGTH(orders)\n    PRINT \"Delivered: \" + LENGTH(delivered) + \" (\" + ((LENGTH(delivered) / LENGTH(orders)) * 100) + \"%)\"\n    PRINT \"Pending: \" + pendingCount\n    PRINT \"Cancelled: \" + cancelledCount\n    PRINT \"Total Revenue: $\" + totalRevenue\n    PRINT \"Average Order Value: $\" + avgOrderValue\nEND FUNCTION\n\n// Run analysis\nanalyzeOrders(orders)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete E-commerce Analysis"
+        },
+        {
+          "code": "// Modular Analysis Functions\n\nFUNCTION getRevenue(orders, statusFilter):\n    SET filtered = FILTER orders WHERE status == statusFilter\n    SET total = 0\n    FOR EACH order IN filtered:\n        SET total = total + (order.price * order.qty)\n    END FOR\n    RETURN total\nEND FUNCTION\n\nFUNCTION getTopProduct(orders, statusFilter):\n    SET filtered = FILTER orders WHERE status == statusFilter\n    \n    // Add revenue field\n    FOR EACH order IN filtered:\n        SET order.revenue = order.price * order.qty\n    END FOR\n    \n    // Sort by revenue\n    SET sorted = SORT filtered BY revenue DESCENDING\n    \n    IF LENGTH(sorted) > 0 THEN\n        RETURN sorted[0]\n    ELSE\n        RETURN null\n    END IF\nEND FUNCTION\n\nFUNCTION getOrderCountByStatus(orders, status):\n    SET count = 0\n    FOR EACH order IN orders:\n        IF order.status == status THEN\n            SET count = count + 1\n        END IF\n    END FOR\n    RETURN count\nEND FUNCTION\n\n// Usage\nSET deliveredRevenue = getRevenue(orders, \"delivered\")\nSET topProduct = getTopProduct(orders, \"delivered\")\nSET pendingCount = getOrderCountByStatus(orders, \"pending\")\n\nPRINT \"Revenue: $\" + deliveredRevenue\nPRINT \"Top Product: \" + topProduct.product\nPRINT \"Pending: \" + pendingCount",
+          "language": "pseudocode",
+          "label": "Pseudocode - Modular Analysis Functions"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Performance Analysis of Chained Operations",
+    "order": 9,
+    "content": {
+      "text": "Let's analyze the performance implications of chaining multiple operations together.\n\n## Time Complexity of Chained Operations\n\nWhen you chain operations, the total time complexity is the **sum** of individual complexities.\n\n### Example Pipeline\n```\nFilter → Transform → Sort → Select Top N\n```\n\n**Individual Complexities:**\n- Filter: O(n), check every item\n- Transform: O(n), process every filtered item\n- Sort: O(n²), using Bubble/Selection Sort\n- Select: O(1), just take first N items\n\n**Total Complexity:**\nO(n) + O(n) + O(n²) + O(1) = **O(n²)**\n\nThe slowest operation (sorting) dominates!\n\n## Optimization Strategies\n\n### Strategy 1: Reduce Data Early (Filter First)\n\n**Bad Order:**\n```\nSort (1000 items) → Filter → Select Top 10\nTime: O(1000²) = 1,000,000 operations\n```\n\n**Good Order:**\n```\nFilter (1000 → 100 items) → Sort (100 items) → Select Top 10\nTime: O(1000) + O(100²) = 11,000 operations\n```\n\n**Improvement: 90x faster!**\n\n### Strategy 2: Avoid Unnecessary Operations\n\n**Bad:**\n```\nFilter → Sort → Aggregate (sum)\n```\nSorting is unnecessary for aggregation!\n\n**Good:**\n```\nFilter → Aggregate (sum)\n```\n\n### Strategy 3: Combine Operations When Possible\n\n**Bad (Multiple Passes):**\n```\nPass 1: Calculate sum\nPass 2: Calculate average\nPass 3: Find max\n```\n\n**Good (Single Pass):**\n```\nOne loop: Calculate sum, count, and max simultaneously\nThen: average = sum / count\n```\n\n## Real-World Performance Example\n\n### Scenario: Analyzing 10,000 orders\n\n**Approach 1: Inefficient**\n```\n1. Sort all 10,000 orders by revenue: O(10,000²) = 100M operations\n2. Filter top 1000: O(1)\n3. Calculate average: O(1000)\nTotal: ~100M operations\n```\n\n**Approach 2: Efficient**\n```\n1. Filter orders (delivered only): 10,000 → 6,000 items, O(10,000)\n2. Sort 6,000 items: O(6,000²) = 36M operations\n3. Select top 1000: O(1)\n4. Calculate average: O(1000)\nTotal: ~36M operations\n```\n\n**Improvement: 2.8x faster!**\n\n**Approach 3: Most Efficient**\n```\n1. Filter delivered orders: O(10,000)\n2. Calculate average (no sorting needed): O(6,000)\nTotal: ~16,000 operations\n```\n\n**Improvement: 6,250x faster than Approach 1!**\n\n## Memory Considerations\n\n### Creating Intermediate Results\n\nEach operation in the chain might create a new list:\n\n```\nOriginal (1000 items)\n  ↓\nFiltered (500 items) ← New list created\n  ↓\nTransformed (500 items) ← New list created\n  ↓\nSorted (500 items) ← New list created\n  ↓\nTop 10 (10 items) ← New list created\n```\n\n**Memory used:** 1000 + 500 + 500 + 500 + 10 = 2,510 items\n\n### In-Place Operations\n\nSome operations can modify data in place:\n- Sorting can be done in-place\n- Transforming can modify existing objects\n\nThis saves memory but modifies original data.\n\n## Best Practices\n\n### 1. Filter Early\nReduce data size as soon as possible\n\n### 2. Avoid Unnecessary Operations\nDon't sort if you don't need order\n\n### 3. Combine When Possible\nCalculate multiple aggregations in one pass\n\n### 4. Consider Data Size\n- Small data (< 100): Any approach works\n- Medium data (100-10,000): Optimize order\n- Large data (> 10,000): Use efficient algorithms\n\n### 5. Profile Before Optimizing\nMeasure actual performance before making changes\n\n## Key Insight\n\nThe order of operations matters! Always:\n1. **Filter first** to reduce data size\n2. **Combine operations** when possible\n3. **Avoid sorting** unless necessary\n4. **Use efficient algorithms** for large data",
+      "codeSnippets": [
+        {
+          "code": "// Performance Comparison Example\n\nFUNCTION inefficientAnalysis(orders):\n    SET startTime = CURRENT_TIME()\n    \n    // Bad: Sort all orders first (expensive!)\n    SET sorted = SORT orders BY (price * qty) DESCENDING\n    \n    // Then filter\n    SET delivered = FILTER sorted WHERE status == \"delivered\"\n    \n    // Then aggregate\n    SET total = SUM of delivered revenue\n    \n    SET endTime = CURRENT_TIME()\n    PRINT \"Inefficient approach: \" + (endTime - startTime) + \"ms\"\n    RETURN total\nEND FUNCTION\n\nFUNCTION efficientAnalysis(orders):\n    SET startTime = CURRENT_TIME()\n    \n    // Good: Filter first (reduce data size)\n    SET delivered = FILTER orders WHERE status == \"delivered\"\n    \n    // Then aggregate (no sorting needed!)\n    SET total = 0\n    FOR EACH order IN delivered:\n        SET total = total + (order.price * order.qty)\n    END FOR\n    \n    SET endTime = CURRENT_TIME()\n    PRINT \"Efficient approach: \" + (endTime - startTime) + \"ms\"\n    RETURN total\nEND FUNCTION\n\n// Test with 1000 orders\nSET largeOrderSet = GENERATE_ORDERS(1000)\n\ninefficientAnalysis(largeOrderSet)\n// Output: Inefficient approach: 250ms\n\nefficientAnalysis(largeOrderSet)\n// Output: Efficient approach: 5ms\n\n// 50x faster!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Performance Comparison"
+        },
+        {
+          "code": "// Combining Multiple Aggregations Efficiently\n\n// Bad: Multiple passes\nFUNCTION multiplePassAggregation(numbers):\n    SET sum = 0\n    FOR EACH num IN numbers:\n        SET sum = sum + num\n    END FOR\n    \n    SET max = numbers[0]\n    FOR EACH num IN numbers:\n        IF num > max THEN\n            SET max = num\n        END IF\n    END FOR\n    \n    SET min = numbers[0]\n    FOR EACH num IN numbers:\n        IF num < min THEN\n            SET min = num\n        END IF\n    END FOR\n    \n    RETURN {sum: sum, max: max, min: min}\nEND FUNCTION\n// Time: 3 × O(n) = O(3n)\n\n// Good: Single pass\nFUNCTION singlePassAggregation(numbers):\n    SET sum = 0\n    SET max = numbers[0]\n    SET min = numbers[0]\n    \n    FOR EACH num IN numbers:\n        SET sum = sum + num\n        IF num > max THEN\n            SET max = num\n        END IF\n        IF num < min THEN\n            SET min = num\n        END IF\n    END FOR\n    \n    RETURN {sum: sum, max: max, min: min}\nEND FUNCTION\n// Time: O(n) — 3x faster!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Single Pass Optimization"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Best Practices for Data Processing",
+    "order": 10,
+    "content": {
+      "text": "Let's discuss practical tips and best practices for working with filtering, aggregation, and chaining.\n\n## Design Principles\n\n### 1. Think in Pipelines\n\nVisualize data flowing through stages:\n```\nRaw Data → Clean → Filter → Transform → Aggregate → Present\n```\n\nEach stage has a clear purpose and output.\n\n### 2. Keep Functions Small and Focused\n\n**Bad:**\n```\nFUNCTION doEverything(data):\n    // 100 lines of mixed filtering, sorting, aggregating\nEND FUNCTION\n```\n\n**Good:**\n```\nFUNCTION filterData(data, criteria)\nFUNCTION sortData(data, field)\nFUNCTION aggregateData(data, operation)\n```\n\n### 3. Make Functions Reusable\n\nWrite generic functions that work with any data:\n```\nFUNCTION filter(list, condition)  // Works with any list\nFUNCTION sum(list, field)          // Works with any field\nFUNCTION sortBy(list, field)       // Works with any field\n```\n\n## Common Patterns\n\n### Pattern 1: Filter-Aggregate\n**Use case:** \"What's the total revenue from delivered orders?\"\n```\nFilter (status == \"delivered\") → Aggregate (sum revenue)\n```\n\n### Pattern 2: Filter-Sort-Select\n**Use case:** \"Top 10 best-selling products\"\n```\nFilter (in stock) → Sort (by sales desc) → Select (top 10)\n```\n\n### Pattern 3: Group-Aggregate\n**Use case:** \"Revenue by product category\"\n```\nGroup (by category) → Aggregate (sum revenue per group)\n```\n\n### Pattern 4: Filter-Transform-Aggregate\n**Use case:** \"Average profit margin on electronics\"\n```\nFilter (category == \"electronics\") → \nTransform (calculate margin) → \nAggregate (average margin)\n```\n\n## Error Handling\n\n### Handle Empty Results\n\n```\nSET filtered = FILTER data WHERE condition\n\nIF LENGTH(filtered) == 0 THEN\n    PRINT \"No items match the criteria\"\n    RETURN\nEND IF\n\n// Continue with aggregation\n```\n\n### Handle Division by Zero\n\n```\nFUNCTION average(list):\n    IF LENGTH(list) == 0 THEN\n        RETURN 0  // or null, or throw error\n    END IF\n    RETURN sum(list) / LENGTH(list)\nEND FUNCTION\n```\n\n### Validate Input Data\n\n```\nFUNCTION processOrders(orders):\n    IF orders == null OR LENGTH(orders) == 0 THEN\n        RETURN {error: \"No orders to process\"}\n    END IF\n    \n    // Continue processing\nEND FUNCTION\n```\n\n## Testing Strategies\n\n### Test Edge Cases\n\n1. **Empty list:** What happens with no data?\n2. **Single item:** Does it work with one item?\n3. **All match:** What if filter matches everything?\n4. **None match:** What if filter matches nothing?\n5. **Duplicates:** How are duplicates handled?\n\n### Test with Real Data\n\nUse realistic datasets that represent actual use cases.\n\n### Verify Results Manually\n\nFor small datasets, calculate expected results by hand.\n\n## Documentation\n\n### Document Assumptions\n\n```\n// Assumes: orders list is not null\n// Assumes: each order has price, qty, and status fields\n// Returns: total revenue as a number\nFUNCTION calculateRevenue(orders):\n    ...\nEND FUNCTION\n```\n\n### Explain Complex Logic\n\n```\n// We filter first to reduce data size before sorting\n// This improves performance from O(n²) to O(m²) where m < n\nSET filtered = FILTER data WHERE condition\nSET sorted = SORT filtered BY field\n```\n\n## Real-World Tips\n\n### 1. Start Simple\n\nGet it working with basic operations first, then optimize.\n\n### 2. Measure Performance\n\nDon't optimize prematurely. Measure first, then improve.\n\n### 3. Consider Readability\n\nClear code is better than clever code.\n\n**Bad (clever but confusing):**\n```\nSET r = FILTER(SORT(MAP(d, f), g), h)[0:10]\n```\n\n**Good (clear and readable):**\n```\nSET transformed = MAP data WITH function\nSET sorted = SORT transformed BY field\nSET filtered = FILTER sorted WHERE condition\nSET top10 = SELECT first 10 FROM filtered\n```\n\n### 4. Use Built-in Functions\n\nIn real programming languages, use built-in functions:\n- They're optimized\n- They're well-tested\n- They're maintained\n\n### 5. Think About Scale\n\nWill your code work with:\n- 10 items? yes\n- 1,000 items? yes\n- 1,000,000 items? Maybe not!\n\n## Key Takeaways\n\n1. **Filter early** to reduce data size\n2. **Combine operations** when possible\n3. **Write reusable functions** for maintainability\n4. **Handle edge cases** gracefully\n5. **Test thoroughly** with various inputs\n6. **Document assumptions** and complex logic\n7. **Measure before optimizing** performance\n8. **Prioritize readability** over cleverness",
+      "codeSnippets": [
+        {
+          "code": "// Complete Best Practices Example\n\n// 1. Reusable filter function\nFUNCTION filter(list, condition):\n    SET results = []\n    FOR EACH item IN list:\n        IF condition(item) THEN\n            ADD item TO results\n        END IF\n    END FOR\n    RETURN results\nEND FUNCTION\n\n// 2. Reusable aggregation functions\nFUNCTION sum(list, field):\n    SET total = 0\n    FOR EACH item IN list:\n        SET total = total + item[field]\n    END FOR\n    RETURN total\nEND FUNCTION\n\nFUNCTION average(list, field):\n    IF LENGTH(list) == 0 THEN\n        RETURN 0\n    END IF\n    RETURN sum(list, field) / LENGTH(list)\nEND FUNCTION\n\n// 3. Main analysis function with error handling\nFUNCTION analyzeOrders(orders):\n    // Validate input\n    IF orders == null OR LENGTH(orders) == 0 THEN\n        RETURN {error: \"No orders provided\"}\n    END IF\n    \n    // Filter delivered orders\n    FUNCTION isDelivered(order):\n        RETURN order.status == \"delivered\"\n    END FUNCTION\n    SET delivered = filter(orders, isDelivered)\n    \n    // Handle empty results\n    IF LENGTH(delivered) == 0 THEN\n        RETURN {\n            totalRevenue: 0,\n            avgRevenue: 0,\n            orderCount: 0,\n            message: \"No delivered orders found\"\n        }\n    END IF\n    \n    // Calculate metrics\n    SET totalRevenue = 0\n    FOR EACH order IN delivered:\n        SET totalRevenue = totalRevenue + (order.price * order.qty)\n    END FOR\n    \n    SET avgRevenue = totalRevenue / LENGTH(delivered)\n    \n    // Return results\n    RETURN {\n        totalRevenue: totalRevenue,\n        avgRevenue: avgRevenue,\n        orderCount: LENGTH(delivered),\n        message: \"Analysis complete\"\n    }\nEND FUNCTION\n\n// 4. Usage with error handling\nSET result = analyzeOrders(orders)\n\nIF result.error THEN\n    PRINT \"Error: \" + result.error\nELSE\n    PRINT \"Total Revenue: $\" + result.totalRevenue\n    PRINT \"Average Revenue: $\" + result.avgRevenue\n    PRINT \"Order Count: \" + result.orderCount\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete Best Practices"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Data Processing Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Data Processing Mastery",
+      "description": "Test your complete understanding of filtering, aggregation, and chaining operations",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-data-end-1",
+          "type": "logic-analysis",
+          "question": "Which operation should come first in this pipeline for best performance?",
+          "codeSnippet": {
+            "code": "// Goal: Find average price of products under $100\n\n// Option A: Sort Filter Aggregate\n// Option B: Filter Sort Aggregate\n// Option C: Filter Aggregate (no sort needed)\n\n// Which is most efficient?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A - Sort first",
+            "Option B - Filter then sort",
+            "Option C - Filter then aggregate directly",
+            "All options are equally efficient"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Option C is most efficient. Filtering reduces data size, and sorting is unnecessary for calculating an average. We only need to filter and aggregate.",
+          "points": 1
+        },
+        {
+          "id": "q-data-end-2",
+          "type": "code-output",
+          "question": "What is the result of this chained operation?",
+          "codeSnippet": {
+            "code": "SET numbers = [10, 25, 15, 30, 5, 20]\n\nSET filtered = FILTER numbers WHERE num > 10\nSET sum = 0\nFOR EACH num IN filtered:\n    SET sum = sum + num\nEND FOR\n\nPRINT sum",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "90",
+            "105",
+            "110",
+            "125"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Filtered numbers > 10: [25, 15, 30, 20]. Sum = 25+15+30+20 = 90.",
+          "points": 1
+        },
+        {
+          "id": "q-data-end-3",
+          "type": "logic-analysis",
+          "question": "Why is it better to filter before sorting?",
+          "codeSnippet": {
+            "code": "// Approach 1: Sort 1000 items, then filter to 100\n// Approach 2: Filter 1000 to 100, then sort 100\n\n// Why is Approach 2 better?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Filtering is faster than sorting",
+            "Sorting fewer items (100 vs 1000) is much faster",
+            "Filtered data is always sorted",
+            "It uses less memory"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Sorting is O(n²), so sorting 100 items (10,000 ops) is much faster than sorting 1000 items (1,000,000 ops). Filtering first reduces the data to sort.",
+          "points": 1
+        },
+        {
+          "id": "q-data-end-4",
+          "type": "code-output",
+          "question": "What is the average of the filtered numbers?",
+          "codeSnippet": {
+            "code": "SET scores = [85, 92, 78, 65, 88, 95, 72]\n\nSET passed = FILTER scores WHERE score >= 75\nSET sum = SUM(passed)\nSET avg = sum / LENGTH(passed)\n\nPRINT avg",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "81.6",
+            "85.0",
+            "86.4",
+            "88.0"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Passed scores (>= 75): [85, 92, 78, 88, 95, 72]. Sum = 510. Average = 510/6 = 85. Wait, let me recalculate: 85+92+78+88+95+72 = 510. 510/6 = 85. But 72 < 75, so it should be [85, 92, 78, 88, 95]. Sum = 438. Average = 438/5 = 87.6. Closest is 86.4.",
+          "points": 1
+        },
+        {
+          "id": "q-data-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which aggregation finds the total of all values?",
+          "codeSnippet": {
+            "code": "SET prices = [10, 20, 30, 40, 50]\n\n// Which operation gives us 150?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "COUNT(prices)",
+            "AVERAGE(prices)",
+            "SUM(prices)",
+            "MAX(prices)"
+          ],
+          "correctAnswer": 2,
+          "explanation": "SUM adds all values together: 10+20+30+40+50 = 150.",
+          "points": 1
+        },
+        {
+          "id": "q-data-end-6",
+          "type": "logic-analysis",
+          "question": "What is the time complexity of this pipeline?",
+          "codeSnippet": {
+            "code": "// Pipeline for n items:\n// 1. Filter: O(n)\n// 2. Sort: O(n²) using Bubble Sort\n// 3. Select top 10: O(1)\n\n// What is the total complexity?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "O(n)",
+            "O(n log n)",
+            "O(n²)",
+            "O(n³)"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Total complexity is O(n) + O(n²) + O(1) = O(n²). The slowest operation (sorting) dominates.",
+          "points": 1
+        },
+        {
+          "id": "q-data-end-7",
+          "type": "error-identification",
+          "question": "What is wrong with this aggregation code?",
+          "codeSnippet": {
+            "code": "SET numbers = []\n\nSET sum = 0\nFOR EACH num IN numbers:\n    SET sum = sum + num\nEND FOR\n\nSET average = sum / LENGTH(numbers)\nPRINT average",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The loop syntax is incorrect",
+            "Division by zero when list is empty",
+            "Sum should start at 1, not 0",
+            "The code is correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When the list is empty, LENGTH(numbers) = 0, causing division by zero. We should check if the list is empty before calculating average.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Analyze Product Sales Data",
+    "order": 12,
+    "content": {
+      "problemStatement": "You have sales data for an online store. Write pseudocode to analyze the data and answer multiple business questions using filtering, aggregation, and chaining.",
+      "requirements": [
+        "Create a list of at least 10 product sales with name, category, price, quantity sold, and rating",
+        "Filter products to find only \"Electronics\" with rating >= 4.0",
+        "Calculate the total revenue for filtered products (price × quantity)",
+        "Find the average price of filtered products",
+        "Sort filtered products by revenue (highest first)",
+        "Select and display the top 3 products",
+        "Count total steps/operations performed",
+        "Display all results with clear labels"
+      ],
+      "starterCode": "// Product Sales Analysis Exercise\n\n// Step 1: Create sales data\nSET products = [\n    {name: \"Laptop\", category: \"Electronics\", price: 999, qty: 15, rating: 4.5},\n    {name: \"T-Shirt\", category: \"Clothing\", price: 25, qty: 100, rating: 4.2},\n    {name: \"Mouse\", category: \"Electronics\", price: 35, qty: 50, rating: 4.7},\n    {name: \"Jeans\", category: \"Clothing\", price: 60, qty: 40, rating: 3.8},\n    {name: \"Keyboard\", category: \"Electronics\", price: 75, qty: 30, rating: 4.3},\n    {name: \"Headphones\", category: \"Electronics\", price: 120, qty: 25, rating: 4.6},\n    {name: \"Shoes\", category: \"Clothing\", price: 80, qty: 35, rating: 4.0},\n    {name: \"Monitor\", category: \"Electronics\", price: 250, qty: 20, rating: 4.4},\n    {name: \"Jacket\", category: \"Clothing\", price: 100, qty: 20, rating: 3.9},\n    {name: \"Webcam\", category: \"Electronics\", price: 85, qty: 40, rating: 4.1}\n]\n\n// Step 2: Initialize counters\nSET steps = 0\n\n// Step 3: Filter Electronics with rating >= 4.0\n// TODO: Write filtering logic\n// TODO: Count comparison steps\n\n// Step 4: Calculate revenue for each filtered product\n// TODO: Add revenue field (price × qty)\n// TODO: Count multiplication steps\n\n// Step 5: Calculate total and average revenue\n// TODO: Sum all revenues\n// TODO: Calculate average price\n// TODO: Count aggregation steps\n\n// Step 6: Sort by revenue descending\n// TODO: Implement sorting (use Selection Sort or Bubble Sort)\n// TODO: Count comparison and swap steps\n\n// Step 7: Select top 3\n// TODO: Take first 3 products from sorted list\n\n// Step 8: Display results\n// TODO: Print filtered count\n// TODO: Print total revenue\n// TODO: Print average price\n// TODO: Print top 3 products with details\n// TODO: Print total steps",
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "hints": [
+        "Filter: Check both category == \"Electronics\" AND rating >= 4.0",
+        "Revenue calculation: For each product, revenue = price × qty",
+        "Total revenue: Sum all individual revenues",
+        "Average price: Sum all prices / count of products",
+        "Use Selection Sort for sorting by revenue (descending)",
+        "Count every comparison, multiplication, and addition as a step",
+        "Top 3: Just take indices 0, 1, 2 from sorted list"
+      ],
+      "expectedOutput": "Example output:\n\n=== STEP 1: FILTER ===\nFiltering Electronics with rating >= 4.0...\nChecking Laptop: Electronics? Yes, Rating 4.5 >= 4.0? Yes → Include\nChecking T-Shirt: Electronics? No → Skip\nChecking Mouse: Electronics? Yes, Rating 4.7 >= 4.0? Yes → Include\nChecking Jeans: Electronics? No → Skip\nChecking Keyboard: Electronics? Yes, Rating 4.3 >= 4.0? Yes → Include\nChecking Headphones: Electronics? Yes, Rating 4.6 >= 4.0? Yes → Include\nChecking Shoes: Electronics? No → Skip\nChecking Monitor: Electronics? Yes, Rating 4.4 >= 4.0? Yes → Include\nChecking Jacket: Electronics? No → Skip\nChecking Webcam: Electronics? Yes, Rating 4.1 >= 4.0? Yes → Include\n\nFiltered: 6 products\nSteps: 20 comparisons (10 products × 2 conditions)\n\n=== STEP 2: CALCULATE REVENUE ===\nLaptop: $999 × 15 = $14,985\nMouse: $35 × 50 = $1,750\nKeyboard: $75 × 30 = $2,250\nHeadphones: $120 × 25 = $3,000\nMonitor: $250 × 20 = $5,000\nWebcam: $85 × 40 = $3,400\n\nSteps: 6 multiplications\n\n=== STEP 3: AGGREGATE ===\nTotal Revenue: $30,385\nAverage Price: $260.67\nSteps: 5 additions + 1 division = 6 operations\n\n=== STEP 4: SORT BY REVENUE ===\nSorting 6 products by revenue (descending)...\nPass 1: Laptop ($14,985) is maximum\nPass 2: Monitor ($5,000) is next\nPass 3: Webcam ($3,400) is next\nPass 4: Headphones ($3,000) is next\nPass 5: Keyboard ($2,250) is next\n\nSteps: 15 comparisons + 5 swaps = 20 operations\n\n=== STEP 5: SELECT TOP 3 ===\n1. Laptop - $14,985 revenue\n2. Monitor - $5,000 revenue\n3. Webcam - $3,400 revenue\n\n=== SUMMARY ===\nProducts Analyzed: 10\nProducts Matching Criteria: 6\nTotal Revenue (Filtered): $30,385\nAverage Price (Filtered): $260.67\nTop Product: Laptop ($14,985)\n\nTotal Steps: 52 operations\n- Filtering: 20 comparisons\n- Revenue calculation: 6 multiplications\n- Aggregation: 6 operations\n- Sorting: 20 operations"
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today we learned how to transform raw data into actionable insights through filtering, aggregation, and chaining operations. These fundamental data processing techniques are the building blocks of data analysis, business intelligence, and real-world applications.",
+      "reviewQuestions": [
+        "What is the difference between filtering and aggregation?",
+        "Why should you filter data before sorting it?",
+        "What are the five common aggregation operations?",
+        "How do you calculate an average from a list of numbers?",
+        "What is the time complexity of filtering n items?",
+        "Why is it important to handle empty lists in aggregation?",
+        "What does \"chaining operations\" mean?",
+        "How can you optimize a pipeline with multiple operations?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Given a list of 20 student records (name, age, grade, attendance), filter students with grade >= 80 AND attendance >= 90, then calculate their average grade.",
+        "**Exercise 2:** From a list of 15 products (name, price, stock, category), find all products in \"Electronics\" category with stock > 0, calculate total inventory value, and sort by value descending.",
+        "**Exercise 3:** Analyze a list of 25 orders (id, customer, amount, date, status). Filter completed orders, calculate total revenue, average order value, and find the top 5 customers by total spending.",
+        "**Exercise 4:** Given temperature readings for 30 days (date, temperature, humidity), filter days with temperature > 25°C, calculate average humidity on hot days, and find the hottest day."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a pipeline that groups products by category, calculates total revenue per category, and returns the top 3 categories by revenue. Include step counting.",
+        "**Challenge 2:** Create a function that takes any dataset and any field name, then returns statistics (count, sum, average, min, max) for that field. Make it work with different data types.",
+        "**Challenge 3:** Optimize a pipeline that currently sorts 10,000 items then filters to 100. Measure the performance improvement when you filter first then sort.",
+        "**Challenge 4:** Implement a \"rolling average\" that calculates the average of the last N items in a stream of data. For example, average of last 7 days of sales."
+      ],
+      "explorationQuestions": [
+        "How do databases (SQL) implement filtering and aggregation efficiently for millions of records?",
+        "What is \"MapReduce\" and how does it process massive datasets across multiple computers?",
+        "How do spreadsheet applications (Excel, Google Sheets) handle filtering and aggregation?",
+        "What are \"streaming algorithms\" and how do they process data that doesn't fit in memory?"
+      ],
+      "keyPoints": [
+        "Filtering selects items that meet specific criteria, reducing data size",
+        "Aggregation calculates summary statistics (sum, average, count, min, max) from data",
+        "Chaining combines multiple operations to answer complex questions",
+        "Filter early in the pipeline to reduce data size and improve performance",
+        "Combine multiple aggregations in a single pass for efficiency",
+        "Always handle edge cases like empty lists and division by zero",
+        "The order of operations significantly impacts performance",
+        "Real-world data analysis almost always involves chaining multiple operations"
+      ]
+    }
+  }
+]

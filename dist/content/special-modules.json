@@ -1,0 +1,419 @@
+[
+  {
+    "id": "upgrading-to-tailwind-css-v4",
+    "title": "Upgrading to Tailwind CSS v4",
+    "description": "Module 3 teaches Tailwind v3. This module covers what changed in Tailwind v4, how to upgrade an existing project, and how to decide whether you should.",
+    "badge": "NEW",
+    "icon": "tailwind",
+    "steps": [
+      {
+        "id": "tw4-step-1",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Why Tailwind v4 Matters",
+        "order": 1,
+        "content": {
+          "text": "## Why Tailwind v4 Matters\n\nEverything you learned about Tailwind in **Module 3** (Week 2, Lectures 3 to 5) is **Tailwind CSS v3**: the `npm install -D tailwindcss postcss autoprefixer` setup, the `npx tailwindcss init -p` config generator, the `content: [...]` array, and the three `@tailwind base/components/utilities` directives.\n\nIn January 2025 the Tailwind team shipped **Tailwind CSS v4.0**, a ground-up rewrite of the framework. It is not a cosmetic release: the build engine, the installation process, the configuration format, and a handful of class names all changed. The current stable line is v4.x and it is what new projects get by default when you run `npm install tailwindcss` today.\n\n### What This Special Module Covers\n\nThis module is the bridge between what you learned and what you will meet in a real codebase:\n\n1. What actually changed between v3 and v4, grouped so you can reason about it instead of memorising a list\n2. How to upgrade an existing v3 project, both with the automated tool and by hand\n3. The new capabilities v4 unlocks that simply did not exist in v3\n4. How to decide whether a given project *should* upgrade at all\n\n### The Headline Numbers\n\nThe rewrite was driven by performance. Benchmarked against the Tailwind team's own Catalyst project:\n\n| Build type | v3.4 | v4.0 | Improvement |\n|------------|------|------|-------------|\n| Full build | 378ms | 100ms | 3.78x |\n| Incremental rebuild, new CSS | 44ms | 5ms | 8.8x |\n| Incremental rebuild, no new CSS | 35ms | 192 microseconds | 182x |\n\nThat last row is the one you feel every day: once you are reusing classes you have already used (`flex`, `font-bold`, `col-span-2`), the rebuild is effectively instant.\n\n### The Catch: Browser Support\n\nTailwind v4 is built on modern CSS primitives: native cascade layers, `@property` registered custom properties, `color-mix()`, and logical properties. That means it targets **Safari 16.4+, Chrome 111+, and Firefox 128+** and it will **not work** in older browsers. If a project must support older browsers, staying on v3.4 is the correct decision, not a failure to keep up. We come back to that trade-off in the final step."
+        }
+      },
+      {
+        "id": "tw4-step-2",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "v3 vs v4 at a Glance",
+        "order": 2,
+        "content": {
+          "text": "## v3 vs v4 at a Glance\n\nBefore going section by section, here is the whole shape of the change in one table. Every row is expanded in a later step.\n\n| Area | Tailwind v3 (what Module 3 taught) | Tailwind v4 |\n|------|------------------------------------|-------------|\n| Install | `tailwindcss` + `postcss` + `autoprefixer` | `tailwindcss` + `@tailwindcss/postcss` (or the Vite plugin) |\n| CSS entry | `@tailwind base; @tailwind components; @tailwind utilities;` | `@import \"tailwindcss\";` |\n| Config file | `tailwind.config.js` (JavaScript) | `@theme { ... }` inside your CSS |\n| Content paths | `content: [\"./src/**/*.{html,js}\"]`, required | Auto-detected; `@source` only for exceptions |\n| CSS imports | needs `postcss-import` | built in |\n| Vendor prefixes | needs `autoprefixer` | built in via Lightning CSS |\n| CLI | `npx tailwindcss -i ... -o ...` | `npx @tailwindcss/cli -i ... -o ...` |\n| Vite | PostCSS plugin | first-party `@tailwindcss/vite` plugin |\n| Color palette | sRGB / `rgb()` | P3 wide gamut / `oklch()` |\n| Container queries | `@tailwindcss/container-queries` plugin | built into core |\n| Design tokens in JS | `resolveConfig()` | plain CSS variables, readable anywhere |\n\n### How to Read This Change\n\nNotice that most rows point in the same direction: **fewer moving parts**. Three packages become one or two. A separate JavaScript config file becomes a block in the CSS file you already have. A required `content` array becomes automatic. Two PostCSS plugins get absorbed into the framework.\n\nThe v3 mental model was *Tailwind is a PostCSS plugin you configure in JavaScript*. The v4 mental model is **Tailwind is your CSS preprocessor, and you configure it in CSS**. Almost every specific difference below falls out of that one shift."
+        }
+      },
+      {
+        "id": "tw4-step-3",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Change 1: Installation and Setup",
+        "order": 3,
+        "content": {
+          "text": "## Change 1: Installation and Setup\n\n### Why This Changed\n\nIn v3, Tailwind shipped as a PostCSS plugin and leaned on the wider PostCSS ecosystem for two jobs it did not do itself: inlining `@import` statements (`postcss-import`) and adding vendor prefixes (`autoprefixer`). v4 brings both in-house, using Lightning CSS under the hood, so those two dependencies disappear from your project entirely.\n\n### The v3 Setup You Learned\n\n{{snippet:0}}\n\n### The v4 Setup\n\n{{snippet:1}}\n\nThree things to notice:\n\n1. The PostCSS plugin moved to its own package, **`@tailwindcss/postcss`**. The `tailwindcss` package itself is no longer a PostCSS plugin, so leaving `tailwindcss: {}` in your PostCSS config after upgrading is a common first-attempt error.\n2. **`postcss-import` and `autoprefixer` are removed**, not kept. Leaving them in is not fatal, but it is redundant work on every build.\n3. There is **no `npx tailwindcss init -p` step**, because there is no `tailwind.config.js` and no `content` array to generate.\n\n### If You Use Vite\n\nFor a Vite project (which is what most of your React work uses), skip PostCSS entirely and use the first-party plugin. It is both faster and less configuration:\n\n{{snippet:2}}\n\n### If You Use the CLI\n\nThe standalone CLI also moved to its own package:\n\n```bash\n# v3\nnpx tailwindcss -i input.css -o output.css\n\n# v4\nnpx @tailwindcss/cli -i input.css -o output.css\n```\n\n### How to Check You Got It Right\n\n- Your `package.json` no longer lists `autoprefixer` or `postcss-import`\n- Your CSS entry file contains exactly one Tailwind line: `@import \"tailwindcss\";`\n- A utility class you have never used before (try `w-17`, an odd value) renders correctly, which proves the new engine is scanning and generating, not serving a stale v3 build",
+          "codeSnippets": [
+            {
+              "code": "# Tailwind v3: three packages, a config generator, and a content array\nnpm install -D tailwindcss postcss autoprefixer\nnpx tailwindcss init -p\n\n# tailwind.config.js and postcss.config.js are created for you,\n# and you must fill in the content paths by hand.",
+              "language": "bash",
+              "label": "Tailwind v3 setup (what Module 3 taught)",
+              "lineNumbers": false
+            },
+            {
+              "code": "# Tailwind v4: install, register one plugin, import once.\nnpm install tailwindcss @tailwindcss/postcss\n\n# postcss.config.mjs\n# export default {\n#   plugins: [\"@tailwindcss/postcss\"],\n# };\n\n# src/input.css  (the whole file can be this single line)\n# @import \"tailwindcss\";",
+              "language": "bash",
+              "label": "Tailwind v4 setup",
+              "lineNumbers": false
+            },
+            {
+              "code": "import { defineConfig } from 'vite';\nimport tailwindcss from '@tailwindcss/vite';\n\nexport default defineConfig({\n  plugins: [\n    tailwindcss(),\n  ],\n});",
+              "language": "javascript",
+              "label": "vite.config.ts - the first-party v4 Vite plugin",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-4",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Change 2: CSS-First Configuration",
+        "order": 4,
+        "content": {
+          "text": "## Change 2: CSS-First Configuration\n\nThis is the single biggest conceptual change in v4, and the one most likely to make an unfamiliar codebase look alien at first glance.\n\n### Why This Changed\n\nIn v3, your design tokens lived in JavaScript (`tailwind.config.js`), and getting them into the browser required Tailwind to compile them into class definitions. Anything else that wanted those values (a chart library, an animation library, a component doing inline styles) had to import `resolveConfig` and ship a copy of your whole config to the browser.\n\nIn v4, your tokens are declared in CSS and emitted as **native CSS custom properties**. One source of truth, readable by Tailwind, by your own CSS, and by any JavaScript at runtime, with no bundle cost.\n\n### Side by Side\n\n{{snippet:0}}\n\nEvery variable you declare inside `@theme` does two things at once:\n\n1. It is emitted as a real CSS variable on `:root`, so `var(--color-avocado-500)` works anywhere\n2. It **generates utilities**, so `--color-avocado-500` gives you `bg-avocado-500`, `text-avocado-500`, `border-avocado-500`, and so on, for free\n\n### The Naming Convention Is the API\n\nBecause there is no JavaScript object with named keys any more, the **variable prefix** tells Tailwind what kind of token it is:\n\n| Prefix | Generates | Example |\n|--------|-----------|---------|\n| `--color-*` | color utilities | `--color-brand-500` gives `bg-brand-500` |\n| `--font-*` | `font-*` family utilities | `--font-display` gives `font-display` |\n| `--breakpoint-*` | responsive variants | `--breakpoint-3xl` gives `3xl:flex` |\n| `--spacing` | the entire spacing scale | one value drives `p-*`, `m-*`, `w-*`, `gap-*` |\n| `--ease-*` | easing utilities | `--ease-snappy` gives `ease-snappy` |\n\n### Reading Tokens from JavaScript\n\n`resolveConfig()` is gone. If JavaScript needs a theme value, read the CSS variable directly:\n\n{{snippet:1}}\n\n### Can You Keep Your Old Config?\n\nYes, as a migration escape hatch. JavaScript config files still work but are **no longer auto-detected**, so you must point at one explicitly:\n\n```css\n@import \"tailwindcss\";\n@config \"../../tailwind.config.js\";\n```\n\nNote the limits: `corePlugins`, `safelist`, and `separator` are **not** supported in v4 at all. For safelisting, v4 uses `@source inline(...)` instead. Treat `@config` as a temporary bridge while you migrate tokens into `@theme`, not a permanent arrangement.\n\n### How to Check You Got It Right\n\n- Open DevTools, inspect `:root`, and confirm your tokens appear as `--color-*` / `--font-*` custom properties\n- A custom token generates its utility (defining `--color-brand-500` means `bg-brand-500` works with no other change)\n- Your project has either a `@theme` block or an explicit `@config` line, never a silently ignored `tailwind.config.js`",
+          "codeSnippets": [
+            {
+              "code": "/* ---------- Tailwind v3: JavaScript config ---------- */\n// tailwind.config.js\nmodule.exports = {\n  content: ['./src/**/*.{html,js}'],\n  theme: {\n    extend: {\n      fontFamily: { display: ['Satoshi', 'sans-serif'] },\n      colors: { avocado: { 500: '#84cc16' } },\n      screens: { '3xl': '1920px' },\n    },\n  },\n  plugins: [],\n};\n\n/* ---------- Tailwind v4: CSS config ---------- */\n/* src/input.css */\n@import \"tailwindcss\";\n\n@theme {\n  --font-display: \"Satoshi\", \"sans-serif\";\n  --breakpoint-3xl: 1920px;\n  --color-avocado-500: oklch(0.84 0.18 117.33);\n  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);\n}",
+              "language": "css",
+              "label": "tailwind.config.js (v3) vs @theme (v4)",
+              "lineNumbers": true
+            },
+            {
+              "code": "// v3: import the config into the browser bundle\nimport resolveConfig from 'tailwindcss/resolveConfig';\nimport tailwindConfig from './tailwind.config.js';\nconst fullConfig = resolveConfig(tailwindConfig);\nconst shadow = fullConfig.theme.boxShadow.xl;\n\n// v4: just read the CSS variable, zero bundle cost\nconst styles = getComputedStyle(document.documentElement);\nconst shadow4 = styles.getPropertyValue('--shadow-xl');\n\n// ...or hand the variable straight to a library\n// <motion.div animate={{ backgroundColor: 'var(--color-blue-500)' }} />",
+              "language": "javascript",
+              "label": "Reading theme values from JavaScript",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-5",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Change 3: Content Detection and Imports",
+        "order": 5,
+        "content": {
+          "text": "## Change 3: Content Detection and Imports\n\n### Why This Changed\n\nModule 3 called an empty or wrong `content` array the number one \"Tailwind is not working\" bug, and that was accurate for v3: if a file was not listed, its classes were stripped out of the build and the page rendered unstyled.\n\nv4 removes the footgun by removing the option. The engine discovers your template files automatically using a set of heuristics.\n\n### What v4 Scans Automatically\n\n- It starts from your project root and walks the tree\n- It **respects your `.gitignore`**, so `node_modules/`, `/build`, `.next/`, and `coverage/` are skipped without you saying so\n- It **skips binary extensions** (images, video, archives) automatically\n\nThe practical result: you delete the `content` array and nothing breaks.\n\n### When You Still Need to Say Something\n\nTwo cases need an explicit directive, both written in CSS rather than JavaScript:\n\n{{snippet:0}}\n\n`@source` is the escape hatch for a path that the default heuristics exclude, most commonly a shared component library living inside `node_modules`. `@source inline(...)` is the v4 replacement for v3's `safelist` option, for class names that are constructed at runtime and therefore never appear literally in your source.\n\n### Built-In Import Handling\n\nIn v3, splitting your CSS across files meant adding `postcss-import`:\n\n```js\n// v3 postcss.config.js\nexport default {\n  plugins: ['postcss-import', 'tailwindcss', 'autoprefixer'],\n};\n```\n\nIn v4, `@import` works out of the box because Tailwind bundles a purpose-built import system tightly integrated with its engine. The plugin comes out and nothing replaces it.\n\n### The Runtime-Class Trap (Still a Trap)\n\nAutomatic detection finds class names that appear **literally** in your files. It cannot find a class you assemble at runtime. This was true in v3 and remains true in v4:\n\n{{snippet:1}}\n\n### How to Check You Got It Right\n\n- Your project has no `content` array anywhere and styles still render\n- `postcss-import` is gone from `package.json` and multi-file CSS still resolves\n- Any class built by string concatenation is either refactored into a full-string lookup or declared with `@source inline(...)`",
+          "codeSnippets": [
+            {
+              "code": "@import \"tailwindcss\";\n\n/* 1. Scan a path the heuristics skip by default\n      (e.g. a shared UI library inside node_modules) */\n@source \"../node_modules/@my-company/ui-lib\";\n\n/* 2. Force-generate classes that never appear literally\n      in your source. This replaces v3's `safelist` option. */\n@source inline(\"bg-red-500 bg-green-500 bg-yellow-500\");",
+              "language": "css",
+              "label": "@source and @source inline - the v4 escape hatches",
+              "lineNumbers": true
+            },
+            {
+              "code": "// BROKEN in both v3 and v4: the literal string \"bg-red-500\"\n// never appears in the file, so the scanner cannot see it.\nconst color = 'red';\nconst cls = `bg-${color}-500`;\n\n// FIX A: map to complete class names, so the full strings are visible\nconst COLOR_CLASSES = {\n  red: 'bg-red-500',\n  green: 'bg-green-500',\n};\nconst safeCls = COLOR_CLASSES[color];\n\n// FIX B: if the value truly is dynamic, declare it in CSS:\n//   @source inline(\"bg-red-500 bg-green-500\");",
+              "language": "javascript",
+              "label": "Dynamic class names still need help",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-6",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Change 4: Renamed and Removed Utilities",
+        "order": 6,
+        "content": {
+          "text": "## Change 4: Renamed and Removed Utilities\n\nThis is the part of the upgrade that touches your **markup** rather than your config, which means it is spread across every component file instead of being contained in one place. It is also the part the automated upgrade tool handles best.\n\n### Removed: Deprecated Utilities\n\nThese were deprecated and undocumented for years in v3 and are now gone:\n\n| Removed in v4 | Use instead |\n|---------------|-------------|\n| `bg-opacity-*` | an opacity modifier: `bg-black/50` |\n| `text-opacity-*` | `text-black/50` |\n| `border-opacity-*` | `border-black/50` |\n| `divide-opacity-*` | `divide-black/50` |\n| `ring-opacity-*` | `ring-black/50` |\n| `placeholder-opacity-*` | `placeholder-black/50` |\n| `flex-shrink-*` | `shrink-*` |\n| `flex-grow-*` | `grow-*` |\n| `overflow-ellipsis` | `text-ellipsis` |\n| `decoration-slice` | `box-decoration-slice` |\n| `decoration-clone` | `box-decoration-clone` |\n\n### Renamed: The Scale Shift\n\nv4 made the shadow, radius and blur scales consistent by giving every step a name. The consequence is a **silent visual change**: `shadow-sm` still works, but it no longer means what it meant in v3.\n\n| v3 | v4 |\n|----|----|\n| `shadow-sm` | `shadow-xs` |\n| `shadow` | `shadow-sm` |\n| `drop-shadow-sm` | `drop-shadow-xs` |\n| `drop-shadow` | `drop-shadow-sm` |\n| `blur-sm` | `blur-xs` |\n| `blur` | `blur-sm` |\n| `backdrop-blur-sm` | `backdrop-blur-xs` |\n| `backdrop-blur` | `backdrop-blur-sm` |\n| `rounded-sm` | `rounded-xs` |\n| `rounded` | `rounded-sm` |\n| `outline-none` | `outline-hidden` |\n| `ring` | `ring-3` |\n\nRead that table as a shift one step along the scale. The bare name (`shadow`, `rounded`, `blur`) became the `-sm` name, and the old `-sm` became `-xs`. Because both names remain valid classes, nothing errors; your corners just quietly get rounder and your shadows softer than you designed them.\n\n### Two Renames That Are Not Just Cosmetic\n\n**`outline-none` to `outline-hidden`.** In v3, `outline-none` did not actually set `outline-style: none`; it applied an invisible outline so focus rings would still show in forced-colors mode for accessibility. v4 renames that honest behaviour to `outline-hidden` and introduces a **new** `outline-none` that genuinely removes the outline. So an unchanged `focus:outline-none` in your markup silently switches from accessible to inaccessible after the upgrade. This is the single most important manual check in the whole migration.\n\n**`ring` to `ring-3`.** v3's `ring` applied a 3px ring in `blue-500`. v4's `ring` is 1px in `currentColor`, to match `border-*` and `outline-*`. So you need both a width and a color fix:\n\n{{snippet:0}}\n\n### Syntax Changes in Class Names\n\nThree smaller but easy-to-miss shifts:\n\n{{snippet:1}}\n\n### How to Check You Got It Right\n\n- Grep your codebase for `outline-none` and decide, per occurrence, whether it meant \"hide visually but stay accessible\" (`outline-hidden`) or \"truly remove\" (`outline-none`)\n- Grep for the bare `shadow`, `rounded`, `blur`, and `ring` classes and compare the rendered result against the old design, not against the class name\n- Grep for `-opacity-` and `flex-shrink`/`flex-grow`, which fail loudly as they generate no CSS at all",
+          "codeSnippets": [
+            {
+              "code": "<!-- v3: `ring` meant 3px, and defaulted to blue-500 -->\n<button class=\"focus:ring\">Save</button>\n\n<!-- v4: `ring` is 1px in currentColor, so restore BOTH -->\n<button class=\"focus:ring-3 focus:ring-blue-500\">Save</button>\n\n<!-- Same story for borders: v3 defaulted to gray-200,\n     v4 defaults to currentColor -->\n<div class=\"border\">v3: a gray border. v4: a border in the text color.</div>\n<div class=\"border border-gray-200\">Explicit, works the same in both.</div>\n\n<!-- The accessibility one -->\n<input class=\"focus:outline-none\" />   <!-- v3 meaning -->\n<input class=\"focus:outline-hidden\" /> <!-- v4 equivalent -->",
+              "language": "html",
+              "label": "ring, border and outline: restore the v3 defaults explicitly",
+              "lineNumbers": true
+            },
+            {
+              "code": "<!-- 1. CSS variables in arbitrary values: brackets become parentheses -->\n<div class=\"bg-[--brand-color]\"></div>   <!-- v3 -->\n<div class=\"bg-(--brand-color)\"></div>   <!-- v4 -->\n\n<!-- 2. The important modifier moves to the END of the class -->\n<div class=\"!flex hover:!bg-red-600\"></div>  <!-- v3 -->\n<div class=\"flex! hover:bg-red-600!\"></div>  <!-- v4 -->\n\n<!-- 3. Stacked variants now read left to right, like CSS -->\n<ul class=\"first:*:pt-0 last:*:pb-0\"></ul>   <!-- v3 -->\n<ul class=\"*:first:pt-0 *:last:pb-0\"></ul>   <!-- v4 -->\n\n<!-- 4. Commas in grid/object arbitrary values must be underscores -->\n<div class=\"grid-cols-[max-content,auto]\"></div>   <!-- v3 -->\n<div class=\"grid-cols-[max-content_auto]\"></div>   <!-- v4 -->",
+              "language": "html",
+              "label": "Class-name syntax changes",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-7",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Change 5: Changed Defaults and Preflight",
+        "order": 7,
+        "content": {
+          "text": "## Change 5: Changed Defaults and Preflight\n\nThe renames in the previous step at least leave a visible trace in your markup. This category is harder: the class name is identical, the markup is untouched, and the rendered result is different. These are the changes that produce a \"nothing looks broken, but something looks off\" upgrade.\n\n### The Changed Defaults\n\n| What | v3 behaviour | v4 behaviour |\n|------|--------------|--------------|\n| `border-*` / `divide-*` with no color | your configured `gray-200` | `currentColor` |\n| `ring` with no color | `blue-500`, 3px | `currentColor`, 1px |\n| `::placeholder` color | your configured `gray-400` | current text color at 50% opacity |\n| `<button>` cursor | `cursor: pointer` | `cursor: default` (the browser default) |\n| `<dialog>` margin | browser default (auto-centred) | reset to 0, like every other element |\n| `hidden` attribute vs `block`/`flex` | the display class won | the `hidden` attribute wins |\n| `hover:` on touch devices | always applied | only when `@media (hover: hover)` |\n| `transition` / `transition-colors` | did not include `outline-color` | includes `outline-color` |\n\n### The Right Fix and the Compatibility Fix\n\nFor each of these you have two options, and they are not equally good.\n\nThe **right fix** is to be explicit in your markup: write `border border-gray-200` instead of relying on a default, add `ring-blue-500` wherever you relied on the default ring color. This is what the Tailwind team means by \"v4 is less opinionated\" and it is what a new v4 project would look like.\n\nThe **compatibility fix** is to restore the v3 behaviour globally in your CSS. This is useful when you are upgrading a large codebase and cannot audit every `border` in one sitting:\n\n{{snippet:0}}\n\nFor the ring defaults specifically there are dedicated theme variables, though the docs explicitly label them compatibility-only and not idiomatic v4:\n\n```css\n@theme {\n  --default-ring-width: 3px;\n  --default-ring-color: var(--color-blue-500);\n}\n```\n\nTreat the compatibility block as scaffolding with a planned removal date, not as the end state.\n\n### Selector Changes: space-* and divide-*\n\nFor performance on large pages, the generated selector changed:\n\n{{snippet:1}}\n\nThis only bites if you were using these utilities on inline elements or adding your own margins to children to tweak spacing. The recommended fix is not to patch the selector but to move to a flex or grid layout with `gap`, which never had this class of problem:\n\n```html\n<!-- Fragile in both versions -->\n<div class=\"space-y-4 p-4\">...</div>\n\n<!-- Robust -->\n<div class=\"flex flex-col gap-4 p-4\">...</div>\n```\n\n### Hover on Touch Devices\n\nv4 wraps `hover:` in `@media (hover: hover)`, so a hover style no longer fires on tap. If your site depended on tap-triggers-hover, you can restore the old behaviour with a custom variant:\n\n```css\n@custom-variant hover (&:hover);\n```\n\nThe better answer is to treat hover as an enhancement and make sure every hover-only interaction has a real tap or click path.\n\n### How to Check You Got It Right\n\n- Load the upgraded app side by side with the old one and compare **borders, focus rings, placeholders, and button cursors** specifically, since those are the four you will otherwise ship broken\n- Tap through a mobile viewport and confirm nothing important is reachable only via hover\n- If you added the compatibility `@layer base` block, leave a comment naming it as temporary so a future reader knows it is not idiomatic v4",
+          "codeSnippets": [
+            {
+              "code": "/* Compatibility block: restores v3 defaults wholesale.\n   Useful during a large migration; remove it once the\n   markup has been made explicit. */\n\n@layer base {\n  /* v3 default border/divide color */\n  *,\n  ::after,\n  ::before,\n  ::backdrop,\n  ::file-selector-button {\n    border-color: var(--color-gray-200, currentColor);\n  }\n\n  /* v3 default placeholder color */\n  input::placeholder,\n  textarea::placeholder {\n    color: var(--color-gray-400);\n  }\n\n  /* v3 pointer cursor on buttons */\n  button:not(:disabled),\n  [role=\"button\"]:not(:disabled) {\n    cursor: pointer;\n  }\n\n  /* v3 centred dialogs */\n  dialog {\n    margin: auto;\n  }\n}",
+              "language": "css",
+              "label": "Restoring v3 defaults during migration",
+              "lineNumbers": true
+            },
+            {
+              "code": "/* space-y-4 */\n/* v3 */ .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }\n/* v4 */ .space-y-4 > :not(:last-child)               { margin-bottom: 1rem; }\n\n/* divide-y-4 */\n/* v3 */ .divide-y-4 > :not([hidden]) ~ :not([hidden]) { border-top-width: 4px; }\n/* v4 */ .divide-y-4 > :not(:last-child)               { border-bottom-width: 4px; }\n\n/* Note the direction flip: v3 pushed every element except the first\n   DOWN; v4 pushes every element except the last UP. Same visual result\n   in the common case, different result as soon as you were adding your\n   own margins to specific children. */",
+              "language": "css",
+              "label": "The space-* and divide-* selector change",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-8",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "What v4 Adds That v3 Never Had",
+        "order": 8,
+        "content": {
+          "text": "## What v4 Adds That v3 Never Had\n\nSo far this module has been about things that broke. This step is the other half of the argument: capabilities that simply did not exist in the version you learned.\n\n### Dynamic Utility Values\n\nIn v3, every utility value had to exist in your theme scale, or you dropped into arbitrary-value brackets. In v4, spacing, grid columns, and data attributes are all derived dynamically:\n\n{{snippet:0}}\n\nEvery spacing utility is now computed from a single `--spacing` variable, so `w-17` and `pr-29` work without you ever configuring them. This is why a chunk of arbitrary-value syntax in old code can simply be deleted during an upgrade.\n\n### Container Queries in Core\n\nIn v3 this needed the `@tailwindcss/container-queries` plugin. In v4 it ships with the framework, including max-width variants and ranges:\n\n{{snippet:1}}\n\nThis matters for real component work: a card that lays out based on **its own width** rather than the viewport width is reusable in a sidebar and in a full-width grid without extra props.\n\n### 3D Transforms\n\nv3 had `rotate-*`, `scale-*` and `translate-*` in two dimensions. v4 adds the third: `rotate-x-*`, `rotate-y-*`, `translate-z-*`, `scale-z-*`, plus `perspective-*`, `perspective-origin-*` and `transform-3d`.\n\n```html\n<div class=\"perspective-distant\">\n  <article class=\"rotate-x-51 rotate-z-43 transform-3d\">...</article>\n</div>\n```\n\nOne caveat carried over from the upgrade guide: because `rotate-*`, `scale-*` and `translate-*` now map onto the individual CSS `rotate`/`scale`/`translate` properties, `transform-none` no longer resets them. Reset the individual property instead (`scale-none`).\n\n### Expanded Gradients\n\n| Capability | Example |\n|------------|---------|\n| Angles | `bg-linear-45 from-indigo-500 to-pink-500` |\n| Radial | `bg-radial-[at_25%_25%] from-white to-zinc-900` |\n| Conic | `bg-conic from-red-600 to-red-600` |\n| Interpolation mode | `bg-linear-to-r/oklch from-indigo-500 to-teal-400` |\n\nNote the rename hiding in that table: **`bg-gradient-*` became `bg-linear-*`**, to make room for radial and conic siblings. Gradient variants also behave more predictably now: in v3, overriding one stop in a variant reset the whole gradient; in v4 the other stops are preserved, so you use `via-none` explicitly if you genuinely want to drop back to a two-stop gradient.\n\n### Modernized P3 Color Palette\n\nThe default palette moved from `rgb()` to `oklch()`, using the wider display gamut for more vivid color. The balance between colors was deliberately preserved, so this should not read as a breaking change, but on a P3-capable display your blues and greens will look noticeably richer than the same class did in v3.\n\n### Smaller Additions Worth Knowing\n\n- **`@starting-style`** support: enter and exit transitions with no JavaScript\n- **`not-*` variant**: style an element only when it does *not* match another variant, selector, or media query\n- New utilities for `color-scheme`, `field-sizing`, `inert`, and complex shadows\n- **`@utility` directive** replaces `@layer utilities` for defining custom utilities, and custom utilities are now sorted by how many properties they define, so a `.btn` component utility can be overridden by a plain Tailwind utility without a specificity fight\n\n{{snippet:2}}",
+          "codeSnippets": [
+            {
+              "code": "<!-- Any grid size, no config -->\n<div class=\"grid grid-cols-15\">...</div>\n\n<!-- Any spacing value, derived from --spacing -->\n<div class=\"w-17 pr-29 mt-8\">...</div>\n\n<!-- Boolean data attributes as variants, no config -->\n<div data-current class=\"opacity-75 data-current:opacity-100\">...</div>",
+              "language": "html",
+              "label": "Dynamic values: no theme entry required",
+              "lineNumbers": false
+            },
+            {
+              "code": "<!-- Style children by the CONTAINER width, not the viewport -->\n<div class=\"@container\">\n  <div class=\"grid grid-cols-1 @sm:grid-cols-3 @lg:grid-cols-4\">...</div>\n</div>\n\n<!-- max-width container queries -->\n<div class=\"@container\">\n  <div class=\"grid grid-cols-3 @max-md:grid-cols-1\">...</div>\n</div>\n\n<!-- stack min and max for a range -->\n<div class=\"@container\">\n  <div class=\"flex @min-md:@max-xl:hidden\">...</div>\n</div>",
+              "language": "html",
+              "label": "Container queries, built into v4 core",
+              "lineNumbers": true
+            },
+            {
+              "code": "/* v3: custom utilities went through @layer */\n@layer utilities {\n  .tab-4 { tab-size: 4; }\n}\n@layer components {\n  .btn {\n    border-radius: 0.5rem;\n    padding: 0.5rem 1rem;\n    background-color: ButtonFace;\n  }\n}\n\n/* v4: the dedicated @utility API, because v4 uses\n   native cascade layers and no longer hijacks @layer */\n@utility tab-4 {\n  tab-size: 4;\n}\n@utility btn {\n  border-radius: 0.5rem;\n  padding: 0.5rem 1rem;\n  background-color: ButtonFace;\n}",
+              "language": "css",
+              "label": "@layer utilities (v3) vs @utility (v4)",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-9",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "The Upgrade Path: Using the Automated Tool",
+        "order": 9,
+        "content": {
+          "text": "## The Upgrade Path: Using the Automated Tool\n\nTailwind ships an official codemod that does most of the migration for you. For a typical project it handles dependencies, the config-to-CSS conversion, and the class renames across your templates.\n\n{{snippet:0}}\n\n### What the Tool Does\n\n- Updates `package.json` dependencies (adds `@tailwindcss/postcss` or `@tailwindcss/vite`, removes `autoprefixer` and `postcss-import`)\n- Converts `tailwind.config.js` into a `@theme` block in your CSS\n- Replaces the `@tailwind` directives with `@import \"tailwindcss\"`\n- Rewrites renamed utility classes across your template files (`shadow` to `shadow-sm`, `ring` to `ring-3`, `outline-none` to `outline-hidden`, and the rest)\n- Simplifies arbitrary values that v4 no longer needs (an old `w-[68px]` style workaround where a dynamic value now suffices)\n\n### Requirements and Discipline\n\n**Node.js 20 or higher is required.** Check with `node -v` before you start; an older Node is the most common reason the tool refuses to run.\n\nThe workflow that makes this safe:\n\n1. **Commit everything first.** The tool rewrites files in place.\n2. **Run it on a fresh branch**, never directly on `main`.\n3. **Read the diff file by file.** This is the step people skip and regret. The tool is good, not omniscient.\n4. **Run the app and compare it visually** against the old version before merging.\n\n### What the Tool Cannot Do For You\n\nThe codemod rewrites what it can see. It cannot reason about intent, so these stay on you:\n\n- **`outline-none` semantics.** The tool rewrites it to `outline-hidden`, which preserves v3 behaviour. But if a given usage actually wanted to remove the outline entirely, only you know that.\n- **Class names built at runtime.** String-concatenated classes are invisible to it (and to the scanner). See the content-detection step.\n- **Changed defaults.** Borders moving to `currentColor` and buttons losing `cursor: pointer` are rendering changes, not text changes, so there is nothing for a codemod to rewrite.\n- **Third-party plugins and UI libraries.** Any Tailwind plugin in your project needs its own v4-compatible release. Check each one before upgrading.\n- **CSS preprocessors.** v4 is explicitly not designed to be used with Sass, Less, or Stylus. If your project uses one, that is an architectural decision to make before you start, not a detail to resolve mid-migration.\n- **`@apply` in scoped stylesheets.** Any CSS that is bundled separately (CSS modules, a Vue or Svelte `<style>` block) no longer sees your theme variables and custom utilities. Each such file needs a `@reference` line, or better, should use the CSS variables directly.\n\n{{snippet:1}}",
+          "codeSnippets": [
+            {
+              "code": "# 0. Make sure you are on Node 20 or newer\nnode -v\n\n# 1. Clean tree, new branch\ngit status           # must be clean\ngit checkout -b chore/tailwind-v4\n\n# 2. Run the official upgrade tool\nnpx @tailwindcss/upgrade\n\n# 3. Inspect EVERY change before trusting it\ngit diff --stat\ngit diff\n\n# 4. Run the app and compare against the old build\nnpm run dev",
+              "language": "bash",
+              "label": "The safe upgrade workflow",
+              "lineNumbers": false
+            },
+            {
+              "code": "<!-- A Vue/Svelte <style> block is bundled separately, so in v4\n     it cannot see your theme variables or custom utilities. -->\n\n<!-- Option A: pull the definitions in with @reference.\n     This adds no duplicated CSS to your bundle. -->\n<style>\n  @reference \"../../app.css\";\n  h1 { @apply text-2xl font-bold text-red-500; }\n</style>\n\n<!-- Option B (preferred): skip @apply and use the CSS variable\n     directly. Faster, because Tailwind never processes it. -->\n<style>\n  h1 { color: var(--color-red-500); font-size: var(--text-2xl); }\n</style>",
+              "language": "html",
+              "label": "@apply in scoped stylesheets needs @reference in v4",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-10",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Hands-On Walkthrough: Upgrading Your Module 3 Project",
+        "order": 10,
+        "content": {
+          "text": "## Hands-On Walkthrough: Upgrading Your Module 3 Project\n\nTake the storefront or product-catalog project you built in Module 3 Week 2 and walk it through the upgrade by hand. Doing it manually once, before you ever use the codemod, is what makes the diff readable the next time.\n\n### Step A: Replace the Dependencies\n\n```bash\nnpm uninstall autoprefixer postcss-import\nnpm install tailwindcss @tailwindcss/postcss\n```\n\nIf the project is Vite-based, install `@tailwindcss/vite` instead of `@tailwindcss/postcss` and register it in `vite.config.ts`.\n\n### Step B: Rewrite the PostCSS Config\n\n{{snippet:0}}\n\n### Step C: Rewrite the CSS Entry File\n\nYour `src/input.css` from Module 3 started with the three directives. Replace all three with one import, then port your theme:\n\n{{snippet:1}}\n\nDelete `tailwind.config.js` once every token has moved. Delete `postcss.config.js` too if you switched to the Vite plugin.\n\n### Step D: Fix the Class Names\n\nWork through your markup with this checklist. In the Module 3 product-card exercises you almost certainly used at least the first three:\n\n| Find | Replace with | Why |\n|------|--------------|-----|\n| `rounded` | `rounded-sm` | scale shifted one step |\n| `rounded-sm` | `rounded-xs` | scale shifted one step |\n| `shadow` | `shadow-sm` | scale shifted one step |\n| `shadow-sm` | `shadow-xs` | scale shifted one step |\n| `shadow-md` | `shadow-md` | unchanged, named values are safe |\n| `ring` | `ring-3 ring-blue-500` | width 3px to 1px, color blue to current |\n| `focus:outline-none` | `focus:outline-hidden` | keeps the accessible behaviour |\n| `border` | `border border-gray-200` | default color is now `currentColor` |\n| `bg-gradient-to-r` | `bg-linear-to-r` | renamed for radial/conic siblings |\n| `bg-opacity-50` | `bg-black/50` | removed in favour of the modifier |\n| `flex-shrink-0` | `shrink-0` | removed in favour of the short name |\n\nDo the renames **from the most specific to the least specific**. If you replace `shadow` before `shadow-sm`, you will turn `shadow-sm` into `shadow-sm-sm` and have a worse problem than you started with. Rename `shadow-sm` to `shadow-xs` first, then `shadow` to `shadow-sm`.\n\n### Step E: Verify\n\nRun the project and check these five things specifically, because they are the ones that change silently:\n\n1. **Card corners and shadows** match the old design (the scale shift)\n2. **Every border is visible and the right color** (the `currentColor` default)\n3. **Tab-key focus rings are still visible** on buttons and inputs (the `outline-none` trap)\n4. **Buttons still show a pointer cursor** on hover, or you accepted the new default deliberately\n5. **Placeholders in the contact form** are still readable against the background\n\n### Step F: Try Something Only v4 Can Do\n\nTo confirm you are genuinely on v4 and not serving a cached v3 build, add one class that does not exist in v3:\n\n```html\n<!-- A grid size v3 would need config for -->\n<div class=\"grid grid-cols-15\">...</div>\n\n<!-- A spacing value v3 would need arbitrary brackets for -->\n<div class=\"w-17\">...</div>\n\n<!-- Container queries, which needed a plugin in v3 -->\n<div class=\"@container\">\n  <div class=\"grid grid-cols-1 @md:grid-cols-3\">...</div>\n</div>\n```\n\nIf those render, the upgrade is real.",
+          "codeSnippets": [
+            {
+              "code": "// BEFORE (v3) - postcss.config.js\nmodule.exports = {\n  plugins: {\n    'postcss-import': {},\n    tailwindcss: {},\n    autoprefixer: {},\n  },\n};\n\n// AFTER (v4) - postcss.config.mjs\nexport default {\n  plugins: {\n    '@tailwindcss/postcss': {},\n  },\n};",
+              "language": "javascript",
+              "label": "Step B: the PostCSS config shrinks to one plugin",
+              "lineNumbers": true
+            },
+            {
+              "code": "/* ================= BEFORE (v3) ================= */\n/* src/input.css */\n@tailwind base;\n@tailwind components;\n@tailwind utilities;\n\n/* ...and separately, tailwind.config.js:\n   module.exports = {\n     content: ['./*.html', './src/**/*.{html,js}'],\n     theme: { extend: { colors: { brand: { 500: '#2563eb' } } } },\n     plugins: [],\n   };\n*/\n\n/* ================= AFTER (v4) ================== */\n/* src/input.css - this is now the ONLY config file */\n@import \"tailwindcss\";\n\n@theme {\n  /* was theme.extend.colors.brand.500 */\n  --color-brand-500: oklch(0.55 0.21 258);\n  /* was theme.extend.fontFamily.display */\n  --font-display: \"Satoshi\", \"sans-serif\";\n}\n\n/* No `content` array: v4 finds your templates automatically. */",
+              "language": "css",
+              "label": "Step C: three directives and a JS config become one CSS file",
+              "lineNumbers": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "tw4-step-11",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Should You Upgrade? A Decision Guide",
+        "order": 11,
+        "content": {
+          "text": "## Should You Upgrade? A Decision Guide\n\n\"Upgrade because it is newer\" is not an engineering argument. Here is how to actually decide, and how to defend the decision in a code review or an interview.\n\n### Upgrade When\n\n- **The project is new.** Starting on v4 costs nothing; starting on v3 means you have scheduled this migration for later.\n- **Your browser support target allows it.** Safari 16.4+, Chrome 111+, Firefox 128+ covers the overwhelming majority of current traffic. Check your analytics, do not guess.\n- **Build times hurt.** A large project with slow incremental rebuilds is the clearest win: those are the 100x-faster builds.\n- **You want container queries or 3D transforms** without adding plugins.\n- **Your plugin and UI-library dependencies all have v4-compatible releases.** Verify this *before* starting, not during.\n\n### Stay on v3.4 When\n\n- **You must support older browsers.** v4 depends on `@property` and `color-mix()` for core features; there is no polyfill path. Staying on v3.4 here is the correct call, and 3.4 is still a maintained, perfectly good framework.\n- **A critical dependency has no v4 release yet.** A UI kit or Tailwind plugin that has not migrated will block you.\n- **Your stylesheets run through Sass, Less, or Stylus.** v4 is explicitly not designed for this. Either plan to remove the preprocessor first, or stay put.\n- **You are mid-sprint on a deadline.** This is a migration, not a patch bump. Schedule it as its own piece of work.\n\n### The Honest Cost Estimate\n\nFor a project the size of your Module 3 storefront, the automated tool plus a careful visual review is roughly an afternoon. For a production codebase with dozens of components, third-party plugins, and a design system, budget days, and budget most of that time for **review**, not for running the command.\n\n### What You Should Be Able to Explain Now\n\nIf someone asks you about Tailwind v4 in an interview, you should be able to answer these without looking anything up:\n\n1. **What is the single biggest change?** Configuration moved from a JavaScript file into CSS, via `@theme`, with every design token emitted as a native CSS variable.\n2. **Why is it faster?** A ground-up engine rewrite plus modern CSS primitives; incremental rebuilds that generate no new CSS complete in microseconds.\n3. **What is the riskiest breaking change?** The silent ones: the shadow/radius/blur scale shifting one step, `border` defaulting to `currentColor`, and `outline-none` changing meaning, because none of them produce an error.\n4. **Why would a team deliberately not upgrade?** Browser support. v4 requires Safari 16.4+, Chrome 111+, Firefox 128+, with no fallback.\n5. **How would you do it?** Clean branch, `npx @tailwindcss/upgrade`, review the full diff by hand, then a visual comparison pass focused on borders, focus rings, shadows, and cursors.\n\n### Wrap-Up\n\nModule 3 taught you Tailwind as a utility-first way of thinking: compose small single-purpose classes instead of writing bespoke CSS. **That mental model did not change in v4 at all.** `flex`, `p-4`, `text-blue-600`, and responsive prefixes work exactly as you learned them.\n\nWhat changed is the machinery around it: how you install it, where you configure it, and a short list of class names. Which is a good summary of most major-version upgrades you will meet in this career: the concepts carry over, the plumbing moves, and the professional skill is knowing precisely which is which."
+        }
+      }
+    ]
+  },
+  {
+    "id": "enhancing-your-software-engineering-portfolio",
+    "title": "Enhancing Your Software Engineering Portfolio",
+    "description": "Tips and strategies for turning your bootcamp projects into a strong, recruiter-ready software engineering portfolio.",
+    "steps": [
+      {
+        "id": "esep-step-1",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Why Your Portfolio Matters",
+        "order": 1,
+        "content": {
+          "text": "## Why Your Portfolio Matters\n\nA portfolio is concrete proof of what a software engineer can actually do — it goes far beyond a CV or a list of technologies you claim to know. Recruiters and hiring managers pay attention to portfolios because they:\n\n- Show that you can solve real problems, not just recite theory\n- Provide evidence of consistent, quality work over time\n- Give you something concrete to talk through in a technical interview\n\nThroughout this bootcamp you have already built several projects — but project work done while learning is usually not polished enough to show the public: exercise-style folder structures, thin READMEs, or no documented API/design decisions at all. This Special Module is about turning those bootcamp projects into a portfolio worth showing to a recruiter, with the help of an AI coding assistant (e.g. Kiro, Claude Code, or Copilot).\n\n### The Workflow: AI Coding Assistant + Markdown Guide Files\n\nThe strategy is simple: you give an AI coding assistant a **Markdown guide file** describing how a project should be structured and presented, then ask the AI to rework your project (code, documentation, and presentation) to match that guide. It is similar to handing a written brief to a colleague.\n\nThere are three guide files, covered one at a time over the next steps:\n\n1. **Backend project spec** (TaskFlow API) — the reference for tidying up your backend project.\n2. **Frontend project spec** (TaskFlow Web) — the reference for tidying up your frontend project.\n3. **Portfolio website guideline** — the reference for building the website that showcases both projects.\n\nFor every section covered from here on, the goal is not just to know what it contains, but to be able to answer two questions on your own work: **why does this section matter**, and **how do I know I wrote it well**? Study each file, adapt it to your own project's context, and only then hand it to your AI coding assistant as a rewrite instruction."
+        }
+      },
+      {
+        "id": "esep-step-2",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Guide File 1: Backend Spec (TaskFlow API) — Overview",
+        "order": 2,
+        "content": {
+          "text": "## Guide File 1: Backend Spec (TaskFlow API) — Overview\n\nThe first file is a **backend project specification** called `task-management-backend-spec.md`. It shows how a simple REST API (TaskFlow API — project and task management) should be documented, from the functional side (user stories, business rules) through the technical side (tech stack, architecture, folder structure, data models, endpoint list, request/response examples, error handling, and setup instructions).\n\n### Why This File Matters\n\nAn AI coding assistant can only rewrite your project as well as you brief it. A vague instruction like \"clean up my backend\" gives it nothing to aim for. This spec format gives it a precise target: exactly which sections your documentation should have and what each one needs to contain.\n\n### How to Check You Adapted It Well\n\n- Every placeholder value (project name, entities, endpoints, tech stack) reflects **your** project, not TaskFlow's\n- No section is left as generic filler — if something in your project doesn't exist yet (e.g. no auth), say so explicitly instead of deleting the section silently\n- You could hand this file to someone who has never seen your code and they would understand what it does\n\nThe next few steps zoom into the sections most worth double-checking. Full file content:\n\n{{snippet:0}}",
+          "codeSnippets": [
+            {
+              "code": "## Project Specification — Task Management API\n\n## Part A — Functional\n\n### 1. Project Overview\n- **Project name:** TaskFlow API\n- **One-line description:** A REST API for managing projects and tasks with user assignment.\n\n### 2. Actors / Consumers\n| Actor | Description |\n|-------|-------------|\n| User | Registers, logs in, creates projects and tasks |\n| Assignee | A user a task is assigned to |\n| Client App | Web/mobile app that calls the API |\n\n### 3. Features (User Stories)\n- As a User, I want to register and log in, so that my data is protected.\n- As a User, I want to create a project, so that I can group related tasks.\n- As a User, I want to add tasks to a project, so that work is organized.\n- As a User, I want to assign a task to a member, so that responsibility is clear.\n- As a User, I want to update a task's status, so that progress is tracked.\n\n### 4. Business Rules\n- A task must belong to exactly one project.\n- Only the project owner can add or delete tasks in it.\n- Task status must be one of: `todo`, `in_progress`, `done`.\n- A task can be assigned to at most one user.\n\n### 5. Out of Scope\n- Real-time notifications (no websockets).\n- File attachments on tasks.\n- Frontend / UI (this is API only).\n\n---\n\n## Part B — Technical\n\n### 1. Tech Stack\n| Layer | Technology | Why |\n|-------|-----------|-----|\n| Language/Runtime | Node.js | Familiar, fast to build with |\n| Framework | Express | Simple routing for REST APIs |\n| Database | PostgreSQL | Relational data (users, projects, tasks) |\n| Auth | JWT | Stateless token-based auth |\n| Hosting | Railway | Free tier, easy deploy |\n\n### 2. Architecture\n```\n[Client App] --> [Express Routes] --> [Controllers] --> [Services] --> [PostgreSQL]\n                                   \\--> [Auth Middleware]\n```\n\n### 3. Folder Structure\n```\ntaskflow/\n├── src/\n│   ├── routes/        # endpoint definitions\n│   ├── controllers/   # handle requests/responses\n│   ├── services/      # business logic\n│   ├── models/        # database queries\n│   └── middleware/    # auth, error handling\n├── tests/\n└── README.md\n```\n\n### 4. Data Models\n\n**User**\n| Field | Type | Notes |\n|-------|------|-------|\n| id | integer | primary key |\n| name | string | required |\n| email | string | unique |\n| password | string | hashed |\n| created_at | timestamp | auto |\n\n**Project**\n| Field | Type | Notes |\n|-------|------|-------|\n| id | integer | primary key |\n| owner_id | integer | FK -> User.id |\n| name | string | required |\n| created_at | timestamp | auto |\n\n**Task**\n| Field | Type | Notes |\n|-------|------|-------|\n| id | integer | primary key |\n| project_id | integer | FK -> Project.id |\n| assignee_id | integer | FK -> User.id (nullable) |\n| title | string | required |\n| status | string | todo / in_progress / done |\n| due_date | date | optional |\n| created_at | timestamp | auto |\n\n### 5. API Endpoints\n| Method | Endpoint | Auth? | Description |\n|--------|----------|-------|-------------|\n| POST | /auth/register | No | Create an account |\n| POST | /auth/login | No | Log in, get JWT |\n| GET | /projects | Yes | List my projects |\n| POST | /projects | Yes | Create a project |\n| GET | /projects/:id/tasks | Yes | List tasks in a project |\n| POST | /projects/:id/tasks | Yes | Add a task |\n| PUT | /tasks/:id | Yes | Update a task (status, assignee) |\n| DELETE | /tasks/:id | Yes | Delete a task |\n\n### 6. Request / Response Example\n\n**POST /projects/1/tasks**\n```json\n// Request\n{\n  \"title\": \"Design database schema\",\n  \"assignee_id\": 2,\n  \"due_date\": \"2026-07-01\"\n}\n\n// Response (201)\n{\n  \"id\": 10,\n  \"project_id\": 1,\n  \"assignee_id\": 2,\n  \"title\": \"Design database schema\",\n  \"status\": \"todo\",\n  \"due_date\": \"2026-07-01\",\n  \"created_at\": \"2026-06-24T09:00:00Z\"\n}\n```\n\n### 7. Error Handling\n| Code | Meaning | When |\n|------|---------|------|\n| 400 | Bad Request | missing title or invalid status |\n| 401 | Unauthorized | missing/invalid token |\n| 403 | Forbidden | user is not the project owner |\n| 404 | Not Found | project or task doesn't exist |\n| 500 | Server Error | unexpected failure |\n\n### 8. Setup & Run\n```bash\n## install\nnpm install\n\n## set environment variables (.env)\n## DATABASE_URL=postgres://...\n## JWT_SECRET=your_secret\n\n## run\nnpm run dev\n```",
+              "language": "markdown",
+              "label": "task-management-backend-spec.md",
+              "lineNumbers": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "esep-step-3",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Backend Spec — Key Section: Tech Stack & Architecture",
+        "order": 3,
+        "content": {
+          "text": "## Backend Spec — Key Section: Tech Stack & Architecture\n\n### Why This Section Matters\n\nA tech stack list without justification just reads as name-dropping. What actually shows engineering judgment is being able to say *why* each piece was chosen — this is what separates \"I used PostgreSQL\" from \"I used PostgreSQL because the data is relational.\" The architecture diagram matters for the same reason at a system level: it is the fastest way for a reviewer to understand how a request flows through your system, without reading a single line of code.\n\n### How to Check You Wrote It Well\n\n- Every row in your Tech Stack table has a \"Why\" that names an actual reason, not a restatement of the technology name (e.g. not \"Express — because it's Express\")\n- Your architecture diagram is one line/glance-readable, and explicitly shows where auth/middleware sits in the flow — not just the happy path\n- You could explain either section out loud in an interview without notes\n\nExample of the kind of one-line diagram to aim for:\n\n```\n[Client App] --> [Express Routes] --> [Controllers] --> [Services] --> [PostgreSQL]\n                                   \\\\--> [Auth Middleware]\n```\n\nThis is also exactly the artifact the Portfolio Website Guideline later asks you to include for backend-heavy projects — write it once here, reuse it there."
+        }
+      },
+      {
+        "id": "esep-step-4",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Backend Spec — Key Section: API Endpoints & Data Models",
+        "order": 4,
+        "content": {
+          "text": "## Backend Spec — Key Section: API Endpoints & Data Models\n\n### Why This Section Matters\n\nThis is the section an AI coding assistant relies on most to actually generate or refactor working code — vague prose here produces vague (or wrong) code. Precision matters more than completeness: a short, exact spec beats a long, ambiguous one.\n\n### How to Check You Wrote It Well\n\n- Every entity's table lists its foreign keys and constraints explicitly (`owner_id | integer | FK -> User.id`, `email | string | unique`) — not just field names and types\n- Every endpoint states its HTTP method, whether auth is required, and a one-line description, for example:\n\n| Method | Endpoint | Auth? | Description |\n|--------|----------|-------|-------------|\n| POST | /projects/:id/tasks | Yes | Add a task |\n\n- At least one endpoint has a **worked request/response example** with real field values, not just a schema — this removes ambiguity that plain prose leaves for the AI (or a human) to guess at\n- Your error handling table maps status codes to your actual failure conditions, not a generic list copied without checking whether your API really returns them\n\nIf any of these are missing, that's the gap to fix before handing the file to your AI assistant — not after."
+        }
+      },
+      {
+        "id": "esep-step-4b",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Backend Spec — Key Section: Business Rules & Error Handling",
+        "order": 5,
+        "content": {
+          "text": "## Backend Spec — Key Section: Business Rules & Error Handling\n\n### Why This Section Matters\n\nBusiness Rules capture the constraints a data model alone can't express — things like \"a task can be assigned to at most one user.\" If you skip documenting these, an AI assistant rewriting your code has no way to know they should be enforced, and will happily generate code that runs but silently violates them. This is one of the most common reasons an AI-assisted rewrite looks fine but behaves incorrectly.\n\n### How to Check You Wrote It Well\n\n- Each business rule is a testable statement, not a vague intention — compare \"only the owner can delete tasks\" (testable) to \"permissions should be handled properly\" (not testable)\n- You listed rules your code *actually enforces today*, not rules you wish it enforced — don't document aspirational behavior as if it already exists\n- Your error handling table pairs every status code with a plain-language \"when,\" for example:\n\n| Code | Meaning | When |\n|------|---------|------|\n| 403 | Forbidden | user is not the project owner |\n| 404 | Not Found | project or task doesn't exist |\n\n- You can trace each error code back to a business rule or a data constraint above it — if a code is listed but you can't say which rule triggers it, that's a sign the rule itself is missing or the code doesn't exist yet"
+        }
+      },
+      {
+        "id": "esep-step-5",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Guide File 2: Frontend Spec (TaskFlow Web) — Overview",
+        "order": 6,
+        "content": {
+          "text": "## Guide File 2: Frontend Spec (TaskFlow Web) — Overview\n\nThe second file is a **frontend project specification** called `task-management-frontend-spec.md`, the companion to the backend spec from the previous steps. It covers the functional side (user roles, user stories, screen list) and the technical side (tech stack, folder structure, routing, component list, API integration, setup) for a task management web app called TaskFlow Web.\n\n### Why This File Matters\n\nA frontend spec that only lists components misses the point — a frontend exists to serve user needs through specific screens, backed by specific API calls. Documenting it this way keeps an AI assistant (and you) focused on behavior, not just file names.\n\n### How to Check You Adapted It Well\n\n- Every screen in your Screens table traces back to at least one user story — if a screen exists that no story explains, ask why it's there\n- Your component list uses names that match what's actually in your codebase, not aspirational or outdated names\n- Your API Integration table is consistent with the backend spec's endpoint list from the previous steps — same paths, same methods\n\nThe next couple of steps zoom into the sections most worth double-checking. Full file content:\n\n{{snippet:0}}",
+          "codeSnippets": [
+            {
+              "code": "## Project Specification — Task Management App\n\n## Part A — Functional\n\n### 1. Project Overview\n- **App name:** TaskFlow Web\n- **One-line description:** A web app for teams to create projects, manage tasks, and track progress.\n\n### 2. User Roles\n| Role | Description |\n|------|-------------|\n| User | Logs in, creates projects, manages their own tasks |\n| Assignee | A user shown as responsible for a task |\n\n### 3. Features (User Stories)\n- As a User, I want to log in, so that I can access my projects.\n- As a User, I want to see a list of my projects, so that I can pick one to work on.\n- As a User, I want to add a task to a project, so that work is captured.\n- As a User, I want to drag a task between columns, so that I can update its status easily.\n- As a User, I want to assign a task to a member, so that responsibility is clear.\n\n### 4. Screens / Pages\n| Screen | Purpose | Key elements |\n|--------|---------|--------------|\n| Login | Authenticate the user | Email field, password field, login button |\n| Register | Create an account | Name, email, password fields |\n| Dashboard | List user's projects | Project cards, \"New Project\" button |\n| Project Board | Show tasks by status | Columns (To Do / In Progress / Done), task cards, \"Add Task\" button |\n| Task Detail | View/edit a task | Title, status, assignee, due date |\n\n### 5. Out of Scope\n- Real-time updates (no live sync between users).\n- Mobile-specific design (desktop-first).\n- Offline mode.\n\n---\n\n## Part B — Technical\n\n### 1. Tech Stack\n| Layer | Technology | Why |\n|-------|-----------|-----|\n| Framework | React (Vite) | Component-based, fast dev server |\n| Styling | Tailwind CSS | Quick, consistent styling |\n| State | Context API | Share auth/user data across components |\n| Routing | React Router | Multiple pages + protected routes |\n| API calls | axios | Simple HTTP requests with token headers |\n\n### 2. Folder Structure\n```\ntaskflow-web/\n├── src/\n│   ├── pages/          # Login, Dashboard, ProjectBoard\n│   ├── components/     # TaskCard, ProjectCard, Navbar\n│   ├── services/       # api.js (axios setup, API calls)\n│   ├── context/        # AuthContext\n│   └── App.jsx\n└── README.md\n```\n\n### 3. Pages & Routes\n| Route | Page | Auth? |\n|-------|------|-------|\n| /login | Login | No |\n| /register | Register | No |\n| /dashboard | Dashboard | Yes |\n| /projects/:id | Project Board | Yes |\n\n### 4. Components\n| Component | Purpose |\n|-----------|---------|\n| Navbar | Top bar with logo and logout button |\n| ProjectCard | Shows one project on the dashboard |\n| TaskColumn | A status column (To Do / In Progress / Done) |\n| TaskCard | Shows one task with title and assignee |\n| TaskModal | Form to create or edit a task |\n| ProtectedRoute | Redirects to /login if not authenticated |\n\n### 5. API Integration\n| Action | Method | Endpoint |\n|--------|--------|----------|\n| Register | POST | /auth/register |\n| Login | POST | /auth/login |\n| Get projects | GET | /projects |\n| Create project | POST | /projects |\n| Get tasks | GET | /projects/:id/tasks |\n| Create task | POST | /projects/:id/tasks |\n| Update task | PUT | /tasks/:id |\n| Delete task | DELETE | /tasks/:id |\n\n> The JWT token is attached to every request as `Authorization: Bearer <token>`.\n\n### 6. Setup & Run\n```bash\n## install\nnpm install\n\n## set environment variables (.env)\n## VITE_API_URL=http://localhost:3000\n\n## run\nnpm run dev\n```",
+              "language": "markdown",
+              "label": "task-management-frontend-spec.md",
+              "lineNumbers": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "esep-step-5b",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Frontend Spec — Key Section: User Stories & Screens",
+        "order": 7,
+        "content": {
+          "text": "## Frontend Spec — Key Section: User Stories & Screens\n\n### Why This Section Matters\n\nA screen list without user stories tells you *what exists*, not *why it exists*. The \"so that\" clause in a user story forces you to name the actual benefit, which is exactly the context an AI assistant needs to avoid building a technically-correct-but-pointless feature — and exactly what a recruiter wants to hear you explain in an interview.\n\n### How to Check You Wrote It Well\n\n- Every story follows the full pattern — \"As a [role], I want [capability], so that [benefit]\" — and the benefit clause names a real outcome, not a restatement of the capability. Compare:\n\n> As a User, I want to drag a task between columns, so that I can update its status easily.\n\nagainst a story that just says \"so that I can drag it,\" which adds nothing.\n\n- Every screen in your Screens / Pages table lists concrete key elements (specific buttons, fields, columns), not a vague \"the main content\"\n- You wrote stories *before* screens, so every screen you documented is traceable to a real user need rather than reverse-engineered from whatever page already existed in code"
+        }
+      },
+      {
+        "id": "esep-step-6",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Frontend Spec — Key Section: Components & API Integration",
+        "order": 8,
+        "content": {
+          "text": "## Frontend Spec — Key Section: Components & API Integration\n\n### Why This Section Matters\n\nThe Components table is what lets an AI assistant reorganize existing code into sensible boundaries instead of guessing. The API Integration table is what keeps your frontend and backend documentation honest with each other — it is the one place where a mismatch between the two specs becomes obvious before it becomes a bug.\n\n### How to Check You Wrote It Well\n\n- Each component in your table has a one-line purpose that actually distinguishes it from the others — `TaskCard` vs `ProjectCard` should read as clearly different responsibilities, not near-duplicates\n- Every action in your API Integration table has a matching row in the backend spec's endpoint table — same method, same path. For example:\n\n| Action | Method | Endpoint |\n|--------|--------|----------|\n| Create task | POST | /projects/:id/tasks |\n| Update task | PUT | /tasks/:id |\n\n- If you find an action in this table with no matching backend endpoint (or vice versa), fix the mismatch now — that gap is exactly what an AI assistant will either silently break on or silently invent an answer for"
+        }
+      },
+      {
+        "id": "esep-step-7",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Guide File 3: Portfolio Website Guideline — Overview",
+        "order": 9,
+        "content": {
+          "text": "## Guide File 3: Portfolio Website Guideline — Overview\n\nThe third file, `portfolio-website-guideline.md`, is the guideline for the portfolio website itself — where your backend and frontend projects (now tidied up via the two guides above) get presented to the public. It covers page structure (About Me, Education, Experiences, Projects, Contact), navigation rules, how to lay out each project, design rules, and notes on responsiveness and interactivity.\n\n### Why This File Matters\n\nA recruiter never reads your codebase first — they read your portfolio site. All the careful spec writing from the previous steps is wasted if the site presenting it is unclear, cluttered, or hard to navigate. This file is the bridge between \"the project is good\" and \"the project reads as good.\"\n\n### How to Check You Adapted It Well\n\n- Every section in the Portfolio Structure table (About Me, Education, Experiences, Projects, Contact) exists on your site and is reachable from a clickable navigation item\n- The Projects section actually uses content from your two adapted specs, not a rewritten-from-scratch summary that drifts from what the specs say\n\nThe next few steps zoom into the sections most worth double-checking. Full file content:\n\n{{snippet:0}}",
+          "codeSnippets": [
+            {
+              "code": "## Portfolio Website Guideline\n\n### 1. Portfolio Structure\n\n| Section | Purpose |\n|---------|---------|\n| About Me | Who you are, your role/focus, short personal intro |\n| Education | Schooling / bootcamp (e.g. RevoU) |\n| Experiences | Work and/or organization experience |\n| Projects | **The central part** — your best work as evidence of your skills |\n| Call to Action / Contact | How to reach you (email, LinkedIn, etc.) |\n---\n\n### 2. Navigation Rules\n- Include a **clear, clickable navigation menu** (e.g. Home · About · Experience · Projects · Contact).\n- Use a **sticky header** or **anchor links** so users can jump to sections fast.\n- Every menu item must actually **link** somewhere — no plain unclickable lists.\n- Keep labels short and obvious. Place Projects early or link to it from the homepage.\n\n---\n\n### 3. Per-Project Layout\nEach project page/card pulls from a project `.md` file. Structure each project around these **four sections** (there is **no fixed template** — arrange them in whatever layout reads best):\n\n**Section 1 — Project Summary**\nBackground / context, the goal, and the problem it solves, written as a short plain paragraph.\n\n**Section 2 — Scope of Work / Achievements**\nWhat *you* did (your responsibilities and role), and the results/output. Use bullets.\n\n**Section 3 — Tools & Method**\nThe tech stack and the methods/strategy/approach used.\n\n**Section 4 — Visual Suggestion**\nA screenshot, UI preview, diagram, or chart that shows the product or a result.\n\n### 3.1 Links — always include both\n- A **Live Demo** link (deployed app) and a **Source Code** link (GitHub repo).\n- Use clear labels: `Live Demo` and `View Code`. Not just a bare icon.\n- Test every link before publishing.\n\n### 3.2 Summary — keep it short and plain\n- Write the project summary and scope as a **simple paragraph** (2–4 sentences): the problem, what you built, the outcome.\n- Do **not** paste long multi-paragraph essays. Long blocks overwhelm readers and bury the point.\n- Use a few short **bullet points** for scope, achievements, and key metrics — not walls of text.\n- Write so a non-expert recruiter still gets the idea.\n\n**Good (do):**\n> A REST API for managing team tasks. Users can create projects, assign tasks, and track status. Built to practice authentication and relational data design. Increased my comfort with JWT auth and PostgreSQL relations.\n\n**Bad (don't):**\n> A long \"Background / Challenge / Solution / Output\" wall repeating the same points in heavy technical language.\n\n### 3.3 Tech stack\n- Show the stack near each project title or summary, using recognizable tech icons (React, Node.js, etc.).\n- Keep icons **consistent in size and style**.\n- **Don't over-use icons.** Icons support the text; they don't replace it. A clean labeled list is fine.\n\n---\n\n### 4. Design & Layout Rules\nDesign determines whether people understand your work. Use these visual cues deliberately:\n\n- **Size contrast:** make the most important thing biggest. Big elements grab attention first (e.g. project title large, details smaller).\n- **Color:** use bold/contrasting colors to highlight the main context and important points — sparingly, so emphasis stays meaningful.\n- **Grouping:** keep related content visually together so readers know it belongs to one topic.\n- **Spacing:** give enough whitespace to make grouping clear. Balanced, not empty.\n- **Shapes:** use shapes/containers (cards, boxes) to highlight key conclusions or insights.\n- **Visuals support text:** charts, screenshots, and pictures are good eye-catchers, but pair them with clear written elaboration. Visual on one side, explanation on the other.\n\nGeneral layout discipline:\n- Use a **consistent layout** (grid/template) so the page looks intentional.\n- **Avoid large empty gaps** — they make the site look unfinished.\n- Keep colors and fonts **consistent** across the whole site.\n- Don't clutter: too many visuals or effects distract from the content.\n\n---\n\n### 5. Responsiveness & Interactivity\n- The site must be **responsive** across phone, tablet, and desktop; take a **mobile-first** approach.\n- Make it **interactive** where it adds value — a live, clickable site is the ideal SE portfolio format.\n- Preview on multiple screen sizes before publishing.\n\n---\n\n### 6. Backend Project Extras\nFor backend-heavy projects, add value by including:\n- A **high-level system design** or architecture diagram.\n- An **ERD** (database schema) or class diagram where relevant.\n- A link to **API docs** (Swagger / Postman collection).\n\n### 7. Frontend Project Extras\nFor frontend projects, consider including:\n- A **screenshot, UI preview, or wireframe** to showcase the design (pixel-perfect, UI/UX technique).\n- A note on **responsive / mobile-first** implementation.",
+              "language": "markdown",
+              "label": "portfolio-website-guideline.md",
+              "lineNumbers": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "esep-step-8",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Website Guideline — Key Section: Per-Project Layout & Concise Summaries",
+        "order": 10,
+        "content": {
+          "text": "## Website Guideline — Key Section: Per-Project Layout & Concise Summaries\n\n### Why This Section Matters\n\nA recruiter spends seconds, not minutes, on each project card. If the summary is a wall of text, they skip it — no matter how good the underlying project is. The four-section layout (Summary, Scope of Work, Tools & Method, Visual) and the length rule exist specifically to make sure your best work actually gets read.\n\n### How to Check You Wrote It Well\n\n- Your project summary is 2–4 sentences, covering the problem, what you built, and the outcome — not more. Compare:\n\n> A REST API for managing team tasks. Users can create projects, assign tasks, and track status. Built to practice authentication and relational data design. Increased my comfort with JWT auth and PostgreSQL relations.\n\nagainst a \"Background / Challenge / Solution / Output\" wall that repeats the same point across several paragraphs in heavy technical language — if your draft looks like the second one, cut it down before publishing\n- Scope of Work and achievements are bullet points, not paragraphs\n- Both a **Live Demo** and a **View Code** link are present, clearly labeled, and you have personally clicked both since your last deploy\n\nWhen briefing your AI assistant to write these summaries, explicitly state the length constraint — it is very easy for an AI (or a person) to default to writing too much."
+        }
+      },
+      {
+        "id": "esep-step-9",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Website Guideline — Key Section: Design & Layout Rules",
+        "order": 11,
+        "content": {
+          "text": "## Website Guideline — Key Section: Design & Layout Rules\n\n### Why This Section Matters\n\nDesign is not decoration — it is what determines whether a visitor actually understands your work in the few seconds they give it. The exact same content, laid out well versus laid out carelessly, reads as two completely different levels of skill.\n\n### How to Check You Wrote It Well\n\n- The most important thing on each screen (project title, key result) is visually the biggest — if everything is the same size, nothing stands out\n- Color is used sparingly, only where it should draw the eye — not evenly sprinkled everywhere\n- Related content is grouped with enough whitespace to make the grouping obvious, without leaving large empty gaps that make the site look unfinished\n- The same layout template, color palette, and fonts repeat across every page — nothing looks like it came from a different site\n- You have actually previewed the site on a phone-sized viewport, not just assumed the CSS handles it\n\nFeed these design rules to your AI coding assistant alongside the per-project content so the generated site doesn't just have the right information, but actually reads well."
+        }
+      },
+      {
+        "id": "esep-step-10",
+        "type": "theory",
+        "activityType": "lecture",
+        "aiMode": null,
+        "title": "Website Guideline — Key Section: Backend & Frontend Project Extras",
+        "order": 12,
+        "content": {
+          "text": "## Website Guideline — Key Section: Backend & Frontend Project Extras\n\n### Why This Section Matters\n\nThis is where the three guide files connect into one workflow. The guideline's type-specific extras aren't new work — they are a checklist for reusing the artifacts you already built while adapting the backend and frontend specs, instead of writing them again from scratch.\n\n### How to Check You Wrote It Well\n\nFor a **backend-heavy** project, confirm each of these traces back to something you already documented earlier:\n\n- Architecture diagram → reused from the Backend Spec's **Architecture** section\n- ERD or class diagram → built from the Backend Spec's **Data Models** table\n- API docs link (Swagger/Postman) → derived from the **API Endpoints** table\n\nFor a **frontend** project:\n\n- Screenshot or UI preview → shows the actual current UI, not an outdated mockup\n- A note on responsive/mobile-first implementation → true today, not aspirational\n\nIf any of these items is missing, the fix is not to write something new — it is to go back to the relevant spec section from earlier steps and pull from what you already wrote there. Point your AI assistant at all three guide files together, in order, and it has everything it needs to produce a consistent result end to end."
+        }
+      }
+    ]
+  }
+]

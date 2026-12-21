@@ -1,0 +1,622 @@
+[
+  {
+    "id": "module-3-week-2-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: This Product Page Looks Broken on Mobile",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Typography -> Hands-On 1 (style the card text) -> Responsive Prefixes -> Hands-On 2 (responsive grid) -> Components -> Hands-On 3 (3 reusable patterns) (3 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------------------|-----------------------------------------------|\n| 10 min | Warm-up: open the card on mobile | DevTools demo + recap of CSS media queries |\n| 10 min | Part 1A: Tailwind typography | Lecture |\n| 22 min | Part 1B: Hands-On 1 | Style the product-card text + a heading |\n| 10 min | Part 1C: Responsive prefixes (mobile-first)| Lecture |\n| 18 min | Part 1D: Hands-On 2 | Rebuild the grid responsively + hero text |\n| 10 min | Break + Mid Quiz | — |\n| 10 min | Part 2A: Tailwind components | Lecture |\n| 24 min | Part 2B: Hands-On 3 | Build card + navbar + alert/badge patterns |\n| 12 min | Part 2C: Components as building blocks | Lecture + real-world example |\n| 14 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen the **product card page** you rebuilt last lecture and shrink the browser to a phone width with **DevTools** (the device toolbar, `⌘⇧M` / `Ctrl+Shift+M`). It probably looks **broken**: the three-column grid is crammed into a sliver, the product name overflows its card, and the heading that looked fine on a laptop is now comically large for a 375px screen.\n\n```html\n<!-- Looks great at 1280px… and cramped at 375px -->\n<div class=\"grid grid-cols-3 gap-6\">\n  <article class=\"bg-white rounded-xl shadow-md\">…</article>\n  …\n</div>\n```\n\nYou have solved this exact problem before. **Ask yourself: how did we handle responsive design back in the CSS week?** You wrote **media queries** (`@media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }`) a separate block of CSS that re-laid the page below a certain width.\n\nTailwind does the *same thing* with the *same concept*, but inline: a **responsive prefix** like `sm:`, `md:`, or `lg:` applies a utility only at and above a breakpoint. `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` means \"one column on phones, two on tablets, three on laptops\", your media query, written right on the element. Today you will fix that broken page with typography, responsive prefixes, and reusable component patterns.\n\n**Discussion (5 min):** When your phone shows a website as one tall column but your laptop shows three side-by-side, what is the browser actually reacting to? What was the *one* number your old media queries always compared against?\n\n**Recap questions to get warmed up:**\n- In the CSS week, what was the syntax of a media query, and what condition did you put inside the `@media (...)`?\n- \"Mobile-first\" means you write the base style for the smallest screen and add overrides for *bigger* screens. Did your old media queries use `min-width` or `max-width`, and which one is mobile-first?\n- Last lecture you wrote `text-lg` and `font-bold` without thinking. What do you think `md:text-4xl` would do?",
+      "learningObjectives": [
+        "Style text with Tailwind typography utilities (text-sm/base/lg/xl/2xl, font-bold/semibold/normal, text-gray-900/500, text-center, leading, tracking, truncate), a bold truncated product name, a prominent price, and a smaller muted category tag",
+        "Apply responsive prefixes (sm:, md:, lg:, xl:) and the mobile-first approach to rebuild a product grid as grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 and verify it adapts at every breakpoint in DevTools",
+        "Apply responsive typography (text-2xl md:text-4xl lg:text-5xl) so a hero heading scales with the viewport",
+        "Build three reusable component patterns with utility classes only: a product card, a responsive navigation bar, and an alert/badge with success/warning/error colour variants",
+        "Understand how these utility-built patterns become the building blocks of a real UI, and the motivation for React components next week"
+      ],
+      "context": "This lecture turns the Tailwind basics from last time into a real, screen-ready UI. Typography, responsive prefixes, and reusable component patterns are the daily vocabulary of every frontend job, and they map one-to-one onto what you already know from CSS (font properties and media queries). The card, navbar, and alert patterns you build here are exactly the markup you will lift into React components in Week 3, where the repetition you feel today becomes a single reusable <ProductCard /> or <Alert />.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Tailwind Typography: Size, Weight, Colour & Truncation",
+    "order": 2,
+    "content": {
+      "text": "## Text Is Most of a UI\n\nLook at any real product card and most of what you read is *text*: a name, a price, a category. Tailwind gives you a small, memorable vocabulary for styling it, the same CSS `font-size`, `font-weight`, and `color` you know, packaged as utilities.\n\n## Size, `text-sm` ... `text-2xl`\n\n```html\n<p class=\"text-sm\">small</p>\n<p class=\"text-base\">normal (default 16px)</p>\n<p class=\"text-lg\">large</p>\n<p class=\"text-xl\">extra large</p>\n<p class=\"text-2xl\">heading-sized</p>\n```\n\n| Class | font-size | Use for |\n| ----- | --------- | ------- |\n| `text-sm` | 0.875rem | captions, tags, fine print |\n| `text-base` | 1rem | body text (the default) |\n| `text-lg` | 1.125rem | a card title |\n| `text-xl` | 1.25rem | a section sub-heading |\n| `text-2xl` | 1.5rem | a page heading |\n\n## Weight: `font-normal` / `font-semibold` / `font-bold`\n\n```html\n<h2 class=\"font-bold\">Important</h2>\n<h3 class=\"font-semibold\">Slightly less</h3>\n<p class=\"font-normal\">Regular body</p>\n```\n\n## Colour, `text-gray-900` ... `text-gray-500` ... `text-white`\n\nTailwind colours run on a **50 -> 900 scale**: low numbers are light, high numbers are dark. For text, this is how you create **hierarchy**, a dark heading next to muted gray supporting text.\n\n```html\n<h2 class=\"text-gray-900\">Primary heading (almost black)</h2>\n<p class=\"text-gray-500\">Muted supporting text</p>\n<span class=\"text-blue-600 font-bold\">A prominent price</span>\n<button class=\"text-white bg-blue-600\">White on blue</button>\n```\n\n{{snippet:0}}\n\n## Alignment, Spacing & Truncation\n\n```html\n<p class=\"text-center\">centered</p>          <!-- text-left / text-right too -->\n<p class=\"leading-tight\">tight line height</p> <!-- leading-relaxed = airy -->\n<p class=\"tracking-wide\">wider letter spacing</p>\n<h2 class=\"truncate\">A very long product name that…</h2> <!-- one line + … -->\n```\n\n| Class | Effect |\n| ----- | ------ |\n| `text-center` / `text-left` / `text-right` | horizontal alignment |\n| `leading-tight` / `leading-relaxed` | line height (vertical rhythm) |\n| `tracking-wide` | letter spacing |\n| `truncate` | cut overflowing text to one line and add `…` |\n\n{{snippet:1}}\n\n> **`truncate` is a product-list lifesaver.** Real product names vary wildly in length. `truncate` forces a single clean line with an ellipsis, so one long title never blows up the height of its card and breaks the grid.\n\n**Common mistake:** `truncate` only works when the element has a width to overflow (it sets `overflow: hidden; white-space: nowrap; text-overflow: ellipsis`). Inside a normal card it just works; on an element with no width constraint there is nothing to truncate.",
+      "codeSnippets": [
+        {
+          "code": "<!-- Text hierarchy on a product card: dark bold name, prominent price, muted tag -->\n<div class=\"bg-white p-4 rounded-lg shadow max-w-xs\">\n  <h2 class=\"text-lg font-bold text-gray-900 truncate\">Mechanical Keyboard RGB Pro Max</h2>\n  <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 500.000</p>\n  <span class=\"text-sm text-gray-500\">Accessories</span>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - typography hierarchy on a card",
+          "executable": true
+        },
+        {
+          "code": "/* The CSS each utility maps to — nothing new, just packaged: */\n.text-lg      { font-size: 1.125rem; }\n.font-bold    { font-weight: 700; }\n.text-gray-900{ color: #111827; }\n.text-gray-500{ color: #6b7280; }\n.truncate     { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - what the typography utilities compile to",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Style the Product-Card Text With Tailwind Typography",
+    "order": 3,
+    "content": {
+      "instructions": "Take the unstyled product card and give its text a clear hierarchy using **only** Tailwind typography utilities: the **product name** as a bold, dark, *truncated* heading; the **price** in a prominent colour; and the **category tag** in a smaller, muted style. Then style a full-page **heading section** with large typography. Keep the CSS tab empty, every text style is a utility class. Click **Run Code** and watch the flat text turn into a readable card. Notice that the deliberately long product name truncates to one clean line instead of overflowing.",
+      "guidanceSteps": [
+        "Step 1: Make the product name a card heading: `text-lg font-bold text-gray-900 truncate`, bold, near-black, and cut to one line so the long name never overflows.",
+        "Step 2: Make the price prominent: `text-xl font-bold text-blue-600` so the number is the first thing the eye lands on.",
+        "Step 3: Make the category tag small and muted: `text-sm text-gray-500`, present but clearly secondary.",
+        "Step 4: Style the page heading section: a big `text-3xl font-bold text-gray-900 text-center` title with a `text-base text-gray-500 text-center` subtitle below it.",
+        "Step 5: Add `leading-relaxed` to the subtitle and `tracking-wide` to a small uppercase label to feel how line-height and letter-spacing change the rhythm.",
+        "Step 6: Click **Run Code**; confirm the long product name shows a \"...\" ellipsis and the three text styles read as a clear hierarchy."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Hands-On 1: Give the card text a hierarchy with Tailwind\n TYPOGRAPHY utilities only. Leave the CSS tab empty.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100 p-8 space-y-8\">\n\n <!-- A) Page heading section. TODO: large centered title + muted subtitle -->\n <section>\n <p class=\"TODO-label\">NEW ARRIVALS</p>\n <h1 class=\"TODO-title\">Our Latest Products</h1>\n <p class=\"TODO-subtitle\">Hand-picked gear, updated every week for makers and students.</p>\n </section>\n\n <!-- B) Product card. TODO: bold truncated name, prominent price, muted tag -->\n <article class=\"bg-white p-4 rounded-xl shadow-md max-w-xs mx-auto\">\n <img class=\"w-full h-40 object-cover rounded-lg\"\n src=\"https://placehold.co/400x200/2563eb/ffffff?text=Keyboard\" alt=\"Keyboard\" />\n\n <!-- name: bold, dark, truncated (it is intentionally too long for the card) -->\n <h2 class=\"TODO-name mt-3\">Mechanical Keyboard RGB Pro Max Wireless Edition</h2>\n\n <!-- price: prominent colour -->\n <p class=\"TODO-price mt-1\">Rp 500.000</p>\n\n <!-- category tag: small + muted -->\n <span class=\"TODO-tag\">Accessories</span>\n </article>\n\n</div>",
+        "css": "/* Leave EMPTY, every text style is a Tailwind typography utility. */",
+        "javascript": ""
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Name: `text-lg font-bold text-gray-900 truncate`, the `truncate` is what cuts the long title to one line with an ellipsis.",
+        "Price: `text-xl font-bold text-blue-600`, bigger and a strong colour so it stands out from the name.",
+        "Tag: `text-sm text-gray-500`, small size + a mid-gray makes it read as secondary metadata.",
+        "Heading: title `text-3xl font-bold text-gray-900 text-center`, subtitle `text-base text-gray-500 text-center leading-relaxed`.",
+        "Label: `text-sm font-semibold tracking-wide text-blue-600 text-center`, uppercase eyebrow text above the title.",
+        "If the long name still overflows the card, you left `TODO-name` in place, replace it with the real classes including `truncate`."
+      ],
+      "expectedOutput": "A live preview on a light-gray background. At the top, a centered heading section: a small blue uppercase \"NEW ARRIVALS\" eyebrow with wide letter-spacing, a large bold near-black \"Our Latest Products\" title, and a muted gray subtitle with relaxed line height. Below it, a centered white product card whose long product name is bold, dark, and truncated to a single line ending in \"…\", with a larger bold blue price beneath it and a small muted-gray \"Accessories\" category tag — a clear three-level text hierarchy built from typography utilities alone."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Responsive Prefixes: Media Queries, Inline",
+    "order": 4,
+    "content": {
+      "text": "## The Same Idea You Already Know\n\nIn the CSS week, a responsive layout meant a **media query**: a base style, plus a block that overrode it above a certain width.\n\n```css\n.grid { grid-template-columns: 1fr; }              /* phones */\n@media (min-width: 640px)  { .grid { grid-template-columns: 1fr 1fr; } }      /* tablets */\n@media (min-width: 1024px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }  /* laptops */\n```\n\nTailwind expresses the **exact same media queries** with **breakpoint prefixes** (`sm:`, `md:`, `lg:`, `xl:`) written right on the element:\n\n```html\n<div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3\">…</div>\n```\n\nRead it left to right: *one column by default, two columns from `sm` up, three columns from `lg` up.* That single class list **is** the three media queries above.\n\n{{snippet:0}}\n\n## The Breakpoints\n\n| Prefix | Applies at width ≥ | Typical device |\n| ------ | ------------------ | -------------- |\n| (none) | 0px (always) | phones (the base) |\n| `sm:` | 640px | large phones / small tablets |\n| `md:` | 768px | tablets |\n| `lg:` | 1024px | laptops |\n| `xl:` | 1280px | desktops |\n\n## Mobile-First Is the Whole Trick\n\nTailwind prefixes are **`min-width`**, they apply at that width **and up**. So an *unprefixed* class is your **mobile** (smallest-screen) style, and each prefix is an override for **larger** screens. You design the phone layout first, then add `sm:`/`md:`/`lg:` to enhance it.\n\n```html\n<!-- base = mobile (1 col), then widen the layout as the screen grows -->\n<div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6\">…</div>\n\n<!-- text that grows with the viewport -->\n<h1 class=\"text-2xl md:text-4xl lg:text-5xl font-bold\">Big on desktop, sane on mobile</h1>\n```\n\n> **Verify in DevTools.** Open the device toolbar and drag the width across 640, 768, and 1024px, you should *see* the grid jump from 1 -> 2 -> 3 columns and the heading step up in size exactly at the breakpoints. Testing every breakpoint is part of the job, not an afterthought.\n\n{{snippet:1}}\n\n**Common mistake #1:** writing `sm:grid-cols-1` thinking \"sm = small phone.\" It is the opposite, `sm:` starts at 640px and *up*. The phone style is the **unprefixed** class.\n\n**Common mistake #2:** putting the override on the wrong base. `grid-cols-3 lg:grid-cols-1` gives you three cramped columns on a phone and one on a laptop, backwards. Start small (`grid-cols-1`) and widen up.",
+      "codeSnippets": [
+        {
+          "code": "<!-- The mobile-first responsive grid: 1 2 3 columns -->\n<div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6\">\n  <article class=\"bg-white p-4 rounded-lg shadow\">Card 1</article>\n  <article class=\"bg-white p-4 rounded-lg shadow\">Card 2</article>\n  <article class=\"bg-white p-4 rounded-lg shadow\">Card 3</article>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - responsive grid via breakpoint prefixes",
+          "executable": true
+        },
+        {
+          "code": "/* The exact media queries that one class list generates: */\n.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }\n@media (min-width: 640px)  { .sm\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n@media (min-width: 1024px) { .lg\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - the media queries behind the prefixes",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Make the Grid & Hero Heading Responsive",
+    "order": 5,
+    "content": {
+      "instructions": "Fix the broken-on-mobile page from the warm-up. Rewrite the product grid to be **`grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`** so it shows one card on phones, two on tablets, and three on laptops, then **verify it at every breakpoint in DevTools** by dragging the preview width across 640px and 1024px. Also make the hero heading scale with the viewport using **`text-2xl md:text-4xl lg:text-5xl`**. Test systematically: at each width, count the columns and check the heading size. Keep the CSS tab empty, responsiveness is pure utility prefixes.",
+      "guidanceSteps": [
+        "Step 1: Replace the grid class with `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto`, mobile-first, one column as the base.",
+        "Step 2: Make the hero heading responsive: `text-2xl md:text-4xl lg:text-5xl font-bold text-gray-900 text-center`.",
+        "Step 3: Open DevTools -> device toolbar and set the width to ~375px: confirm ONE column and the smaller heading.",
+        "Step 4: Drag to ~700px (≥640): confirm the grid jumps to TWO columns. Drag to ~1100px (≥1024): confirm THREE columns and the largest heading.",
+        "Step 5: Add a responsive padding touch (`p-4 md:p-8` on the page wrapper) and watch the spacing grow on wider screens.",
+        "Step 6: Click **Run Code** and resize systematically through every breakpoint (375 -> 640 -> 768 -> 1024 -> 1280) to verify each change happens where you expect."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Hands-On 2: Make this responsive with breakpoint PREFIXES only.\n Test every breakpoint in DevTools (375 / 640 / 768 / 1024 px).\n Leave the CSS tab empty.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100 p-4\">\n\n <!-- TODO 1: responsive hero heading, text-2xl md:text-4xl lg:text-5xl -->\n <h1 class=\"TODO-hero font-bold text-gray-900 text-center mb-8\">Our Products</h1>\n\n <!-- TODO 2: responsive grid, 1 col mobile, 2 at sm, 3 at lg, centered -->\n <div class=\"TODO-grid\">\n\n <article class=\"bg-white rounded-xl shadow-md overflow-hidden\">\n <img class=\"w-full h-40 object-cover\" src=\"https://placehold.co/400x200/2563eb/ffffff?text=Laptop\" alt=\"Laptop\" />\n <div class=\"p-4\">\n <h2 class=\"text-lg font-bold text-gray-900 truncate\">Laptop Pro 14\"</h2>\n <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 15.000.000</p>\n <span class=\"text-sm text-gray-500\">Computers</span>\n </div>\n </article>\n\n <article class=\"bg-white rounded-xl shadow-md overflow-hidden\">\n <img class=\"w-full h-40 object-cover\" src=\"https://placehold.co/400x200/16a34a/ffffff?text=Mouse\" alt=\"Mouse\" />\n <div class=\"p-4\">\n <h2 class=\"text-lg font-bold text-gray-900 truncate\">Wireless Mouse</h2>\n <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 250.000</p>\n <span class=\"text-sm text-gray-500\">Accessories</span>\n </div>\n </article>\n\n <article class=\"bg-white rounded-xl shadow-md overflow-hidden\">\n <img class=\"w-full h-40 object-cover\" src=\"https://placehold.co/400x200/db2777/ffffff?text=Keyboard\" alt=\"Keyboard\" />\n <div class=\"p-4\">\n <h2 class=\"text-lg font-bold text-gray-900 truncate\">Mechanical Keyboard</h2>\n <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 500.000</p>\n <span class=\"text-sm text-gray-500\">Accessories</span>\n </div>\n </article>\n\n </div>\n</div>",
+        "css": "/* Leave EMPTY, responsiveness comes entirely from sm:/md:/lg: prefixes. */",
+        "javascript": ""
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Grid: `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto`, start at one column, widen up.",
+        "Hero: `text-2xl md:text-4xl lg:text-5xl`, three sizes, each kicking in at its breakpoint.",
+        "Prefixes are min-width: the unprefixed `grid-cols-1` is your mobile base, `sm:`/`lg:` only add columns on bigger screens.",
+        "In DevTools the jump to two columns happens at 640px and to three columns at 1024px, drag right across those exact widths.",
+        "If you still see three cramped columns on a narrow phone, you wrote `grid-cols-3` as the base instead of `grid-cols-1`."
+      ],
+      "expectedOutput": "A live preview that adapts as you resize it in DevTools. Below ~640px: a single column of product cards stacked vertically, with the hero heading at its smallest (text-2xl). From 640px up: the grid becomes two columns. From 1024px up: three columns, and the hero heading reaches its largest size (text-5xl). The card text keeps its bold truncated names, blue prices, and muted category tags at every width. The CSS tab is empty — the entire responsive behaviour comes from sm:/md:/lg: prefixes, the inline equivalent of the media queries from the CSS week."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Typography & Responsive Prefixes",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Typography & Responsive Prefixes",
+      "description": "Check your understanding of Tailwind typography utilities, breakpoint prefixes, and the mobile-first approach.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Which class forces a long product name onto one line with an ellipsis?",
+          "codeSnippet": {
+            "code": "<h2 class=\"text-lg font-bold text-gray-900 ???\">Mechanical Keyboard RGB Pro Max Wireless</h2>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "truncate",
+            "text-center",
+            "leading-tight",
+            "tracking-wide"
+          ],
+          "correctAnswer": 0,
+          "explanation": "truncate sets overflow:hidden, white-space:nowrap, and text-overflow:ellipsis, cutting overflowing text to one line ending in \"...\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "At what minimum viewport width does the grid first become three columns?",
+          "codeSnippet": {
+            "code": "<div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6\">\n  …\n</div>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "640px (sm)",
+            "768px (md)",
+            "1024px (lg)",
+            "0px (always)"
+          ],
+          "correctAnswer": 2,
+          "explanation": "lg: applies at 1024px and up, so grid-cols-3 (three columns) kicks in at 1024px. Below that it is 2 columns (from 640px) or 1 (base).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "A developer wants 1 column on phones and 3 on desktops. Why is this backwards?",
+          "codeSnippet": {
+            "code": "<div class=\"grid grid-cols-3 lg:grid-cols-1 gap-6\">\n  …\n</div>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "grid-cols-3 is not a valid class",
+            "The base is 3 columns (cramped on phones) and lg: drops it to 1 on desktops, the reverse of the goal",
+            "You cannot mix grid-cols values",
+            "lg: should be sm: for it to work at all"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Prefixes are mobile-first (min-width). The unprefixed class is the phone style, so this gives 3 cramped columns on mobile and 1 on desktop. The fix: grid-cols-1 lg:grid-cols-3.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which class makes a price prominent, larger, bold, and a strong colour?",
+          "codeSnippet": {
+            "code": "<p class=\"___ font-bold text-blue-600\">Rp 500.000</p>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "text-sm",
+            "text-xl",
+            "text-gray-500",
+            "truncate"
+          ],
+          "correctAnswer": 1,
+          "explanation": "text-xl bumps the size up; combined with font-bold and text-blue-600 the price becomes the eye-catching element. text-sm/text-gray-500 would make it recede.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "What does this heading do as the viewport grows?",
+          "codeSnippet": {
+            "code": "<h1 class=\"text-2xl md:text-4xl lg:text-5xl font-bold\">Hero</h1>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "Stays text-2xl at every size",
+            "Is text-2xl on mobile, grows to text-4xl at 768px, and text-5xl at 1024px",
+            "Is largest on mobile and shrinks on desktop",
+            "Only changes size when you click it"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Mobile-first: text-2xl is the base, md: (768px) bumps it to text-4xl, and lg: (1024px) to text-5xl, responsive typography.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Which Tailwind concept is the direct equivalent of a CSS @media (min-width: 768px) block?",
+          "codeSnippet": {
+            "code": "/* CSS */\n@media (min-width: 768px) { .box { display: flex; } }\n\n<!-- Tailwind equivalent? -->\n<div class=\"??? \"></div>",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "md:flex",
+            "flex-md",
+            "media-flex",
+            "flex@768"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The md: prefix maps to @media (min-width: 768px). md:flex applies display:flex only at 768px and up, a media query written inline.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Tailwind Components: Reusable Patterns From Utilities",
+    "order": 7,
+    "content": {
+      "text": "## A \"Component\" Is a Reusable Class Recipe\n\nYou have been writing the same groups of utilities over and over: `bg-white rounded-xl shadow-md` for a card, `bg-blue-600 text-white px-4 py-2 rounded` for a button. A **component pattern** is simply a named, repeatable recipe of utilities for a UI piece. Three patterns appear in almost every app: a **card**, a **navigation bar**, and an **alert/badge**.\n\n## Pattern 1: Card\n\nA card stacks an image, a body, and an action. The recipe combines the layout, typography, and sizing utilities you already know:\n\n```html\n<article class=\"bg-white rounded-xl shadow-md overflow-hidden max-w-sm\">\n  <img class=\"w-full h-40 object-cover\" src=\"…\" alt=\"…\" />\n  <div class=\"p-4\">\n    <h2 class=\"text-lg font-bold text-gray-900 truncate\">Title</h2>\n    <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 500.000</p>\n    <button class=\"w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700\">Buy</button>\n  </div>\n</article>\n```\n\n{{snippet:0}}\n\n## Pattern 2: Navigation Bar (responsive)\n\nA navbar is a **flex row**: logo on the left, links pushed to the right with `justify-between`. Make it responsive (links stacked on mobile, in a row on desktop) with the prefixes from Part 1:\n\n```html\n<nav class=\"bg-white shadow px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between\">\n  <span class=\"text-xl font-bold text-blue-600\">TokoTS</span>\n  <div class=\"flex flex-col md:flex-row gap-2 md:gap-6 mt-2 md:mt-0\">\n    <a class=\"text-gray-600 hover:text-blue-600\" href=\"#\">Home</a>\n    <a class=\"text-gray-600 hover:text-blue-600\" href=\"#\">Products</a>\n    <a class=\"text-gray-600 hover:text-blue-600\" href=\"#\">Cart</a>\n  </div>\n</nav>\n```\n\n`flex-col md:flex-row` is the key: **stacked on phones, a horizontal bar from `md` up.**\n\n## Pattern 3: Alert / Badge With Colour Variants\n\nThe same shape (padding, rounded corners, a border or background) becomes a **success**, **warning**, or **error** message just by swapping the **colour utilities**. This \"one shape, many colour variants\" idea is the heart of a design system:\n\n```html\n<div class=\"p-3 rounded-lg bg-green-100 text-green-800 border border-green-300\">✅ Saved!</div>\n<div class=\"p-3 rounded-lg bg-yellow-100 text-yellow-800 border border-yellow-300\">⚠️ Check this.</div>\n<div class=\"p-3 rounded-lg bg-red-100 text-red-800 border border-red-300\">⛔ Failed.</div>\n```\n\n| Variant | Background | Text | Border |\n| ------- | ---------- | ---- | ------ |\n| success | `bg-green-100` | `text-green-800` | `border-green-300` |\n| warning | `bg-yellow-100` | `text-yellow-800` | `border-yellow-300` |\n| error | `bg-red-100` | `text-red-800` | `border-red-300` |\n\n{{snippet:1}}\n\n> **Light background + dark same-hue text** (e.g. `bg-green-100` + `text-green-800`) is the reliable formula for a readable, accessible coloured badge. Keep the *structure* identical and change only the colour family per variant.\n\n**Common mistake:** copy-pasting a whole card or alert ten times and tweaking each copy by hand. It works, but every change now means editing ten places. That repetition is precisely the pain a **React component** removes next week, define the recipe once, render it many times.",
+      "codeSnippets": [
+        {
+          "code": "<!-- The three patterns, side by side -->\n<!-- Card -->\n<article class=\"bg-white rounded-xl shadow-md p-4 max-w-sm\">\n  <h2 class=\"text-lg font-bold text-gray-900\">Card title</h2>\n  <button class=\"mt-3 bg-blue-600 text-white px-4 py-2 rounded\">Action</button>\n</article>\n\n<!-- Responsive navbar -->\n<nav class=\"bg-white shadow px-6 py-4 flex flex-col md:flex-row md:justify-between\">\n  <span class=\"text-xl font-bold text-blue-600\">Logo</span>\n  <div class=\"flex flex-col md:flex-row gap-2 md:gap-6\">\n    <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Home</a>\n  </div>\n</nav>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - card + responsive navbar patterns",
+          "executable": true
+        },
+        {
+          "code": "<!-- Alert/badge: one shape, three colour variants -->\n<div class=\"p-3 rounded-lg bg-green-100  text-green-800  border border-green-300\">Success</div>\n<div class=\"p-3 rounded-lg bg-yellow-100 text-yellow-800 border border-yellow-300\">Warning</div>\n<div class=\"p-3 rounded-lg bg-red-100    text-red-800    border border-red-300\">Error</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - alert/badge colour variants",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Build a Card, a Responsive Navbar & an Alert/Badge",
+    "order": 8,
+    "content": {
+      "instructions": "Build **three reusable component patterns** with utility classes only, the building blocks of a real UI: (1) a **product card** (image, title, price, badge, button), (2) a **navigation bar** (logo left, links right on desktop, stacked on mobile), and (3) an **alert/badge component** with colour variants for **success**, **warning**, and **error**. Keep the CSS tab empty. Click **Run Code**, then resize in DevTools to confirm the navbar stacks on mobile and becomes a row on desktop, and check that the three alerts read clearly in green/yellow/red.",
+      "guidanceSteps": [
+        "Step 1 (navbar): make `<nav>` a `flex flex-col md:flex-row md:items-center md:justify-between` bar with a bold logo on the left and links that stack on mobile, row on desktop.",
+        "Step 2 (card): build the product card, `bg-white rounded-xl shadow-md overflow-hidden`, a `w-full h-40 object-cover` image, a padded body with a bold truncated title, a blue price, a small status badge, and a full-width button.",
+        "Step 3 (badge inside card): add a `bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full` \"In stock\" pill.",
+        "Step 4 (alerts): build three alert boxes sharing the shape `p-3 rounded-lg border` and changing ONLY the colour family, green for success, yellow for warning, red for error.",
+        "Step 5: resize the preview in DevTools, confirm the navbar links stack vertically below `md` and sit in a row at/above 768px.",
+        "Step 6: Click **Run Code** and confirm all three patterns render: a tidy card, a responsive navbar, and three clearly-coloured alerts."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Hands-On 3: Three reusable patterns. UTILITIES ONLY.\n 1) responsive navbar 2) product card 3) alert/badge variants\n Leave the CSS tab empty.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100\">\n\n <!-- 1) NAVBAR. TODO: flex, stacked on mobile, row + justify-between on md+ -->\n <nav class=\"TODO-nav bg-white shadow px-6 py-4\">\n <span class=\"text-xl font-bold text-blue-600\">TokoTS</span>\n <div class=\"TODO-navlinks\">\n <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Home</a>\n <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Products</a>\n <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Cart</a>\n </div>\n </nav>\n\n <main class=\"p-8 space-y-8 max-w-md mx-auto\">\n\n <!-- 2) PRODUCT CARD. TODO: white rounded shadowed card -->\n <article class=\"TODO-card\">\n <img class=\"w-full h-40 object-cover\" src=\"https://placehold.co/400x200/2563eb/ffffff?text=Laptop\" alt=\"Laptop\" />\n <div class=\"p-4\">\n <!-- TODO: small green \"In stock\" badge pill -->\n <span class=\"TODO-badge\">In stock</span>\n <h2 class=\"text-lg font-bold text-gray-900 truncate mt-2\">Laptop Pro 14-inch Ultra</h2>\n <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 15.000.000</p>\n <!-- TODO: full-width blue button -->\n <button class=\"TODO-button mt-3\">Add to cart</button>\n </div>\n </article>\n\n <!-- 3) ALERTS. TODO: same shape, three colour variants -->\n <div class=\"space-y-3\">\n <div class=\"TODO-alert-success\">(correct) Your order was placed successfully.</div>\n <div class=\"TODO-alert-warning\"> Only 2 items left in stock.</div>\n <div class=\"TODO-alert-error\"> Payment failed. Please try again.</div>\n </div>\n\n </main>\n</div>",
+        "css": "/* Leave EMPTY, all three component patterns are built from Tailwind utilities. */",
+        "javascript": ""
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Navbar: `flex flex-col md:flex-row md:items-center md:justify-between` on the <nav>; links wrapper `flex flex-col md:flex-row gap-2 md:gap-6 mt-2 md:mt-0`.",
+        "Card: `bg-white rounded-xl shadow-md overflow-hidden`, overflow-hidden keeps the image corners rounded.",
+        "Badge: `inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full`.",
+        "Button: `w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700`.",
+        "Alerts share `p-3 rounded-lg border`; success = green-100/green-800/green-300, warning = yellow-100/yellow-800/yellow-300, error = red-100/red-800/red-300.",
+        "If the navbar never stacks, you may have used `flex-row` as the base, start with `flex-col` and override with `md:flex-row`."
+      ],
+      "expectedOutput": "A live preview with three reusable patterns. At the top, a white navigation bar: on desktop the \"TokoTS\" logo sits on the left with Home/Products/Cart links pushed to the right in a row; resized below 768px in DevTools the links stack vertically under the logo. In the middle, a white product card with a banner image, a small green \"In stock\" pill, a bold truncated title, a bold blue price, and a full-width blue \"Add to cart\" button that darkens on hover. At the bottom, three alert boxes sharing the same rounded bordered shape but different colours — green (success), yellow (warning), and red (error) — each readable with dark same-hue text on a light background. The CSS tab is empty."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "From Patterns to a UI: and Toward React",
+    "order": 9,
+    "content": {
+      "text": "## Real UIs Are Just These Patterns, Composed\n\nA whole product page is not exotic, it is the three patterns you just built, **composed together**: a navbar on top, a responsive grid of cards in the middle, and an alert when something happens. Layout utilities arrange the patterns; the patterns arrange their own contents. That is the entire shape of most web apps.\n\n```html\n<nav class=\"…flex justify-between…\">…</nav>          <!-- pattern: navbar -->\n<main class=\"p-8\">\n  <div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6\">\n    <article class=\"…card…\">…</article>             <!-- pattern: card (×N) -->\n  </div>\n  <div class=\"…bg-green-100 text-green-800…\">Added!</div> <!-- pattern: alert -->\n</main>\n```\n\n{{snippet:0}}\n\n## The Repetition Problem\n\nThere is a catch you have already felt. To show 12 products you copy the card markup **12 times**. Change the button colour and you edit it **12 times**. The class recipe is reusable in your *head*, but the markup is not reusable in the *file*.\n\n| Approach | Define the recipe | Render 12 cards | Change the button |\n| -------- | ----------------- | --------------- | ----------------- |\n| Copy-paste utilities | once (mentally) | paste ×12 | edit ×12 |\n| React component (Week 3) | once (in code) | `{products.map(...)}` | edit ×1 yes |\n\n## Where This Is Heading\n\nNext week, each pattern becomes a real, reusable **React component**:\n\n```jsx\nfunction Alert({ variant, children }) {\n  const styles = {\n    success: \"bg-green-100 text-green-800 border-green-300\",\n    warning: \"bg-yellow-100 text-yellow-800 border-yellow-300\",\n    error:   \"bg-red-100 text-red-800 border-red-300\",\n  };\n  return <div className={`p-3 rounded-lg border ${styles[variant]}`}>{children}</div>;\n}\n```\n\nThe Tailwind recipes you wrote today move *inside* the component, the colour variants become a **prop**, and your typed `Product[]` from the last lecture feeds a `<ProductCard />` you render in a single `.map()`. Same utilities, written once.\n\n> **You already did the hard part.** Designing the card, the navbar, and the alert variants *is* the design work. React just stops you from copy-pasting them.\n\n**Common mistake:** thinking you need React to \"do components.\" You can build every pattern with plain HTML + Tailwind (you just did). React is what makes them **reusable and data-driven**, not what makes them *possible*.",
+      "codeSnippets": [
+        {
+          "code": "<!-- A full page = navbar + responsive card grid + alert, all composed -->\n<nav class=\"bg-white shadow px-6 py-4 flex justify-between items-center\">\n  <span class=\"text-xl font-bold text-blue-600\">TokoTS</span>\n  <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Cart</a>\n</nav>\n<main class=\"p-8 max-w-6xl mx-auto\">\n  <div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6\">\n    <article class=\"bg-white rounded-xl shadow-md p-4\">…card…</article>\n  </div>\n</main>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML - patterns composed into a page",
+          "executable": true
+        },
+        {
+          "code": "// Next week: the alert pattern as a reusable React component with a variant prop\nfunction Alert({ variant, children }) {\n  const styles = {\n    success: \"bg-green-100 text-green-800 border-green-300\",\n    warning: \"bg-yellow-100 text-yellow-800 border-yellow-300\",\n    error:   \"bg-red-100 text-red-800 border-red-300\",\n  };\n  return <div className={`p-3 rounded-lg border ${styles[variant]}`}>{children}</div>;\n}\n\n// <Alert variant=\"success\">Saved!</Alert>",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "JSX - the same pattern, reusable (preview of Week 3)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Responsive Storefront Page",
+    "order": 10,
+    "content": {
+      "text": "## The Scenario: Everything From Today, Together\n\nA real storefront landing page combines all three skills from this lecture: **typography** (a hierarchy of heading, price, and tag), **responsive prefixes** (a navbar that stacks on mobile, a grid that goes 1 -> 2 -> 3 columns, a hero that scales), and **component patterns** (navbar, cards, an alert badge). Below is that full page in one place, built entirely with Tailwind utilities, no custom CSS.\n\nThis is the reference example to study. Read it top to bottom: a responsive navbar, a hero with responsive typography, a mobile-first product grid of cards each carrying a typographic hierarchy and a status badge, and a success alert. In Week 3 each repeated piece (the card especially) becomes a reusable React component fed by your typed `Product[]`, but every Tailwind class you see here stays exactly the same.",
+      "codeSnippets": [
+        {
+          "code": "<!-- ============================================================\n     A complete responsive storefront — Tailwind utilities only.\n     ============================================================ -->\n<div class=\"min-h-screen bg-gray-100\">\n\n  <!-- Responsive navbar: stacked on mobile, row on md+ -->\n  <nav class=\"bg-white shadow px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between\">\n    <span class=\"text-xl font-bold text-blue-600\">TokoTS</span>\n    <div class=\"flex flex-col md:flex-row gap-2 md:gap-6 mt-2 md:mt-0\">\n      <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Home</a>\n      <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Products</a>\n      <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Cart (2)</a>\n    </div>\n  </nav>\n\n  <main class=\"p-4 md:p-8 max-w-6xl mx-auto\">\n\n    <!-- Hero with responsive typography -->\n    <section class=\"text-center py-8\">\n      <p class=\"text-sm font-semibold tracking-wide text-blue-600\">NEW ARRIVALS</p>\n      <h1 class=\"text-2xl md:text-4xl lg:text-5xl font-bold text-gray-900 mt-2\">\n        Gear Up for the Semester\n      </h1>\n      <p class=\"text-base text-gray-500 leading-relaxed mt-3 max-w-xl mx-auto\">\n        Hand-picked laptops, peripherals, and accessories for students and makers.\n      </p>\n    </section>\n\n    <!-- Success alert -->\n    <div class=\"p-3 rounded-lg bg-green-100 text-green-800 border border-green-300 mb-6\">\n      ✅ Free shipping unlocked on all orders this week.\n    </div>\n\n    <!-- Mobile-first responsive card grid -->\n    <div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6\">\n\n      <article class=\"bg-white rounded-xl shadow-md overflow-hidden\">\n        <img class=\"w-full h-40 object-cover\" src=\"https://placehold.co/400x200/2563eb/ffffff?text=Laptop\" alt=\"Laptop\" />\n        <div class=\"p-4\">\n          <span class=\"inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full\">In stock</span>\n          <h2 class=\"text-lg font-bold text-gray-900 truncate mt-2\">Laptop Pro 14-inch Ultra</h2>\n          <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 15.000.000</p>\n          <span class=\"text-sm text-gray-500\">Computers</span>\n          <button class=\"w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700\">Add to cart</button>\n        </div>\n      </article>\n\n      <!-- …Mouse and Keyboard cards follow the identical pattern… -->\n\n    </div>\n  </main>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - a full responsive storefront (zero custom CSS)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Typography, Responsive & Components Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Typography, Responsive & Components Mastery",
+      "description": "Test your mastery of Tailwind typography, responsive prefixes, the mobile-first approach, and reusable component patterns.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Which class list gives a clear text hierarchy, a bold dark heading next to muted supporting text?",
+          "codeSnippet": {
+            "code": "<h2 class=\"???\">Product name</h2>\n<span class=\"???\">Category</span>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "h2: text-lg font-bold text-gray-900 / span: text-sm text-gray-500",
+            "h2: text-sm text-gray-500 / span: text-lg font-bold text-gray-900",
+            "both: text-base text-gray-700",
+            "h2: text-white / span: text-white"
+          ],
+          "correctAnswer": 0,
+          "explanation": "A larger bold near-black heading (text-lg font-bold text-gray-900) against smaller mid-gray text (text-sm text-gray-500) creates the visual hierarchy.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank to make the grid 1 column on phones, 2 at sm, and 3 at lg.",
+          "codeSnippet": {
+            "code": "<div class=\"grid ___ gap-6\">…</div>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+            "grid-cols-3 sm:grid-cols-2 lg:grid-cols-1",
+            "sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3",
+            "grid-cols-1 grid-cols-2 grid-cols-3"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Mobile-first: grid-cols-1 is the base (phones), sm:grid-cols-2 adds a second column at 640px, lg:grid-cols-3 a third at 1024px.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "The navbar should stack on mobile and become a row on desktop. What is wrong?",
+          "codeSnippet": {
+            "code": "<nav class=\"flex flex-row md:flex-col justify-between\">\n  <span>Logo</span>\n  <div>Links</div>\n</nav>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "flex cannot be combined with justify-between",
+            "The directions are reversed: flex-row is the base (row on mobile) and md:flex-col stacks it on desktop, the opposite of the goal",
+            "You must use grid, not flex, for a navbar",
+            "md: is not a valid prefix for flex-direction"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Mobile-first means the unprefixed class is the phone style. The fix is flex-col md:flex-row, stacked on mobile, row from md up.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "Which class set produces a readable SUCCESS alert (light background, dark same-hue text)?",
+          "codeSnippet": {
+            "code": "<div class=\"p-3 rounded-lg border ???\">Saved!</div>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "bg-green-100 text-green-800 border-green-300",
+            "bg-green-800 text-green-100 border-green-100",
+            "bg-red-100 text-red-800 border-red-300",
+            "text-green-500"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The accessible badge formula is a light background (bg-green-100) with dark same-hue text (text-green-800). Red would be the error variant; the green-800-on-green-100 inversion is harder to read here.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "On a 1280px-wide desktop, how many columns does this grid show?",
+          "codeSnippet": {
+            "code": "<div class=\"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6\">\n  <article>1</article><article>2</article>\n  <article>3</article><article>4</article>\n</div>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correctAnswer": 2,
+          "explanation": "At 1280px the lg: breakpoint (≥1024px) is active, so grid-cols-3 applies, three columns, with the four cards wrapping to a second row.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why does the React Alert component below remove the copy-paste problem?",
+          "codeSnippet": {
+            "code": "function Alert({ variant, children }) {\n  const styles = {\n    success: \"bg-green-100 text-green-800\",\n    error:   \"bg-red-100 text-red-800\",\n  };\n  return <div className={`p-3 rounded ${styles[variant]}`}>{children}</div>;\n}",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "It defines the utility recipe once and renders many alerts by passing a variant prop, so a change is made in one place",
+            "It makes Tailwind classes load faster",
+            "React generates the CSS automatically without Tailwind",
+            "It removes the need for any utility classes"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The component captures the Tailwind recipe once; the colour variant is a prop. You render <Alert variant=\"error\"> anywhere and change the styling in a single place, the reuse plain HTML cannot give you.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build a Responsive Storefront Page",
+    "order": 12,
+    "content": {
+      "instructions": "Combine everything from this lecture into one independent **responsive storefront page**, built with Tailwind utilities and **no custom CSS file**. It must use all three skills: typography hierarchy on the cards, responsive prefixes for the navbar/grid/hero, and the three component patterns (navbar, cards, alert). Run it and verify in DevTools that it adapts cleanly from a 375px phone to a 1280px desktop.",
+      "guidanceSteps": [
+        "Keep the CSS tab completely empty, every style must be a Tailwind utility class.",
+        "Build a responsive navbar: a bold logo on the left and links on the right, using `flex flex-col md:flex-row md:justify-between` so it stacks on mobile and is a row on desktop.",
+        "Add a hero heading with responsive typography: `text-2xl md:text-4xl lg:text-5xl font-bold`, centered, with a smaller muted subtitle.",
+        "Show an alert/badge with a colour variant (e.g. a green success bar `bg-green-100 text-green-800 border border-green-300`).",
+        "Lay out at least FOUR product cards in a responsive grid: `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto`.",
+        "Give each card a typography hierarchy: a bold truncated name (`text-lg font-bold text-gray-900 truncate`), a prominent price (`text-xl font-bold text-blue-600`), and a small muted category tag (`text-sm text-gray-500`).",
+        "Add a small status badge pill on each card (`bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full`) and a full-width button.",
+        "Run the code and resize in DevTools across 375 / 640 / 1024 / 1280px, confirm the navbar stacks, the grid goes 1 -> 2 -> 3 columns, and the hero text scales."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Exercise: Build a responsive storefront. TAILWIND ONLY.\n Use typography + responsive prefixes + the 3 patterns.\n The CSS tab must stay empty. Replace every TODO with classes.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100\">\n\n <!-- TODO 1: responsive navbar (flex-col md:flex-row, justify-between) -->\n <nav class=\"TODO-nav bg-white shadow px-6 py-4\">\n <span class=\"text-xl font-bold text-blue-600\">TokoTS</span>\n <div class=\"TODO-navlinks\">\n <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Home</a>\n <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Products</a>\n <a href=\"#\" class=\"text-gray-600 hover:text-blue-600\">Cart</a>\n </div>\n </nav>\n\n <main class=\"p-4 md:p-8 max-w-6xl mx-auto\">\n\n <!-- TODO 2: hero with responsive typography -->\n <section class=\"text-center py-8\">\n <h1 class=\"TODO-hero font-bold text-gray-900\">Gear Up for the Semester</h1>\n <p class=\"TODO-subtitle\">Hand-picked gear for students and makers.</p>\n </section>\n\n <!-- TODO 3: a success alert bar -->\n <div class=\"TODO-alert mb-6\">(correct) Free shipping this week!</div>\n\n <!-- TODO 4: responsive grid (1 / 2 / 3 cols) -->\n <div class=\"TODO-grid\">\n\n <!-- TODO 5: build 4+ cards. Each: badge, truncated name, blue price, muted tag, button -->\n <article class=\"TODO-card\">\n <img class=\"w-full h-40 object-cover\" src=\"https://placehold.co/400x200/2563eb/ffffff?text=Laptop\" alt=\"Laptop\" />\n <div class=\"p-4\">\n <span class=\"TODO-badge\">In stock</span>\n <h2 class=\"TODO-name mt-2\">Laptop Pro 14-inch Ultra Edition</h2>\n <p class=\"TODO-price mt-1\">Rp 15.000.000</p>\n <span class=\"TODO-tag\">Computers</span>\n <button class=\"TODO-button mt-3\">Add to cart</button>\n </div>\n </article>\n\n <!-- TODO 6: card 2 -->\n <!-- TODO 7: card 3 -->\n <!-- TODO 8: card 4 -->\n\n </div>\n </main>\n</div>",
+        "css": "/* Leave EMPTY. The entire storefront is built from Tailwind utilities only. */",
+        "javascript": ""
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Navbar: `flex flex-col md:flex-row md:items-center md:justify-between`; links `flex flex-col md:flex-row gap-2 md:gap-6 mt-2 md:mt-0`.",
+        "Hero: `text-2xl md:text-4xl lg:text-5xl`; subtitle `text-base text-gray-500 leading-relaxed mt-3 max-w-xl mx-auto`.",
+        "Alert: `p-3 rounded-lg bg-green-100 text-green-800 border border-green-300`.",
+        "Grid: `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto`; card `bg-white rounded-xl shadow-md overflow-hidden`.",
+        "Card text: name `text-lg font-bold text-gray-900 truncate`, price `text-xl font-bold text-blue-600`, tag `text-sm text-gray-500`; badge `inline-block bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full`.",
+        "Copy the first <article> three more times and change only the title, price, colour/text in the placehold.co URL to make four distinct cards."
+      ],
+      "expectedOutput": "A live preview of a complete responsive storefront with zero custom CSS. A white navbar shows \"TokoTS\" with Home/Products/Cart links — in a row on desktop, stacked under the logo when resized below 768px in DevTools. A centered hero heading scales from text-2xl on a phone up to text-5xl on a desktop, with a muted subtitle below. A green success alert bar spans the width. Below, a responsive grid of four white product cards shows one column on phones, two from 640px, and three from 1024px; each card has a green \"In stock\" pill, a bold truncated name, a bold blue price, a small muted category tag, and a full-width \"Add to cart\" button. Everything adapts smoothly from 375px to 1280px — built entirely from Tailwind typography, responsive prefixes, and component patterns."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You opened the lecture with a product page that looked broken on a phone and asked the same question you answered in the CSS week, \"how do we make this responsive?\" This time the answer was inline: Tailwind typography gave the card text a clear hierarchy, breakpoint prefixes (sm:, md:, lg:) rebuilt the grid mobile-first as the exact equivalent of your old media queries, and you packaged the result into three reusable patterns, a card, a responsive navbar, and an alert with colour variants. Those patterns are the building blocks of every real UI, and next week they become genuine React components: defined once, rendered many times from your typed Product[] data.",
+      "reviewQuestions": [
+        "Which Tailwind utilities set text size, weight, and colour, and how do they combine to create a visual hierarchy?",
+        "What does the `truncate` utility do, and why is it useful on a product-card title?",
+        "What is the difference between `text-gray-900` and `text-gray-500`, and when would you use each?",
+        "What CSS feature do the `sm:`, `md:`, `lg:` prefixes correspond to?",
+        "What does \"mobile-first\" mean, and why is the unprefixed class the mobile style?",
+        "Write the class list for a grid that is 1 column on phones, 2 on tablets, and 3 on laptops.",
+        "How do `text-2xl md:text-4xl lg:text-5xl` make a heading responsive?",
+        "How do you turn a navbar from stacked-on-mobile to a row-on-desktop with flex utilities?",
+        "What colour formula makes an accessible coloured alert/badge, and how do success/warning/error differ?",
+        "Why does copy-pasting a card 12 times become a problem, and how does a React component solve it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a second line of muted description text to each card using `text-sm text-gray-500 leading-relaxed` and `line-clamp-2`.",
+        "**Exercise 2:** Add an `xl:grid-cols-4` variant to your product grid and verify a fourth column appears at 1280px in DevTools.",
+        "**Exercise 3:** Build an \"info\" alert variant (blue) to sit alongside success/warning/error, keeping the shape identical.",
+        "**Exercise 4:** Make the navbar logo bigger on desktop only with `text-xl md:text-2xl`.",
+        "**Exercise 5:** Add a hover lift to each card with `hover:shadow-xl transition` and watch it respond on mouse-over."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Build a pricing section with three plan cards where the middle \"Popular\" card is visually emphasised (`border-2 border-blue-600 lg:scale-105`).",
+        "**Challenge 2:** Make the navbar a real mobile menu: hide the links on mobile with `hidden md:flex` and show them only at md and up.",
+        "**Challenge 3:** Create a badge component matrix (small/medium sizes × success/warning/error colours) using only utility combinations.",
+        "**Challenge 4:** List the props each of your three patterns (card, navbar, alert) would need as a React component, foreshadowing Week 3."
+      ],
+      "explorationQuestions": [
+        "When is `truncate` (one line) the right choice versus `line-clamp-2` (multiple lines) for product text?",
+        "Why is mobile-first (min-width) generally preferred over desktop-first (max-width) for new projects?",
+        "How do you decide which breakpoint (sm/md/lg/xl) a layout change should happen at?",
+        "At what point does repeating the same Tailwind classes signal you should extract a React component?",
+        "How would the typed Product[] from the previous lecture combine with the card pattern from today into a single <ProductCard /> component next week?"
+      ],
+      "keyPoints": [
+        "**Typography utilities set hierarchy:** `text-sm/base/lg/xl/2xl` (size), `font-normal/semibold/bold` (weight), and `text-gray-900/500` (colour) combine to make a heading dominate and supporting text recede.",
+        "**`truncate` protects layouts:** it cuts an overflowing one-line title to a single line with an ellipsis, so a long product name never breaks the card or grid.",
+        "**Alignment & spacing utilities:** `text-center/left/right`, `leading-tight/relaxed` (line height), and `tracking-wide` (letter spacing) fine-tune the text rhythm.",
+        "**Responsive prefixes = media queries inline:** `sm:` (640px), `md:` (768px), `lg:` (1024px), `xl:` (1280px) apply a utility at that width and up.",
+        "**Mobile-first is the rule:** the unprefixed class is the smallest-screen style; prefixes add overrides for larger screens, design the phone layout first.",
+        "**The responsive grid:** `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` is one column on phones, two on tablets, three on laptops, verified by resizing in DevTools.",
+        "**Responsive typography:** `text-2xl md:text-4xl lg:text-5xl` scales a hero heading up as the viewport grows.",
+        "**Card pattern:** `bg-white rounded-xl shadow-md overflow-hidden` + an `object-cover` image + a padded body of typography and a full-width button.",
+        "**Responsive navbar pattern:** `flex flex-col md:flex-row md:justify-between` stacks links on mobile and lays them in a row on desktop.",
+        "**Alert/badge pattern:** one shape (`p-3 rounded-lg border`) with colour variants (green (success), yellow (warning), red (error)) using light background + dark same-hue text.",
+        "**Patterns compose into pages:** a navbar, a responsive card grid, and alerts are most of a real UI; layout utilities arrange the patterns.",
+        "**Repetition is the bridge to React:** copy-pasting a card N times is the pain a reusable React component removes, define the recipe once, render it many times from typed data."
+      ]
+    }
+  }
+]

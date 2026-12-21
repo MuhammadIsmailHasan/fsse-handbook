@@ -1,0 +1,532 @@
+[
+  {
+    "id": "module-2-week-5-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Our API Accepts Anything, Is That a Problem?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Status Codes] -> [Part 1B: Hands-on. POST Validation] -> [Part 2A: 400/422/404 Rules] -> [Part 2B: Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------------------|---------------------------------|\n| 20 min | Part 1A: HTTP status codes + error response design | Theory + live demo |\n| 25 min | Part 1B: Hands-on — validate POST /products | Guided coding |\n| 10 min | Break | — |\n| 25 min | Part 2A: 400 vs 422 vs 404 + helper functions | Theory |\n| 25 min | Part 2B: Exercise — validate PUT + fix GET 404 | Independent practice |\n| 15 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Demo: Our API Has No Defenses\n\nOpen Postman and fire three deliberately bad requests at the Flask app from Lecture 2.\n\n**Test 1. Missing required field:**\n```\nPOST http://localhost:5000/products\nContent-Type: application/json\n\n{\"price\": 50000}\n```\n\n**Test 2. Negative price:**\n```\nPOST http://localhost:5000/products\nContent-Type: application/json\n\n{\"name\": \"Mystery Box\", \"price\": -99999, \"stock\": 5}\n```\n\n**Test 3. Empty product name:**\n```\nPOST http://localhost:5000/products\nContent-Type: application/json\n\n{\"name\": \"\", \"price\": 150000, \"stock\": 10}\n```\n\nIn all three cases, the API either crashes or silently saves corrupt data to PostgreSQL.\n\nOpen pgAdmin after Test 2 and Test 3, you will see rows with `price = -99999` and `name = \"\"` sitting in the products table.\n\n**Discussion (5 min):** *\"What damage could this do in a real application?\"*\n\n> Think through the damage:\n> - **Test 1 (missing name):** The INSERT fails with a PostgreSQL NOT NULL constraint -> unhandled 500 crash -> users see a server error with no explanation\n> - **Test 2 (negative price):** If the database allows it, the product is created with a negative price. Every user who adds it to their cart gets a \"discount\". The business loses money.\n> - **Test 3 (empty name):** The product appears in the store with no name. Search is broken. Order receipts show a blank product name. Customer support is flooded with complaints.\n> - All three scenarios have one root cause: **the API trusted the client blindly**\n\n---\n\n## Recap from Lecture 2\n\nIn Lecture 2 you built:\n- `POST /products`, reads JSON body, creates a product, returns 201\n- `PUT /products/<id>`, partial update with guard for 404\n- `POST /auth/login`, password hash check, 401 on failure\n\n**Today's goal:** Add a validation layer to POST and PUT so that bad data is rejected with a clear, descriptive error before it ever reaches the database.",
+      "learningObjectives": [
+        "Identify the major HTTP status code categories and know when to use each one",
+        "Explain why unvalidated APIs cause real-world damage (corrupt data, crashes, bad UX)",
+        "Implement presence, type, and range validation on POST /products with descriptive 400 errors",
+        "Apply the same validation rules to PUT /products/<id> and return 404 when the ID is missing",
+        "Return well-formed JSON 404 responses instead of Flask's default HTML error pages"
+      ],
+      "context": "Validation is the API's contract with its clients, it defines what data is acceptable and responds clearly when it is not. Production APIs without validation are vulnerable to corrupt data, application crashes, and silent bugs that are painful to diagnose weeks after the bad data was written.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "HTTP Status Codes: The Language of API Responses",
+    "order": 2,
+    "content": {
+      "text": "## Status Codes Are Communication\n\nWhen a client makes a request, the server's status code is the first thing the client reads, before the body. A well-designed API uses status codes to tell the client *exactly* what happened so the client can react correctly.\n\n## The Five Categories\n\n| Range | Category | Meaning |\n|-------|----------|---------|\n| 1xx | Informational | Request received, processing in progress (rare in REST) |\n| 2xx | Success | The request was received, understood, and processed correctly |\n| 4xx | Client Error | The request is wrong — the client must fix something and retry |\n| 5xx | Server Error | The request was fine but the server failed to handle it |\n\n## The Codes You Will Use Every Day\n\n| Code | Name | When to use |\n|------|------|-------------|\n| **200** | OK | Successful GET or PUT — returning existing or updated data |\n| **201** | Created | Successful POST — a new resource was created |\n| **204** | No Content | Successful DELETE — nothing to return |\n| **400** | Bad Request | The request structure is wrong: missing body, wrong Content-Type, missing required field |\n| **401** | Unauthorized | Authentication is required or credentials are wrong |\n| **403** | Forbidden | Authenticated, but not allowed to access this resource |\n| **404** | Not Found | The specific resource (e.g., product id=99) does not exist |\n| **422** | Unprocessable Entity | Request is structurally correct but fails business validation (negative price, empty name) |\n| **500** | Internal Server Error | Unhandled exception on the server — the server crashed |\n\n> **4xx = client's fault; 5xx = server's fault.** This matters for debugging. If the client gets a 4xx, they need to change their request. If they get a 5xx, they need to wait for the server team to fix something.\n\n## Flask Syntax for Status Codes\n\nEvery Flask return statement can attach a status code as the second value:\n\n```python\n# Format: return <response_body>, <status_code>\n\nreturn jsonify({\"message\": \"ok\"}), 200      # 200 OK — success\nreturn jsonify(product.to_dict()), 201      # 201 Created — after POST\nreturn \"\", 204                              # 204 No Content — after DELETE\nreturn jsonify({\"error\": \"...\"}), 400       # 400 Bad Request\nreturn jsonify({\"error\": \"...\"}), 401       # 401 Unauthorized\nreturn jsonify({\"error\": \"...\"}), 404       # 404 Not Found\nreturn jsonify({\"error\": \"...\"}), 422       # 422 Unprocessable Entity\nreturn jsonify({\"error\": \"...\"}), 500       # 500 Internal Server Error\n```\n\n> If you omit the status code, Flask defaults to **200**. This means returning `jsonify({\"error\": \"...\"})` without a code will silently send a 200, the client thinks the request succeeded!"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Designing Descriptive Error Responses",
+    "order": 3,
+    "content": {
+      "text": "## What Makes a Good Error Response?\n\nAn error response should tell the client:\n1. **What went wrong**, which field, which rule\n2. **Why it failed**, the constraint that was violated\n3. **What to do**, implicitly, by being specific\n\n### Bad vs Good Error Responses\n\n```\n# ❌ Bad — no information\n{\"error\": \"invalid input\"}\n\n# ❌ Bad — HTML instead of JSON (Flask default on unhandled errors)\n<html>\n  <h1>400 Bad Request</h1>\n  ...\n</html>\n\n# ✅ Good — specific field and rule\n{\"error\": \"price must be a positive number, got: -99999\"}\n\n# ✅ Good — multiple errors at once\n{\n  \"errors\": [\n    \"name cannot be empty\",\n    \"price must be a positive number\"\n  ]\n}\n```\n\n## Consistent Error Shape\n\nPick one shape and use it everywhere in your API:\n\n```python\n# Option A — single error string (simpler)\nreturn jsonify({\"error\": \"price must be a positive number\"}), 400\n\n# Option B — list of errors (better for multi-field forms)\nreturn jsonify({\"errors\": [\"name cannot be empty\", \"price must be positive\"]}), 400\n```\n\n> **Consistency matters more than which format you choose.** If clients always see `{\"error\": \"...\"}` for a single error, they can write one error handler. If the shape changes per endpoint, every client is confused.\n\n## Error Responses Must Use jsonify\n\n```python\n# ❌ Wrong — string body, not JSON Content-Type\nreturn \"price is invalid\", 400\n\n# ✅ Correct — JSON body, Content-Type: application/json\nreturn jsonify({\"error\": \"price must be a positive number\"}), 400\n```\n\nWithout `jsonify()`, Flask sends a plain text response. A JavaScript frontend doing `response.json()` will crash trying to parse it.\n\n## The Guard Clause Pattern (Recap)\n\nValidate at the top, exit early on failure. Database logic only runs after all guards pass:\n\n```python\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n\n    # Guards — each returns immediately if a rule fails\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n    if not data.get('name') or not str(data['name']).strip():\n        return jsonify({\"error\": \"name is required and cannot be empty\"}), 400\n    if data.get('price') is None:\n        return jsonify({\"error\": \"price is required\"}), 400\n    if not isinstance(data['price'], (int, float)) or data['price'] < 0:\n        return jsonify({\"error\": \"price must be a non-negative number\"}), 422\n\n    # All guards passed — safe to write to the database\n    product = Product(\n        name  = data['name'].strip(),\n        price = data['price'],\n        stock = data.get('stock', 0),\n    )\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n```",
+      "codeSnippets": [
+        {
+          "code": "# Postman test sequence — observe each error response\n\n# Test 1: No body\n# POST /products  (no Content-Type, no body)\n# 400 {\"error\": \"Request body must be JSON\"}\n\n# Test 2: Empty name\n# POST /products  Body: {\"name\": \"   \", \"price\": 50000}\n# 400 {\"error\": \"name is required and cannot be empty\"}\n\n# Test 3: Missing price\n# POST /products  Body: {\"name\": \"Keyboard\"}\n# 400 {\"error\": \"price is required\"}\n\n# Test 4: Negative price\n# POST /products  Body: {\"name\": \"Keyboard\", \"price\": -500}\n# 422 {\"error\": \"price must be a non-negative number\"}\n\n# Test 5: Valid data\n# POST /products  Body: {\"name\": \"Keyboard\", \"price\": 350000, \"stock\": 20}\n# 201 {\"id\": 5, \"name\": \"Keyboard\", \"price\": 350000.0, \"stock\": 20}",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Expected error responses for each bad input"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Validation Rules: Presence, Type, and Range",
+    "order": 4,
+    "content": {
+      "text": "## The Three Levels of Validation\n\nEvery field you accept needs to pass three levels of checks before it is safe to write to the database:\n\n| Level | Question | Example |\n|-------|----------|---------|\n| **Presence** | Is the field there at all? | `data.get('name') is None` |\n| **Type** | Is it the right data type? | `isinstance(data['price'], (int, float))` |\n| **Range / Format** | Does the value make sense? | `data['price'] >= 0` |\n\n## Presence Checks\n\n```python\n# Field completely missing from body\nif data.get('name') is None:\n    return jsonify({\"error\": \"name is required\"}), 400\n\n# Field present but empty (strings only)\nif not str(data.get('name', '')).strip():\n    return jsonify({\"error\": \"name cannot be empty or whitespace\"}), 400\n```\n\n> `data.get('name')` returns `None` when key is absent. An empty string `\"\"` is also falsy, both are invalid product names, but for different reasons.\n\n## Type Checks with isinstance()\n\n```python\n# JSON numbers are int or float in Python — check both\nif not isinstance(data.get('price'), (int, float)):\n    return jsonify({\"error\": \"price must be a number\"}), 400\n\n# Integers only — stock cannot be 2.5 units\nif not isinstance(data.get('stock'), int):\n    return jsonify({\"error\": \"stock must be an integer\"}), 400\n```\n\n> JSON `true`/`false` parses to Python `True`/`False`, which is a subclass of `int`, `isinstance(True, int)` is `True`! Add a `bool` exclusion if needed: `isinstance(v, int) and not isinstance(v, bool)`.\n\n## Range Checks\n\n```python\n# Price must be non-negative (0 is a valid free product)\nif data['price'] < 0:\n    return jsonify({\"error\": \"price must be 0 or greater\"}), 422\n\n# Stock cannot be negative — you can't have -3 units in a warehouse\nif data['stock'] < 0:\n    return jsonify({\"error\": \"stock must be 0 or greater\"}), 422\n\n# String length — product names should have reasonable limits\nif len(data['name'].strip()) > 100:\n    return jsonify({\"error\": \"name cannot exceed 100 characters\"}), 422\n```\n\n## Combining All Three Levels\n\nThe recommended order: presence -> type -> range. Each level assumes the previous passed:\n\n```python\n# Validate price — all three levels\nprice = data.get('price')\n\nif price is None:                              # Level 1: presence\n    return jsonify({\"error\": \"price is required\"}), 400\nif not isinstance(price, (int, float)):        # Level 2: type\n    return jsonify({\"error\": \"price must be a number\"}), 400\nif price < 0:                                  # Level 3: range\n    return jsonify({\"error\": \"price must be 0 or greater\"}), 422\n```",
+      "codeSnippets": [
+        {
+          "code": "# Full three-level validation for all Product fields\n\ndef validate_product_fields(data, require_all=True):\n    \"\"\"\n    Returns (None, None) on success.\n    Returns (error_message, status_code) on failure.\n    require_all=True for POST; False for PUT (partial update).\n    \"\"\"\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock')\n\n    # ── name validation ──────────────────────────────────────────────────────────\n    if require_all and name is None:\n        return \"name is required\", 400\n    if name is not None:\n        if not isinstance(name, str) or not name.strip():\n            return \"name must be a non-empty string\", 400\n        if len(name.strip()) > 100:\n            return \"name cannot exceed 100 characters\", 422\n\n    # ── price validation ─────────────────────────────────────────────────────────\n    if require_all and price is None:\n        return \"price is required\", 400\n    if price is not None:\n        if not isinstance(price, (int, float)) or isinstance(price, bool):\n            return \"price must be a number\", 400\n        if price < 0:\n            return \"price must be 0 or greater\", 422\n\n    # ── stock validation ─────────────────────────────────────────────────────────\n    if stock is not None:\n        if not isinstance(stock, int) or isinstance(stock, bool):\n            return \"stock must be an integer\", 400\n        if stock < 0:\n            return \"stock must be 0 or greater\", 422\n\n    return None, None   # all checks passed",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Reusable validation function, presence, type, range"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Add Validation to POST /products",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, upgrade the POST /products endpoint from Lecture 2 with full validation. By the end:\n\n- The endpoint rejects a missing or non-JSON body with **400**\n- The endpoint rejects an empty or whitespace-only name with **400**\n- The endpoint rejects a missing price with **400**\n- The endpoint rejects a negative price with **422**\n- The endpoint rejects a negative stock value with **422**\n- Every rejection includes a descriptive `{\"error\": \"...\"}` JSON body\n- A valid request still creates the product and returns **201**\n\nStudents test **each rule** by deliberately sending bad data in Postman before moving to the next rule.",
+      "guidanceSteps": [
+        "Step 1: Open app.py. Locate the existing create_product() function. The current guard only checks if name and price are absent, we will extend it.",
+        "Step 2: Add the body presence check first: if not data, return 400 with {\"error\": \"Request body must be JSON\"}.",
+        "Step 3: Add name validation: check that name is present, is a non-empty string after .strip(), and does not exceed 100 characters. Return 400 for missing/empty, 422 for too long.",
+        "Step 4: Add price validation: check that price is present (400 if missing), is a number (400 if wrong type), and is ≥ 0 (422 if negative).",
+        "Step 5: Add stock validation: stock is optional (defaults to 0), but if provided it must be a non-negative integer. Strip the name before saving. Run the server and test all six cases in Postman."
+      ],
+      "starterCode": "# app.py — replace your existing create_product() function with this starter\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n\n    # ── Guard 1: body must exist ──────────────────────────────────────────────────\n    # TODO: return 400 if data is None\n    # if not data:\n    #     return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    # ── Guard 2: name validation ──────────────────────────────────────────────────\n    name = data.get('name')\n    # TODO: return 400 if name is missing\n    # if name is None:\n    #     return jsonify({\"error\": \"name is required\"}), 400\n    # TODO: return 400 if name is empty or whitespace only\n    # if not isinstance(name, str) or not name.strip():\n    #     return jsonify({\"error\": \"name cannot be empty\"}), 400\n\n    # ── Guard 3: price validation ─────────────────────────────────────────────────\n    price = data.get('price')\n    # TODO: return 400 if price is missing\n    # if price is None:\n    #     return jsonify({\"error\": \"price is required\"}), 400\n    # TODO: return 400 if price is not a number\n    # if not isinstance(price, (int, float)) or isinstance(price, bool):\n    #     return jsonify({\"error\": \"price must be a number\"}), 400\n    # TODO: return 422 if price is negative\n    # if price < 0:\n    #     return jsonify({\"error\": \"price must be 0 or greater\"}), 422\n\n    # ── Guard 4: stock validation (optional field) ────────────────────────────────\n    stock = data.get('stock', 0)\n    # TODO: if stock was provided, check it is a non-negative integer\n    # if 'stock' in data:\n    #     if not isinstance(stock, int) or isinstance(stock, bool):\n    #         return jsonify({\"error\": \"stock must be an integer\"}), 400\n    #     if stock < 0:\n    #         return jsonify({\"error\": \"stock must be 0 or greater\"}), 422\n\n    # ── All guards passed — write to database ────────────────────────────────────\n    # TODO: create product using name.strip(), commit, return 201\n    # product = Product(name=name.strip(), price=price, stock=stock)\n    # db.session.add(product)\n    # db.session.commit()\n    # return jsonify(product.to_dict()), 201\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Test guards in order, fix each one before moving to the next. Postman: Body -> raw -> JSON.",
+        "\"not name.strip()\" is True for both \"\" and \" \" (spaces only), strips whitespace before checking emptiness.",
+        "isinstance(True, (int, float)) is True in Python, add \"and not isinstance(price, bool)\" to reject booleans as prices.",
+        "Use \"'stock' in data\" (not \"data.get('stock')\") to check if the client actually sent a stock field, this way you only validate it when it was provided.",
+        "Save name.strip() (not the raw value) so \" Keyboard \" becomes \"Keyboard\" in the database.",
+        "Postman: test {\"name\": \" \"} for whitespace-only name, {\"price\": -1} for negative price, {\"stock\": 2.5} for non-integer stock."
+      ],
+      "expectedOutput": "# Test 1: No body (Content-Type omitted)\n# POST /products\n# 400 {\"error\": \"Request body must be JSON\"}\n\n# Test 2: Empty name\n# Body: {\"name\": \"\", \"price\": 50000}\n# 400 {\"error\": \"name cannot be empty\"}\n\n# Test 3: Whitespace-only name\n# Body: {\"name\": \"   \", \"price\": 50000}\n# 400 {\"error\": \"name cannot be empty\"}\n\n# Test 4: Missing price\n# Body: {\"name\": \"Keyboard\"}\n# 400 {\"error\": \"price is required\"}\n\n# Test 5: Negative price\n# Body: {\"name\": \"Keyboard\", \"price\": -500}\n# 422 {\"error\": \"price must be 0 or greater\"}\n\n# Test 6: Negative stock\n# Body: {\"name\": \"Keyboard\", \"price\": 350000, \"stock\": -3}\n# 422 {\"error\": \"stock must be 0 or greater\"}\n\n# Test 7: Valid request\n# Body: {\"name\": \"  Mechanical Keyboard  \", \"price\": 350000, \"stock\": 20}\n# 201 {\"id\": 5, \"name\": \"Mechanical Keyboard\", \"price\": 350000.0, \"stock\": 20}\n# Note: name was stripped of whitespace"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Status Codes & Validation Logic",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Status Codes & Validation Logic",
+      "description": "Test your understanding of HTTP status code categories, when to use 400 vs 422, and how Python validation checks work.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "A client sends a POST /products request with a valid JSON body but price = -500. Which status code should the server return?",
+          "codeSnippet": {
+            "code": "# Client sends:\nPOST /products HTTP/1.1\nContent-Type: application/json\n\n{\"name\": \"USB Hub\", \"price\": -500, \"stock\": 10}\n\n# The body is valid JSON. The structure is correct.\n# But price = -500 is a business rule violation.\n\n# Which response is correct?\n# A: return jsonify({\"error\": \"price must be >= 0\"}), 400\n# B: return jsonify({\"error\": \"price must be >= 0\"}), 422\n# C: return jsonify({\"error\": \"price must be >= 0\"}), 500\n# D: return jsonify({\"error\": \"price must be >= 0\"}), 404",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "400 Bad Request, the request is wrong",
+            "422 Unprocessable Entity, well-formed but fails business rules",
+            "500 Internal Server Error, the server cannot handle it",
+            "404 Not Found, the negative price resource does not exist"
+          ],
+          "correctAnswer": 1,
+          "explanation": "422 Unprocessable Entity is the correct code when the request is structurally valid (correct JSON, correct Content-Type, all fields present) but fails a business rule. 400 is for structural problems, missing body, wrong Content-Type, missing required field.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "What does this validation check return when data = {\"name\": \" \"}?",
+          "codeSnippet": {
+            "code": "data = {\"name\": \"   \"}\n\nname = data.get('name')\n\nif name is None:\n    print(\"RESULT: missing\")\nelif not isinstance(name, str) or not name.strip():\n    print(\"RESULT: empty\")\nelse:\n    print(\"RESULT: valid\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "RESULT: missing",
+            "RESULT: empty",
+            "RESULT: valid",
+            "KeyError: name"
+          ],
+          "correctAnswer": 1,
+          "explanation": "data.get(\"name\") returns \" \" (a string of spaces), not None. The first check fails. Then name.strip() returns \"\" which is falsy, so \"not name.strip()\" is True. The output is \"RESULT: empty\". The .strip() call catches whitespace-only strings.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "What is wrong with this validation check for price?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data  = request.get_json()\n    price = data.get('price')\n\n    if not price:                           # the check\n        return jsonify({\"error\": \"price is required or invalid\"}), 400\n\n    product = Product(name=data['name'], price=price, stock=0)\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "data.get() should be data[] for required fields",
+            "\"not price\" is True when price=0, a free product would be incorrectly rejected",
+            "The status code should be 422 not 400 for invalid price",
+            "db.session.add() must come before the validation checks"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In Python, 0 is falsy, so \"not price\" is True when price=0. This means a free product (price=0) would be rejected with \"price is required or invalid\" even though 0 is a valid price. The correct check is \"price is None\" for absence, and \"price < 0\" for range.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly checks that stock was provided AND is a non-negative integer?",
+          "codeSnippet": {
+            "code": "data = {\"name\": \"Chair\", \"price\": 500000, \"stock\": -1}\n\nstock = data.get('stock', 0)\n\n# Which validation is correct?\n# A:\nif stock < 0:\n    return jsonify({\"error\": \"stock must be >= 0\"}), 422\n\n# B:\nif not isinstance(stock, int) or stock < 0:\n    return jsonify({\"error\": \"stock must be a non-negative integer\"}), 422\n\n# C:\nif stock:\n    return jsonify({\"error\": \"stock must be a non-negative integer\"}), 422\n\n# D:\nif type(stock) != \"int\" or stock < 0:\n    return jsonify({\"error\": \"stock must be a non-negative integer\"}), 422",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which validation is correct?"
+          },
+          "options": [
+            "A, only checks range, not type",
+            "B, checks both type and range correctly",
+            "C, rejects any truthy stock value, which is wrong",
+            "D, type() returns a class object, not a string; the comparison always fails"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is correct: it first checks that stock is an integer (isinstance), then checks the range. Option A passes if stock is a float like 2.5. Option C rejects any non-zero stock. Option D uses type() incorrectly, type(5) != \"int\" should be type(5) != int (no quotes).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "Which HTTP status code does Flask return when you forget to add a status code to the return statement?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"body required\"})   # no status code!\n\n    # ... rest of the handler\n    return jsonify(product.to_dict()), 201",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "400 Bad Request. Flask infers it from the error body",
+            "500 Internal Server Error, missing status code is an error",
+            "200 OK. Flask defaults to 200 when no status code is provided",
+            "204 No Content, the status code is missing so there is no content"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Flask defaults to HTTP 200 OK when no status code is specified in the return statement. This means returning an error body without a status code silently sends 200, the client believes the request succeeded while the body contains an error message.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "A client sends a DELETE request to /products/7 and the product is successfully removed. Which status code should be returned?",
+          "codeSnippet": {
+            "code": "# DELETE /products/7 — product id=7 existed and was deleted.\n# Four options for the response:\n\n@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get(id)\n    db.session.delete(product)\n    db.session.commit()\n\n    # Which return is semantically correct?\n    # A: return jsonify({\"message\": \"deleted\"}), 200\n    # B: return jsonify({\"message\": \"deleted\"}), 201\n    # C: return \"\", 204\n    # D: return jsonify({\"message\": \"deleted\"}), 404",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200 OK with a message body",
+            "201 Created, a new deletion record was created",
+            "204 No Content, success, nothing to return",
+            "404 Not Found, the product no longer exists"
+          ],
+          "correctAnswer": 2,
+          "explanation": "204 No Content is the conventional response for a successful DELETE, the operation succeeded, and there is nothing meaningful to return in the body. 200 is also acceptable if you return a confirmation message. 201 is for creation. 404 is wrong because the deletion succeeded.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Choosing the Right Error Code: 400 vs 422 vs 404",
+    "order": 7,
+    "content": {
+      "text": "## The Three Client-Error Codes You Use Most\n\nEvery 4xx code tells the client something specific. Using the wrong one misleads the client about what they need to fix.\n\n### 400 Bad Request\n\nThe request itself is broken, structurally wrong:\n- No body when one is required\n- Body is not valid JSON\n- Wrong `Content-Type` header (text/plain instead of application/json)\n- A required field is completely missing\n\n```python\n# 400 examples\nif not data:\n    return jsonify({\"error\": \"Request body must be JSON\"}), 400          # no body\nif data.get('name') is None:\n    return jsonify({\"error\": \"name is required\"}), 400                   # missing field\nif not isinstance(data.get('price'), (int, float)):\n    return jsonify({\"error\": \"price must be a number\"}), 400             # wrong type\n```\n\n### 422 Unprocessable Entity\n\nThe request is structurally fine but fails a **business rule**, the server understood the request, but the values are logically unacceptable:\n\n```python\n# 422 examples\nif data['price'] < 0:\n    return jsonify({\"error\": \"price must be 0 or greater\"}), 422         # range violation\nif data['stock'] < 0:\n    return jsonify({\"error\": \"stock must be 0 or greater\"}), 422         # range violation\nif len(data['name'].strip()) > 100:\n    return jsonify({\"error\": \"name cannot exceed 100 characters\"}), 422  # format violation\n```\n\n> **Rule of thumb:** 400 = \"I cannot even parse or understand your request.\" 422 = \"I understood your request perfectly, but what you're asking me to save doesn't make business sense.\"\n\n### 404 Not Found\n\nThe resource the client is referring to does not exist:\n\n```python\n# 404 examples\nproduct = Product.query.get(id)\nif product is None:\n    return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\nuser = User.query.filter_by(email=email).first()\nif user is None:\n    return jsonify({\"error\": \"User not found\"}), 404    # but see the auth note below!\n```\n\n> **Authentication note:** For login endpoints, do NOT return 404 when the email is not found. Return 401 with \"Invalid email or password\", same as a wrong password. Returning 404 reveals which emails are registered (user enumeration).\n\n## Decision Tree\n\n```\nIs the request body present and valid JSON?\n├── No -> 400 Bad Request\n└── Yes:\n Are all required fields present with correct types?\n ├── No -> 400 Bad Request\n └── Yes:\n Do the values pass business rules (range, format)?\n ├── No -> 422 Unprocessable Entity\n └── Yes:\n Does the referenced resource exist (PUT/DELETE/GET by ID)?\n ├── No -> 404 Not Found\n └── Yes -> proceed with the operation -> 200 / 201 / 204",
+      "codeSnippets": [
+        {
+          "code": "# PUT /products/<id> — uses all three error codes\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    # 404 — does the target resource exist?\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\n    # 400 — is the body present?\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    # Validate each field if it was provided\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock')\n\n    if name is not None:\n        if not isinstance(name, str) or not name.strip():\n            return jsonify({\"error\": \"name cannot be empty\"}), 400           # 400: type/presence\n        if len(name.strip()) > 100:\n            return jsonify({\"error\": \"name cannot exceed 100 characters\"}), 422  # 422: range\n\n    if price is not None:\n        if not isinstance(price, (int, float)) or isinstance(price, bool):\n            return jsonify({\"error\": \"price must be a number\"}), 400         # 400: type\n        if price < 0:\n            return jsonify({\"error\": \"price must be 0 or greater\"}), 422     # 422: range\n\n    if stock is not None:\n        if not isinstance(stock, int) or isinstance(stock, bool):\n            return jsonify({\"error\": \"stock must be an integer\"}), 400       # 400: type\n        if stock < 0:\n            return jsonify({\"error\": \"stock must be 0 or greater\"}), 422     # 422: range\n\n    # All checks passed — apply the partial update\n    if name  is not None: product.name  = name.strip()\n    if price is not None: product.price = price\n    if stock is not None: product.stock = stock\n\n    db.session.commit()\n    return jsonify(product.to_dict()), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "PUT with 404, 400, 422, all three codes in one endpoint"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Returning JSON 404s: No More HTML Error Pages",
+    "order": 8,
+    "content": {
+      "text": "## The Problem with Flask's Default Error Pages\n\nWhen Flask cannot find a route, or when you call `abort(404)`, the default response is an **HTML page**, not JSON:\n\n```html\n<!DOCTYPE HTML PUBLIC ...>\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server...</p>\n```\n\nA JavaScript client doing `response.json()` on this will crash. A mobile app parsing JSON will fail. The error is completely uninformative.\n\n## Pattern 1: Explicit None Check (Per-Route)\n\nThe most straightforward approach, check `None` and return JSON yourself:\n\n```python\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404   # ← JSON, not HTML\n    return jsonify(product.to_dict()), 200\n```\n\n> (correct) This is what you should use in all your GET, PUT, and DELETE endpoints.\n\n## Pattern 2: Global Error Handler (App-Wide)\n\nRegister an `@app.errorhandler` to convert Flask's default HTML error responses to JSON for the entire app:\n\n```python\n@app.errorhandler(404)\ndef not_found(error):\n    return jsonify({\"error\": \"Resource not found\"}), 404\n\n@app.errorhandler(500)\ndef server_error(error):\n    return jsonify({\"error\": \"An internal server error occurred\"}), 500\n```\n\n> With a global 404 handler, even undefined routes return JSON instead of HTML. This is a one-time setup at the top of `app.py`, no changes needed in individual route functions.\n\n## Comparing the Two Approaches\n\n| | Pattern 1 (per-route) | Pattern 2 (global handler) |\n|--|----------------------|---------------------------|\n| Setup | None | One-time at app startup |\n| Error message | Specific (\"Product 7 not found\") | Generic (\"Resource not found\") |\n| Best for | Resource-level 404s | Unexpected route misses, 500s |\n\n> Use **both**: global handler for the unexpected, per-route check for specific resource lookup.\n\n## The Correct GET /products/<id> Pattern\n\n```python\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200\n```\n\nTest it:\n```\nGET /products/9999\n→ 404 {\"error\": \"Product 9999 not found\"}\n\nGET /products/1\n→ 200 {\"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 150000.0, \"stock\": 50}\n```",
+      "codeSnippets": [
+        {
+          "code": "# app.py — add global error handlers near the top, after app is created\n\napp = Flask(__name__)\n\n# Global 404 — catches undefined routes and any abort(404) call\n@app.errorhandler(404)\ndef not_found_error(error):\n    return jsonify({\"error\": \"Resource not found\"}), 404\n\n# Global 405 — catches wrong HTTP method (e.g. GET on a POST-only route)\n@app.errorhandler(405)\ndef method_not_allowed(error):\n    return jsonify({\"error\": \"Method not allowed\"}), 405\n\n# Global 500 — catches unhandled exceptions\n@app.errorhandler(500)\ndef internal_error(error):\n    db.session.rollback()    # reset broken session\n    return jsonify({\"error\": \"An internal server error occurred\"}), 500\n\n\n# ── Per-route: specific 404 message for GET /products/<id> ──────────────────\n\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200\n\n\n# Postman test:\n# GET /products/9999\n# 404 {\"error\": \"Product 9999 not found\"}\n\n# GET /doesnotexist\n# 404 {\"error\": \"Resource not found\"} (global handler)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Global error handlers + per-route 404"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reusable Validation: Keeping Routes Clean",
+    "order": 9,
+    "content": {
+      "text": "## The Problem: Validation Duplication\n\nAfter adding validation to POST and PUT, you'll notice the same checks appear in both functions:\n\n```python\n# In create_product() — POST\nif not isinstance(price, (int, float)) or isinstance(price, bool):\n    return jsonify({\"error\": \"price must be a number\"}), 400\nif price < 0:\n    return jsonify({\"error\": \"price must be 0 or greater\"}), 422\n\n# In update_product() — PUT\nif not isinstance(price, (int, float)) or isinstance(price, bool):\n    return jsonify({\"error\": \"price must be a number\"}), 400    # duplicated!\nif price < 0:\n    return jsonify({\"error\": \"price must be 0 or greater\"}), 422  # duplicated!\n```\n\nDuplicated validation logic is a maintenance problem, changing one rule means updating every copy.\n\n## Solution: Extract a Validation Helper\n\nMove the validation logic into a standalone function that both routes call:\n\n```python\ndef validate_product_data(data, require_all=True):\n    \"\"\"\n    Validates product fields from a request body dict.\n    Returns (error_message, status_code) on failure, or (None, None) on success.\n    require_all=True enforces name and price are present (use for POST).\n    require_all=False allows partial updates (use for PUT).\n    \"\"\"\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock')\n\n    if require_all and name is None:\n        return \"name is required\", 400\n    if name is not None:\n        if not isinstance(name, str) or not name.strip():\n            return \"name cannot be empty\", 400\n        if len(name.strip()) > 100:\n            return \"name cannot exceed 100 characters\", 422\n\n    if require_all and price is None:\n        return \"price is required\", 400\n    if price is not None:\n        if not isinstance(price, (int, float)) or isinstance(price, bool):\n            return \"price must be a number\", 400\n        if price < 0:\n            return \"price must be 0 or greater\", 422\n\n    if stock is not None:\n        if not isinstance(stock, int) or isinstance(stock, bool):\n            return \"stock must be an integer\", 400\n        if stock < 0:\n            return \"stock must be 0 or greater\", 422\n\n    return None, None\n```\n\n## Using the Helper in Routes\n\n```python\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    error, code = validate_product_data(data, require_all=True)\n    if error:\n        return jsonify({\"error\": error}), code\n\n    product = Product(name=data['name'].strip(), price=data['price'],\n                      stock=data.get('stock', 0))\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    error, code = validate_product_data(data, require_all=False)  # ← partial update\n    if error:\n        return jsonify({\"error\": error}), code\n\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock')\n\n    if name  is not None: product.name  = name.strip()\n    if price is not None: product.price = price\n    if stock is not None: product.stock = stock\n\n    db.session.commit()\n    return jsonify(product.to_dict()), 200\n```\n\n> The `require_all` flag is what separates POST (all fields required) from PUT (only provided fields validated). One function handles both cases."
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Fully Validated Product API",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: E-Commerce Product Management API\n\nThis is the complete, production-quality version of the product API with validation, proper status codes, a global error handler, and a reusable validation helper. This is the standard you will build toward in your capstone project.",
+      "codeSnippets": [
+        {
+          "code": "# app.py — complete validated product API\n\nfrom flask import Flask, request, jsonify\nfrom models import db, Product\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://localhost/shopdb'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\ndb.init_app(app)\n\n\n# ── Global error handlers ────────────────────────────────────────────────────\n\n@app.errorhandler(404)\ndef not_found_error(error):\n    return jsonify({\"error\": \"Resource not found\"}), 404\n\n@app.errorhandler(405)\ndef method_not_allowed(error):\n    return jsonify({\"error\": \"Method not allowed\"}), 405\n\n@app.errorhandler(500)\ndef internal_error(error):\n    db.session.rollback()\n    return jsonify({\"error\": \"An internal server error occurred\"}), 500\n\n\n# ── Validation helper ─────────────────────────────────────────────────────────\n\ndef validate_product_data(data, require_all=True):\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock')\n\n    if require_all and name is None:\n        return \"name is required\", 400\n    if name is not None:\n        if not isinstance(name, str) or not name.strip():\n            return \"name cannot be empty\", 400\n        if len(name.strip()) > 100:\n            return \"name cannot exceed 100 characters\", 422\n\n    if require_all and price is None:\n        return \"price is required\", 400\n    if price is not None:\n        if not isinstance(price, (int, float)) or isinstance(price, bool):\n            return \"price must be a number\", 400\n        if price < 0:\n            return \"price must be 0 or greater\", 422\n\n    if stock is not None:\n        if not isinstance(stock, int) or isinstance(stock, bool):\n            return \"stock must be an integer\", 400\n        if stock < 0:\n            return \"stock must be 0 or greater\", 422\n\n    return None, None\n\n\n# ── Routes ────────────────────────────────────────────────────────────────────\n\n@app.route('/products', methods=['GET'])\ndef get_products():\n    products = Product.query.all()\n    return jsonify([p.to_dict() for p in products]), 200\n\n\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200\n\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    error, code = validate_product_data(data, require_all=True)\n    if error:\n        return jsonify({\"error\": error}), code\n\n    try:\n        product = Product(\n            name  = data['name'].strip(),\n            price = data['price'],\n            stock = data.get('stock', 0),\n        )\n        db.session.add(product)\n        db.session.commit()\n        return jsonify(product.to_dict()), 201\n    except Exception as e:\n        db.session.rollback()\n        return jsonify({\"error\": \"Database error\", \"detail\": str(e)}), 500\n\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    error, code = validate_product_data(data, require_all=False)\n    if error:\n        return jsonify({\"error\": error}), code\n\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock')\n\n    if name  is not None: product.name  = name.strip()\n    if price is not None: product.price = price\n    if stock is not None: product.stock = stock\n\n    try:\n        db.session.commit()\n        return jsonify(product.to_dict()), 200\n    except Exception as e:\n        db.session.rollback()\n        return jsonify({\"error\": \"Database error\", \"detail\": str(e)}), 500\n\n\n@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    try:\n        db.session.delete(product)\n        db.session.commit()\n        return \"\", 204\n    except Exception as e:\n        db.session.rollback()\n        return jsonify({\"error\": \"Database error\", \"detail\": str(e)}), 500\n\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app.py, complete validated product API"
+        },
+        {
+          "code": "# Postman test matrix — all routes, all error paths\n\n# ── GET ──────────────────────────────────────────────────────────────────────\nGET /products\n→ 200 [{\"id\":1,\"name\":\"Wireless Mouse\",...}, ...]\n\nGET /products/1\n→ 200 {\"id\":1,\"name\":\"Wireless Mouse\",\"price\":150000.0,\"stock\":50}\n\nGET /products/9999\n→ 404 {\"error\": \"Product 9999 not found\"}\n\n# ── POST ─────────────────────────────────────────────────────────────────────\nPOST /products  (no body)\n→ 400 {\"error\": \"Request body must be JSON\"}\n\nPOST /products  Body: {\"price\": 50000}\n→ 400 {\"error\": \"name is required\"}\n\nPOST /products  Body: {\"name\": \"\", \"price\": 50000}\n→ 400 {\"error\": \"name cannot be empty\"}\n\nPOST /products  Body: {\"name\": \"Chair\", \"price\": -100}\n→ 422 {\"error\": \"price must be 0 or greater\"}\n\nPOST /products  Body: {\"name\": \"Chair\", \"price\": 500000, \"stock\": -1}\n→ 422 {\"error\": \"stock must be 0 or greater\"}\n\nPOST /products  Body: {\"name\": \"  Ergonomic Chair  \", \"price\": 1200000, \"stock\": 5}\n→ 201 {\"id\":6,\"name\":\"Ergonomic Chair\",\"price\":1200000.0,\"stock\":5}\n\n# ── PUT ──────────────────────────────────────────────────────────────────────\nPUT /products/9999  Body: {\"price\": 100}\n→ 404 {\"error\": \"Product 9999 not found\"}\n\nPUT /products/1  Body: {\"price\": -50}\n→ 422 {\"error\": \"price must be 0 or greater\"}\n\nPUT /products/1  Body: {\"price\": 0}\n→ 200 {\"id\":1,\"name\":\"Wireless Mouse\",\"price\":0.0,\"stock\":50}  # free product!\n\nPUT /products/1  Body: {\"name\": \"Wireless Mouse Pro\", \"stock\": 75}\n→ 200 {\"id\":1,\"name\":\"Wireless Mouse Pro\",\"price\":0.0,\"stock\":75}",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Postman test matrix, full API verification"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Validation & Status Codes Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Validation & Status Codes Mastery",
+      "description": "Comprehensive check covering status code selection, validation logic, JSON error responses, and the guard clause pattern.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What HTTP status code and body does this endpoint return when called with Body: {\"name\": \"Lamp\", \"price\": 0, \"stock\": 5}?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock', 0)\n\n    if name is None:\n        return jsonify({\"error\": \"name is required\"}), 400\n    if not isinstance(name, str) or not name.strip():\n        return jsonify({\"error\": \"name cannot be empty\"}), 400\n    if price is None:\n        return jsonify({\"error\": \"price is required\"}), 400\n    if not isinstance(price, (int, float)) or isinstance(price, bool):\n        return jsonify({\"error\": \"price must be a number\"}), 400\n    if price < 0:\n        return jsonify({\"error\": \"price must be 0 or greater\"}), 422\n\n    product = Product(name=name.strip(), price=price, stock=stock)\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "422 Unprocessable Entity, price=0 is rejected as invalid",
+            "400 Bad Request, price=0 fails the \"price is required\" guard",
+            "201 Created, price=0 is a valid free product",
+            "500 Internal Server Error, 0 causes a division-by-zero crash"
+          ],
+          "correctAnswer": 2,
+          "explanation": "price=0 passes all guards: it is not None, it is a number, and 0 >= 0. The check \"if price < 0\" is False for price=0, so all guards pass and the product is created. A free product (price=0) is perfectly valid in this API.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is the bug in this GET /products/<id> endpoint?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    return jsonify(product.to_dict()), 200   # what happens if id doesn't exist?",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the missing guard"
+          },
+          "options": [
+            "The status code should be 201, not 200 for a GET response",
+            "When product is None (id not found), product.to_dict() raises AttributeError -> 500 crash instead of 404",
+            "jsonify() does not work inside a GET handler",
+            "Product.query.get() should be Product.query.filter_by(id=id).first()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When no product with the given id exists, Product.query.get() returns None. Calling None.to_dict() raises AttributeError, causing an unhandled 500 crash. The fix is to add: if product is None: return jsonify({\"error\": f\"Product {id} not found\"}), 404",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A client sends PUT /products/5 with Body: {\"stock\": 0}. The validate_product_data() helper checks \"if stock is not None\" and then \"if stock < 0\". What is the response?",
+          "codeSnippet": {
+            "code": "def validate_product_data(data, require_all=False):\n    stock = data.get('stock')\n\n    if stock is not None:\n        if not isinstance(stock, int) or isinstance(stock, bool):\n            return \"stock must be an integer\", 400\n        if stock < 0:\n            return \"stock must be 0 or greater\", 422\n\n    return None, None   # all checks passed\n\n# Called with:\ndata = {\"stock\": 0}\nerror, code = validate_product_data(data, require_all=False)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "422, stock=0 fails the \"stock < 0\" check",
+            "400, stock=0 is falsy and fails the \"is not None\" check",
+            "None, None, stock=0 passes all checks; 0 is a valid stock value",
+            "400, stock=0 fails isinstance(stock, int)"
+          ],
+          "correctAnswer": 2,
+          "explanation": "stock=0 is not None (so the outer check triggers), isinstance(0, int) is True, and 0 < 0 is False. All checks pass, so validate_product_data returns (None, None). A stock of 0 means \"out of stock\", a perfectly valid business state.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which return statement correctly sends a JSON 404 error when a product is not found?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return ___________________________\n\n    return jsonify(product.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the 404 response"
+          },
+          "options": [
+            "abort(404)",
+            "jsonify({\"error\": f\"Product {id} not found\"}), 404",
+            "\"Product not found\", 404",
+            "jsonify(\"Product not found\"), 404"
+          ],
+          "correctAnswer": 1,
+          "explanation": "jsonify({\"error\": f\"Product {id} not found\"}), 404 returns a JSON body with Content-Type: application/json and HTTP 404. abort(404) raises an exception that triggers Flask's default HTML 404 page. A plain string is not JSON. jsonify(\"string\") sends a JSON string (with quotes), not an object.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What is the correct order for the guard clauses in this PUT endpoint?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    # Which order should these guards be in?\n\n    # Guard A: validate field values (400/422)\n    error, code = validate_product_data(data, require_all=False)\n    if error:\n        return jsonify({\"error\": error}), code\n\n    # Guard B: check if product exists (404)\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\n    # Guard C: parse request body (400)\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "What is the correct order: A-B-C, B-C-A, or C-B-A?"
+          },
+          "options": [
+            "A -> B -> C: validate fields, then check existence, then parse body",
+            "B -> C -> A: check existence, then parse body, then validate fields",
+            "C -> B -> A: parse body, then check existence, then validate fields",
+            "The order does not matter, all guards are equivalent"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B -> C -> A is correct: (B) Check if the resource exists first, no point parsing a body for a non-existent product. (C) Then parse the body, if the client sent garbage, stop here. (A) Then validate field values, only after you have confirmed both the resource and the data are valid.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "What security or correctness problem does this isinstance check have?",
+          "codeSnippet": {
+            "code": "data = request.get_json()\nstock = data.get('stock')\n\n# Checking that stock is an integer\nif stock is not None and isinstance(stock, int):\n    product.stock = stock    # set the stock\n    db.session.commit()\n    return jsonify(product.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the subtle bug"
+          },
+          "options": [
+            "isinstance(stock, int) does not work for JSON-parsed numbers",
+            "True and False are subclasses of int in Python, isinstance(True, int) returns True, so stock=true would be accepted",
+            "The commit should be before the return statement",
+            "stock must be checked with type(stock) == int instead of isinstance"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In Python, bool is a subclass of int, isinstance(True, int) returns True. This means if a client sends {\"stock\": true}, it passes the isinstance check and stock would be set to 1 (True == 1). The fix is to add: and not isinstance(stock, bool).",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Validate PUT /products and Fix GET /products/<id>",
+    "order": 12,
+    "content": {
+      "problemStatement": "In the Hands-On, you added validation to POST /products. Now apply the same standards independently to the PUT and GET endpoints.\n\n**Part A. Validate PUT /products/<id>:**\nThe current PUT endpoint updates fields without checking whether the new values are valid. Add validation so that any field being updated must still meet the same rules as on creation, non-empty name, non-negative price, non-negative integer stock. Return 404 if the product ID does not exist.\n\n**Part B. Fix GET /products/<id>:**\nThe current GET /products/<id> crashes with a 500 when the product does not exist because it calls `.to_dict()` on `None`. Replace the crash with a proper JSON 404 response: `{\"error\": \"Product not found\"}`.\n\nTest every validation rule with Postman, deliberately send bad data before sending valid data.",
+      "requirements": [
+        "Correctly implements validation in POST /products endpoint (from Hands-On, re-verify it still works)",
+        "Correctly implements validation in PUT /products/<id> endpoint: returns 404 if product does not exist, returns 400 for wrong type (non-numeric price, non-integer stock), returns 422 for range violations (negative price, negative stock), and returns 422 for empty name",
+        "GET /products/<id> returns {\"error\": \"Product <id> not found\"} with HTTP 404 instead of crashing when the product does not exist",
+        "PUT validation only validates fields that are present in the request body, absent fields are not rejected (partial update)",
+        "All error responses use jsonify() and return a JSON body with an \"error\" key"
+      ],
+      "starterCode": "# app.py — starting point (from Lecture 2, without validation on PUT and GET)\n\nfrom flask import Flask, request, jsonify\nfrom models import db, Product\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://localhost/shopdb'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\ndb.init_app(app)\n\n\n# ── TODO: add validate_product_data() helper here ─────────────────────────────\n# def validate_product_data(data, require_all=True):\n#     ...\n#     return None, None\n\n\n# ── GET /products/<id> — currently crashes when product not found ─────────────\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    # TODO: add a None check and return 404 with JSON if product not found\n    return jsonify(product.to_dict()), 200\n\n\n# ── POST /products — already validated in Hands-On ───────────────────────────\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n    # TODO: call validate_product_data(data, require_all=True) and return error if any\n    product = Product(name=data['name'].strip(), price=data['price'],\n                      stock=data.get('stock', 0))\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n\n\n# ── PUT /products/<id> — currently no validation ─────────────────────────────\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    # TODO 1: return 404 if product is None\n\n    data = request.get_json()\n    # TODO 2: return 400 if data is None\n\n    # TODO 3: call validate_product_data(data, require_all=False) and return error if any\n\n    # Partial update — apply only the fields present in the body\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock')\n    if name  is not None: product.name  = name.strip()\n    if price is not None: product.price = price\n    if stock is not None: product.stock = stock\n\n    db.session.commit()\n    return jsonify(product.to_dict()), 200",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Copy validate_product_data() from Step 9, the helper already handles require_all=True for POST and require_all=False for PUT.",
+        "GET /products/<id> fix is one if block: if product is None: return jsonify({\"error\": f\"Product {id} not found\"}), 404",
+        "For PUT, the 404 check must come BEFORE parsing the body, no point validating data for a non-existent product.",
+        "Use require_all=False when calling validate_product_data() in PUT, this allows the client to update just one field without providing all fields.",
+        "Postman: test PUT /products/9999 -> expect 404. Test PUT /products/1 with {\"price\": -1} -> expect 422. Test PUT /products/1 with {\"price\": 0} -> expect 200 (free product is valid).",
+        "After each change, run all prior tests to make sure you haven't broken existing behavior."
+      ],
+      "expectedOutput": "# ── Part A: PUT /products/<id> ──────────────────────────────────────────────\n\n# Test 1: Product not found\n# PUT /products/9999  Body: {\"price\": 100}\n# 404 {\"error\": \"Product 9999 not found\"}\n\n# Test 2: No body\n# PUT /products/1  (no body)\n# 400 {\"error\": \"Request body must be JSON\"}\n\n# Test 3: Empty name\n# PUT /products/1  Body: {\"name\": \"\"}\n# 400 {\"error\": \"name cannot be empty\"}\n\n# Test 4: Negative price\n# PUT /products/1  Body: {\"price\": -500}\n# 422 {\"error\": \"price must be 0 or greater\"}\n\n# Test 5: Non-integer stock\n# PUT /products/1  Body: {\"stock\": 2.5}\n# 400 {\"error\": \"stock must be an integer\"}\n\n# Test 6: Negative stock\n# PUT /products/1  Body: {\"stock\": -3}\n# 422 {\"error\": \"stock must be 0 or greater\"}\n\n# Test 7: Valid partial update (price only)\n# PUT /products/1  Body: {\"price\": 0}\n# 200 {\"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 0.0, \"stock\": 50}\n# (name and stock unchanged)\n\n# ── Part B: GET /products/<id> ────────────────────────────────────────────────\n\n# Test 8: Product not found (was crashing before)\n# GET /products/9999\n# 404 {\"error\": \"Product 9999 not found\"}\n\n# Test 9: Product found\n# GET /products/1\n# 200 {\"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 0.0, \"stock\": 50}"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you gave your API a voice, instead of crashing silently or saving corrupt data, it now communicates clearly why it rejected a request and what the client needs to fix. In the next lecture you will complete the CRUD cycle by implementing DELETE endpoints and learn how to handle cascading deletes when resources have relationships.",
+      "reviewQuestions": [
+        "What is the difference between a 4xx and a 5xx status code in terms of who is responsible for the error?",
+        "When should you use 400 Bad Request vs 422 Unprocessable Entity?",
+        "Why must you call jsonify() when returning an error response, rather than returning a plain string?",
+        "What does Flask return by default when no status code is provided in the return statement?",
+        "Why is \"if price < 0\" not sufficient on its own to validate the price field?",
+        "What is the guard clause pattern and why does it improve readability?",
+        "Why does isinstance(True, int) return True in Python, and why does this matter for validation?",
+        "What is the difference between checking \"data.get('stock') is not None\" vs \"if data.get('stock')\"?",
+        "In a PUT endpoint, should you validate only the fields present in the body, or all product fields? Why?",
+        "What happens when Flask's default 404 page is returned to a JavaScript client that calls response.json()?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a maximum price validation to POST and PUT /products, reject any price above 100,000,000 (one hundred million) with a 422 and a descriptive error.",
+        "**Exercise 2:** Add a global @app.errorhandler(405) handler that returns {\"error\": \"Method not allowed\"} as JSON. Test it by sending a DELETE request to a route that only accepts GET and POST.",
+        "**Exercise 3:** Extend validate_product_data() to also validate a description field, it must be a string, not longer than 500 characters, and is optional. Update POST and PUT to pass description through to the Product model.",
+        "**Exercise 4:** Write a Postman collection that tests POST /products with at least 8 different inputs: 1 valid, 1 missing name, 1 empty name, 1 whitespace name, 1 missing price, 1 negative price, 1 non-integer stock, 1 negative stock. Save each test and verify all responses match expected status codes.",
+        "**Exercise 5:** Add a name uniqueness check to POST /products: if a product with the same name already exists, return 409 Conflict with {\"error\": \"A product with this name already exists\"}."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Refactor the single-field guard pattern into a multi-field error response. Instead of returning on the first failure, collect ALL validation errors and return them as a list: {\"errors\": [\"name cannot be empty\", \"price must be 0 or greater\"]}. This gives clients a complete picture of what to fix in one request.",
+        "**Challenge 2:** Research Flask's built-in abort() function. Rewrite one endpoint to use abort(404) instead of the manual return statement, and add a corresponding @app.errorhandler(404) that returns JSON. Compare this approach to the explicit return pattern in terms of readability and maintainability.",
+        "**Challenge 3:** Implement rate limiting on POST /products using a simple in-memory counter (a Python dict keyed by IP address). If the same IP creates more than 10 products per minute, return 429 Too Many Requests. Think about what happens to this counter when the server restarts."
+      ],
+      "explorationQuestions": [
+        "HTTP 422 vs 400 is debated in the industry, some APIs only use 400 for all client errors. What are the trade-offs of using a single 400 code versus distinguishing 400 and 422?",
+        "What is a JSON Schema? How do libraries like jsonschema or marshmallow automate the kind of validation you wrote manually today?",
+        "How do production APIs communicate validation errors for multiple bad fields simultaneously? Research how large platforms like Stripe or Shopify structure their error responses.",
+        "What is the difference between server-side validation (what you built today) and client-side validation (in a React form, for example)? Why do you need both even though the client already validates?"
+      ],
+      "keyPoints": [
+        "**2xx = success, 4xx = client error, 5xx = server error**, the category tells you whose responsibility the error is.",
+        "**201 Created for successful POST, 200 OK for successful PUT/GET, 204 No Content for successful DELETE.**",
+        "**400 Bad Request = structural problem**, missing body, wrong type, missing required field.",
+        "**422 Unprocessable Entity = business rule violation**, valid structure, but the values break a rule (negative price, empty name).",
+        "**404 Not Found = the specific resource doesn't exist**, always return JSON, never let Flask return HTML.",
+        "**Always use jsonify() for error responses**, plain strings are not JSON and will crash JavaScript clients.",
+        "**Flask defaults to 200** when no status code is provided, omitting a code from an error response silently sends 200.",
+        "**Guard clauses at the top of the function**, validate first, write to the database last.",
+        "**\"is not None\" for numeric presence checks**, \"if not price\" incorrectly rejects price=0.",
+        "**isinstance(True, int) is True**, always add \"and not isinstance(value, bool)\" when checking for numeric types.",
+        "**require_all=True for POST (all fields required), require_all=False for PUT (partial update)**, one helper handles both cases.",
+        "**A reusable validation helper** keeps route functions short and ensures the same rules apply consistently to POST and PUT."
+      ]
+    }
+  }
+]

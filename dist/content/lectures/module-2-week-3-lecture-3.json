@@ -1,0 +1,530 @@
+[
+  {
+    "id": "module-2-week-3-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Copy-Paste Trap",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A Theory] -> [Part 1B Hands-On] -> [Part 2A Theory] -> [Part 2B Hands-On] -> [Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|-----------------------------------|\n| 15 min | Part 1A: Why Functions Exist | Theory — DRY, def, return |\n| 30 min | Part 1B: Hands-On 1 | Guided coding — def & return |\n| 10 min | Break | — |\n| 15 min | Part 2A: Default Parameters | Theory — default values & kwargs |\n| 30 min | Part 2B: Hands-On 2 | Guided coding — calculate_tax |\n| 10 min | Wrap-up & Q&A | Review + exercise intro |\n\n---\n\nLook at this program that calculates the final price for four different products:\n\n```python\n# Product 1\nprice1 = 100000\ndiscount1 = price1 * 0.10\nfinal1 = price1 - discount1\nprint(f\"Product 1 final price: {final1}\")\n\n# Product 2\nprice2 = 250000\ndiscount2 = price2 * 0.10\nfinal2 = price2 - discount2\nprint(f\"Product 2 final price: {final2}\")\n\n# Product 3\nprice3 = 75000\ndiscount3 = price3 * 0.10\nfinal3 = price3 - discount3\nprint(f\"Product 3 final price: {final3}\")\n\n# Product 4\nprice4 = 500000\ndiscount4 = price4 * 0.10\nfinal4 = price4 - discount4\nprint(f\"Product 4 final price: {final4}\")\n```\n\n**Discussion (5 min):** The store changes the discount from 10% to 15%. How many lines do you need to change? What if there were 100 products?\n\nRecap from Lecture 2:\n- What are the four looping constructs we learned?\n- When would you use a `while` loop instead of a `for` loop?\n- What does `break` do inside a loop?",
+      "learningObjectives": [
+        "Define and call functions using def, parameters, and return values",
+        "Understand the difference between print() inside a function versus return",
+        "Use default parameter values and keyword arguments",
+        "Apply the Single Responsibility Principle to function design",
+        "Build a multi-function program where each function does exactly one thing"
+      ],
+      "context": "Functions are the backbone of every real-world Python application, from web APIs to data pipelines, every piece of production code is organized into functions that each do one thing well.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Functions Exist",
+    "order": 2,
+    "content": {
+      "text": "## The Problem: Repeated Logic\n\nThe warm-up showed us the copy-paste trap. When the same logic appears in multiple places:\n- A rule change requires multiple edits\n- You risk missing one spot, now behavior is inconsistent\n- The code grows longer and harder to read\n\n## Functions: Write Once, Use Everywhere\n\nA **function** is a named, reusable block of code that:\n1. Takes inputs (parameters)\n2. Does one specific job\n3. Returns a result\n\nThink of it like a vending machine:\n- You put in money (parameters)\n- It runs its internal logic\n- You get a snack (return value)\n\n## The DRY Principle\n\n**Don't Repeat Yourself (DRY)**, one of the most important principles in software engineering. Functions are the primary tool for achieving DRY code.\n\n| Without Functions | With Functions |\n|-------------------|----------------|\n| Logic scattered in 4 places | Logic in 1 place |\n| 4 edits when the rule changes | 1 edit when the rule changes |\n| Repeated, verbose code | Clean, short call |\n\n**Rule of thumb:** If you write the same logic more than twice, put it in a function.",
+      "codeSnippets": [
+        {
+          "code": "# WRONG Without functions — fragile, repetitive code\nprice1 = 100000\ndiscount1 = price1 * 0.10   # change needed here\nfinal1 = price1 - discount1\n\nprice2 = 250000\ndiscount2 = price2 * 0.10   # ...and here\nfinal2 = price2 - discount2\n\n# CORRECT With functions — change the rule in ONE place\ndef calculate_final_price(price):\n    return price - (price * 0.10)  # change ONLY here\n\nfinal1 = calculate_final_price(100000)\nfinal2 = calculate_final_price(250000)\nfinal3 = calculate_final_price(75000)\nfinal4 = calculate_final_price(500000)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "DRY principle in action"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Function Syntax: def, Parameters, return",
+    "order": 3,
+    "content": {
+      "text": "## Anatomy of a Python Function\n\n```\ndef function_name(parameter1, parameter2):\n    # function body\n    return result\n```\n\n| Part | Purpose |\n|------|---------|\n| `def` | Keyword that starts the function definition |\n| `function_name` | How you call it later — use snake_case |\n| `(parameter1, parameter2)` | Inputs the function accepts — can be 0 or more |\n| `:` | Marks the start of the function body |\n| indented body | Code that runs when the function is called |\n| `return` | Sends a value back to the caller |\n\n## Parameters vs Arguments\n\n- **Parameter:** the variable name in the function definition\n- **Argument:** the actual value passed when calling the function\n\n```python\ndef greet(name):      # 'name' is the PARAMETER\n    return f\"Hello, {name}!\"\n\ngreet(\"Alice\")        # \"Alice\" is the ARGUMENT\n```\n\n## The return Statement\n\n- `return` immediately exits the function and sends back a value\n- A function with no `return` (or just `return`) returns `None`\n- You can return any type: int, string, list, dict\n\n**Order matters:** You must define a function before calling it. Calling before defining raises a `NameError`.",
+      "codeSnippets": [
+        {
+          "code": "# Function with 0 parameters\ndef say_hello():\n    return \"Hello, World!\"\n\n# Function with 1 parameter\ndef greet(name):\n    return f\"Hello, {name}!\"\n\n# Function with 2 parameters\ndef add(a, b):\n    return a + b\n\n# Function with no return (returns None)\ndef show_info(name, age):\n    print(f\"{name} is {age} years old\")\n\n# Calling them\nprint(say_hello())           # Hello, World!\nprint(greet(\"Alice\"))        # Hello, Alice!\nprint(add(10, 20))           # 30\nresult = show_info(\"Bob\", 25)\nprint(result)                # None",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Function variations"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "print() Inside a Function vs return",
+    "order": 4,
+    "content": {
+      "text": "## The Most Common Beginner Mistake\n\nMany beginners use `print()` inside a function and think the function \"returns\" the value. **It doesn't.** The value is displayed on screen but is immediately lost, the function still returns `None`.\n\n## Side-by-Side Comparison\n\n```python\n# Version A — using print() inside\ndef discount_with_print(price):\n    print(price * 0.90)    # shows on screen only — NOT returned\n\n# Version B — using return\ndef discount_with_return(price):\n    return price * 0.90    # sends value back to caller\n```\n\n**What actually happens:**\n\n```python\na = discount_with_print(100000)   # 90000.0 printed inside\nprint(a)                          # None ← can't use this!\n\nb = discount_with_return(100000)\nprint(b)                          # 90000.0 ← usable!\ntax = b * 0.11                    # further math works\n```\n\n## Decision Guide\n\n| Use `print()` inside when... | Use `return` when... |\n|-------------------------------|----------------------|\n| The function's only job is to display | You need the value for further computation |\n| Writing a debug/log helper | Building a calculation or transformation |\n| You don't need the result elsewhere | Another function or variable needs this result |\n\n**Backend reality:** Production code almost always uses `return`. Data needs to flow between functions, databases, and API responses, not just appear on screen.",
+      "codeSnippets": [
+        {
+          "code": "def discount_with_print(price):\n    result = price * 0.90\n    print(result)         # 90000.0 displayed — then lost\n\ndef discount_with_return(price):\n    return price * 0.90   # 90000.0 sent back to caller\n\n# The critical difference\na = discount_with_print(100000)\nb = discount_with_return(100000)\n\nprint(a)   # None cannot use for math!\nprint(b)   # 90000.0 usable\n\n# Only 'b' can participate in further calculations\ntax = b * 0.11\nprint(f\"Tax on discounted price: {tax}\")   # 9900.0",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "print vs return, the difference"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Defining and Using Functions",
+    "order": 5,
+    "content": {
+      "instructions": "You will build two functions: a greeting function demonstrating basic def/return syntax, and a price calculator function that solves the warm-up problem. Along the way, you write and compare both print() and return versions live, observing the None result firsthand.",
+      "guidanceSteps": [
+        "Step 1: Write greet(name), show def syntax, parameter, return, and f-string output. Call it with different names.",
+        "Step 2: Show that the return value can be stored: message = greet(\"Alice\"). Print message to prove it holds the string.",
+        "Step 3: Write show_final_price_v1(price) using print() inside. Run it, store the result, print the result, highlight the None.",
+        "Step 4: Rewrite as calculate_final_price(price) using return. Run it, store the result, print the result, show 90000.0.",
+        "Step 5: Loop through all four warm-up prices calling calculate_final_price(), demonstrate how one function eliminates all repetition."
+      ],
+      "starterCode": "# Hands-On 1: Defining and Using Functions\n\n# ── PART A: Greeting Function ────────────────────────────────────────────────\n# TODO: Define greet(name) that returns \"Hello, {name}! Welcome to our store.\"\ndef greet(name):\n    # YOUR CODE HERE\n    pass\n\nprint(greet(\"Alice\"))\nprint(greet(\"Bob\"))\nmessage = greet(\"Charlie\")\nprint(f\"Stored message: {message}\")\n\n# ── PART B: Understanding print() vs return ──────────────────────────────────\n# Version 1: print() inside (observe what gets stored)\ndef show_final_price_v1(price):\n    discount = price * 0.10\n    print(price - discount)   # displays value but does NOT return it\n\n# Version 2: return (the correct approach)\ndef calculate_final_price(price):\n    # TODO: apply 10% discount and RETURN the final price\n    pass\n\nprint(\"\\n--- Testing show_final_price_v1 ---\")\nresult1 = show_final_price_v1(100000)\nprint(f\"Stored result: {result1}\")   # What prints here?\n\nprint(\"\\n--- Testing calculate_final_price ---\")\nresult2 = calculate_final_price(100000)\nprint(f\"Stored result: {result2}\")   # What prints here?\n\n# ── PART C: Solve the warm-up problem ────────────────────────────────────────\nprices = [100000, 250000, 75000, 500000]\n\n# TODO: Loop through prices and call calculate_final_price() for each\n# Print: \"Price {price}: final = {final}\"\nfor price in prices:\n    # YOUR CODE HERE\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "greet(name): return f\"Hello, {name}! Welcome to our store.\"",
+        "calculate_final_price(price): discount = price * 0.10, then return price - discount",
+        "For Part C: final = calculate_final_price(price) inside the loop, then print it",
+        "Notice show_final_price_v1 prints 90000 on screen but result1 stores None, that is the key difference"
+      ],
+      "expectedOutput": "Hello, Alice! Welcome to our store.\nHello, Bob! Welcome to our store.\nStored message: Hello, Charlie! Welcome to our store.\n\n--- Testing show_final_price_v1 ---\n90000.0\nStored result: None\n\n--- Testing calculate_final_price ---\nStored result: 90000.0\n\nPrice 100000: final = 90000.0\nPrice 250000: final = 225000.0\nPrice 75000: final = 67500.0\nPrice 500000: final = 450000.0"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Functions Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Functions Basics",
+      "description": "Test your understanding of function definition, parameters, return values, and the difference between print() and return.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "def double(n):\n    return n * 2\n\nresult = double(5)\nprint(result)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "5",
+            "10",
+            "None",
+            "double(5)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "double(5) returns 5 * 2 = 10. That value is stored in result, then printed.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "What does the SECOND print statement output?",
+          "codeSnippet": {
+            "code": "def show_doubled(n):\n    print(n * 2)\n\nresult = show_doubled(5)\nprint(result)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "10",
+            "5",
+            "None",
+            "Error"
+          ],
+          "correctAnswer": 2,
+          "explanation": "show_doubled prints 10 inside the function but has no return statement, so it returns None. The second print(result) outputs None.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "What is wrong with this function definition?",
+          "codeSnippet": {
+            "code": "def greet name:\n    return f\"Hello, {name}!\"\n\nprint(greet(\"Alice\"))",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Missing parentheses around the parameter",
+            "Should use print instead of return",
+            "f-string syntax is incorrect",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Parameters must be enclosed in parentheses: def greet(name):",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which keyword is missing to complete this function definition?",
+          "codeSnippet": {
+            "code": "___ calculate_area(width, height):\n    return width * height\n\nprint(calculate_area(5, 3))",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "function",
+            "def",
+            "fn",
+            "func"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python uses the def keyword to define functions.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "You want to calculate a discount and then use the result to compute tax. Which version should you use?",
+          "codeSnippet": {
+            "code": "# Version A\ndef get_discount_a(price):\n    print(price * 0.10)\n\n# Version B\ndef get_discount_b(price):\n    return price * 0.10\n\n# Goal: use the discount amount to compute tax\ndiscount = ???(100000)\ntax = discount * 0.11",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Version A, because print shows the value",
+            "Version B, because return makes the value available for further use",
+            "Both work the same way",
+            "Neither, do not use functions for math"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Only Version B returns a value that can be stored and reused. Version A returns None, so tax = None * 0.11 raises a TypeError.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Default Parameters & Keyword Arguments",
+    "order": 7,
+    "content": {
+      "text": "## Making Functions More Flexible\n\nSo far our functions require all arguments every time. But what if most calls use the same value?\n\n```python\ncalculate_tax(price, 0.11)   # same tax rate every single call…\ncalculate_tax(price, 0.11)   # …this gets repetitive\n```\n\n**Default parameter values** solve this.\n\n## Default Parameter Values\n\nAssign a default value in the function signature. If the caller doesn't provide that argument, the default is used automatically.\n\n```python\ndef calculate_tax(price, tax_rate=0.11):\n    return price * tax_rate\n\nprint(calculate_tax(100000))         # 11000.0  ← uses default 11%\nprint(calculate_tax(100000, 0.20))   # 20000.0  ← overrides to 20%\n```\n\n**Order rule:** Parameters with defaults must come **after** parameters without defaults.\n\n```python\n# ✅ Correct — required params first\ndef calculate_tax(price, tax_rate=0.11): ...\n\n# ❌ SyntaxError — default param before required param\ndef calculate_tax(tax_rate=0.11, price): ...\n```\n\n## Keyword Arguments\n\nWhen calling a function, you can name the argument explicitly. This makes the call self-documenting and lets you pass arguments in any order.\n\n```python\ndef calculate_tax(price, tax_rate=0.11, discount=0.0):\n    discounted = price - (price * discount)\n    return discounted * tax_rate\n\n# Positional — order matters\ncalculate_tax(100000, 0.11, 0.10)\n\n# Keyword — self-documenting, order-independent\ncalculate_tax(100000, tax_rate=0.11, discount=0.10)\n\n# Skip a middle default using keyword\ncalculate_tax(100000, discount=0.10)   # tax_rate stays at 0.11\n```\n\n**Keyword arguments are especially useful** when a function has 3+ optional parameters, positional calls become hard to read, keyword calls stay clear.",
+      "codeSnippets": [
+        {
+          "code": "# Default parameter — tax_rate defaults to 11%\ndef calculate_tax(price, tax_rate=0.11):\n    return price * tax_rate\n\nprint(calculate_tax(100000))               # 11000.0\nprint(calculate_tax(100000, 0.20))         # 20000.0\nprint(calculate_tax(100000, tax_rate=0.05))  # 5000.0\n\n# Multiple defaults — skip middle ones using keyword args\ndef calculate_final(price, discount=0.0, tax_rate=0.11):\n    after_discount = price - (price * discount)\n    return after_discount + (after_discount * tax_rate)\n\nprint(calculate_final(100000))                          # no discount\nprint(calculate_final(100000, discount=0.10))           # 10% off\nprint(calculate_final(100000, discount=0.10, tax_rate=0.20))  # 10% off, 20% tax",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Default parameters and keyword arguments"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Default Parameters & Keyword Arguments",
+    "order": 8,
+    "content": {
+      "instructions": "You will build and extend calculate_tax() step by step, first with one default parameter, then with an optional discount parameter. You explore keyword arguments to skip middle defaults, and format a tax summary table. This function becomes a component in the final exercise.",
+      "guidanceSteps": [
+        "Step 1: Write calculate_tax(price, tax_rate=0.11). Call it with and without passing tax_rate, observe the difference.",
+        "Step 2: Call it with a keyword argument: calculate_tax(100000, tax_rate=0.20). Discuss why naming the argument is clearer than positional.",
+        "Step 3: Extend to calculate_tax(price, tax_rate=0.11, discount=0.0), apply discount first, then calculate tax on the discounted price.",
+        "Step 4: Test with calculate_tax(100000, discount=0.10), show how keyword args let you skip tax_rate and use its default.",
+        "Step 5: Loop through a price list and print a formatted tax summary using the function."
+      ],
+      "starterCode": "# Hands-On 2: Default Parameters & Keyword Arguments\n\n# ── PART A: calculate_tax with default tax rate ──────────────────────────────\n# Returns the TAX AMOUNT only (not the total price)\ndef calculate_tax(price, tax_rate=0.11):\n    # YOUR CODE HERE\n    pass\n\nprint(\"--- Default 11% tax ---\")\nprint(calculate_tax(100000))       # Expected: 11000.0\nprint(calculate_tax(250000))       # Expected: 27500.0\n\nprint(\"\\n--- Custom rates ---\")\nprint(calculate_tax(100000, 0.20))              # Expected: 20000.0\nprint(calculate_tax(100000, tax_rate=0.05))     # Expected: 5000.0 (keyword arg)\n\n# ── PART B: Add optional discount parameter ───────────────────────────────────\n# Redefine: apply discount first, then calculate tax on the discounted price\ndef calculate_tax(price, tax_rate=0.11, discount=0.0):\n    discounted_price = price - (price * discount)\n    # TODO: return the tax amount on discounted_price\n    pass\n\nprint(\"\\n--- Extended calculate_tax ---\")\nprint(calculate_tax(100000))                            # No discount, 11% tax\nprint(calculate_tax(100000, discount=0.10))             # 10% off, 11% tax (skip tax_rate!)\nprint(calculate_tax(100000, tax_rate=0.20))             # No discount, 20% tax\nprint(calculate_tax(100000, tax_rate=0.20, discount=0.10))  # 10% off, 20% tax\n\n# ── PART C: Tax summary table ─────────────────────────────────────────────────\nprices = [50000, 100000, 250000, 500000]\nprint(\"\\n--- Tax Summary ---\")\nprint(f\"{'Price':<15} {'Tax (11%)':<15}\")\nprint(\"-\" * 30)\nfor price in prices:\n    # TODO: call calculate_tax(price) and print the row\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "Part A: return price * tax_rate",
+        "Part B: discounted_price = price - (price * discount), then return discounted_price * tax_rate",
+        "Keyword arg trick: calculate_tax(100000, discount=0.10) skips tax_rate. Python uses its default 0.11",
+        "Part C: tax = calculate_tax(price), then print(f\"Rp{price:>10,.0f} Rp{tax:>10,.0f}\")"
+      ],
+      "expectedOutput": "--- Default 11% tax ---\n11000.0\n27500.0\n\n--- Custom rates ---\n20000.0\n5000.0\n\n--- Extended calculate_tax ---\n11000.0\n9900.0\n20000.0\n18000.0\n\n--- Tax Summary ---\nPrice           Tax (11%)\n------------------------------\nRp    50,000     Rp     5,500\nRp   100,000     Rp    11,000\nRp   250,000     Rp    27,500\nRp   500,000     Rp    55,000"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Single Responsibility & Function Design",
+    "order": 9,
+    "content": {
+      "text": "## The Single Responsibility Principle (SRP)\n\n> **A function should do one thing, and do it well.**\n\nThis principle makes code:\n- **Easier to test**: test one calculation in isolation\n- **Easier to reuse**: plug the function anywhere without side effects\n- **Easier to debug**: if tax is wrong, look only at `calculate_tax`\n- **Easier to change**: update discount logic without touching tax logic\n\n## Violation vs Good Design\n\n```python\n# ❌ Violation — three jobs in one function\ndef process_order(price):\n    discount = price * 0.10\n    after_discount = price - discount\n    tax = after_discount * 0.11\n    total = after_discount + tax\n    print(f\"Total: {total}\")   # also does display — four jobs!\n\n# ✅ Good design — each function does one calculation\ndef calculate_discount(price, rate=0.10):\n    return price * rate\n\ndef calculate_tax(price, tax_rate=0.11):\n    return price * tax_rate\n\ndef calculate_total(price, discount_rate=0.10, tax_rate=0.11):\n    discount = calculate_discount(price, discount_rate)\n    after_discount = price - discount\n    tax = calculate_tax(after_discount, tax_rate)\n    return after_discount + tax\n```\n\n## Functions Calling Other Functions\n\nOrchestrator functions delegate to worker functions. Think of it as a call stack:\n\n```\ncalculate_total(100000, 0.10, 0.11)\n  ├─ calculate_discount(100000, 0.10)  → 10000\n  ├─ after_discount = 90000\n  ├─ calculate_tax(90000, 0.11)        → 9900\n  └─ return 90000 + 9900              → 99900\n```\n\n## Naming Functions Well\n\n| Pattern | Example |\n|---------|---------|\n| verb + noun | `calculate_tax`, `get_user`, `validate_email` |\n| is/has for booleans | `is_valid_price`, `has_discount` |\n| snake_case always | `calculate_final_price`, not `CalcFinalPrice` |\n\n A well-named function is self-documenting, reading the call tells you exactly what it does.",
+      "codeSnippets": [
+        {
+          "code": "def calculate_discount(price, rate=0.10):\n    return price * rate\n\ndef calculate_tax(discounted_price, tax_rate=0.11):\n    return discounted_price * tax_rate\n\ndef calculate_total(price, discount_rate=0.10, tax_rate=0.11):\n    discount = calculate_discount(price, discount_rate)\n    after_discount = price - discount\n    tax = calculate_tax(after_discount, tax_rate)\n    return after_discount + tax\n\n# Clean, readable main logic\nprice = 100000\ntotal = calculate_total(price, discount_rate=0.10, tax_rate=0.11)\nprint(f\"Final total: Rp{total:,.0f}\")   # Final total: Rp99,900",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Single responsibility in practice"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: E-Commerce Invoice System",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: Toko Online Invoice Generator\n\nA local e-commerce platform needs formatted invoice summaries. Each order has a list of items, an optional member discount, and standard PPN tax. We build it with single-responsibility functions, one per calculation, one for display.\n\n## Complete Implementation\n\n```python\ndef calculate_subtotal(price, quantity):\n    return price * quantity\n\ndef calculate_discount(subtotal, discount_rate=0.0):\n    return subtotal * discount_rate\n\ndef calculate_tax(amount, tax_rate=0.11):\n    return amount * tax_rate\n\ndef calculate_total(subtotal, discount_rate=0.0, tax_rate=0.11):\n    discount = calculate_discount(subtotal, discount_rate)\n    after_discount = subtotal - discount\n    tax = calculate_tax(after_discount, tax_rate)\n    return after_discount + tax\n\ndef print_invoice(customer_name, items, discount_rate=0.0, tax_rate=0.11):\n    print(f\"{'='*44}\")\n    print(f\"  INVOICE — {customer_name}\")\n    print(f\"{'='*44}\")\n\n    overall_subtotal = 0\n    for item in items:\n        line_total = calculate_subtotal(item['price'], item['qty'])\n        overall_subtotal += line_total\n        print(f\"  {item['name']:<20} x{item['qty']}  Rp{line_total:>10,.0f}\")\n\n    discount_amt = calculate_discount(overall_subtotal, discount_rate)\n    after_discount = overall_subtotal - discount_amt\n    tax_amt = calculate_tax(after_discount, tax_rate)\n    total = after_discount + tax_amt\n\n    print(f\"{'─'*44}\")\n    print(f\"  {'Subtotal':<30} Rp{overall_subtotal:>10,.0f}\")\n    if discount_rate > 0:\n        print(f\"  {'Discount (' + str(int(discount_rate*100)) + '%)':<30} Rp{discount_amt:>10,.0f}\")\n    print(f\"  {'PPN (' + str(int(tax_rate*100)) + '%)':<30} Rp{tax_amt:>10,.0f}\")\n    print(f\"{'='*44}\")\n    print(f\"  {'TOTAL':<30} Rp{total:>10,.0f}\")\n    print(f\"{'='*44}\")\n\n# Main\norder_items = [\n    {'name': 'Laptop Asus',    'price': 8500000, 'qty': 1},\n    {'name': 'Mouse Wireless', 'price': 250000,  'qty': 2},\n    {'name': 'USB Hub',        'price': 150000,  'qty': 1},\n]\nprint_invoice(\"Budi Santoso\", order_items, discount_rate=0.10)\n```\n\n## Why This Design Is Production-Ready\n\n| Function | Single Responsibility | Testable Alone? |\n|----------|-----------------------|-----------------|\n| calculate_subtotal | price × qty | yes |\n| calculate_discount | discount amount | yes |\n| calculate_tax | tax amount | yes |\n| calculate_total | combine all | yes |\n| print_invoice | format and display | yes |\n\nEach function can be tested, replaced, or changed independently.",
+      "codeSnippets": [
+        {
+          "code": "def calculate_subtotal(price, quantity):\n    return price * quantity\n\ndef calculate_discount(subtotal, discount_rate=0.0):\n    return subtotal * discount_rate\n\ndef calculate_tax(amount, tax_rate=0.11):\n    return amount * tax_rate\n\ndef calculate_total(subtotal, discount_rate=0.0, tax_rate=0.11):\n    discount = calculate_discount(subtotal, discount_rate)\n    after_discount = subtotal - discount\n    tax = calculate_tax(after_discount, tax_rate)\n    return after_discount + tax\n\n# Usage\nitems_total = 9150000\ntotal = calculate_total(items_total, discount_rate=0.10, tax_rate=0.11)\nprint(f\"Final total: Rp{total:,.0f}\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "E-commerce invoice functions"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Functions Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Functions Mastery",
+      "description": "Test your understanding of default parameters, keyword arguments, single responsibility, and function composition.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "def calculate_tax(price, tax_rate=0.11):\n    return price * tax_rate\n\nprint(calculate_tax(100000))\nprint(calculate_tax(100000, 0.20))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "11000.0\n20000.0",
+            "11000.0\n11000.0",
+            "0.11\n0.20",
+            "Error, wrong number of arguments"
+          ],
+          "correctAnswer": 0,
+          "explanation": "First call uses default tax_rate=0.11: 100000 * 0.11 = 11000.0. Second call overrides with 0.20: 100000 * 0.20 = 20000.0.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is wrong with this function signature?",
+          "codeSnippet": {
+            "code": "def calculate_total(discount_rate=0.10, price):\n    after_discount = price - (price * discount_rate)\n    return after_discount",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Missing return type annotation",
+            "Non-default parameter follows default parameter. SyntaxError",
+            "discount_rate default value is incorrect",
+            "Function name should be in camelCase"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Parameters with default values must come AFTER parameters without defaults. Correct signature: calculate_total(price, discount_rate=0.10)",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "def calculate_discount(price, rate=0.10):\n    return price * rate\n\ndef calculate_total(price, discount_rate=0.10):\n    discount = calculate_discount(price, discount_rate)\n    return price - discount\n\nprint(calculate_total(200000))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200000",
+            "180000.0",
+            "20000.0",
+            "160000.0"
+          ],
+          "correctAnswer": 1,
+          "explanation": "calculate_discount(200000, 0.10) = 20000. calculate_total returns 200000 - 20000 = 180000.0.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "Which design best follows the Single Responsibility Principle?",
+          "codeSnippet": {
+            "code": "# Design A\ndef process_order(price, qty, discount=0.0, tax=0.11):\n    subtotal = price * qty\n    after_discount = subtotal - (subtotal * discount)\n    after_tax = after_discount + (after_discount * tax)\n    print(f\"Total: {after_tax}\")\n\n# Design B\ndef get_subtotal(price, qty):\n    return price * qty\n\ndef get_discount(subtotal, rate=0.0):\n    return subtotal * rate\n\ndef get_tax(amount, rate=0.11):\n    return amount * rate",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Design A, fewer functions means simpler code",
+            "Design B, each function does exactly one calculation",
+            "Both designs are equivalent",
+            "Neither follows Single Responsibility"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Design B follows SRP, each function does one calculation and can be tested or changed independently. Design A combines subtotal, discount, tax, and display into one function.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which call correctly uses a keyword argument to set only tax_rate while keeping discount_rate at its default?",
+          "codeSnippet": {
+            "code": "def calculate_total(price, discount_rate=0.0, tax_rate=0.11):\n    after_discount = price - (price * discount_rate)\n    return after_discount + (after_discount * tax_rate)\n\n# Set tax_rate=0.20, keep discount_rate at default 0.0\nresult = calculate_total(100000, ___)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "0.0, 0.20",
+            "tax_rate=0.20",
+            "discount_rate=0.0, 0.20",
+            "0.20"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Using tax_rate=0.20 as a keyword argument lets you skip discount_rate (stays at 0.0) and set only tax_rate.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "def greet(name, greeting=\"Hello\"):\n    return f\"{greeting}, {name}!\"\n\nprint(greet(\"Alice\"))\nprint(greet(\"Bob\", greeting=\"Hi\"))\nprint(greet(greeting=\"Halo\", name=\"Citra\"))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Hello, Alice!\nHi, Bob!\nHalo, Citra!",
+            "Hello, Alice!\nHello, Bob!\nHalo, Citra!",
+            "Error on third call, wrong argument order",
+            "Hello, Alice!\nHi, Bob!\nError"
+          ],
+          "correctAnswer": 0,
+          "explanation": "First: default greeting \"Hello\". Second: overrides to \"Hi\". Third: keyword args allow any order, both name and greeting are named explicitly.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Invoice Calculator",
+    "order": 12,
+    "content": {
+      "problemStatement": "A local retail shop asks you to build a simple invoice calculator in Python. The shop owner wants a program that takes a product price, calculates the discount, adds PPN tax, and prints a formatted invoice summary.\n\nEach calculation must live in its own dedicated function, the shop's tech advisor insisted on Single Responsibility so the tax rate can be updated without touching discount logic. Every function must use return, not print.",
+      "requirements": [
+        "Define calculate_discount(price, discount_rate=0.10), returns the discount AMOUNT (e.g., 10% of 100000 = 10000)",
+        "Define calculate_tax(price, tax_rate=0.11, discount=0.0), applies discount first, then calculates tax on the discounted price; returns the TAX AMOUNT only",
+        "Define calculate_total(price, discount_rate=0.10, tax_rate=0.11), calls calculate_discount and calculate_tax internally; returns the final total (after discount + tax)",
+        "Each function must use return, not print, output is handled by the main program",
+        "Print a formatted invoice line for each of three products showing: name, original price, discount amount, tax amount, and total",
+        "Use keyword arguments in at least one calculate_total() call",
+        "The product with 0% discount must work correctly, use the default parameter, do not pass discount_rate=0.0 explicitly for that product"
+      ],
+      "starterCode": "# Exercise: Invoice Calculator\n# Follow Single Responsibility — one function per calculation\n\n# TODO 1: calculate_discount\n# Returns the DISCOUNT AMOUNT (e.g., 10% of 100000 = 10000)\ndef calculate_discount(price, discount_rate=0.10):\n    # YOUR CODE HERE\n    pass\n\n\n# TODO 2: calculate_tax\n# Applies discount first, then calculates PPN on the discounted price\n# Returns the TAX AMOUNT only\ndef calculate_tax(price, tax_rate=0.11, discount=0.0):\n    # YOUR CODE HERE\n    pass\n\n\n# TODO 3: calculate_total\n# Calls calculate_discount and calculate_tax internally\n# Returns: (price - discount) + tax\ndef calculate_total(price, discount_rate=0.10, tax_rate=0.11):\n    # YOUR CODE HERE\n    pass\n\n\n# ── Main program ──────────────────────────────────────────────────────────────\nproducts = [\n    {\"name\": \"Laptop\",   \"price\": 8500000, \"discount_rate\": 0.10},\n    {\"name\": \"Mouse\",    \"price\": 250000,  \"discount_rate\": 0.05},\n    {\"name\": \"Keyboard\", \"price\": 450000,  \"discount_rate\": 0.0},\n]\n\nprint(\"=\" * 70)\nprint(f\"{'INVOICE SUMMARY':^70}\")\nprint(\"=\" * 70)\nprint(f\"{'Product':<12} {'Price':>12} {'Discount':>12} {'Tax':>12} {'Total':>12}\")\nprint(\"-\" * 70)\n\nfor product in products:\n    name = product[\"name\"]\n    price = product[\"price\"]\n    rate = product[\"discount_rate\"]\n\n    # TODO 4: call your functions to get discount, tax, and total\n    # Use keyword arguments for at least the Laptop call\n    # Print the formatted row — see expected output for alignment\n    pass\n\nprint(\"=\" * 70)",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "calculate_discount: return price * discount_rate",
+        "calculate_tax: discounted = price - (price * discount), then return discounted * tax_rate",
+        "calculate_total: disc = calculate_discount(price, discount_rate), after_disc = price - disc, tax = calculate_tax(after_disc, tax_rate), return after_disc + tax",
+        "For keyword args on the Laptop: calculate_total(price, discount_rate=rate, tax_rate=0.11)",
+        "For the Keyboard (0% discount): call calculate_discount(price, discount_rate=0.0) or pass rate directly, the function works with 0.0",
+        "Format numbers: f\"Rp{value:>10,.0f}\""
+      ],
+      "expectedOutput": "======================================================================\n                           INVOICE SUMMARY\n======================================================================\nProduct           Price     Discount          Tax        Total\n----------------------------------------------------------------------\nLaptop      Rp8,500,000  Rp  850,000  Rp  841,500  Rp8,491,500\nMouse       Rp  250,000  Rp   12,500  Rp   26,125  Rp  263,625\nKeyboard    Rp  450,000  Rp        0  Rp   49,500  Rp  499,500\n======================================================================"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Functions are the building blocks of every Python application, mastering def, return, default parameters, and Single Responsibility gives you the foundation to write code that is clean, testable, and maintainable at production scale.",
+      "reviewQuestions": [
+        "What is the DRY principle and how do functions help enforce it?",
+        "What is the difference between a parameter and an argument?",
+        "Why does result = my_function() store None when the function uses print() instead of return?",
+        "What is a default parameter value? Write an example signature.",
+        "What is a keyword argument and how does it make function calls more readable?",
+        "What rule governs the order of parameters with and without defaults?",
+        "What is the Single Responsibility Principle applied to functions?",
+        "How can calculate_total() delegate to calculate_discount() and calculate_tax()?",
+        "Why is return preferred over print() inside functions in backend development?",
+        "What naming convention should Python function names follow?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write format_currency(amount, currency=\"IDR\") that returns \"IDR 100,000\" or \"USD 100\" depending on the currency argument.",
+        "**Exercise 2:** Refactor a script that calculates BMI three times inline into a single calculate_bmi(weight, height) function.",
+        "**Exercise 3:** Write celsius_to_fahrenheit(c) and fahrenheit_to_celsius(f) as two single-responsibility conversion functions.",
+        "**Exercise 4:** Create greet_user(name, time_of_day=\"morning\") that returns \"Good morning, Alice!\" or \"Good evening, Bob!\" based on the time_of_day parameter.",
+        "**Exercise 5:** Extend the invoice calculator to accept a list of (name, price, qty) tuples and compute the line total for each item using separate functions."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write apply_tiered_discount(price) that returns 5% for prices < 100,000; 10% for 100,000–500,000; 15% for > 500,000. Use it in a loop to print a pricing table.",
+        "**Challenge 2:** Build a cart system using three functions: add_item(cart, name, price, qty), get_cart_total(cart, discount_rate=0.0), and print_receipt(cart, customer_name). Call them in sequence to generate a receipt.",
+        "**Challenge 3:** Write is_valid_price(price) that returns True only if price is a positive number. Integrate it into calculate_discount, return 0 if the price is invalid.",
+        "**Challenge 4:** Create a function pipeline: normalize_price(p) removes cents -> apply_discount(p, rate) deducts % -> format_price(p) formats as \"Rp X,XXX\". Chain all three in a loop."
+      ],
+      "explorationQuestions": [
+        "Python supports *args and **kwargs, what do these allow you to do that regular parameters do not?",
+        "What is a \"pure function\"? Why do data engineers prefer them in processing pipelines?",
+        "What happens if you define a variable inside a function and try to access it outside? Try it and explain what you observe.",
+        "Lambda functions are one-line anonymous functions in Python. When would you use a lambda instead of a def?",
+        "How does the Single Responsibility Principle apply beyond functions, to classes, modules, and microservices?"
+      ],
+      "keyPoints": [
+        "**DRY Principle:** Don't Repeat Yourself, if the same logic appears more than twice, put it in a function",
+        "**def keyword:** starts every Python function definition, followed by the name and parentheses",
+        "**Parameters vs Arguments:** parameters are in the definition; arguments are the values passed at call time",
+        "**return vs print():** return sends a value back to the caller (reusable); print() only displays and the function returns None",
+        "**Default parameters:** assign a value in the signature (tax_rate=0.11), caller can override or rely on the default",
+        "**Keyword arguments:** name the argument explicitly at call time (tax_rate=0.20), self-documenting and allows skipping middle defaults",
+        "**Order rule:** parameters with defaults must come after parameters without defaults",
+        "**Single Responsibility Principle:** each function does exactly one thing, easier to test, debug, and change in isolation",
+        "**Function composition:** orchestrator functions (calculate_total) call worker functions (calculate_discount, calculate_tax)",
+        "**snake_case naming:** Python convention, calculate_final_price, not CalcFinalPrice",
+        "**Backend reality:** production Python almost never uses print() inside functions, data is returned and passed between layers",
+        "**Testability:** SRP functions are unit-testable independently, calculate_discount can be verified without tax logic"
+      ]
+    }
+  }
+]

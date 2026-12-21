@@ -1,0 +1,546 @@
+[
+  {
+    "id": "module-2-week-1-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Could Go Wrong?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------------|-----------------------------------------------|\n| 25 min | Part 1A: GitHub & Remote Repos | git remote, push, pull, clone + GitHub UI |\n| 25 min | Part 1B: Hands-On | Push Day 4 repo to GitHub, explore interface |\n| 10 min | Break | — |\n| 25 min | Part 2A: PRs & Merge Conflicts | Fork, branch, PR workflow, conflict anatomy |\n| 25 min | Part 2B: Exercise | Resolve a real merge conflict independently |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\nImagine two teammates are both fixing a bug in the same file, `app.py`. Neither knows the other is working on it. They both finish, both try to save their version, and...\n\n**Discussion (5 min):**\n- What happens to the other person's changes?\n- How would you even know which version is \"correct\"?\n- What if this happened on 10 files across a 5-person team?\n\nThis is exactly the chaos that **GitHub and Git's collaboration tools exist to solve**, and it's what the rest of this lecture is about.\n\n**Recap from Lecture 4 (Git: Version Control Fundamentals):**\n- What are Git's three areas, and what happens in each?\n- What does `git commit` actually save?\n- What is a branch, and why do we use them?",
+      "learningObjectives": [
+        "Explain how GitHub acts as a remote host for Git repositories",
+        "Use git remote, git push, git pull, and git clone to sync code with GitHub",
+        "Navigate the GitHub interface: commits, branches, files, and pull requests",
+        "Complete a team workflow: fork/collaborate, feature branch, open PR, review and merge",
+        "Read conflict markers, resolve a merge conflict manually, and commit the resolution"
+      ],
+      "context": "GitHub is where virtually all professional software teams collaborate. Understanding how to push code, open pull requests, and resolve conflicts is not an advanced skill, it is the baseline expectation for every junior developer on day one.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "GitHub and Remote Repositories",
+    "order": 2,
+    "content": {
+      "text": "## What is GitHub?\n\nGit lives on your **local machine**, your commits, branches, and history are stored in the hidden `.git` folder in your project.\n\n**GitHub** is a cloud service that hosts Git repositories. Think of it as:\n\n| Your Computer | GitHub |\n|--------------|--------|\n| Local repo (your private copy) | Remote repo (shared, cloud-backed) |\n| `git commit` saves locally | `git push` sends to GitHub |\n| Changes exist only on your machine | Team members can download and collaborate |\n\nGitHub is not the only remote host (GitLab, Bitbucket also exist), but it is the most widely used in the industry.\n\n---\n\n## The Remote: `origin`\n\nWhen you link a local repo to GitHub, Git calls that link a **remote**. By convention the default remote is named `origin`.\n\n```\nYour Local Repo  ←──── git pull ────←  GitHub (origin)\nYour Local Repo  ────── git push ───→  GitHub (origin)\n```\n\nYou can have multiple remotes (e.g., `origin` for your fork, `upstream` for the original repo), but one is the common case.\n\n---\n\n## Core Remote Commands\n\n| Command | What it does |\n|---------|-------------|\n| `git remote add origin <url>` | Link your local repo to a GitHub repo |\n| `git remote -v` | List all configured remotes |\n| `git push origin main` | Upload local `main` branch to GitHub |\n| `git pull origin main` | Download latest changes from GitHub into local `main` |\n| `git clone <url>` | Download a full copy of a GitHub repo to your machine |\n\n---\n\n## Two Ways to Start\n\n**Option A. Local first (you already have a repo):**\n```\n1. Create an empty repo on github.com (no README)\n2. git remote add origin https://github.com/you/repo.git\n3. git push -u origin main\n```\n\n**Option B. GitHub first (start fresh):**\n```\n1. Create repo on github.com (with README)\n2. git clone https://github.com/you/repo.git\n3. cd repo — you're ready\n```\n\n**Note:** The `-u` flag in `git push -u origin main` sets the upstream so future pushes only need `git push`.",
+      "codeSnippets": [
+        {
+          "code": "# Link an existing local repo to GitHub\ngit remote add origin https://github.com/yourname/my-project.git\n\n# Verify the remote is set\ngit remote -v\n# origin  https://github.com/yourname/my-project.git (fetch)\n# origin  https://github.com/yourname/my-project.git (push)\n\n# Push local main branch to GitHub for the first time\ngit push -u origin main\n\n# After -u is set, all future pushes are just:\ngit push",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Connecting a local repo to GitHub"
+        },
+        {
+          "code": "# Clone someone else's repo to your machine\ngit clone https://github.com/anotheruser/their-project.git\n\n# Clone creates a folder with the repo name — move into it\ncd their-project\n\n# The remote 'origin' is automatically set to the cloned URL\ngit remote -v",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Cloning a remote repo"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Push, Pull, and Staying in Sync",
+    "order": 3,
+    "content": {
+      "text": "## The Push / Pull Cycle\n\nIn a team, everyone has their own local copy. The remote (GitHub) is the shared source of truth.\n\n```\nAlice's Machine          GitHub (origin)          Bob's Machine\n─────────────            ──────────────           ─────────────\n   [commit]  ──push──→  [main updated]  ←──pull──   [fetches Alice's work]\n```\n\nThe basic rule: **pull before you push**. Always grab the latest remote changes before uploading yours, this prevents most conflicts.\n\n---\n\n## git push\n\nSends your committed changes to the remote branch:\n\n```bash\ngit push origin main        # push local main → remote main\ngit push origin feature/login  # push a feature branch\n```\n\n**Push only works if you are \"ahead\" of the remote.** If the remote has commits you don't have yet, Git rejects the push with:\n\n```\n! [rejected] main -> main (non-fast-forward)\nhint: Updates were rejected because the remote contains work that you do not have locally.\n```\n\n**Fix:** run `git pull origin main` first, then push again.\n\n---\n\n## git pull\n\nDownloads remote changes and merges them into your current branch:\n\n```bash\ngit pull origin main\n```\n\nInternally, `git pull` is two steps:\n1. `git fetch`, download remote commits without changing your files\n2. `git merge`, apply those commits into your local branch\n\n---\n\n## Visualising the Sync Flow\n\n```\n[GitHub main]   A──B──C\n                         ↑ someone pushed C while you were working\n[Your local]    A──B──D  ← your commit D\n\ngit pull:       A──B──C──M  ← merge commit M joins C and D\ngit push:       now C──M is on GitHub\n```\n\n**Best daily habit:** Start every session with `git pull`. End every session with `git push`.\n\n---\n\n## Tracking Branches\n\nWhen you run `git push -u origin main`, Git remembers that your local `main` tracks `origin/main`. After that:\n- `git push` (no args) pushes to the tracked remote branch\n- `git pull` (no args) pulls from the tracked remote branch",
+      "codeSnippets": [
+        {
+          "code": "# Daily team workflow — the pull-work-push cycle\n\n# 1. Start: get latest changes from the team\ngit pull origin main\n\n# 2. Do your work, stage, commit\ngit add README.md\ngit commit -m \"docs: add setup instructions\"\n\n# 3. Before pushing, pull again (team may have pushed while you worked)\ngit pull origin main\n\n# 4. Push your commits to GitHub\ngit push origin main",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "The daily push/pull cycle"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Navigating the GitHub Interface",
+    "order": 4,
+    "content": {
+      "text": "## What You See on a GitHub Repository Page\n\nOnce a repo is on GitHub, the interface gives you everything your team needs to collaborate:\n\n| UI Section | What it shows |\n|-----------|--------------|\n| **Code tab** | All files and folders; browse any branch |\n| **Commits** | Full history — click any commit to see the diff |\n | **Branches** | All branches and their last commit |\n| **Pull Requests** | Proposed changes; review, comment, approve, merge |\n| **Issues** | Bug reports, feature requests, discussion |\n| **Actions** | Automated workflows (CI/CD pipelines) |\n\n---\n\n## The Commit History\n\nEvery commit you made locally appears here. GitHub shows:\n- Commit message\n- Author and timestamp\n- The commit hash (SHA)\n- A \"diff view\", green lines added, red lines removed\n\nThis is your project's full audit trail. A manager or teammate can answer \"who changed this line and why?\" in two clicks.\n\n---\n\n## Branches on GitHub\n\nYour local branches become remote branches after `git push`. On GitHub you can:\n- **Switch branches** using the branch dropdown\n- **Compare branches** to see what differs\n- **Open a Pull Request** from any branch to `main`\n\n---\n\n## Pull Requests (PRs)\n\nA **Pull Request** is a proposal to merge one branch into another. It is the primary collaboration mechanism in professional teams.\n\n```\nfeature/add-login branch  ──PR──→  main branch\n```\n\nA PR lets teammates:\n1. **Review the diff**, see exactly what changed\n2. **Leave comments**, line-level feedback\n3. **Request changes**, block the merge until issues are fixed\n4. **Approve**, signal the code is ready\n5. **Merge**, apply the changes to `main`\n\n The rule in most teams: **no code goes to `main` without a PR review**, even for solo developers (the PR becomes a record of intent).\n\n---\n\n## Key GitHub Vocabulary\n\n| Term | Meaning |\n|------|---------|\n| **Repository (repo)** | The project + all its history |\n| **Fork** | Your own copy of someone else's repo |\n| **Clone** | Download a repo to your machine |\n| **Push** | Upload local commits to remote |\n| **Pull / PR** | Download remote changes / propose a merge |\n| **Merge** | Combine two branches into one |",
+      "codeSnippets": [
+        {
+          "code": "# Push a feature branch so it appears on GitHub\ngit checkout -b feature/add-login\n# ... make changes ...\ngit add .\ngit commit -m \"feat: add login form\"\ngit push origin feature/add-login\n\n# On GitHub:\n# 1. Go to your repo you'll see a banner \"feature/add-login had recent pushes\"\n# 2. Click \"Compare & pull request\"\n# 3. Write a PR description \"Create pull request\"\n# 4. Teammate reviews Approves \"Merge pull request\"",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Feature branch -> GitHub PR workflow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Push Your Repo to GitHub",
+    "order": 5,
+    "content": {
+      "instructions": "You will publish the local Git repository you built in Lecture 4 to GitHub, following the full workflow live, creating the remote repo, linking it, pushing, and exploring the GitHub interface.",
+      "guidanceSteps": [
+        "Step 1 (Instructor): Log in to github.com -> New repository -> name it \"my-project\" -> no README -> copy the HTTPS URL",
+        "Step 2 (All): In the terminal, inside your Lecture 4 project folder, run `git remote add origin <your-url>` then `git remote -v` to confirm",
+        "Step 3 (All): Run `git push -u origin main`, enter your GitHub credentials if prompted",
+        "Step 4: Refresh the GitHub page and explore the UI: Code tab, commit history, branch list",
+        "Step 5 (All): Make a small change (edit README.md), commit it locally, then run `git push`, refresh GitHub to confirm the change appears"
+      ],
+      "starterCode": "# Run these commands inside your Lecture 4 project folder\n\n# 1. Check your current git status\ngit status\ngit log --oneline\n\n# 2. Add the GitHub remote (replace URL with your own repo URL)\ngit remote add origin https://github.com/YOUR-USERNAME/my-project.git\n\n# 3. Verify the remote\ngit remote -v\n\n# 4. Push to GitHub\ngit push -u origin main\n\n# 5. Make a change and push again\necho \"# My Project\" >> README.md\ngit add README.md\ngit commit -m \"docs: update README\"\ngit push",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If you get \"repository not found\", double-check the URL, it must match your GitHub username and repo name exactly",
+        "If you get a credentials prompt, use your GitHub username and a Personal Access Token (not your password). GitHub disabled password auth in 2021",
+        "If `git push` says \"non-fast-forward\", run `git pull origin main` first, then push again"
+      ],
+      "expectedOutput": "Enumerating objects: 5, done.\nCounting objects: 100% (5/5), done.\nWriting objects: 100% (5/5), 1.23 KiB | 1.23 MiB/s, done.\nTotal 5 (delta 0), reused 0 (delta 0)\nTo https://github.com/your-username/my-project.git\n * [new branch]      main -> main\nBranch 'main' set up to track remote branch 'main' from 'origin'."
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: GitHub & Remote Workflows",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: GitHub & Remote Workflows",
+      "description": "Test your understanding of remote repositories, push/pull, and the GitHub interface",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this sequence of commands do?",
+          "codeSnippet": {
+            "code": "git remote add origin https://github.com/alice/blog.git\ngit push -u origin main",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Downloads the blog repo from GitHub to Alice's machine",
+            "Links Alice's local repo to GitHub and uploads the main branch for the first time",
+            "Creates a new branch called origin on GitHub",
+            "Deletes the local repo and replaces it with the GitHub version"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`git remote add` links the local repo to the GitHub URL. `git push -u origin main` uploads the local main branch to GitHub and sets it as the tracked upstream.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "A developer tries to push but gets an error. What is the correct fix?",
+          "codeSnippet": {
+            "code": "$ git push origin main\n! [rejected] main -> main (non-fast-forward)\nhint: Updates were rejected because the remote contains\nhint: work that you do not have locally.",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Push rejected error"
+          },
+          "options": [
+            "Run `git push --force origin main` to overwrite the remote",
+            "Run `git pull origin main` first to get the latest remote changes, then push",
+            "Delete the remote repo on GitHub and push again",
+            "Run `git reset --hard origin/main` to match the remote"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The remote has commits your local copy does not have. You must pull first to merge those commits in, then push. Force-pushing would destroy your teammates' work.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which command downloads a full copy of a repository from GitHub to your machine?",
+          "codeSnippet": {
+            "code": "# Four Git commands:\n# A) git pull origin main\n# B) git fetch origin\n# C) git clone https://github.com/user/repo.git\n# D) git remote add origin <url>",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "git pull origin main",
+            "git fetch origin",
+            "git clone https://github.com/user/repo.git",
+            "git remote add origin <url>"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`git clone` downloads the entire repository (all history and branches) to a new local folder. `git pull` updates an existing local copy; `git fetch` downloads without merging; `git remote add` only registers a URL without downloading anything.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which command is missing from this feature branch workflow?",
+          "codeSnippet": {
+            "code": "git checkout -b feature/signup\n# ... write code ...\ngit add .\ngit commit -m \"feat: add signup form\"\n_______________________\n# Opens a Pull Request on GitHub",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "git merge main",
+            "git push origin feature/signup",
+            "git pull origin main",
+            "git remote -v"
+          ],
+          "correctAnswer": 1,
+          "explanation": "After committing locally, you must push the feature branch to GitHub before you can open a Pull Request. `git push origin feature/signup` sends the branch to the remote.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "In a professional team workflow, when does code typically get merged into the main branch?",
+          "codeSnippet": {
+            "code": "# Team branching model:\n# main       ──A──B──────────────M──\n# feature\n#                   C──D──E──",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Developers push directly to main whenever a feature is done",
+            "A Pull Request is opened, reviewed and approved by a teammate, then merged",
+            "The team lead manually copies files from the feature branch to main",
+            "Each developer runs `git merge main` on their own machine"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Professional teams require code to go through a Pull Request. This allows review, discussion, and approval before the change is merged into the shared main branch.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Forking and the Collaborator Model",
+    "order": 7,
+    "content": {
+      "text": "## Two Ways to Collaborate on GitHub\n\nWhen someone shares a GitHub repo, you can contribute in one of two ways depending on whether you have write access:\n\n| Model | When to use | How it works |\n|-------|-------------|-------------|\n| **Collaborator** | Team repos (you're invited) | Push branches directly to the shared repo |\n| **Fork** | Open-source / external repos | Copy the repo to your account, push there, PR back |\n\nBoth end in a Pull Request, the only difference is where your branch lives.\n\n---\n\n## Collaborator Model (Team Projects)\n\nThe repo owner adds you via **Settings -> Collaborators**. After that:\n\n```bash\ngit clone https://github.com/team/project.git   # clone the shared repo\ngit checkout -b feature/my-task                 # branch off main\n# ... do work ...\ngit push origin feature/my-task                 # push to the SAME shared repo\n# Open PR on GitHub: feature/my-task → main\n```\n\n**Never push directly to `main`**, always work on a branch.\n\n---\n\n## Fork Model (Open Source / External)\n\nYou do not have write access to the original repo. GitHub lets you **fork** it, creating your own full copy under your account.\n\n```bash\n# 1. Click \"Fork\" on GitHub — creates github.com/YOU/project\n# 2. Clone YOUR fork\ngit clone https://github.com/YOU/project.git\ncd project\n\n# 3. Add the original repo as a remote called \"upstream\"\ngit remote add upstream https://github.com/ORIGINAL/project.git\n\n# 4. Branch, work, push to YOUR fork\ngit checkout -b fix/typo-in-readme\ngit commit -m \"fix: correct typo\"\ngit push origin fix/typo-in-readme\n\n# 5. On GitHub, open a PR from YOUR fork's branch → ORIGINAL repo's main\n```\n\n**Keep your fork in sync with upstream:**\n```bash\ngit fetch upstream\ngit checkout main\ngit merge upstream/main\ngit push origin main\n```",
+      "codeSnippets": [
+        {
+          "code": "# Collaborator model — pair workflow\n# (You have been added as a collaborator to the shared repo)\n\n# Clone the shared repo once\ngit clone https://github.com/team/shared-repo.git\ncd shared-repo\n\n# Create your feature branch\ngit checkout -b feature/add-profile-page\n\n# Work, stage, commit\ngit add src/profile.html\ngit commit -m \"feat: add user profile page\"\n\n# Push feature branch to the shared GitHub repo\ngit push origin feature/add-profile-page\n\n# Go to GitHub \"Compare & pull request\" open PR to main",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Collaborator model workflow"
+        },
+        {
+          "code": "# Fork model — contributing to a repo you don't own\n\n# Step 1: Fork on GitHub (click the Fork button)\n# Step 2: Clone YOUR fork\ngit clone https://github.com/YOU/open-source-project.git\ncd open-source-project\n\n# Step 3: Add the upstream remote\ngit remote add upstream https://github.com/ORIGINAL/open-source-project.git\ngit remote -v\n# origin    https://github.com/YOU/open-source-project.git\n# upstream  https://github.com/ORIGINAL/open-source-project.git\n\n# Step 4: Branch, commit, push to YOUR fork\ngit checkout -b fix/update-docs\ngit commit -m \"docs: fix broken links\"\ngit push origin fix/update-docs\n# Open PR on GitHub: YOUR fork ORIGINAL repo",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Fork model workflow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Pull Requests: Review and Merge",
+    "order": 8,
+    "content": {
+      "text": "## Anatomy of a Pull Request\n\nA PR has three phases: **open -> review -> merge (or close)**.\n\n### Opening a PR\n\nAfter pushing your feature branch:\n1. Go to the repo on GitHub\n2. Click **\"Compare & pull request\"** (GitHub shows this automatically)\n3. Set **base branch** = `main`, **compare branch** = your feature branch\n4. Write a clear PR title and description, explain *what* and *why*\n5. Submit\n\n### Reviewing a PR\n\nAs a reviewer you can:\n- **Read the diff** in the \"Files changed\" tab, green = added, red = removed\n- **Leave a comment** on any line, click the `+` icon\n- **Start a review**: group all comments and submit as \"Approve\", \"Request changes\", or \"Comment\"\n\nGood PR feedback is specific:\n- Avoid: \"This looks wrong\"\n- Good: \"Line 14: this SQL query doesn't handle NULL values, add `WHERE column IS NOT NULL`\"\n\n### Merging a PR\n\nOnce approved, the **repo owner** (or the PR author in small teams) clicks **\"Merge pull request\"**. GitHub offers three merge strategies:\n\n| Strategy | What it does | When to use |\n|----------|-------------|-------------|\n| **Merge commit** | Creates a merge commit (M) | Default; preserves full history |\n| **Squash and merge** | Squashes all PR commits into one | Keeps main history clean |\n| **Rebase and merge** | Replays commits on top of main | Linear history, no merge commit |\n\nAfter merging, GitHub prompts to delete the feature branch, do it to keep the repo tidy.\n\n---\n\n## After the Merge: Sync Your Local Repo\n\n```bash\n# Switch back to main\ngit checkout main\n\n# Download the merged changes\ngit pull origin main\n\n# Delete the local feature branch (it's been merged)\ngit branch -d feature/add-profile-page\n```\n\n**Note:** Starting a new task? Create a fresh branch from the newly updated `main`.",
+      "codeSnippets": [
+        {
+          "code": "# Post-merge cleanup on your local machine\n\n# 1. Switch to main\ngit checkout main\n\n# 2. Pull the merged changes from GitHub\ngit pull origin main\n\n# 3. Confirm the feature branch commits are in main\ngit log --oneline -5\n\n# 4. Delete the local feature branch (already merged — safe to remove)\ngit branch -d feature/add-profile-page\n\n# 5. Start the next task from a fresh branch\ngit checkout -b feature/next-task",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Post-merge local cleanup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Merge Conflicts: What They Are and How to Resolve Them",
+    "order": 9,
+    "content": {
+      "text": "## What is a Merge Conflict?\n\nA merge conflict happens when **two branches have changed the same lines** in the same file. Git cannot decide which version to keep, it stops the merge and asks you to decide.\n\n```\nmain:    line 3 = \"background-color: white;\"\nfeature: line 3 = \"background-color: blue;\"\n```\n\nWhen you run `git merge` (or `git pull`), Git outputs:\n\n```\nAuto-merging style.css\nCONFLICT (content): Merge conflict in style.css\nAutomatic merge failed; fix conflicts and then commit the result.\n```\n\n---\n\n## Reading Conflict Markers\n\nGit injects conflict markers directly into your file:\n\n```\n<<<<<<< HEAD\nbackground-color: white;\n=======\nbackground-color: blue;\n>>>>>>> feature/new-theme\n```\n\n| Section | Meaning |\n|---------|---------|\n| `<<<<<<< HEAD` | Start of your current branch's version |\n| `=======` | Separator between the two versions |\n| `>>>>>>> feature/new-theme` | End of the incoming branch's version |\n\n---\n\n## Resolving a Conflict: Step by Step\n\n```bash\n# 1. See which files have conflicts\ngit status\n# both modified: style.css\n\n# 2. Open the conflicted file in your editor\n# 3. Decide what the final version should look like:\n#    - Keep HEAD (your version)\n#    - Keep the incoming version\n#    - Write a completely new merged version\n# 4. Delete all conflict markers (<<<, ===, >>>)\n# 5. Stage the resolved file\ngit add style.css\n\n# 6. Complete the merge with a commit\ngit commit -m \"merge: resolve style.css conflict\"\n```\n\n**If you forget to delete the conflict markers** and commit, those `<<<<<<<` characters end up in your code. Always search for `<<<` before staging.\n\n---\n\n## Conflicts Are Normal: Not Failures\n\nEvery experienced developer has seen hundreds of merge conflicts. They happen because the team is actively collaborating. The skill is not avoiding them, it is resolving them quickly and correctly.\n\n**Prevention tips:**\n- Pull often, smaller diffs -> fewer conflicts\n- Feature branches should be short-lived (hours/days, not weeks)\n- Communicate with teammates about who is editing which files\n- Keep PRs small, the smaller the diff, the easier the review and the less likely a conflict\n\n Modern editors (VS Code, IntelliJ) show conflict markers with \"Accept Incoming / Accept Current / Accept Both\" buttons, they all edit the same underlying text.",
+      "codeSnippets": [
+        {
+          "code": "# How a conflict looks in a file (app.py)\n\n<<<<<<< HEAD\ndef greet(name):\n    return f\"Hello, {name}!\"\n=======\ndef greet(name):\n    return f\"Hi there, {name}! Welcome!\"\n>>>>>>> feature/friendlier-greeting\n\n# To resolve:\n# 1. Delete the markers\n# 2. Write the version you want:\n\ndef greet(name):\n    return f\"Hello, {name}! Welcome!\"\n\n# Then:\n# git add app.py\n# git commit -m \"merge: resolve greeting conflict\"",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Conflict markers in a Python file"
+        },
+        {
+          "code": "# Full conflict resolution sequence in the terminal\n\n# 1. Merge or pull triggers the conflict\ngit merge feature/friendlier-greeting\n# CONFLICT (content): Merge conflict in app.py\n\n# 2. Check status\ngit status\n# On branch main\n# You have unmerged paths.\n#   both modified:   app.py\n\n# 3. Open app.py in your editor, fix it, save\n\n# 4. Stage the resolved file\ngit add app.py\n\n# 5. Commit (Git pre-fills a merge commit message)\ngit commit\n# [main a1b2c3d] Merge branch 'feature/friendlier-greeting'",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Conflict resolution terminal sequence"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Team Feature Branch Workflow",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: Two Developers Build a Login Feature Together\n\n**Team:** Alice (repo owner) and Bob (collaborator)\n**Goal:** Add a login endpoint to `app.py`\n**Problem:** Both edit `app.py`, a conflict will happen\n\n---\n\n### The Full Workflow\n\n**Alice's side:**\n```bash\n# Alice creates the shared repo and pushes main\ngit init login-app\ncd login-app\n# ... creates app.py with a /home route ...\ngit add app.py\ngit commit -m \"feat: initial Flask app with /home route\"\ngit remote add origin https://github.com/alice/login-app.git\ngit push -u origin main\n\n# Adds Bob as a collaborator on GitHub → Settings → Collaborators\n```\n\n**Bob's side (starts working on the login route):**\n```bash\ngit clone https://github.com/alice/login-app.git\ncd login-app\ngit checkout -b feature/login-route\n# ... Bob edits app.py, adds /login route on line 10 ...\ngit add app.py\ngit commit -m \"feat: add /login POST endpoint\"\ngit push origin feature/login-route\n# → Bob opens a PR on GitHub: feature/login-route → main\n```\n\n**Alice reviews and merges Bob's PR on GitHub.**\n\nMeanwhile, **Alice also edits line 10** in `app.py` on her local main (the same line Bob edited):\n\n```bash\n# Alice doesn't know Bob also touched line 10\ngit add app.py\ngit commit -m \"style: format app.py indentation\"\ngit pull origin main    ← CONFLICT on line 10\n```\n\n**Alice resolves the conflict:**\n```bash\n# Git outputs: CONFLICT (content): Merge conflict in app.py\ngit status\n# Open app.py — find <<<, ===, >>> markers\n# Keep the /login route from Bob AND fix indentation\n# Delete all conflict markers\ngit add app.py\ngit commit -m \"merge: keep login route + fix indentation\"\ngit push origin main\n```\n\n---\n\n### What Made This Workflow Professional\n\n- Bob **never pushed to main directly**, he used a branch and PR\n- Alice **reviewed the diff** before merging\n- The conflict was **resolved by editing the file**, not by force-pushing\n- After resolution, both changes (Bob's feature + Alice's style fix) coexist correctly\n- The commit history shows exactly what each person contributed and when",
+      "codeSnippets": [
+        {
+          "code": "# app.py — state after Alice merges Bob's PR\n\nfrom flask import Flask, request, jsonify\n\napp = Flask(__name__)\n\n@app.route('/home')\ndef home():\n    return jsonify({\"message\": \"Welcome!\"})\n\n@app.route('/login', methods=['POST'])  # Bob's contribution\ndef login():\n    data = request.get_json()\n    username = data.get('username')\n    password = data.get('password')\n    if username == 'admin' and password == 'secret':\n        return jsonify({\"token\": \"abc123\"}), 200\n    return jsonify({\"error\": \"Invalid credentials\"}), 401\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app.py after successful team merge"
+        },
+        {
+          "code": "# The conflicted version of app.py Alice sees after git pull\n\n<<<<<<< HEAD\n@app.route('/home')\ndef home():\n  return jsonify({\"message\": \"Welcome!\"})   # Alice's indentation fix\n=======\n@app.route('/home')\ndef home():\n    return jsonify({\"message\": \"Welcome!\"})\n\n@app.route('/login', methods=['POST'])      # Bob's new route\ndef login():\n    data = request.get_json()\n    return jsonify({\"token\": \"abc123\"}), 200\n>>>>>>> origin/main\n\n# Alice's resolved version (keeps both changes):\n@app.route('/home')\ndef home():\n    return jsonify({\"message\": \"Welcome!\"})\n\n@app.route('/login', methods=['POST'])\ndef login():\n    data = request.get_json()\n    return jsonify({\"token\": \"abc123\"}), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Conflict and resolved version"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Git Collaboration Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Git Collaboration Mastery",
+      "description": "Test your understanding of collaboration workflows, PRs, and conflict resolution",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "After running these commands, what does the local `main` branch contain?",
+          "codeSnippet": {
+            "code": "# GitHub main has commits A, B, C\n# Local main has commits A, B\n\ngit pull origin main\ngit log --oneline",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Only commits A and B (pull did nothing)",
+            "Commits A, B, and C (pull fetched and merged commit C)",
+            "Only commit C (pull replaced local history)",
+            "An error, you cannot pull without committing first"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`git pull` fetches commits from the remote that your local copy does not have (in this case, commit C) and merges them in. The local branch now has A, B, and C.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is wrong with this file, and what must you do before committing it?",
+          "codeSnippet": {
+            "code": "def calculate_total(items):\n<<<<<<< HEAD\n    return sum(item['price'] for item in items)\n=======\n    return sum(item.price for item in items)\n>>>>>>> feature/orm-refactor",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Conflicted Python file"
+          },
+          "options": [
+            "Nothing is wrong, this is valid Python syntax",
+            "The function is missing a return type annotation",
+            "The file contains unresolved conflict markers, you must edit the file, choose the correct version, remove all markers, then stage it",
+            "You need to run `git merge --abort` to fix this"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The `<<<<<<<`, `=======`, and `>>>>>>>` lines are conflict markers inserted by Git. They are NOT valid Python. You must edit the file, decide which version to keep (or combine them), delete all markers, save, then `git add` and `git commit`.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A developer wants to contribute to an open-source project they do NOT have write access to. What is the correct first step?",
+          "codeSnippet": {
+            "code": "# Open-source project at:\n# https://github.com/popular-project/framework\n\n# Developer wants to fix a bug in src/router.py\n# They do NOT have write access to the repo",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Run `git clone` then `git push origin main` directly",
+            "Email the maintainer to ask for write access before doing anything",
+            "Fork the repo on GitHub to create their own copy, then clone their fork",
+            "Run `git remote add upstream` before cloning"
+          ],
+          "correctAnswer": 2,
+          "explanation": "For repos you do not own, the standard workflow is: Fork -> clone YOUR fork -> branch -> push to YOUR fork -> open a PR from your fork to the original repo. You cannot push to the original repo without write access.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "After resolving a merge conflict in `README.md`, which command sequence is correct?",
+          "codeSnippet": {
+            "code": "# You opened README.md, fixed the conflict,\n# deleted all conflict markers, and saved the file.\n# What comes next?\n\ngit ___ README.md\ngit commit -m \"merge: resolve README conflict\"",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "git merge",
+            "git resolve",
+            "git add",
+            "git push"
+          ],
+          "correctAnswer": 2,
+          "explanation": "After editing the conflicted file you must `git add` it to tell Git the conflict is resolved and stage it for the commit. Then `git commit` completes the merge.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What does this command do?",
+          "codeSnippet": {
+            "code": "git push origin feature/user-auth",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Downloads the feature/user-auth branch from GitHub to your machine",
+            "Creates a new branch on your local machine called feature/user-auth",
+            "Uploads your local feature/user-auth branch to GitHub so it exists as a remote branch",
+            "Merges feature/user-auth into main on GitHub"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`git push origin feature/user-auth` sends your local feature/user-auth branch to GitHub (origin). It does NOT merge anything, it just makes the branch available on the remote so you can open a Pull Request.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Two teammates both edit line 5 of `config.py` on different branches. When does Git report a conflict?",
+          "codeSnippet": {
+            "code": "# main branch — config.py line 5:\nDEBUG = False\n\n# feature/testing branch — config.py line 5:\nDEBUG = True\n\n# Alice merges feature/testing into main:\ngit checkout main\ngit merge feature/testing",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Git automatically picks the newer version (DEBUG = True) and merges without a conflict",
+            "Git reports a conflict because both branches changed the same line. Alice must resolve it manually",
+            "Git keeps both lines, resulting in two DEBUG assignments in the file",
+            "Git refuses to merge and deletes the feature branch"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When both branches modify the same line, Git cannot determine which is correct. It injects conflict markers and stops, the developer must choose the correct value manually and commit the resolution.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Simulated Team Workflow & Merge Conflict",
+    "order": 12,
+    "content": {
+      "problemStatement": "Work in pairs. You will simulate a real team collaboration scenario in two parts.\n\n**Part A. Team Workflow:** One of you is the **repo owner**, the other is the **contributor**. The contributor forks the repo (or is added as a collaborator), creates a feature branch, makes a change, opens a Pull Request, and the owner reviews and merges it.\n\n**Part B. Merge Conflict:** You and your partner each edit the **same line** in `greeting.py`. Following the guided setup, your task is to experience the conflict message, read the markers correctly, and resolve it manually without losing either person's intent.",
+      "requirements": [
+        "Part A: Repo owner publishes a repo to GitHub containing greeting.py with a basic greet() function",
+        "Part A: Contributor forks the repo (or is added as collaborator), clones it, and creates a branch called feature/update-greeting",
+        "Part A: Contributor changes the greeting message, commits, pushes the branch, and opens a Pull Request",
+        "Part A: Owner reads the PR diff on GitHub, approves it, and clicks \"Merge pull request\"",
+        "Part B: You and your partner each edit line 3 of greeting.py to different values on separate branches",
+        "Part B: Attempt to merge, observe the CONFLICT message and identify the conflicted file using git status",
+        "Part B: Open greeting.py, read the conflict markers (<<<, ===, >>>), and produce a correct final version that satisfies both intentions",
+        "Part B: Stage the resolved file, commit with message \"merge: resolve greeting conflict\", and verify git log shows the merge commit"
+      ],
+      "starterCode": "# greeting.py — starting file (repo owner creates this and pushes to GitHub)\n\ndef greet(name):\n    message = \"Hello, \" + name + \"!\"  # you and your partner will both edit this line\n    return message\n\ndef farewell(name):\n    return \"Goodbye, \" + name + \"!\"\n\nif __name__ == \"__main__\":\n    print(greet(\"World\"))\n    print(farewell(\"World\"))",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Part A: If using the collaborator model, the owner goes to Settings -> Collaborators on GitHub and enters the contributor's username",
+        "Part A: After the owner merges, the contributor should run `git pull origin main` to sync their local copy with the merged result",
+        "Part B: When Git reports a conflict, do NOT panic, run `git status` first to see exactly which files are affected",
+        "Part B: Search the conflicted file for `<<<<<<<`, everything between that and `=======` is your version; everything between `=======` and `>>>>>>>` is the incoming version",
+        "Part B: The resolved version must have NO conflict markers left, search for `<<<` before running `git add`"
+      ],
+      "expectedOutput": "# Expected output after completing Part A (owner's terminal after pull):\n$ git pull origin main\nUpdating a1b2c3d..e4f5g6h\nFast-forward\n greeting.py | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n\n# Expected output after completing Part B (merged greeting.py):\ndef greet(name):\n    message = \"Hello there, \" + name + \"! Welcome aboard!\"  # merged result\n    return message\n\n# And git log showing the merge commit:\n$ git log --oneline -3\na7b8c9d merge: resolve greeting conflict\ne4f5g6h feat: update greeting to be friendlier (contributor's commit)\na1b2c3d feat: initial greeting.py (owner's first commit)"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you moved Git from a solo tool to a team superpower, you can now push code to GitHub, collaborate through Pull Requests, and confidently resolve merge conflicts. These skills are the daily rhythm of every professional software team you will ever join.",
+      "reviewQuestions": [
+        "What is the difference between a local Git repository and a remote repository on GitHub?",
+        "What does `git push -u origin main` do, and what does the `-u` flag add?",
+        "Explain the difference between `git clone`, `git pull`, and `git fetch`.",
+        "Why should you always run `git pull` before `git push` in a team environment?",
+        "What is the difference between the collaborator model and the fork model for contributing to a GitHub repo?",
+        "What is a Pull Request and what happens during a PR review?",
+        "What are the three merge strategies GitHub offers, and when would you use each?",
+        "When does Git create a merge conflict? What triggers it?",
+        "What are the three conflict markers Git inserts into a file, and what does each one mean?",
+        "Walk through the steps to resolve a merge conflict from the moment Git reports it to the final commit."
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Create a new GitHub repo, clone it to a second folder on your machine to simulate a second \"teammate\", make commits from both locations, and practice the full push/pull cycle.",
+        "**Exercise 2:** Fork any public GitHub repository, clone your fork, add the original as `upstream`, make a change on a branch, and open a Pull Request (even if the maintainer never merges it, the practice is the point).",
+        "**Exercise 3:** Deliberately create a merge conflict by editing the same line in two branches, then practice resolving it three times until the conflict markers feel familiar.",
+        "**Exercise 4:** Review a classmate's open Pull Request, leave at least one line-level comment and one overall review comment.",
+        "**Exercise 5:** Set up branch protection rules on a GitHub repo (Settings -> Branches -> Add rule): require PR review before merging and see what happens when you try to push directly to main."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Simulate a 3-person team, create three branches that all edit the same file in different places. Practice merging them one at a time and handling any conflicts that arise.",
+        "**Challenge 2:** Explore `git rebase` as an alternative to `git merge` for integrating feature branches. Rebase your feature branch onto the latest main before opening a PR, observe the cleaner linear history.",
+        "**Challenge 3:** Set up a GitHub Action (under `.github/workflows/`) that runs `python -m py_compile greeting.py` on every PR, so broken Python files are caught automatically before review.",
+        "**Challenge 4:** Contribute a real fix (documentation, typo, small bug) to an actual open-source project on GitHub using the fork -> branch -> PR workflow."
+      ],
+      "explorationQuestions": [
+        "Why do most professional teams require at least one approving review before a PR can be merged? What problems does this prevent?",
+        "What is the difference between `git merge` and `git rebase` for integrating branches, and why might a team choose one over the other?",
+        "How do tools like GitHub Copilot or AI code review assistants change the PR review process? What do they catch well, and what do human reviewers still need to do?",
+        "What is a \"monorepo\" and how does Git collaboration work differently when hundreds of developers push to the same repository?",
+        "How does `git bisect` use the commit history to help you find which commit introduced a bug?"
+      ],
+      "keyPoints": [
+        "**GitHub is a remote host for Git repos:** your local commits only live on your machine until you `git push`. GitHub is the shared source of truth for your team",
+        "**`git remote add origin <url>`:** registers the GitHub repo URL; `git push -u origin main` uploads your branch and sets up tracking",
+        "**`git clone`:** downloads a full repo (all history + branches) to your machine; `git pull` updates an existing local copy with remote changes",
+        "**Pull before you push:** always run `git pull` before `git push` to absorb your teammates' changes first and avoid rejected pushes",
+        "**Collaborator vs. fork model:** collaborators push branches to the shared repo; forkers push to their own copy and PR back to the original",
+        "**Pull Requests are the review gate:** no code goes to `main` without a PR in professional teams, the PR captures the diff, discussion, and approval history",
+        "**Feature branches keep main clean:** all work happens on short-lived branches; main only receives merged, reviewed code",
+        "**Merge conflicts are normal:** they happen when two branches change the same lines, they are a sign of active collaboration, not failure",
+        "**Conflict markers structure:** `<<<<<<< HEAD` = your version | `=======` = divider | `>>>>>>> branch-name` = incoming version, delete all three markers after choosing the final content",
+        "**Resolve -> stage -> commit:** the conflict is not resolved until you `git add` the fixed file and `git commit` the merge",
+        "**Delete merged branches:** after a PR merge, delete the feature branch on GitHub and locally (`git branch -d`) to keep the repo navigable",
+        "**The commit history is the team memory:** every push, PR, and merge creates a permanent record of who changed what and why, write clear commit messages"
+      ]
+    }
+  }
+]

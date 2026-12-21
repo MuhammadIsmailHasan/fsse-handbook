@@ -1,0 +1,620 @@
+[
+  {
+    "id": "module-3-week-1-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Is a Web Page Really Made Of?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** HTML Semantics -> Forms -> CSS Selectors & Box Model (3 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------|-----------------------------------|\n| 10 min | Warm-up: Inspect a real site | Discussion + DevTools demo |\n| 15 min | Part 1A: HTML & Semantics | Lecture |\n| 20 min | Part 1B: Hands-On 1 | Build a semantic profile page |\n| 15 min | Part 1C: Forms & Inputs | Lecture |\n| 15 min | Part 1D: Hands-On 2 | Add a contact form |\n| 10 min | Break + Mid Quiz | — |\n| 15 min | Part 2A: CSS Selectors | Lecture |\n| 10 min | Part 2B: The Box Model | Lecture + DevTools |\n| 20 min | Part 2C: Hands-On 3 | Style the profile page with CSS |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen a well-known website you use every day, **Tokopedia**, **GitHub**, or **Instagram**. Right-click anywhere on the page and choose **\"Inspect\"** (or press `F12`). A panel opens revealing the page's hidden skeleton: a tree of HTML tags on one side, and a list of CSS rules on the other.\n\nThat polished, clickable interface you've used a thousand times? Underneath, it's just **three layers**:\n\n- **HTML**: the *structure*: headings, paragraphs, buttons, images. The skeleton.\n- **CSS**: the *style*: colors, spacing, fonts, layout. The skin and clothing.\n- **JavaScript**: the *behavior*: what happens when you click, type, or scroll. The muscles.\n\n**Discussion (5 min):** Looking at the inspected page, what do you notice about how it's organized? Why do you think the developers split structure, style, and behavior into separate layers instead of mixing them all together?\n\nThis week you will build **all three layers** yourself. Today we start with the first two (**HTML** (structure) and **CSS** (style)) by building your own **profile page with a working contact form**, entirely from scratch.\n\n**Recap questions to get warmed up:**\n- Have you ever viewed the \"page source\" of a website before? What did it look like?\n- When a website looks broken (no colors, plain text), which layer do you think failed to load?\n- What's the difference between *what* content a page shows and *how* that content looks?",
+      "learningObjectives": [
+        "Build a static profile page using semantic HTML5 tags (header, nav, main, section, article, footer)",
+        "Construct an accessible contact form using form, input, textarea, select, and button with proper attributes",
+        "Apply CSS selectors (element, class, ID, descendant, pseudo-class) to style a page",
+        "Understand and manipulate the CSS box model (content, padding, border, margin)",
+        "Use browser DevTools to inspect the HTML structure and visualize each CSS layer"
+      ],
+      "context": "Every website you will ever build (and every frontend job interview you'll ever take) starts with HTML and CSS. These are the bedrock of frontend development: React, Tailwind, and Next.js all ultimately render down to the HTML and CSS you learn today.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "HTML Structure & Semantic Tags",
+    "order": 2,
+    "content": {
+      "text": "## The HTML Boilerplate\n\nEvery HTML document shares the same starting skeleton. Memorize this, you'll type it for the rest of your career.\n\n```html\n<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>My Page</title>\n  </head>\n  <body>\n    <!-- Everything the user SEES goes here -->\n  </body>\n</html>\n```\n\n| Part | What it does |\n| ---- | ------------ |\n| `<!DOCTYPE html>` | Tells the browser \"this is modern HTML5.\" |\n| `<html lang=\"en\">` | The root element. `lang` helps screen readers and search engines. |\n| `<head>` | **Invisible** metadata: title, character set, links to CSS. |\n| `<body>` | **Visible** content: everything the user actually sees. |\n\n## Semantic Tags vs. Generic `<div>`\n\nA **tag** is the building block of HTML, written as `<tagname>content</tagname>`. You *could* build an entire page using only `<div>` (a generic, meaningless box). But you *shouldn't*.\n\n**Semantic tags** describe the *meaning* of their content, not just \"a box\":\n\n| Semantic Tag | Meaning / Purpose |\n| ------------ | ----------------- |\n| `<header>` | Top of the page or a section — logo, title, intro |\n| `<nav>` | A block of navigation links |\n| `<main>` | The primary, unique content of the page (one per page) |\n| `<section>` | A thematic grouping of related content |\n| `<article>` | A self-contained piece (blog post, comment, card) |\n| `<footer>` | Bottom of the page or section — copyright, links |\n\n{{snippet:0}}\n\n{{snippet:1}}\n\n### Why semantics matter\n\n**Accessibility:** Screen readers announce \"navigation\" or \"main content,\" letting blind users jump straight to what they need. A wall of `<div>`s gives them nothing.\n\n**SEO:** Search engines like Google rank pages partly by understanding their structure. `<main>` and `<article>` signal \"this is the important content.\"\n\n**Maintainability:** `<header>` instantly tells the next developer what a block is. `<div class=\"top-thing\">` does not.\n\n**Common mistake:** Wrapping everything in `<div>` \"because it works.\" It *renders* fine, but you lose accessibility, SEO, and readability. Reach for a semantic tag first; use `<div>` only when no semantic tag fits.",
+      "codeSnippets": [
+        {
+          "code": "<!-- WRONG Div soup — works, but meaningless -->\n<div class=\"header\">\n  <div class=\"title\">My Blog</div>\n</div>\n<div class=\"content\">\n  <div class=\"post\">A blog post...</div>\n</div>\n<div class=\"footer\">© 2026</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Avoid, generic div soup",
+          "executable": true
+        },
+        {
+          "code": "<!-- CORRECT Semantic — same layout, real meaning -->\n<header>\n  <h1>My Blog</h1>\n</header>\n<main>\n  <article>A blog post...</article>\n</main>\n<footer>© 2026</footer>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Prefer, semantic markup",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Build a Semantic Profile Page",
+    "order": 3,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Let's build the **structure** of a personal profile page together, using only semantic HTML, no styling yet. When you click **Run Code**, you'll see a plain (unstyled) but correctly structured page: a header with your name, a navigation bar, a main content area with an \"About\" section and a \"Projects\" article, and a footer.\n\nThis page is your foundation. In Hands-On 2 you'll add a contact form to it, and in Hands-On 3 you'll style it. Fill in each `TODO` with the correct semantic tag, **do not use `<div>`**.",
+      "guidanceSteps": [
+        "Step 1: Look at the boilerplate already in the HTML tab, note <head> (invisible) vs <body> (visible).",
+        "Step 2: Add a <header> containing an <h1> with your name and a <p> tagline.",
+        "Step 3: Add a <nav> with three links (<a>): About, Projects, Contact.",
+        "Step 4: Add a <main> containing a <section> (\"About me\") and an <article> (one project).",
+        "Step 5: Add a <footer> with a copyright line.",
+        "Step 6: Click Run Code and inspect the result, notice it works with zero CSS."
+      ],
+      "starterCode": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n <head>\n <meta charset=\"UTF-8\" />\n <title>My Profile</title>\n </head>\n <body>\n <!-- TODO 1: Add a <header> with an <h1> (your name) and a <p> tagline -->\n\n <!-- TODO 2: Add a <nav> with three <a> links: About, Projects, Contact -->\n\n <!-- TODO 3: Add a <main> that contains:\n - a <section> with an <h2>About Me</h2> and a paragraph\n - an <article> with an <h3>Project Name</h3> and a description -->\n\n <!-- TODO 4: Add a <footer> with a copyright line -->\n </body>\n</html>",
+        "css": "/* No styling yet, we add CSS in Hands-On 3.\n Run the page first to see raw, unstyled semantic HTML. */",
+        "javascript": "// No JavaScript needed for this hands-on."
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "A link is <a href=\"#about\">About</a>. The href=\"#about\" can point to an id later.",
+        "Use exactly one <main> per page, it holds the unique content.",
+        "<section> groups related content; <article> is a self-contained item like a single project card.",
+        "Headings nest by level: <h1> for the page title, <h2> for sections, <h3> inside articles."
+      ],
+      "expectedOutput": "A plain, unstyled web page (black text on white) showing, top to bottom: a large heading with your name and a tagline, three clickable navigation links in a row, an \"About Me\" section with a paragraph, a project article with its own heading and description, and a small copyright line at the bottom."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Forms & Inputs",
+    "order": 4,
+    "content": {
+      "text": "## How Websites Collect Information\n\nEvery login, signup, search box, and checkout page is a **form**. A form is a container that gathers user input and (eventually) sends it somewhere.\n\n```html\n<form>\n  <!-- input controls go here -->\n  <button type=\"submit\">Send</button>\n</form>\n```\n\n## The Input Controls\n\n| Element | Purpose |\n| ------- | ------- |\n| `<input type=\"text\">` | A single line of free text |\n| `<input type=\"email\">` | Text + built-in email validation |\n| `<input type=\"number\">` | Numeric input with up/down steppers |\n| `<input type=\"checkbox\">` | A toggle — choose **many** from a list |\n| `<input type=\"radio\">` | Pick **one** from a group (same `name`!) |\n| `<textarea>` | Multi-line text (messages, bios) |\n| `<select>` + `<option>` | A dropdown menu |\n| `<button>` | Submits the form (or triggers an action) |\n\n{{snippet:0}}\n\n## The Essential Attributes\n\n**Attributes** configure how an element behaves. For form controls, four are essential:\n\n| Attribute | What it does |\n| --------- | ------------ |\n| `type` | Sets the *kind* of input (text, email, number, checkbox, radio…) |\n| `name` | The **key** under which the value is submitted. Without it, the data is lost. |\n| `placeholder` | Faint hint text shown inside an empty field |\n| `required` | The browser blocks submission until the field is filled |\n\n**Radio buttons MUST share the same `name`** to work as one group, that's how the browser knows only one can be selected at a time.\n\n**An input without a `name` is invisible to the server.** Always give every control a meaningful `name`.\n\n**Always pair a control with a `<label>`.** Clicking the label focuses the input, and screen readers read it aloud. Use `<label for=\"email\">` matching `<input id=\"email\">`.\n\n{{snippet:1}}",
+      "codeSnippets": [
+        {
+          "code": "<form>\n  <label for=\"name\">Name</label>\n  <input type=\"text\" id=\"name\" name=\"name\"\n         placeholder=\"Your full name\" required />\n\n  <label for=\"email\">Email</label>\n  <input type=\"email\" id=\"email\" name=\"email\"\n         placeholder=\"you@example.com\" required />\n\n  <button type=\"submit\">Submit</button>\n</form>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "A minimal form with labels & attributes",
+          "executable": true
+        },
+        {
+          "code": "<!-- Radio group: same name = one choice -->\n<input type=\"radio\" name=\"plan\" value=\"free\" /> Free\n<input type=\"radio\" name=\"plan\" value=\"pro\" /> Pro\n\n<!-- Checkboxes: independent toggles -->\n<input type=\"checkbox\" name=\"newsletter\" /> Subscribe\n\n<!-- Dropdown -->\n<select name=\"role\">\n  <option value=\"student\">Student</option>\n  <option value=\"mentor\">Mentor</option>\n</select>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Radio vs checkbox vs select",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Add a Contact Form",
+    "order": 5,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Now we extend the profile page from Hands-On 1 by adding a **contact form** inside a new `<section>`. The form will collect a name, email, age, a preferred contact method (radio buttons), a newsletter opt-in (checkbox), a topic (dropdown), and a message (textarea), then a submit button.\n\nWe are **not** styling it yet. The goal is to see the browser's *default* form rendering and understand how each input type behaves. When you click **Run Code**, you'll get working, native form controls you can actually type into and click.",
+      "guidanceSteps": [
+        "Step 1: Inside <main>, add a new <section> with an <h2>Contact Me</h2>.",
+        "Step 2: Add a <form> with text and email inputs (each with id, name, placeholder, required).",
+        "Step 3: Add a number input for age, then a radio group (same name=\"contact\") for Email/Phone.",
+        "Step 4: Add a checkbox for the newsletter and a <select> dropdown for the topic.",
+        "Step 5: Add a <textarea> for the message and a <button type=\"submit\">.",
+        "Step 6: Click Run Code, then try typing and submitting an empty required field to see browser validation."
+      ],
+      "starterCode": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n <head>\n <meta charset=\"UTF-8\" />\n <title>My Profile</title>\n </head>\n <body>\n <header>\n <h1>Jane Developer</h1>\n <p>Aspiring Full-Stack Engineer</p>\n </header>\n\n <nav>\n <a href=\"#about\">About</a>\n <a href=\"#projects\">Projects</a>\n <a href=\"#contact\">Contact</a>\n </nav>\n\n <main>\n <section id=\"about\">\n <h2>About Me</h2>\n <p>I love building things for the web.</p>\n </section>\n\n <article id=\"projects\">\n <h3>Todo App</h3>\n <p>A simple task manager built with HTML &amp; CSS.</p>\n </article>\n\n <!-- TODO: Add a <section id=\"contact\"> with an <h2>Contact Me</h2>\n and a <form> containing:\n 1. text input -> name (required, placeholder)\n 2. email input -> email (required, placeholder)\n 3. number input -> age (placeholder)\n 4. radio group -> name=\"contact\" with values \"email\" and \"phone\"\n 5. checkbox -> name=\"newsletter\"\n 6. select -> name=\"topic\" with 2-3 <option>s\n 7. textarea -> name=\"message\" (placeholder)\n 8. <button type=\"submit\">Send Message</button>\n Remember a <label> for each control! -->\n\n </main>\n\n <footer>\n <p>&copy; 2026 Jane Developer</p>\n </footer>\n </body>\n</html>",
+        "css": "/* Still no styling, see the browser's default form look first. */",
+        "javascript": "// No JavaScript yet, native form behavior only."
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "Group each label + input together so they read clearly: <label for=\"email\">Email</label><input id=\"email\" ... />.",
+        "Both radio buttons need name=\"contact\", that links them as ONE choice.",
+        "A dropdown is <select name=\"topic\"><option value=\"job\">Job offer</option>...</select>.",
+        "Try clicking \"Send Message\" with an empty required field, the browser blocks it automatically."
+      ],
+      "expectedOutput": "The same profile page, now with a \"Contact Me\" section containing a working form: text, email, and number fields you can type into, two radio buttons where selecting one deselects the other, a checkbox, a dropdown menu, a resizable multi-line message box, and a \"Send Message\" button. Submitting with an empty required field shows the browser's built-in validation bubble."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: HTML & Forms",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: HTML & Forms",
+      "description": "Check your understanding of semantic HTML structure and form controls before we move on to CSS.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Which tag best represents the primary, unique content of a page?",
+          "codeSnippet": {
+            "code": "<???>\n  <h2>About Me</h2>\n  <p>The most important content of the page.</p>\n</???>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "<div>",
+            "<main>",
+            "<footer>",
+            "<aside>"
+          ],
+          "correctAnswer": 1,
+          "explanation": "<main> holds the primary, unique content of the page and there should be exactly one per page. It also helps screen readers jump straight to the content.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "Why will this radio group NOT work as a single choice (both can be selected)?",
+          "codeSnippet": {
+            "code": "<input type=\"radio\" name=\"planA\" value=\"free\" /> Free\n<input type=\"radio\" name=\"planB\" value=\"pro\" /> Pro",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Radio buttons need a type=\"group\"",
+            "They have different name attributes",
+            "They are missing the required attribute",
+            "value must be a number"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Radio buttons only behave as one mutually-exclusive group when they share the SAME name. Here name=\"planA\" and name=\"planB\" differ, so each acts independently.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which attribute determines the KEY under which an input value is submitted?",
+          "codeSnippet": {
+            "code": "<input type=\"email\" id=\"userEmail\"\n       name=\"email\" placeholder=\"you@example.com\" />",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "id",
+            "type",
+            "name",
+            "placeholder"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The name attribute is the key used when the form data is submitted. Without name, the value is not sent at all. id is for labels/CSS/JS, not submission.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which input type gives free, built-in validation for an address like you@site.com?",
+          "codeSnippet": {
+            "code": "<input type=\"___\" name=\"email\"\n       placeholder=\"you@example.com\" required />",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "text",
+            "email",
+            "string",
+            "mail"
+          ],
+          "correctAnswer": 1,
+          "explanation": "type=\"email\" tells the browser to validate the @-and-domain format automatically, no JavaScript required.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "error-identification",
+          "question": "This markup works visually but is poor practice. What is the main problem?",
+          "codeSnippet": {
+            "code": "<div class=\"header\">\n  <div class=\"big-title\">My Portfolio</div>\n</div>\n<div class=\"links\">\n  <div>Home</div>\n  <div>About</div>\n</div>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Code review"
+          },
+          "options": [
+            "Nothing is wrong, divs are best practice",
+            "It uses generic <div>s instead of semantic tags like <header>, <nav>, <h1>",
+            "class names are not allowed on divs",
+            "It is missing the <body> tag"
+          ],
+          "correctAnswer": 1,
+          "explanation": "This is \"div soup.\" It should use <header>, <h1>, and <nav> with <a> links. Semantic tags improve accessibility, SEO, and readability.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "What does the required attribute do here when the user submits an empty field?",
+          "codeSnippet": {
+            "code": "<input type=\"text\" name=\"username\" required />\n<button type=\"submit\">Sign up</button>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "Nothing, required is decorative",
+            "The browser blocks submission and shows a validation message",
+            "It auto-fills the field",
+            "It deletes the form"
+          ],
+          "correctAnswer": 1,
+          "explanation": "required tells the browser to prevent form submission until the field has a value, displaying a built-in validation bubble.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "CSS Selectors",
+    "order": 7,
+    "content": {
+      "text": "## CSS: Adding Style\n\nCSS (Cascading Style Sheets) controls how HTML *looks*. A CSS rule has two parts:\n\n```css\nselector {\n  property: value;   /* this line is a \"declaration\" */\n}\n```\n\nThe **selector** decides *which* elements to style. The **declarations** inside `{ }` decide *how*. Choosing the right selector is half of CSS.\n\n## The Five Core Selectors\n\n| Selector | Syntax | Targets | Example |\n| -------- | ------ | ------- | ------- |\n| **Element** | `p` | Every element of that tag | All `<p>` paragraphs |\n| **Class** | `.btn` | Elements with `class=\"btn\"` — reusable | Any number of elements |\n| **ID** | `#hero` | The one element with `id=\"hero\"` — unique | Exactly one element |\n| **Descendant** | `nav a` | Elements *inside* another | `<a>` inside `<nav>` only |\n| **Pseudo-class** | `a:hover` | A special *state* | A link while hovered |\n\n### Class vs. ID: the key difference\n\n- A **class** (`.`) is **reusable**, many elements can share it. Use classes for styling. This is your default tool.\n- An **ID** (`#`) must be **unique**, only one element per page. Use IDs for anchors (`href=\"#contact\"`) and JavaScript hooks, rarely for styling.\n\n```css\n.card { padding: 1rem; }     /* reusable across many cards */\n#main-title { color: navy; } /* one specific element */\n```\n\n{{snippet:0}}\n\n### Descendant selectors target context\n\n`nav a` styles links **only inside** `<nav>`, your footer links stay untouched. The space means \"any `<a>` somewhere inside a `<nav>`.\"\n\n### Pseudo-classes react to state\n\n`:hover` (mouse over), `:focus` (field selected), `:first-child` (first in its parent). These respond to what the user is *doing*.\n\n```css\nbutton:hover { background: #2563eb; }  /* darker on hover */\ninput:focus { outline: 2px solid #2563eb; }\n```\n\n{{snippet:1}}\n\n**Specificity in one line:** ID (`#`) beats class (`.`) beats element (`p`). If two rules conflict, the more specific one wins.\n\n**Common mistake:** Using an ID for something you'll need more than once. The moment you copy that element, the ID is no longer unique. Default to classes.",
+      "codeSnippets": [
+        {
+          "code": "/* Element selector — every paragraph */\np { line-height: 1.6; color: #333; }\n\n/* Class selector — reusable */\n.tag { background: #eee; border-radius: 4px; }\n\n/* ID selector — unique element */\n#page-title { font-size: 2rem; }",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "Element, class, ID",
+          "executable": true
+        },
+        {
+          "code": "/* Descendant — only links inside nav */\nnav a { text-decoration: none; color: #2563eb; }\n\n/* Pseudo-classes — interactive states */\na:hover { text-decoration: underline; }\nbutton:hover { background: #1e40af; }\ninput:focus { border-color: #2563eb; }",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "Descendant & pseudo-class",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The CSS Box Model",
+    "order": 8,
+    "content": {
+      "text": "## Every Element Is a Box\n\nThis is the single most important concept in CSS layout: **every HTML element is a rectangular box**, made of four nested layers. Understanding these four layers explains 90% of \"why is there a gap there?\" mysteries.\n\n```text\n┌─────────────────────────────────────┐\n│            margin (outside)          │\n│   ┌─────────────────────────────┐    │\n│   │        border               │    │\n│   │   ┌─────────────────────┐   │    │\n│   │   │     padding         │   │    │\n│   │   │   ┌─────────────┐   │   │    │\n│   │   │   │   content   │   │   │    │\n│   │   │   └─────────────┘   │   │    │\n│   │   └─────────────────────┘   │    │\n│   └─────────────────────────────┘    │\n└─────────────────────────────────────┘\n```\n\n| Layer | What it is | Think of it as… |\n| ----- | ---------- | --------------- |\n| **content** | The text/image itself | The product |\n| **padding** | Space *inside* the border, around the content | Bubble wrap inside the box |\n| **border** | The line around the padding | The cardboard box wall |\n| **margin** | Space *outside* the border, pushing other elements away | Gap between boxes on a shelf |\n\n### The classic confusion: padding vs. margin\n\n- **padding** pushes the content *away from its own border* (inside the box). Background color fills padding.\n- **margin** pushes *other elements away* (outside the box). Margin is always transparent.\n\n```css\n.card {\n  padding: 16px;          /* space inside, around content */\n  border: 2px solid #ccc; /* the box edge */\n  margin: 24px;           /* space outside, between cards */\n}\n```\n\n{{snippet:1}}\n\n### Seeing it in DevTools\n\nOpen DevTools (`F12`), select an element, and look at the **Computed** tab. You'll see a color-coded diagram: **blue** = content, **green** = padding, **yellow** = border, **orange** = margin. Hovering over a number highlights that exact layer on the page. This is the fastest way to debug spacing.\n\n**`box-sizing: border-box`** makes `width` include padding and border, so boxes don't unexpectedly grow. Most modern stylesheets set this globally.\n\n**Common mistake:** Adding `margin` when you wanted `padding` (or vice versa). If you want more space *inside* a button, that's padding. If you want space *between* two buttons, that's margin.",
+      "codeSnippets": [
+        {
+          "code": "/* Reset + box-sizing — common starting point */\n* {\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "Universal reset",
+          "executable": true
+        },
+        {
+          "code": ".profile-card {\n  padding: 20px;            /* inner spacing */\n  border: 1px solid #ddd;   /* visible edge */\n  border-radius: 8px;       /* rounded corners */\n  margin-bottom: 16px;      /* gap below the card */\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "Box model in practice",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-9",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Style the Profile Page with CSS",
+    "order": 9,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Time to bring the page to life. We'll take the profile page + contact form and add **CSS**, using every selector type (element, class, ID, descendant, pseudo-class) and every box-model property (content, padding, border, margin). The HTML is already filled in; your job is the **CSS tab**.\n\nAs you work, open DevTools on the preview, select an element, and watch the box-model diagram update. Fill in each `/* TODO */` in the CSS tab, then click **Run Code** to see the page transform from plain text into a styled card.",
+      "guidanceSteps": [
+        "Step 1: Add a universal reset (* { margin:0; padding:0; box-sizing:border-box }) and style the body element (font, background, color).",
+        "Step 2: Style the #profile container (ID selector) with max-width, margin auto to center, padding, border, and background.",
+        "Step 3: Style nav with a descendant selector (nav a), remove underlines, add color and spacing.",
+        "Step 4: Add a pseudo-class: nav a:hover and input:focus to give interactive feedback.",
+        "Step 5: Use a class selector (.card) on the article, padding, border, margin to show the box model.",
+        "Step 6: Click Run Code, open DevTools, select the .card, and identify content/padding/border/margin in the diagram."
+      ],
+      "starterCode": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n <head>\n <meta charset=\"UTF-8\" />\n <title>My Profile</title>\n </head>\n <body>\n <div id=\"profile\">\n <header>\n <h1>Jane Developer</h1>\n <p class=\"tagline\">Aspiring Full-Stack Engineer</p>\n </header>\n\n <nav>\n <a href=\"#about\">About</a>\n <a href=\"#projects\">Projects</a>\n <a href=\"#contact\">Contact</a>\n </nav>\n\n <main>\n <section id=\"about\">\n <h2>About Me</h2>\n <p>I love building things for the web.</p>\n </section>\n\n <article class=\"card\">\n <h3>Todo App</h3>\n <p>A simple task manager built with HTML &amp; CSS.</p>\n </article>\n\n <section id=\"contact\">\n <h2>Contact Me</h2>\n <form>\n <label for=\"name\">Name</label>\n <input type=\"text\" id=\"name\" name=\"name\"\n placeholder=\"Your name\" required />\n\n <label for=\"email\">Email</label>\n <input type=\"email\" id=\"email\" name=\"email\"\n placeholder=\"you@example.com\" required />\n\n <label for=\"message\">Message</label>\n <textarea id=\"message\" name=\"message\"\n placeholder=\"Say hi...\"></textarea>\n\n <button type=\"submit\">Send Message</button>\n </form>\n </section>\n </main>\n\n <footer>\n <p>&copy; 2026 Jane Developer</p>\n </footer>\n </div>\n </body>\n</html>",
+        "css": "/* TODO 1: Universal reset + box-sizing */\n* {\n /* margin, padding, box-sizing */\n}\n\n/* TODO 2: ELEMENT selector, style the body\n (font-family, background color, text color, some padding) */\nbody {\n\n}\n\n/* TODO 3: ID selector, center the #profile container\n (max-width: 600px; margin: 0 auto; background; padding; border-radius) */\n#profile {\n\n}\n\n/* TODO 4: DESCENDANT selector, style links inside nav\n (nav a: remove text-decoration, set color, add margin-right) */\n\n\n/* TODO 5: PSEUDO-CLASS, interactive states\n (nav a:hover -> underline; input:focus -> change border color) */\n\n\n/* TODO 6: CLASS selector, the box model on .card\n (padding, border, margin, border-radius), inspect it in DevTools */\n.card {\n\n}\n\n/* Bonus: style the button (padding, background, color, border, border-radius)\n and button:hover for a darker shade */",
+        "javascript": "// Optional: log a confirmation when the form is submitted.\n// document.querySelector('form').addEventListener('submit', (e) => {\n// e.preventDefault();\n// console.log('Form submitted!');\n// });"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "Center a fixed-width box with margin: 0 auto (and a max-width).",
+        "Descendant selector: \"nav a { ... }\", the space means \"a inside nav\".",
+        "For padding vs margin: padding adds space INSIDE the .card border; margin adds space OUTSIDE it.",
+        "Pseudo-class syntax has no space: input:focus { border-color: #2563eb; }",
+        "In DevTools, the Computed tab shows the box-model diagram: blue=content, green=padding, yellow=border, orange=margin."
+      ],
+      "expectedOutput": "A centered, card-style profile page on a light background: a heading and tagline at the top, a horizontal nav whose links change/underline on hover, an \"About Me\" section, a bordered project card with clear inner padding and outer margin, and a styled contact form whose inputs highlight when focused and whose button darkens on hover. Inspecting the .card in DevTools shows the four box-model layers."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Complete Profile Card",
+    "order": 10,
+    "content": {
+      "text": "## Putting It All Together\n\nHere's how a real developer would write a small, polished **profile card with a contact form**, combining everything from today: semantic HTML, a proper form, and CSS using all five selector types and the full box model.\n\nStudy how the structure and style are kept in separate layers, how the selectors are chosen (classes for reusable styling, an ID for the unique container, descendant selectors for context, pseudo-classes for interaction), and how padding/border/margin shape the spacing.\n\nThis is the **reference quality** you're aiming for. Notice:\n\n- **Semantic structure first**: `<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<footer>` give the page meaning before a single style is applied.\n- **Classes for reuse, ID for the one container**: `.card` could appear many times; `#profile` wraps the page once.\n- **Descendant + pseudo-class**: `nav a` scopes link styles; `:hover` and `:focus` add feedback users expect.\n- **The box model creates the rhythm**: consistent `padding` inside boxes and `margin` between them is what makes a page feel \"designed\" rather than cramped.\n\n A page can be *functional* with bad structure, but it won't be *accessible*, *maintainable*, or *search-friendly*. Professional code gets all three layers right.",
+      "codeSnippets": [
+        {
+          "code": "<div id=\"profile\">\n  <header class=\"hero\">\n    <h1>Jane Developer</h1>\n    <p class=\"tagline\">Full-Stack Engineer</p>\n  </header>\n\n  <nav class=\"menu\">\n    <a href=\"#about\">About</a>\n    <a href=\"#contact\">Contact</a>\n  </nav>\n\n  <main>\n    <section id=\"about\">\n      <h2>About</h2>\n      <article class=\"card\">\n        <p>I build accessible, fast web apps.</p>\n      </article>\n    </section>\n\n    <section id=\"contact\">\n      <h2>Contact</h2>\n      <form class=\"card\">\n        <label for=\"em\">Email</label>\n        <input type=\"email\" id=\"em\" name=\"email\"\n               placeholder=\"you@example.com\" required />\n        <button type=\"submit\">Send</button>\n      </form>\n    </section>\n  </main>\n\n  <footer><p>&copy; 2026 Jane Developer</p></footer>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML, semantic structure + form"
+        },
+        {
+          "code": "* { margin: 0; padding: 0; box-sizing: border-box; }\n\nbody {\n  font-family: system-ui, sans-serif;\n  background: #f3f4f6;\n  color: #1f2937;\n  padding: 24px;\n}\n\n/* ID — the unique page container */\n#profile {\n  max-width: 560px;\n  margin: 0 auto;            /* center horizontally */\n  background: #fff;\n  border-radius: 12px;\n  padding: 24px;\n  border: 1px solid #e5e7eb;\n}\n\n.hero { margin-bottom: 16px; }\n.tagline { color: #6b7280; }\n\n/* Descendant selector — links only inside nav */\n.menu a {\n  text-decoration: none;\n  color: #2563eb;\n  margin-right: 16px;\n}\n/* Pseudo-class — interaction */\n.menu a:hover { text-decoration: underline; }\n\n/* Class — reusable box-model card */\n.card {\n  padding: 16px;\n  border: 1px solid #e5e7eb;\n  border-radius: 8px;\n  margin-top: 12px;\n}\n\ninput {\n  display: block;\n  width: 100%;\n  padding: 8px;\n  margin: 8px 0;\n  border: 1px solid #d1d5db;\n  border-radius: 6px;\n}\ninput:focus { outline: none; border-color: #2563eb; }\n\nbutton {\n  padding: 10px 16px;\n  background: #2563eb;\n  color: #fff;\n  border: none;\n  border-radius: 6px;\n  cursor: pointer;\n}\nbutton:hover { background: #1e40af; }",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS, all selectors + box model"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: CSS Selectors & Box Model",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: CSS Selectors & Box Model",
+      "description": "Confirm you can choose the right selector and reason about the box model.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Which selector targets ONLY the links inside the navigation, leaving footer links alone?",
+          "codeSnippet": {
+            "code": "<nav><a href=\"#a\">A</a></nav>\n<footer><a href=\"#b\">B</a></footer>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "a",
+            ".nav",
+            "nav a",
+            "#a"
+          ],
+          "correctAnswer": 2,
+          "explanation": "\"nav a\" is a descendant selector, it matches <a> elements only when they appear inside a <nav>. Plain \"a\" would hit the footer link too.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "Which property adds space BETWEEN this card and the next element (outside the border)?",
+          "codeSnippet": {
+            "code": ".card {\n  padding: 16px;\n  border: 1px solid #ccc;\n  /* which property pushes the NEXT element away? */\n}",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "padding",
+            "border",
+            "margin",
+            "content"
+          ],
+          "correctAnswer": 2,
+          "explanation": "margin is the outermost box-model layer; it creates space OUTSIDE the border, pushing neighboring elements away. padding adds space inside, around the content.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Fill in the selector that changes a button color while the mouse is over it.",
+          "codeSnippet": {
+            "code": "button___ {\n  background: #1e40af;\n}",
+            "language": "css",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            ":hover",
+            ".hover",
+            "#hover",
+            " hover"
+          ],
+          "correctAnswer": 0,
+          "explanation": ":hover is a pseudo-class. It attaches directly to the selector with no space, \"button:hover\" styles the button while hovered.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "Two elements share id=\"card\". Why is this a problem?",
+          "codeSnippet": {
+            "code": "<article id=\"card\">One</article>\n<article id=\"card\">Two</article>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Spot the issue"
+          },
+          "options": [
+            "Nothing. IDs can repeat",
+            "An id must be unique per page; use a class for reusable styling",
+            "article cannot have an id",
+            "IDs cannot be used in CSS"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An id must be unique within a page. For something that repeats, use a class (.card). Duplicate IDs break anchor links and JavaScript lookups.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "In the DevTools box-model diagram, which color represents padding?",
+          "codeSnippet": {
+            "code": ".box {\n  padding: 12px;   /* highlighted in DevTools as... */\n  border: 2px solid;\n  margin: 8px;\n}",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "Orange",
+            "Green",
+            "Yellow",
+            "Blue"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In Chrome/Edge DevTools: blue = content, green = padding, yellow = border, orange = margin. Hovering a value highlights that layer on the page.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Two rules target the same paragraph. Which color wins and why?",
+          "codeSnippet": {
+            "code": "p { color: black; }       /* element selector */\n#intro { color: red; }    /* ID selector */\n\n<p id=\"intro\">Hello</p>",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "black, element selectors win",
+            "red. ID selectors are more specific than element selectors",
+            "They cancel out, so default blue",
+            "Whichever is written first"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Specificity: ID (#) beats class (.) beats element. The #intro rule is more specific, so the paragraph is red.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build & Style Your Own Profile Page",
+    "order": 12,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "On your own, build a **complete personal profile page with a contact form, fully styled**. This combines all three of today's hands-on builds into one independent project. Start from the structure below and make it yours, your name, your projects, your colors. Use semantic HTML throughout, a complete contact form, and CSS that demonstrates every selector type and the box model.",
+      "guidanceSteps": [
+        "Use semantic tags only (<header>, <nav>, <main>, <section>, <article>, <footer>) with NO <div> standing in for a semantic element",
+        "Include a contact form with at least: a text input, an email input, a number input, a radio group (shared name), a checkbox, a <select> dropdown, a <textarea>, and a submit <button>",
+        "Give every form control the right type, a name, a placeholder, and required where appropriate",
+        "Use all five CSS selector types: element, class, ID, descendant (e.g. nav a), and a pseudo-class (e.g. :hover or :focus)",
+        "Apply the box model deliberately: padding inside cards, a visible border, and margin between sections",
+        "Center the page container and give it a background distinct from the page background",
+        "Add at least one :hover effect on links or the button, and a :focus style on inputs"
+      ],
+      "starterCode": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n <head>\n <meta charset=\"UTF-8\" />\n <title>My Profile</title>\n </head>\n <body>\n <!-- Build your page here using semantic tags.\n Suggested structure:\n <header> name + tagline\n <nav> links to your sections\n <main>\n <section id=\"about\"> ... </section>\n <article class=\"card\"> a project </article>\n <section id=\"contact\"> your <form> </section>\n <footer> copyright -->\n\n <!-- YOUR HTML HERE -->\n\n </body>\n</html>",
+        "css": "/* Style your page here.\n Checklist: element + class + ID + descendant + pseudo-class selectors,\n and padding / border / margin (the box model). */\n\n/* YOUR CSS HERE */",
+        "javascript": "// Optional stretch goal: prevent the form's default submit and\n// console.log the entered name when \"Send\" is clicked."
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "Reuse the structure from Hands-On 1–3 as scaffolding, then customize the content and styling.",
+        "Default to classes for styling; reserve an ID for the single page container and for #section anchors.",
+        "If spacing looks off, open DevTools and inspect the box model, adjust padding (inside) vs margin (outside) accordingly.",
+        "For a polished look: max-width on the container, margin: 0 auto to center, consistent border-radius, and a subtle border.",
+        "Test your form: clicking submit with empty required fields should trigger the browser validation bubbles."
+      ],
+      "expectedOutput": "A centered, styled profile page with your own content: a header, working navigation with hover effects, an about section, a project card with clear padding/border/margin, and a complete contact form whose inputs highlight on focus and whose button responds on hover. The structure should be fully semantic when inspected in DevTools."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you built a real web page from nothing, semantic HTML for structure, form controls for input, and CSS for style, and you saw all three render live and inspectable in DevTools. This is the foundation everything else in Module 3 stands on: Tailwind is just CSS, React renders HTML, and Next.js ships both. Master these layers and the rest of frontend becomes far easier.",
+      "reviewQuestions": [
+        "What are the three layers of a web page, and which one does HTML provide?",
+        "Name four semantic tags and explain why they are better than <div>.",
+        "Which attribute makes radio buttons behave as a single mutually-exclusive group?",
+        "What is the difference between the name and the id attribute on an input?",
+        "List the five selector types you used today and give an example of each.",
+        "In the box model, what is the difference between padding and margin?",
+        "Why must an id be unique while a class can repeat?",
+        "How do you use DevTools to debug a spacing problem?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a second project as an <article class=\"card\"> and confirm the .card class styles it automatically.",
+        "**Exercise 2:** Add a <select> with at least four options to your contact form and style it.",
+        "**Exercise 3:** Give your nav links a :hover background-color change instead of just an underline.",
+        "**Exercise 4:** Use box-sizing: border-box and observe how it changes the width of a padded box in DevTools.",
+        "**Exercise 5:** Recreate a simplified version of a real site's header (e.g. GitHub) using only semantic HTML and CSS."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Style the form so labels and inputs align in a clean two-column layout using only the box model and selectors (no flexbox yet).",
+        "**Challenge 2:** Add :nth-child or :first-child pseudo-classes to alternate the background color of multiple cards.",
+        "**Challenge 3:** Make the page look reasonable on a narrow screen by setting a max-width and percentage widths, a first taste of responsive design."
+      ],
+      "explorationQuestions": [
+        "Why do you think CSS is called \"Cascading\" Style Sheets? What might \"cascade\" refer to?",
+        "When would a generic <div> actually be the correct choice over a semantic tag?",
+        "How might a screen-reader user navigate your page differently than a sighted user, based on your tags?",
+        "CSS frameworks like Tailwind replace custom CSS with utility classes. What might be the trade-offs versus the raw CSS you wrote today?"
+      ],
+      "keyPoints": [
+        "**Three layers:** HTML = structure, CSS = style, JavaScript = behavior, kept separate for maintainability.",
+        "**HTML boilerplate:** <!DOCTYPE>, <html lang>, <head> (invisible metadata), <body> (visible content).",
+        "**Semantic tags:** <header>, <nav>, <main>, <section>, <article>, <footer> describe meaning, better for accessibility, SEO, and readability than <div>.",
+        "**Forms:** <form> wraps controls; <input>, <textarea>, <select>, and <button> collect input.",
+        "**Input attributes:** type sets the kind, name is the submission key, placeholder hints, required validates.",
+        "**Radio groups** share one name; checkboxes are independent toggles.",
+        "**CSS rule = selector + declarations:** the selector picks elements, declarations style them.",
+        "**Five selectors:** element (p), class (.btn, reusable), ID (#hero, unique), descendant (nav a), pseudo-class (:hover, :focus).",
+        "**Specificity:** ID beats class beats element when rules conflict.",
+        "**Box model:** every element is content -> padding -> border -> margin (inner to outer).",
+        "**padding vs margin:** padding is space inside the border; margin is space outside it.",
+        "**DevTools** is your superpower: inspect structure and visualize the color-coded box model to debug spacing."
+      ]
+    }
+  }
+]

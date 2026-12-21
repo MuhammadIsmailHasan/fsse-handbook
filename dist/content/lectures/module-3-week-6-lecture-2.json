@@ -1,0 +1,559 @@
+[
+  {
+    "id": "module-3-week-6-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Every Way a User Can Break Your Form",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Happy vs. unhappy paths -> Hands-On 1 (validation tests) -> Hands-On 2 (full flow, with AI) -> Hands-On 3 (fixtures + global-setup) -> User-flow & fixture theory\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-----------------------------------------------|---------------------------------|\n| 20 min | Part 1A: Happy path vs. the unhappy paths | Brainstorm + theory |\n| 45 min | Part 1B: Hands-On (validation, flow, fixtures) | Guided coding |\n| 10 min | Break | — |\n| 25 min | Part 2A: User flows + fixtures + API seeding | Theory + config walkthrough |\n| 10 min | Part 2B: Real-world spec walkthrough | Reference example |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nIn Lecture 1 you installed Playwright, wrote a navigation test, and learned to locate elements with resilient `data-testid` hooks. Now point that tooling at the part of RevoShop where users actually fail the most: **forms.**\n\nHere is the registration form on screen, username, email, password, confirm password, and a **Register** button. It looks like four happy inputs and a button. But stop and think like a tester for a minute.\n\n**Discussion (5 min):** *What are ALL the ways a user could interact with this form, correctly AND incorrectly?* Call them out: submit it completely empty. Type `john` into the email field. Type one password and a different confirmation. Pick a username someone already took (the **server** rejects that one, the browser can't know). Fix a mistake and watch the error vanish. Each of those is a separate behavior your form must get right, and each one deserves its own test.\n\nThe lesson lands immediately: **the happy path is one test; the unhappy paths are five or more.** A suite that only checks \"valid data creates an account\" passes happily while the form is silently broken for every user who makes a typo. Today you write the tests that cover all the meaningful paths, first the field-by-field validation, then the complete register -> login -> logout journey, and finally a fixture that logs a test user in **once** so the rest of your suite doesn't repeat the registration flow every single time.\n\n**Recap from Lecture 1:** `page.goto`, `getByTestId`, `.click()`, `expect(locator).toBeVisible()`, and `expect(page).toHaveURL()`, every tool you need is already in your hands. This lecture just composes them into real scenarios.",
+      "learningObjectives": [
+        "Enumerate every meaningful user interaction with a form (happy path and all failure paths) and explain why an E2E suite must cover all of them",
+        "Write form-validation tests in tests/register.spec.ts: empty submit shows all required errors, invalid email shows the email error, mismatched passwords show the confirm error, and errors clear as each field is corrected",
+        "Write a complete multi-page flow test: register, log in with matching credentials, log out, and assert the redirect to /login plus the username disappearing",
+        "Use test.beforeEach and storageState to reuse a logged-in session instead of repeating the registration flow in every test",
+        "Write a global-setup.ts that registers a test user via POST /users using the API (bypassing the UI), stores { id, username, email } in localStorage, and saves the session to a file"
+      ],
+      "context": "Forms are where users hit the most edge cases and where bugs hurt the most, a broken sign-up means no new users at all. Professional E2E suites test the failure paths as carefully as the happy path, and they seed state through the API so the suite stays fast. This lecture builds both habits.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Happy Path vs. The Unhappy Paths",
+    "order": 2,
+    "content": {
+      "text": "A registration form looks simple (four inputs and a button) but the number of ways a user can interact with it is large. A complete E2E suite tests **every meaningful path**, not just the one where everything goes right.\n\n## The happy path (one way)\n\nA valid, unique username, a valid email, a password, and a matching confirmation -> the account is created and the user moves on. That is **one** test.\n\n## The unhappy paths (many ways)\n\n| What the user does | What the form must do |\n|--------------------|-----------------------|\n| submits the form empty | show a required-field error on every input |\n| valid username, but `john` in the email field | show the email-format error |\n| password and confirmation differ | show the confirm-password error |\n| username already taken (server replies 409) | show a \"username already exists\" error |\n| fixes a field after seeing an error | clear *that field's* error |\n\n{{snippet:0}}\n\n The happy path is one test; the unhappy paths are five or more. A suite that only checks the happy path is green while the form is quietly broken for everyone who makes a typo, which is most real users.\n\n## Two layers of validation\n\n- **Client-side** (instant, in the browser): empty fields, email format, password match. Fast feedback, but a determined user could bypass it.\n- **Server-side** (authoritative): uniqueness, real persistence. The browser **cannot** know a username is taken until it asks the backend you built in Module 2.\n\n E2E is the only layer that exercises **both** at once: it drives the real UI against the real backend, so it catches the case where the client check and the server check disagree. A unit test on the form component would never notice a duplicate-username bug, because it has no server to ask.",
+      "codeSnippets": [
+        {
+          "code": "// One registration form many tests, not one.\n//\n// happy path: valid + unique + matching account created\n// unhappy paths: empty submit all required errors\n// bad email format email error\n// mismatched passwords confirm-password error\n// duplicate username (server) \"already exists\" error\n// correct a field that error disappears\n//\n// A good E2E suite covers ALL of these meaningful paths.",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "The test surface of a single form"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Testing Validation: Fill Submit Assert Clear",
+    "order": 3,
+    "content": {
+      "text": "Every form-validation test follows the same four-beat rhythm. Learn it once and you can test any field on any form.\n\n## 1. Fill the inputs\n\n`fill()` types a value into an input located by its `data-testid`. Skip a field to leave it empty.\n\n```\nawait page.getByTestId('email-input').fill('not-an-email');\n```\n\n## 2. Submit\n\nClick the submit button to trigger validation.\n\n```\nawait page.getByTestId('register-submit').click();\n```\n\n## 3. Assert the error is visible\n\nEach error message is its own element with its own `data-testid`. Assert the one you expect, and, when useful, its exact text.\n\n```\nawait expect(page.getByTestId('email-error')).toBeVisible();\nawait expect(page.getByTestId('email-error')).toHaveText('Enter a valid email');\n```\n\n## 4. Assert the error CLEARS after a fix\n\nGood forms remove an error the moment the user corrects the field. The opposite of `toBeVisible()` is `toBeHidden()`:\n\n```\nawait page.getByTestId('email-input').fill('john@revou.co'); // fix it\nawait expect(page.getByTestId('email-error')).toBeHidden();  // gone\n```\n\n{{snippet:0}}\n\n## The testid map for the register form\n\n| testid | Element |\n|--------|---------|\n| `username-input` / `username-error` | username field + its error |\n| `email-input` / `email-error` | email field + its error |\n| `password-input` / `password-error` | password field + its error |\n| `confirm-password-input` / `confirm-password-error` | confirmation field + its error |\n| `register-submit` | the Register button |\n\n Assert on the **specific** error you expect, not just \"an error somewhere.\" A test that passes because the *wrong* error showed is worse than no test, it hides the real bug. `toBeVisible()` on `email-error` proves the *email* validation fired.",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\ntest('an invalid email shows the email error', async ({ page }) => {\n  await page.goto('http://localhost:3000/register');\n\n  await page.getByTestId('username-input').fill('revouser');\n  await page.getByTestId('email-input').fill('not-an-email'); // bad\n  await page.getByTestId('password-input').fill('secret123');\n  await page.getByTestId('confirm-password-input').fill('secret123');\n\n  await page.getByTestId('register-submit').click();\n\n  await expect(page.getByTestId('email-error')).toBeVisible();\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "The fill -> submit -> assert rhythm"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Form Validation Tests (tests/register.spec.ts)",
+    "order": 4,
+    "content": {
+      "instructions": "Write the validation tests for RevoShop's registration form. The code at the top is **exactly** what goes in a real `tests/register.spec.ts`; a harness at the bottom simulates the form (with the same client-side validation rules) so you can click **Run Code** and watch the assertions pass here. In your real project you delete the harness and run `npx playwright test register.spec.ts`.\n\nComplete four tests: an empty submit shows every required error, an invalid email shows the email error, mismatched passwords show the confirm-password error, and an error clears once its field is corrected.",
+      "guidanceSteps": [
+        "Step 1: Test 1, without filling anything, click register-submit, then assert username-error, email-error, and password-error are all visible.",
+        "Step 2: Test 2, fill every field validly EXCEPT email (use \"not-an-email\"), submit, and assert only email-error is visible.",
+        "Step 3: Test 3, fill username + email validly, password \"secret123\", confirm \"secret999\", submit, and assert confirm-password-error is visible.",
+        "Step 4: Test 4, submit the empty form so all errors show, then fill username-input with \"revouser\" and assert username-error is now hidden (toBeHidden).",
+        "Step 5: Remember every action and assertion is awaited; toBeVisible/toBeHidden go on a LOCATOR (page.getByTestId(...)).",
+        "Step 6: Click Run Code, all four tests should log PASS."
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// WRITE YOUR VALIDATION TESTS HERE — this is real Playwright code.\n\ntest('empty form shows every required-field error', async ({ page }) => {\n  await page.goto('http://localhost:3000/register');\n  // TODO 1: click register-submit without filling anything\n  // TODO 2: assert username-error, email-error and password-error are all visible\n});\n\ntest('invalid email shows the email error', async ({ page }) => {\n  await page.goto('http://localhost:3000/register');\n  await page.getByTestId('username-input').fill('revouser');\n  await page.getByTestId('email-input').fill('not-an-email');\n  await page.getByTestId('password-input').fill('secret123');\n  await page.getByTestId('confirm-password-input').fill('secret123');\n  // TODO 3: submit, then assert email-error is visible\n});\n\ntest('mismatched passwords shows the confirm-password error', async ({ page }) => {\n  await page.goto('http://localhost:3000/register');\n  await page.getByTestId('username-input').fill('revouser');\n  await page.getByTestId('email-input').fill('revouser@revou.co');\n  await page.getByTestId('password-input').fill('secret123');\n  await page.getByTestId('confirm-password-input').fill('secret999');\n  // TODO 4: submit, then assert confirm-password-error is visible\n});\n\ntest('errors clear as the user corrects each field', async ({ page }) => {\n  await page.goto('http://localhost:3000/register');\n  await page.getByTestId('register-submit').click();           // all errors show\n  await page.getByTestId('username-input').fill('revouser');    // fix username\n  // TODO 5: assert username-error is now hidden (toBeHidden)\n});\n\nrunTests();\n\n// ============================================================\n// HARNESS — simulates the RevoShop /register form so this runs\n// in the editor. In your REAL project, delete everything below\n// and run:  npx playwright test register.spec.ts\n// ============================================================\nfunction isValidEmail(s) {\n  return s.indexOf('@') > 0 && s.indexOf('.') > s.indexOf('@') + 1;\n}\nfunction makeForm() {\n  const fields = { username: '', email: '', password: '', confirmPassword: '' };\n  const INPUT = {\n    'username-input': 'username',\n    'email-input': 'email',\n    'password-input': 'password',\n    'confirm-password-input': 'confirmPassword'\n  };\n  let errors = {};\n  let submitted = false;\n  function validate() {\n    const e = {};\n    if (!fields.username) { e['username-error'] = 'Username is required'; }\n    if (!fields.email) { e['email-error'] = 'Email is required'; }\n    else if (!isValidEmail(fields.email)) { e['email-error'] = 'Enter a valid email'; }\n    if (!fields.password) { e['password-error'] = 'Password is required'; }\n    if (fields.confirmPassword !== fields.password) { e['confirm-password-error'] = 'Passwords do not match'; }\n    errors = e;\n  }\n  return {\n    fill: function (testid, value) { const k = INPUT[testid]; if (k) { fields[k] = value; if (submitted) { validate(); } } },\n    submit: function () { submitted = true; validate(); },\n    hasError: function (testid) { return Boolean(errors[testid]); },\n    errorText: function (testid) { return errors[testid] || ''; }\n  };\n}\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\nfunction makePage() {\n  const form = makeForm();\n  let url = 'about:blank';\n  function loc(id) {\n    return {\n      _desc: 'getByTestId(' + JSON.stringify(id) + ')',\n      async fill(value) { form.fill(id, value); },\n      async click() { if (id === 'register-submit') { form.submit(); } },\n      _visible() { return id.endsWith('-error') ? form.hasError(id) : true; },\n      _text() { return form.errorText(id); }\n    };\n  }\n  return {\n    _url: function () { return url; },\n    async goto(path) { url = String(path).replace('http://localhost:3000', ''); if (url === '') { url = '/'; } },\n    getByTestId(id) { return loc(id); }\n  };\n}\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      if (!target._visible || !target._visible()) { throw new Error('expected ' + target._desc + ' to be VISIBLE'); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toBeHidden() {\n      if (target._visible && target._visible()) { throw new Error('expected ' + target._desc + ' to be HIDDEN'); }\n      console.log('   ok  ' + target._desc + ' is hidden');\n    },\n    async toHaveText(expected) {\n      const actual = target._text ? target._text() : '';\n      if (actual !== expected) { throw new Error(target._desc + ' text expected ' + JSON.stringify(expected) + ' but was ' + JSON.stringify(actual)); }\n      console.log('   ok  ' + target._desc + ' has text ' + JSON.stringify(actual));\n    }\n  };\n}\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: await page.getByTestId(\"register-submit\").click();",
+        "TODO 2: assert each one: await expect(page.getByTestId(\"username-error\")).toBeVisible(); (repeat for email-error and password-error).",
+        "TODO 3 / TODO 4: await page.getByTestId(\"register-submit\").click(); then await expect(page.getByTestId(\"email-error\")).toBeVisible(); (or confirm-password-error).",
+        "TODO 5: await expect(page.getByTestId(\"username-error\")).toBeHidden();",
+        "toBeHidden() is the opposite of toBeVisible(), use it to prove an error disappeared after a fix."
+      ],
+      "expectedOutput": "Console after Run Code (all five TODOs completed):\n\n   ok  getByTestId(\"username-error\") is visible\n   ok  getByTestId(\"email-error\") is visible\n   ok  getByTestId(\"password-error\") is visible\nPASS  empty form shows every required-field error\n   ok  getByTestId(\"email-error\") is visible\nPASS  invalid email shows the email error\n   ok  getByTestId(\"confirm-password-error\") is visible\nPASS  mismatched passwords shows the confirm-password error\n   ok  getByTestId(\"username-error\") is hidden\nPASS  errors clear as the user corrects each field\n\nIn your real project this same file runs with:\n  npx playwright test register.spec.ts\n\nChecklist:\n- Empty submit asserts all THREE required errors are visible\n- Invalid email asserts email-error (only) is visible\n- Mismatched passwords asserts confirm-password-error is visible\n- After fixing username, username-error is asserted HIDDEN (toBeHidden)\n- All four tests log PASS"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 2 (with AI): The Register Login Logout Flow",
+    "order": 5,
+    "content": {
+      "instructions": "Now test a complete **user journey** that spans three pages: register with valid data, then log in with the *same* credentials, then log out, asserting the URL and the visible username at each stage. This is one test with many steps, because it represents one user intention: \"can a brand-new user get in and back out?\"\n\n**Use AI as your pair-programmer.** Describe the journey to your assistant (\"write a Playwright test that registers a user, logs in with the same email/password, asserts the username shows, then logs out and asserts redirect to /login\"). Then **read every line it produces** and check it against the harness's testids before running. AI is great at the boilerplate, but you own correctness. The Register block is filled in as the pattern; complete the Login and Logout TODOs.",
+      "guidanceSteps": [
+        "Step 1: Study the Register block, it fills the four inputs with valid matching data, clicks register-submit, and asserts toHaveURL(\"/login\") because registration redirects to login.",
+        "Step 2: TODO 1, fill email-input and password-input with the SAME credentials you registered, then click login-submit.",
+        "Step 3: TODO 2, assert toHaveURL(\"/\") and that nav-username has text \"revouser\".",
+        "Step 4: TODO 3, click nav-logout.",
+        "Step 5: TODO 4, assert toHaveURL(\"/login\") and that nav-username is hidden (the username is gone).",
+        "Step 6: Ask AI to draft it, verify the testids match the harness, then click Run Code, expect PASS."
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// Draft this with AI, then VERIFY every locator against the testids below.\ntest('a user can register, log in, and log out', async ({ page }) => {\n  // --- Register (given as the pattern to follow) ---\n  await page.goto('http://localhost:3000/register');\n  await page.getByTestId('username-input').fill('revouser');\n  await page.getByTestId('email-input').fill('revouser@revou.co');\n  await page.getByTestId('password-input').fill('secret123');\n  await page.getByTestId('confirm-password-input').fill('secret123');\n  await page.getByTestId('register-submit').click();\n  await expect(page).toHaveURL('/login'); // registration redirects to login\n\n  // --- Login ---\n  // TODO 1: fill email-input + password-input with the SAME credentials, then click login-submit\n\n  // TODO 2: assert toHaveURL('/') and nav-username has text 'revouser'\n\n  // --- Logout ---\n  // TODO 3: click nav-logout\n\n  // TODO 4: assert toHaveURL('/login') and nav-username is hidden\n});\n\nrunTests();\n\n// ============================================================\n// HARNESS — simulates RevoShop register/login/logout + session.\n// In your REAL project, delete everything below and run:\n//   npx playwright test auth-flow.spec.ts\n// ============================================================\nfunction makeApp() {\n  const users = [];\n  let session = null;\n  let url = 'about:blank';\n  let draft = {};\n  const INPUT = {\n    'username-input': 'username',\n    'email-input': 'email',\n    'password-input': 'password',\n    'confirm-password-input': 'confirmPassword'\n  };\n  return {\n    url: function () { return url; },\n    goto: function (path) { url = String(path).replace('http://localhost:3000', ''); if (url === '') { url = '/'; } draft = {}; },\n    fill: function (testid, value) { const k = INPUT[testid]; if (k) { draft[k] = value; } },\n    click: function (testid) {\n      if (testid === 'register-submit') {\n        users.push({ id: users.length + 1, username: draft.username, email: draft.email, password: draft.password });\n        url = '/login'; draft = {};\n      } else if (testid === 'login-submit') {\n        const u = users.find(function (x) { return x.email === draft.email && x.password === draft.password; });\n        if (u) { session = u; url = '/'; draft = {}; }\n      } else if (testid === 'nav-logout') {\n        session = null; url = '/login';\n      }\n    },\n    visible: function (testid) { if (testid === 'nav-username' || testid === 'nav-logout') { return Boolean(session); } return true; },\n    text: function (testid) { return (testid === 'nav-username' && session) ? session.username : ''; }\n  };\n}\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\nfunction makePage() {\n  const app = makeApp();\n  function loc(id) {\n    return {\n      _desc: 'getByTestId(' + JSON.stringify(id) + ')',\n      async fill(value) { app.fill(id, value); },\n      async click() { app.click(id); },\n      _visible() { return app.visible(id); },\n      _text() { return app.text(id); }\n    };\n  }\n  return {\n    _url: function () { return app.url(); },\n    async goto(path) { app.goto(String(path)); },\n    getByTestId(id) { return loc(id); }\n  };\n}\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      if (!target._visible || !target._visible()) { throw new Error('expected ' + target._desc + ' to be VISIBLE'); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toBeHidden() {\n      if (target._visible && target._visible()) { throw new Error('expected ' + target._desc + ' to be HIDDEN'); }\n      console.log('   ok  ' + target._desc + ' is hidden');\n    },\n    async toHaveText(expected) {\n      const actual = target._text ? target._text() : '';\n      if (actual !== expected) { throw new Error(target._desc + ' text expected ' + JSON.stringify(expected) + ' but was ' + JSON.stringify(actual)); }\n      console.log('   ok  ' + target._desc + ' has text ' + JSON.stringify(actual));\n    },\n    async toHaveURL(expected) {\n      const actual = target._url ? target._url() : '(not a page)';\n      const ok = actual.endsWith(String(expected).replace('http://localhost:3000', ''));\n      if (!ok) { throw new Error('URL expected ' + expected + ' but was ' + actual); }\n      console.log('   ok  page URL is now ' + actual);\n    }\n  };\n}\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "TODO 1: await page.getByTestId(\"email-input\").fill(\"revouser@revou.co\"); await page.getByTestId(\"password-input\").fill(\"secret123\"); await page.getByTestId(\"login-submit\").click();",
+        "TODO 2: await expect(page).toHaveURL(\"/\"); await expect(page.getByTestId(\"nav-username\")).toHaveText(\"revouser\");",
+        "TODO 3: await page.getByTestId(\"nav-logout\").click();",
+        "TODO 4: await expect(page).toHaveURL(\"/login\"); await expect(page.getByTestId(\"nav-username\")).toBeHidden();",
+        "The login email/password MUST match what you registered, that is the point of the flow test."
+      ],
+      "expectedOutput": "Console after Run Code (TODOs 1–4 completed):\n\n   ok  page URL is now /login\n   ok  page URL is now /\n   ok  getByTestId(\"nav-username\") has text \"revouser\"\n   ok  page URL is now /login\n   ok  getByTestId(\"nav-username\") is hidden\nPASS  a user can register, log in, and log out\n\nIn your real project this runs with:\n  npx playwright test auth-flow.spec.ts\n\nChecklist:\n- Register fills valid matching data and asserts redirect to /login\n- Login uses the SAME credentials and lands on /\n- nav-username shows the registered username after login\n- Logout redirects back to /login\n- nav-username is hidden (gone) after logout\n- The test logs PASS"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Test Fixtures & Reusable Session State",
+    "order": 6,
+    "content": {
+      "instructions": "Re-running the whole register -> login flow inside *every* test that needs a logged-in user is slow and repetitive. The professional pattern: do the work **once** in a `global-setup.ts` that seeds a user **through the API** (not the UI), saves the resulting session to a file, and let every test reuse it via `storageState`.\n\nComplete the `globalSetup()` function: register the test user with a direct `POST /users` API call (bypassing the registration form entirely), store `{ id, username, email }` in `localStorage`, and save the session to a file. The harness then runs a test that reuses that saved session, it lands on the home page **already logged in**, with no UI registration at all.",
+      "guidanceSteps": [
+        "Step 1: TODO 1, call the API directly: const res = await api.post(\"/users\", { data: { username: \"e2e_user\", email: \"e2e@revou.co\", password: \"secret123\" } }); const user = await res.json();",
+        "Step 2: TODO 2, store ONLY the safe fields in localStorage: localStorage.setItem(\"user\", JSON.stringify({ id: user.id, username: user.username, email: user.email })).",
+        "Step 3: TODO 3, persist the session for reuse: await saveStorageState(\"playwright/.auth/user.json\").",
+        "Step 4: Notice globalSetup never touches the form. POST /users is faster and does not depend on the UI working.",
+        "Step 5: The reuse test (already written) just does page.goto(\"/\") and expects nav-username visible, the session came from the file, not a login.",
+        "Step 6: Click Run Code, you should see the user created via the API, the session saved, and the reuse test PASS."
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// COMPLETE global-setup.ts — seed a user via the API, not the UI.\n// In a real project this is referenced by playwright.config.ts:\n//   export default defineConfig({\n//     globalSetup: require.resolve('./global-setup'),\n//     use: { storageState: 'playwright/.auth/user.json' },\n//   });\nasync function globalSetup() {\n  // TODO 1: register the test user DIRECTLY via the API (bypass the UI)\n  //   const res = await api.post('/users', { data: { username: 'e2e_user', email: 'e2e@revou.co', password: 'secret123' } });\n  //   const user = await res.json();\n\n  // TODO 2: store { id, username, email } in localStorage\n  //   localStorage.setItem('user', JSON.stringify({ id: user.id, username: user.username, email: user.email }));\n\n  // TODO 3: save the session to a file so every test can reuse it\n  //   await saveStorageState('playwright/.auth/user.json');\n}\n\n// This test reuses the saved session — NO UI registration or login here.\ntest('reuses the saved session without registering through the UI', async ({ page }) => {\n  await page.goto('http://localhost:3000/');\n  await expect(page.getByTestId('nav-username')).toBeVisible();\n  await expect(page.getByTestId('nav-username')).toHaveText('e2e_user');\n});\n\nbootstrap();\n\n// ============================================================\n// HARNESS — simulates the API, localStorage, and storageState\n// file. In your REAL project, delete everything below; Playwright\n// provides the request fixture, the browser localStorage, and\n// context.storageState() for you.\n// ============================================================\nconst SERVER = { users: [] };\nconst api = {\n  async post(path, opts) {\n    if (path === '/users') {\n      const body = opts.data;\n      const user = { id: SERVER.users.length + 1, username: body.username, email: body.email };\n      SERVER.users.push(user);\n      return { status: 201, async json() { return user; } };\n    }\n    return { status: 404, async json() { return null; } };\n  }\n};\nconst FILES = {};\nconst STORAGE_PATH = 'playwright/.auth/user.json';\nconst localStorage = {\n  _d: {},\n  setItem: function (k, v) { this._d[k] = String(v); },\n  getItem: function (k) { return Object.prototype.hasOwnProperty.call(this._d, k) ? this._d[k] : null; }\n};\nasync function saveStorageState(path) {\n  const entries = Object.keys(localStorage._d).map(function (k) { return { name: k, value: localStorage._d[k] }; });\n  FILES[path] = { origins: [{ origin: 'http://localhost:3000', localStorage: entries }] };\n  console.log('   ..  saved session to ' + path + ' (' + entries.length + ' localStorage entr' + (entries.length === 1 ? 'y' : 'ies') + ')');\n}\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\nfunction makePage() {\n  // storageState from the config file is loaded into the browser context.\n  const file = FILES[STORAGE_PATH];\n  let session = null;\n  if (file && file.origins[0]) {\n    const entry = file.origins[0].localStorage.find(function (e) { return e.name === 'user'; });\n    if (entry) { session = JSON.parse(entry.value); }\n  }\n  function loc(id) {\n    return {\n      _desc: 'getByTestId(' + JSON.stringify(id) + ')',\n      _visible() { return (id === 'nav-username' || id === 'nav-logout') ? Boolean(session) : true; },\n      _text() { return (id === 'nav-username' && session) ? session.username : ''; }\n    };\n  }\n  return { async goto(path) { return path; }, getByTestId(id) { return loc(id); } };\n}\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      if (!target._visible || !target._visible()) { throw new Error('expected ' + target._desc + ' to be VISIBLE — was the session saved?'); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toHaveText(expected) {\n      const actual = target._text ? target._text() : '';\n      if (actual !== expected) { throw new Error(target._desc + ' text expected ' + JSON.stringify(expected) + ' but was ' + JSON.stringify(actual)); }\n      console.log('   ok  ' + target._desc + ' has text ' + JSON.stringify(actual));\n    }\n  };\n}\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}\nasync function bootstrap() {\n  console.log('-- global setup (runs once before all tests) --');\n  await globalSetup();\n  console.log('   ..  users on server: ' + SERVER.users.length);\n  console.log('-- tests --');\n  await runTests();\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: const res = await api.post(\"/users\", { data: { username: \"e2e_user\", email: \"e2e@revou.co\", password: \"secret123\" } }); const user = await res.json();",
+        "TODO 2: localStorage.setItem(\"user\", JSON.stringify({ id: user.id, username: user.username, email: user.email }));",
+        "TODO 3: await saveStorageState(\"playwright/.auth/user.json\");",
+        "Store ONLY { id, username, email } (never the password) in localStorage.",
+        "If nav-username is not visible, the session file was never saved, check that TODO 3 ran after TODO 2."
+      ],
+      "expectedOutput": "Console after Run Code (all three TODOs completed):\n\n-- global setup (runs once before all tests) --\n   ..  saved session to playwright/.auth/user.json (1 localStorage entry)\n   ..  users on server: 1\n-- tests --\n   ok  getByTestId(\"nav-username\") is visible\n   ok  getByTestId(\"nav-username\") has text \"e2e_user\"\nPASS  reuses the saved session without registering through the UI\n\nWhy this matters: the user was created with ONE POST /users call,\nnot by driving the registration form. Every test that needs a\nlogged-in user now reuses playwright/.auth/user.json instead of\nrepeating register → login.\n\nChecklist:\n- globalSetup creates the user via api.post(\"/users\", { data }) — no UI\n- Only { id, username, email } is stored in localStorage (no password)\n- saveStorageState writes the session to playwright/.auth/user.json\n- The reuse test only goto(\"/\") and finds nav-username already visible\n- The test logs PASS without any registration/login steps"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Validation & Flows",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Validation & Flows",
+      "description": "Check your understanding of form-validation tests, the fill/submit/assert rhythm, and the multi-page user flow.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Why is testing only the happy path of a registration form not enough?",
+          "codeSnippet": {
+            "code": "test('valid data creates an account', async ({ page }) => {\n  // fills valid + unique + matching data, submits, expects success\n});\n// ...and no other tests",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "It is enough, the happy path covers everything",
+            "The failure paths (empty submit, bad email, mismatched passwords, duplicates) are untested, so the form can be broken for real users while the suite is green",
+            "Happy-path tests are slower than failure-path tests",
+            "Playwright cannot test failure paths"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A good E2E suite covers every meaningful path. The unhappy paths are where most users actually fail, and they need their own tests.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Which assertion proves an error DISAPPEARED after the user fixed the field?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('username-input').fill('revouser');\nawait expect(page.getByTestId('username-error')).______;",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the assertion"
+          },
+          "options": [
+            "toBeVisible()",
+            "toBeHidden()",
+            "toHaveCount(0)",
+            "toBeEmpty()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "toBeHidden() is the opposite of toBeVisible() and is the right assertion that an error message is no longer shown.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "This validation test always passes even when the form is broken. What is the flaw?",
+          "codeSnippet": {
+            "code": "test('shows an error', async ({ page }) => {\n  await page.goto('http://localhost:3000/register');\n  await page.getByTestId('register-submit').click();\n  // no assertion at all\n});",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "goto is missing await",
+            "There is no expect() assertion, the test cannot fail, so it proves nothing",
+            "register-submit is the wrong testid",
+            "The test name is too short"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A test with no assertion passes unconditionally. You must assert the specific error (e.g. expect(getByTestId(\"email-error\")).toBeVisible()).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "In the flow test, why must the login use the same email/password as the registration step?",
+          "codeSnippet": {
+            "code": "// register\nawait page.getByTestId('email-input').fill('revouser@revou.co');\nawait page.getByTestId('password-input').fill('secret123');\n// ...later, login\nawait page.getByTestId('email-input').fill('???');\nawait page.getByTestId('password-input').fill('???');",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "It does not matter what you type at login",
+            "Because the account that login authenticates against is the one registration just created, different credentials would fail to log in",
+            "Playwright caches the first values automatically",
+            "Login always succeeds in tests"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A flow test verifies the journey end to end: the credentials used to log in must match the account created in the register step.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "After logout, which assertion confirms the username is gone from the header?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('nav-logout').click();\nawait expect(page).toHaveURL('/login');\n// confirm the username label is no longer shown:",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "await expect(page.getByTestId(\"nav-username\")).toBeVisible()",
+            "await expect(page.getByTestId(\"nav-username\")).toBeHidden()",
+            "await expect(page).toHaveTitle(\"/login\")",
+            "await expect(page.getByTestId(\"nav-username\")).toHaveText(\"revouser\")"
+          ],
+          "correctAnswer": 1,
+          "explanation": "After logout the username label should not render, so toBeHidden() is the correct assertion.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Which line types a value into an input located by its data-testid?",
+          "codeSnippet": {
+            "code": "// type \"not-an-email\" into the email field\n______;",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "await page.getByTestId('email-input').type()",
+            "await page.getByTestId('email-input').fill('not-an-email')",
+            "await page.setValue('email-input', 'not-an-email')",
+            "await page.getByTestId('email-input').value = 'not-an-email'"
+          ],
+          "correctAnswer": 1,
+          "explanation": "locator.fill(value) clears the input and types the value, the standard Playwright way to enter form data.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Multi-Page User Flows as One Test",
+    "order": 8,
+    "content": {
+      "text": "A **flow test** follows a single user intention across several pages. \"Can a new user sign up and get into the app?\" is one intention, even though it touches `/register`, `/login`, and `/`. So it is **one test** with many steps, not three separate tests.\n\n## Why one test, not three\n\nIf you split registration, login, and logout into three independent tests, each one has to recreate the state the previous step produced (you cannot log in without first having registered). Modelling the journey as **one ordered test** keeps the steps in their natural sequence and matches how a real user experiences the app.\n\n## The shape of a flow test\n\n```\ntest('a user can register, log in, and log out', async ({ page }) => {\n  //  1. register  → assert it redirected to /login\n  //  2. log in    → assert it landed on / and the username shows\n  //  3. log out    → assert it redirected to /login and the username is gone\n});\n```\n\nEach phase ends with an **assertion that proves the phase worked** before the next phase begins. That way, when the test fails, the failing assertion tells you *exactly* which phase broke, registration, login, or logout.\n\n{{snippet:0}}\n\n## Assert state transitions, not just clicks\n\nA flow test is really a sequence of **state transitions**, and each transition has an observable effect you should assert:\n\n| Action | Observable effect to assert |\n|--------|------------------------------|\n| submit registration | URL becomes `/login` |\n| submit login | URL becomes `/`, `nav-username` is visible with the right name |\n| click logout | URL becomes `/login`, `nav-username` is hidden |\n\n The pattern is always *act -> assert the consequence*. A click you do not assert on is a click you cannot trust.\n\n Keep flow tests focused on **one** journey. A mega-test that registers, logs in, adds to cart, checks out, and edits the admin dashboard is brittle: when it fails at step 9 you have learned nothing about steps 1–8. Prefer several focused flow tests over one giant one.",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\ntest('a user can register, log in, and log out', async ({ page }) => {\n  // 1) Register\n  await page.goto('/register');\n  await page.getByTestId('username-input').fill('revouser');\n  await page.getByTestId('email-input').fill('revouser@revou.co');\n  await page.getByTestId('password-input').fill('secret123');\n  await page.getByTestId('confirm-password-input').fill('secret123');\n  await page.getByTestId('register-submit').click();\n  await expect(page).toHaveURL('/login');\n\n  // 2) Log in\n  await page.getByTestId('email-input').fill('revouser@revou.co');\n  await page.getByTestId('password-input').fill('secret123');\n  await page.getByTestId('login-submit').click();\n  await expect(page).toHaveURL('/');\n  await expect(page.getByTestId('nav-username')).toHaveText('revouser');\n\n  // 3) Log out\n  await page.getByTestId('nav-logout').click();\n  await expect(page).toHaveURL('/login');\n  await expect(page.getByTestId('nav-username')).toBeHidden();\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "A complete register -> login -> logout flow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Fixtures, beforeEach & storageState: Stop Repeating Setup",
+    "order": 9,
+    "content": {
+      "text": "Most tests need a starting state, a logged-in user, a seeded product, an empty cart. Repeating that setup inside every test is slow and noisy. Playwright gives you two tools to remove the repetition: `beforeEach` and `storageState`.\n\n## test.beforeEach: per-test setup\n\n`beforeEach` runs **before every test** in a `describe` block, so each test starts from the same clean state without copy-pasting the setup.\n\n```\ntest.describe('cart', () => {\n  test.beforeEach(async ({ page }) => {\n    await page.goto('/products'); // every cart test starts here\n  });\n  test('adding an item updates the badge', async ({ page }) => { /* ... */ });\n  test('removing an item updates the badge', async ({ page }) => { /* ... */ });\n});\n```\n\n## The problem beforeEach alone does not solve\n\nLogging in through the UI inside `beforeEach` works, but it runs the **entire login flow before every single test**. Twenty tests means twenty logins, slow, and a flaky login fails twenty tests at once.\n\n{{snippet:0}}\n\n## storageState: save the session once, reuse it everywhere\n\nThe browser keeps your logged-in session in cookies and `localStorage`. Playwright can **snapshot** that into a JSON file and **inject** it into new browser contexts, so a test starts already authenticated, no login step at all.\n\n```\n// playwright.config.ts\nexport default defineConfig({\n  globalSetup: require.resolve('./global-setup'),\n  use: {\n    baseURL: 'http://localhost:3000',\n    storageState: 'playwright/.auth/user.json', // every test starts logged in\n  },\n});\n```\n\n| Concept | What it does |\n|---------|--------------|\n| `beforeEach` | runs setup before each test (per-test) |\n| `globalSetup` | runs **once** before the whole suite |\n| `storageState` | a saved cookies + localStorage snapshot |\n| `use.storageState` | loads that snapshot into every test's context |\n\n The combination is the standard pattern: a `globalSetup` authenticates **once** and writes `storageState` to a file; `use.storageState` in the config makes every test reuse it. Login code lives in exactly one place.\n\n Commit-ignore the auth file. Add `playwright/.auth/` to `.gitignore`, it contains a real session token and should never be checked in.",
+      "codeSnippets": [
+        {
+          "code": "// Without storageState — every test pays the login cost:\ntest.beforeEach(async ({ page }) => {\n  await page.goto('/login');\n  await page.getByTestId('email-input').fill('e2e@revou.co');\n  await page.getByTestId('password-input').fill('secret123');\n  await page.getByTestId('login-submit').click(); // runs N times\n});\n\n// With storageState — login happens ONCE in global-setup, tests start authenticated:\n// (playwright.config.ts) use: { storageState: 'playwright/.auth/user.json' }\ntest('dashboard loads for a logged-in user', async ({ page }) => {\n  await page.goto('/dashboard'); // already logged in — no login step\n  await expect(page.getByTestId('nav-username')).toBeVisible();\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "beforeEach login vs. reused storageState"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Seeding State via the API (Bypass the UI)",
+    "order": 10,
+    "content": {
+      "text": "When a test needs a user to exist, you have two ways to create one: drive the registration **form**, or call `POST /users` on the **API** directly. For *setup*, the API wins almost every time.\n\n## Why bypass the UI for setup\n\n| Driving the UI | Calling the API |\n|----------------|-----------------|\n| slow — renders pages, types into inputs, clicks | fast — one HTTP request |\n| breaks if the form's markup changes | independent of the UI |\n| tests the form (good — but only in the form's own test) | just creates the data you need |\n\nYou should test the registration form in **one** place, its own `register.spec.ts`. Every *other* test that merely needs \"a user to exist\" should create that user the cheap, stable way: a direct API call. Don't re-test sign-up forty times as a side effect of needing an account.\n\n## Playwright's request fixture\n\nPlaywright can make HTTP calls without a browser using the `request` fixture (in `global-setup.ts` you create one with `request.newContext()`):\n\n```\nconst res = await api.post('/users', {\n  data: { username: 'e2e_user', email: 'e2e@revou.co', password: 'secret123' },\n});\nconst user = await res.json(); // { id, username, email }\n```\n\n## The global-setup recipe\n\nThis is exactly what you build in Hands-On 3:\n\n1. **POST /users** via the API to create the test user (bypassing the UI).\n2. Store `{ id, username, email }` in `localStorage`, the safe public fields only, **never** the password.\n3. **Save** the session to a file with `storageState` so every test reuses it.\n\n```\nasync function globalSetup() {\n  const api = await request.newContext({ baseURL: 'http://localhost:3000' });\n  const res = await api.post('/users', { data: { username: 'e2e_user', email: 'e2e@revou.co', password: 'secret123' } });\n  const user = await res.json();\n  // ...write { id, username, email } into the context's localStorage, then:\n  await context.storageState({ path: 'playwright/.auth/user.json' });\n}\n```\n\n{{snippet:0}}\n\n Seed through the API, **assert** through the UI. Use the fast path to *arrange* state; use the real browser to *verify* behaviour. That split keeps suites both quick and meaningful.\n\n Store only non-secret fields client-side. `{ id, username, email }` is fine to keep in `localStorage`; a password or a long-lived secret is not. Treat the auth file as sensitive and keep it out of version control.",
+      "codeSnippets": [
+        {
+          "code": "// global-setup.ts — runs ONCE before the whole suite\nimport { request } from '@playwright/test';\n\nasync function globalSetup() {\n  const api = await request.newContext({ baseURL: 'http://localhost:3000' });\n\n  // 1) Create the test user directly via the API (no UI)\n  const res = await api.post('/users', {\n    data: { username: 'e2e_user', email: 'e2e@revou.co', password: 'secret123' },\n  });\n  const user = await res.json(); // { id, username, email }\n\n  // 2) Store the SAFE fields only, 3) save the session to a file\n  //    (write user into localStorage, then snapshot storageState)\n  console.log('seeded user', user.id, user.username);\n}\n\nexport default globalSetup;",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Seeding a user through the API"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-11",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: auth.spec.ts + global-setup.ts",
+    "order": 11,
+    "content": {
+      "text": "Here is how everything in this lecture comes together in a real project, a validation suite, a flow test, and a fixture that seeds the user via the API so the authenticated tests never repeat the login.\n\n```text\nProject structure\n├── global-setup.ts            ← POST /users, save storageState (runs once)\n├── playwright.config.ts       ← globalSetup + use.storageState\n└── tests/\n    ├── register.spec.ts        ← validation (empty / email / mismatch / clear)\n    └── auth-flow.spec.ts       ← register → login → logout journey\n```\n\n## How the pieces fit\n\n- **`global-setup.ts`** creates one test user with a direct `POST /users` call, stores `{ id, username, email }`, and writes the session to `playwright/.auth/user.json`. It runs **once**.\n- **`playwright.config.ts`** wires that file in with `globalSetup` and points `use.storageState` at the saved session, so authenticated specs start already logged in.\n- **`register.spec.ts`** owns the form-validation paths, the empty submit, the bad email, the mismatched passwords, and the error-clears-on-fix case. This is the **one** place the registration form is exercised through the UI.\n- **`auth-flow.spec.ts`** owns the end-to-end journey through three pages.\n\nThis is the structure every later QA lecture builds on: seed fast through the API, assert thoroughly through the UI, and never repeat setup you can save once.",
+      "codeSnippets": [
+        {
+          "code": "// tests/register.spec.ts — every meaningful validation path\nimport { test, expect } from '@playwright/test';\n\ntest.describe('registration validation', () => {\n  test.beforeEach(async ({ page }) => { await page.goto('/register'); });\n\n  test('empty submit shows all required errors', async ({ page }) => {\n    await page.getByTestId('register-submit').click();\n    await expect(page.getByTestId('username-error')).toBeVisible();\n    await expect(page.getByTestId('email-error')).toBeVisible();\n    await expect(page.getByTestId('password-error')).toBeVisible();\n  });\n\n  test('invalid email shows the email error', async ({ page }) => {\n    await page.getByTestId('email-input').fill('not-an-email');\n    await page.getByTestId('register-submit').click();\n    await expect(page.getByTestId('email-error')).toBeVisible();\n  });\n\n  test('mismatched passwords shows the confirm error', async ({ page }) => {\n    await page.getByTestId('password-input').fill('secret123');\n    await page.getByTestId('confirm-password-input').fill('secret999');\n    await page.getByTestId('register-submit').click();\n    await expect(page.getByTestId('confirm-password-error')).toBeVisible();\n  });\n\n  test('error clears once the field is corrected', async ({ page }) => {\n    await page.getByTestId('register-submit').click();\n    await page.getByTestId('username-input').fill('revouser');\n    await expect(page.getByTestId('username-error')).toBeHidden();\n  });\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "tests/register.spec.ts, the full validation suite"
+        },
+        {
+          "code": "// global-setup.ts — seed one user via the API, save the session\nimport { request } from '@playwright/test';\n\nasync function globalSetup() {\n  const api = await request.newContext({ baseURL: 'http://localhost:3000' });\n\n  const res = await api.post('/users', {\n    data: { username: 'e2e_user', email: 'e2e@revou.co', password: 'secret123' },\n  });\n  const user = await res.json(); // { id, username, email }\n\n  // Inject the public user fields into a fresh context and snapshot it.\n  const context = await request.newContext();\n  // (in a browser project you would set localStorage then call context.storageState)\n  await context.storageState({ path: 'playwright/.auth/user.json' });\n\n  console.log('seeded', user.username, '— session saved');\n}\n\nexport default globalSetup;",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "global-setup.ts. API seed + storageState"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-12",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Fixtures & API Seeding",
+    "order": 12,
+    "content": {
+      "title": "End-of-Lecture Quiz: Fixtures & API Seeding",
+      "description": "Confirm you understand beforeEach, storageState, global-setup, and seeding state via the API.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Why seed a test user with POST /users instead of driving the registration form?",
+          "codeSnippet": {
+            "code": "// Option A: fill + submit the registration form\n// Option B: await api.post('/users', { data: {...} })",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A is faster",
+            "Option B is faster and independent of the UI, setup should not depend on the form working or re-test sign-up every time",
+            "The form cannot create users in tests",
+            "They are identical in speed and reliability"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Seed through the API (fast, stable) and assert through the UI. Test the registration form in one place; everywhere else just create the data you need.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Which fields should global-setup store in localStorage for the test user?",
+          "codeSnippet": {
+            "code": "const user = await res.json(); // { id, username, email, ... }\nlocalStorage.setItem('user', JSON.stringify(______));",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "{ id: user.id, username: user.username, password: user.password }",
+            "{ id: user.id, username: user.username, email: user.email }",
+            "user.password",
+            "the entire raw response including the password"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Store only the safe public fields { id, username, email } (never the password) in localStorage.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "code-output",
+          "question": "What does use.storageState do for every test in the suite?",
+          "codeSnippet": {
+            "code": "export default defineConfig({\n  globalSetup: require.resolve('./global-setup'),\n  use: { storageState: 'playwright/.auth/user.json' },\n});",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Runs global-setup before each individual test",
+            "Loads the saved cookies + localStorage snapshot into every test, so tests start already authenticated",
+            "Deletes the auth file after each test",
+            "Forces every test to log in through the UI first"
+          ],
+          "correctAnswer": 1,
+          "explanation": "storageState injects the saved session into each new context, so tests begin logged in without repeating the login flow.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "What is the difference between beforeEach and globalSetup?",
+          "codeSnippet": {
+            "code": "test.beforeEach(async ({ page }) => { /* ... */ });\n// vs\n// globalSetup in playwright.config.ts",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "They are the same thing",
+            "beforeEach runs before EACH test; globalSetup runs ONCE before the whole suite",
+            "globalSetup runs before each test; beforeEach runs once",
+            "beforeEach only runs on failure"
+          ],
+          "correctAnswer": 1,
+          "explanation": "beforeEach is per-test setup; globalSetup runs a single time before any test, ideal for seeding a user and saving storageState.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "This global-setup never logs the test in for later tests. What is missing?",
+          "codeSnippet": {
+            "code": "async function globalSetup() {\n  const res = await api.post('/users', { data: {...} });\n  const user = await res.json();\n  localStorage.setItem('user', JSON.stringify({ id: user.id, username: user.username, email: user.email }));\n  // ???\n}",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot what is missing"
+          },
+          "options": [
+            "A second POST /users call",
+            "It never saves the session to a file, call storageState({ path: \"playwright/.auth/user.json\" })",
+            "It should store the password too",
+            "It needs to render the login page"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Creating the user and setting localStorage is not enough, you must persist the session with storageState so use.storageState can reuse it.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which call makes a direct HTTP request to create the user without a browser?",
+          "codeSnippet": {
+            "code": "const res = ______('/users', {\n  data: { username: 'e2e_user', email: 'e2e@revou.co', password: 'secret123' },\n});",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "await page.goto",
+            "await api.post",
+            "await page.getByTestId",
+            "await expect"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The request fixture (api.post here) sends an HTTP POST with a JSON body straight to the backend, no UI involved.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You moved from \"Playwright works\" to \"Playwright tests the scenarios that matter.\" You enumerated every meaningful way a user touches a form, wrote validation tests in register.spec.ts for the empty, bad-email, mismatched-password, and error-clearing paths, built a complete register -> login -> logout flow test, and finished with a global-setup.ts that seeds a user via POST /users, stores { id, username, email } in localStorage, and saves the session to a file so the rest of the suite reuses it. Seed fast through the API, assert thoroughly through the UI, that is the habit professional QA runs on.",
+      "reviewQuestions": [
+        "Why is testing only the happy path of a form insufficient, and what are the main unhappy paths for a registration form?",
+        "What is the four-beat rhythm of a validation test (fill -> submit -> assert -> clear)?",
+        "Which assertion proves an error appeared, and which proves it disappeared after a fix?",
+        "Why is a register -> login -> logout journey written as one test instead of three?",
+        "What observable effect do you assert after registration, after login, and after logout?",
+        "What does test.beforeEach do, and how does it differ from globalSetup?",
+        "What is storageState, and how does use.storageState change every test in the suite?",
+        "Why seed a test user via POST /users instead of driving the registration form?",
+        "Which user fields are safe to store in localStorage, and which must you never store?",
+        "What are the three things global-setup.ts must do in this lecture?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a fifth validation test to register.spec.ts: a too-short password (under 8 chars) shows a password-error.",
+        "**Exercise 2:** Extend the flow test to assert nav-logout is visible after login and hidden after logout.",
+        "**Exercise 3:** Write a beforeEach that goto(\"/register\") so each validation test does not repeat the navigation.",
+        "**Exercise 4:** In global-setup, log the created user id and confirm a second test reuses the same session file.",
+        "**Exercise 5:** Add playwright/.auth/ to .gitignore and explain in a comment why the auth file must not be committed."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Test the duplicate-username path: seed e2e_user via the API, then try to register the same username through the UI and assert a \"username already exists\" error.",
+        "**Challenge 2:** Build a second storageState file for an admin user and use test.use({ storageState }) to run a describe block as the admin.",
+        "**Challenge 3:** Write a flow test that registers, logs in, adds a product to the cart, and asserts the cart badge, then discuss where to split it into smaller tests."
+      ],
+      "explorationQuestions": [
+        "When is seeding through the API the wrong choice, when should setup go through the UI instead?",
+        "How would you keep one global-setup user from leaking state into tests that assume a clean database?",
+        "How do you decide which user journeys deserve a full flow test versus a set of smaller focused tests?"
+      ],
+      "keyPoints": [
+        "**Cover all meaningful paths:** the happy path is one test; the unhappy paths (empty, bad email, mismatch, duplicate, error-clearing) are five or more.",
+        "**Validation rhythm:** fill the inputs, click submit, assert the specific error is visible, then assert it is hidden after the field is fixed.",
+        "**Assert the SPECIFIC error:** toBeVisible() on email-error proves the email check fired, \"an error somewhere\" is not enough.",
+        "**toBeHidden() proves a fix:** it is the opposite of toBeVisible() and confirms an error message disappeared.",
+        "**Flow tests = one journey:** register -> login -> logout is one ordered test, with an assertion ending every phase.",
+        "**Act -> assert the consequence:** assert the URL change and the visible username at each state transition; an unasserted click cannot be trusted.",
+        "**beforeEach = per-test setup; globalSetup = once:** beforeEach runs before each test; globalSetup runs a single time before the suite.",
+        "**storageState reuses the session:** snapshot cookies + localStorage to a file; use.storageState makes every test start authenticated.",
+        "**Seed via the API:** create users with POST /users (fast, UI-independent); test the registration form in exactly one place.",
+        "**Store safe fields only:** keep { id, username, email } in localStorage (never the password) and keep the auth file out of git.",
+        "**global-setup recipe:** POST /users -> store { id, username, email } in localStorage -> save the session to a file.",
+        "**Seed fast, assert thoroughly:** arrange state through the API, verify behaviour through the real browser."
+      ]
+    }
+  }
+]

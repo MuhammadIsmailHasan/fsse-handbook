@@ -1,0 +1,592 @@
+[
+  {
+    "id": "module-3-week-2-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Bug That Ships to Production",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Why TypeScript -> Hands-On 1 (Setup) -> Type Annotations -> Hands-On 2 (Variables) -> Function Types -> Hands-On 3 (Functions) (3 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|---------------------------------------|\n| 10 min | Warm-up: The silent bug | Discussion + JS vs TS demo |\n| 12 min | Part 1A: Why TypeScript? | Lecture |\n| 20 min | Part 1B: Hands-On 1 | Install & configure TypeScript |\n| 12 min | Part 1C: Type annotations & primitives | Lecture |\n| 18 min | Part 1D: Hands-On 2 | Annotate product variables |\n| 10 min | Break + Mid Quiz | — |\n| 12 min | Part 2A: Function type annotations | Lecture |\n| 20 min | Part 2B: Hands-On 3 | Rewrite 3 pricing functions in TS |\n| 12 min | Part 2C: Reading compiler errors | Lecture + live debugging |\n| 14 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nLast week you wrote plain JavaScript. Here is a function you might recognise from that week:\n\n```js\nfunction calculateTotal(price, qty) {\n  return price * qty;\n}\n```\n\nNow watch someone call it (by mistake) like this:\n\n```js\ncalculateTotal(\"laptop\", true);  // 👀 what happens?\n```\n\nIn JavaScript there is **no error**. The program runs happily and returns `NaN` (Not a Number). The string `\"laptop\"` and the boolean `true` get coerced and multiplied, and the garbage result flows straight into your invoice, your cart total, or the price a customer sees. The bug is **invisible** until a user complains.\n\nNow the **TypeScript** version of the exact same function:\n\n```ts\nfunction calculateTotal(price: number, qty: number): number {\n  return price * qty;\n}\n\ncalculateTotal(\"laptop\", true);\n//             ~~~~~~~~  ~~~~\n// ❌ Argument of type 'string' is not assignable to parameter of type 'number'.\n```\n\nThis code **refuses to compile**. You see the red squiggle in your editor *while you are typing*, long before the code reaches a user.\n\n**Discussion (5 min):** Which version would you trust in a large codebase with **10 developers** all calling each other's functions? The author of `calculateTotal` knows it needs two numbers, but how does the *tenth* developer, who has never read that function, find out? TypeScript turns that knowledge into a contract the compiler enforces for everyone.\n\n**Recap questions to get warmed up:**\n- Last week, what did `typeof \"5\" * 2` or `\"laptop\" * true` produce? Why didn't JavaScript stop you?\n- When you wrote `formatPrice()`, `calculateDiscount()`, and `isAffordable()`, what *kind* of value did each return, and where was that written down?\n- If a teammate passed a string where you expected a number, when would you find out, at write time, or when a user hits the bug?",
+      "learningObjectives": [
+        "Explain why TypeScript catches whole classes of bugs that plain JavaScript silently ignores",
+        "Install Node.js and TypeScript, initialise a project with tsc --init, and configure key tsconfig.json settings (target, strict, outDir, rootDir, include)",
+        "Compile a .ts file with tsc, read the generated .js output, and describe the relationship between the two files",
+        "Add explicit type annotations to variables using the primitive types string, number, and boolean",
+        "Annotate function parameters and return types (including void) and fix the compiler errors that appear"
+      ],
+      "context": "TypeScript is the language professional frontend teams actually ship. React, Next.js, Angular, and most modern codebases are written in it. Every type annotation you learn today becomes the foundation for typed React props (Week 3), typed API responses (Week 4), and typed form data (Week 5). Catching mistakes at compile time instead of in production is the single biggest reliability upgrade you can give your code.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why TypeScript? A Safety Net for JavaScript",
+    "order": 2,
+    "content": {
+      "text": "## TypeScript Is JavaScript + Types\n\nTypeScript is **not a new language to memorise**. It is JavaScript with one powerful addition: you can describe the *type* of every value, and a **compiler** checks that you never break your own rules. Every line of JavaScript you wrote last week is already valid TypeScript, you just layer types on top.\n\n> **The one-sentence definition:** TypeScript = JavaScript + a type checker that runs *before* your code does.\n\n## The Problem TypeScript Solves\n\nJavaScript is **dynamically typed**, a variable can hold anything, and types are only checked while the program runs (if at all). That flexibility is exactly what lets bugs hide:\n\n```js\nfunction calculateTotal(price, qty) {\n  return price * qty;\n}\n\ncalculateTotal(\"laptop\", true);  // → NaN, but NO error\ncalculateTotal(15000);           // → NaN (forgot qty), but NO error\n```\n\nBoth calls are nonsense, yet JavaScript runs them without complaint. The result `NaN` then spreads through your app like a virus.\n\n## Compile Time vs Runtime: The Key Idea\n\n| | **Runtime errors** (JavaScript) | **Compile-time errors** (TypeScript) |\n| --- | --- | --- |\n| **When found** | When the code actually runs — often in production | While you type, before the code runs |\n| **Who finds it** | Your *user*, by hitting the bug | *You*, in your editor |\n| **Cost to fix** | High — debug, patch, redeploy | Low — fix the red squiggle |\n\n Pushing errors **left** (from runtime to compile time) is the point. The earlier a bug is caught, the cheaper it is.\n\n{{snippet:0}}\n\n{{snippet:1}}\n\n## What TypeScript Gives You\n\n- ** Bug prevention**: wrong types are rejected before they ship.\n- ** Autocomplete & IntelliSense**: your editor *knows* the shape of every value and suggests properties.\n- ** Self-documenting code**: `price: number` tells the next developer exactly what to pass. No guessing, no reading the whole function.\n- ** Safe refactoring**: rename a field and the compiler shows you every place that needs updating.\n\n## How TypeScript Runs\n\nBrowsers and Node.js do **not** understand TypeScript directly. A step called **compilation** (or *transpilation*) converts your `.ts` files into plain `.js` files that any JavaScript engine can run. The tool that does this is the **TypeScript Compiler**, `tsc`.\n\n```text\n  you write          tsc compiles            browser/node runs\n  app.ts    ───────────────────────────►    app.js\n (with types)      (types checked,           (plain JavaScript,\n                    then removed)             no types left)\n```\n\n**Types are erased at runtime.** They exist only to help you and the compiler *while you write*. The shipped `.js` has no types in it at all, which is why your existing JavaScript knowledge transfers 100%.",
+      "codeSnippets": [
+        {
+          "code": "// JavaScript — anything goes, bugs stay hidden\nfunction calculateTotal(price, qty) {\n  return price * qty;\n}\nconsole.log(calculateTotal(\"laptop\", true)); // NaN — no warning",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - silent wrong result",
+          "executable": true
+        },
+        {
+          "code": "// TypeScript — the contract is enforced\nfunction calculateTotal(price: number, qty: number): number {\n  return price * qty;\n}\n\ncalculateTotal(15000000, 2);     // CORRECT 30000000\ncalculateTotal(\"laptop\", true);  // WRONG compile error, caught instantly",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - contract enforced"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: TypeScript Setup, Install, Configure & Compile",
+    "order": 3,
+    "content": {
+      "instructions": "Time to set up a real TypeScript project on your own machine, then prove it works by compiling your first `.ts` file. Follow the guided steps in your terminal first (install Node.js, install TypeScript, run `tsc --init`, tour `tsconfig.json`), then use the editor below to write and **run your first typed program**. Because the platform strips types at runtime, the output you see in the console is exactly the JavaScript that `tsc` would generate from your `.ts` file, that is the relationship between the two files, live in front of you.",
+      "guidanceSteps": [
+        "Step 1 (terminal): Confirm Node.js is installed with `node -v` and `npm -v`. If missing, install the LTS build from nodejs.org, npm (the package manager) comes bundled with it.",
+        "Step 2 (terminal): Install the TypeScript compiler globally: `npm install -g typescript`, then verify with `tsc -v` (you should see a version number).",
+        "Step 3 (terminal): Make a project folder, `cd` into it, and run `tsc --init`, this generates a `tsconfig.json` that controls how your code compiles.",
+        "Step 4 (editor): Open `tsconfig.json` and set the five key options, `target` (JS version to output), `strict` (turn on all type checks), `rootDir` (where your `.ts` lives), `outDir` (where `.js` goes), and `include` (which files to compile).",
+        "Step 5 (terminal): Create `src/app.ts`, paste the code from the editor below, and compile with `tsc`. Open the generated `dist/app.js` and compare it to your `.ts`, notice the types are gone.",
+        "Step 6 (editor): Click **Run Code** below to execute the program. The console output IS the compiled JavaScript result, discuss how one `.ts` file produced this `.js` behaviour."
+      ],
+      "starterCode": "// ============================================================\n// Your first TypeScript file (src/app.ts)\n// On your machine you would compile this with:  tsc\n// Here, Run Code shows the SAME output the generated .js produces.\n// ============================================================\n\n// A typed greeting — note the : string annotations\nconst courseName: string = \"Full Stack Software Engineering\";\nconst weekNumber: number = 2;\nconst isTypeScriptWeek: boolean = true;\n\nfunction describeCourse(name: string, week: number): string {\n  return `${name} — Week ${week}`;\n}\n\nconsole.log(describeCourse(courseName, weekNumber));\nconsole.log(\"Is this the TypeScript week?\", isTypeScriptWeek);\n\n// TODO: add a constant studentCount of type number and log it\n// TODO: call describeCourse again with week + 1 and log the result",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "A global install (`npm install -g typescript`) makes the `tsc` command available everywhere; a local install (`npm install -D typescript`) is per-project, both are valid, global is simplest to start.",
+        "In tsconfig.json, set `\"strict\": true` from day one. It is far easier to start strict than to retrofit type safety later.",
+        "`rootDir: \"src\"` + `outDir: \"dist\"` keeps your source and compiled output in separate folders, so you never confuse `app.ts` with `app.js`.",
+        "Annotations use a colon: `const studentCount: number = 30;`. The value on the right must match the type on the left or `tsc` errors."
+      ],
+      "expectedOutput": "The console prints:\n`Full Stack Software Engineering — Week 2`\n`Is this the TypeScript week? true`\nplus your two added lines (a student count and a Week 3 description). On a real machine, running `tsc` would have produced a `dist/app.js` with all the `: string`/`: number` annotations removed — the console output here is exactly that compiled JavaScript running."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Type Annotations & Primitive Types",
+    "order": 4,
+    "content": {
+      "text": "## Annotating a Variable\n\nA **type annotation** is a colon followed by a type, placed right after a variable name. It tells the compiler what kind of value that variable is allowed to hold:\n\n```ts\nlet name: string = \"Laptop\";\nlet price: number = 15000000;\nlet inStock: boolean = true;\n```\n\nRead it out loud: *\"name is a string\"*, *\"price is a number\"*, *\"inStock is a boolean.\"* From now on, the compiler enforces that promise.\n\n## The Three Primitive Types You Use Constantly\n\n| Type | Holds | Examples |\n| ---- | ----- | -------- |\n| `string` | Text, always in quotes | `\"Laptop\"`, `\\`Rp ${price}\\`` |\n| `number` | Any number — int or decimal | `15000000`, `0.11`, `-5` |\n| `boolean` | A yes/no value | `true`, `false` |\n\nThese are the same primitive types you met in JavaScript last week. TypeScript just lets you *name* them so mistakes become impossible.\n\n## What Happens When You Break the Promise\n\nThis is the whole payoff. Assign the wrong type and you get an instant red squiggle and a compiler error:\n\n```ts\nlet price: number = 15000000;\nprice = \"expensive\";\n//      ~~~~~~~~~~~ ❌ Type 'string' is not assignable to type 'number'.\n\nlet inStock: boolean = true;\ninStock = \"yes\";\n//        ~~~~~ ❌ Type 'string' is not assignable to type 'boolean'.\n```\n\n**Careful:** In plain JavaScript both reassignments would be allowed, and the bug would surface later. In TypeScript it stops at the keystroke.\n\n## Type Inference: TypeScript Often Already Knows\n\nYou do **not** have to annotate everything. When you initialise a variable, TypeScript **infers** the type from the value:\n\n```ts\nlet title = \"MacBook Pro\";  // inferred as string\nlet qty = 3;                // inferred as number\ntitle = 42;                 // ❌ still an error — inference is just as strict\n```\n\n**Best practice:** let TypeScript infer types for simple variable initialisers, and add **explicit** annotations where they add clarity, especially on function parameters and return types (next part), and on variables declared without an initial value (`let total: number;`).\n\n## Autocomplete: The Hidden Superpower\n\nOnce a variable has a known type, your editor gives **intelligent autocomplete**. Type `name.` and it lists every string method (`toUpperCase`, `slice`, `padStart`...). Type `price.` and it offers number methods (`toFixed`, `toLocaleString`...). This is why typed code is faster to write, not slower.",
+      "codeSnippets": [
+        {
+          "code": "let name: string = \"Laptop\";\nlet price: number = 15000000;\nlet inStock: boolean = true;\n\n// Wrong type instant compiler error\nprice = \"very expensive\";\n// WRONG Type 'string' is not assignable to type 'number'.",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - primitive annotations"
+        },
+        {
+          "code": "// Inference: no annotation needed, still type-safe\nlet category = \"Electronics\"; // inferred: string\nlet rating = 4.5;             // inferred: number\n\ncategory.toUpperCase();        // CORRECT editor autocompletes string methods\nrating.toFixed(1);             // CORRECT editor autocompletes number methods",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - type inference & autocomplete"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Annotate Your Product Variables",
+    "order": 5,
+    "content": {
+      "instructions": "Remember the **product variables** you modelled in JavaScript last week? Now you will rewrite them the professional way, with explicit TypeScript type annotations. Add `: string`, `: number`, and `: boolean` to each variable, then deliberately try to assign a wrong type to *feel* the compiler stop you (in your local editor this shows as a red underline; here, fix it so the code runs). Watch how, once typed, your editor offers smart autocomplete for each value's methods.",
+      "guidanceSteps": [
+        "Step 1: Annotate each product variable with the correct primitive type, `productName: string`, `price: number`, `inStock: boolean`.",
+        "Step 2: Add two more typed variables yourself, `discountPercent: number` and `category: string`.",
+        "Step 3: In your real editor, try `inStock = \"yes\";` and watch the red underline appear, then change it back to a boolean so the code compiles.",
+        "Step 4: Use a number method that autocomplete suggests, format the price with `price.toLocaleString(\"id-ID\")`.",
+        "Step 5: Build a summary string that combines all the typed variables and log it.",
+        "Step 6: Click **Run Code** and confirm the typed product summary prints correctly."
+      ],
+      "starterCode": "// ============================================================\n// Rewrite last week's product variables WITH type annotations.\n// Add the correct : type after each variable name.\n// ============================================================\n\n// TODO 1: annotate each variable with its primitive type\nlet productName = \"MacBook Pro\";     // should be : string\nlet price = 28000000;                // should be : number\nlet inStock = true;                  // should be : boolean\n\n// TODO 2: add two more typed variables\n// let discountPercent: number = 10;\n// let category: string = \"Laptops\";\n\n// TODO 3 (do this in your LOCAL editor): try a wrong type and see the red underline\n// inStock = \"yes\"; // WRONG Type 'string' is not assignable to type 'boolean'\n\n// TODO 4: format the price using a number method (autocomplete helps here)\nconst formattedPrice = \"Rp \" + price.toLocaleString(\"id-ID\");\n\n// TODO 5: build and log a one-line summary using your typed variables\nconsole.log(`${productName} (${\"category here\"}) — ${formattedPrice}`);\nconsole.log(\"In stock?\", inStock);\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Annotation syntax is `let variableName: type = value;`, the type goes between the name and the equals sign.",
+        "`price.toLocaleString(\"id-ID\")` turns 28000000 into \"28.000.000\". Indonesian thousands formatting.",
+        "Once `price` is typed as number, typing `price.` in a real editor lists number-only methods, that is the autocomplete payoff.",
+        "A boolean variable can only be `true` or `false`, assigning `\"yes\"` (a string) is exactly the kind of bug the annotation prevents."
+      ],
+      "expectedOutput": "The console prints a product summary line such as:\n`MacBook Pro (Laptops) — Rp 28.000.000`\n`In stock? true`\nwith every variable carrying an explicit type annotation. When you experimented with `inStock = \"yes\"` in your editor, you saw the red underline and the \"Type 'string' is not assignable to type 'boolean'\" error — proof the type contract is being enforced."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Setup & Annotations",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Setup & Annotations",
+      "description": "Check your understanding of why TypeScript exists, how it compiles, and how primitive type annotations behave.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "In plain JavaScript, what does this call return?",
+          "codeSnippet": {
+            "code": "function calculateTotal(price, qty) {\n  return price * qty;\n}\nconsole.log(calculateTotal(\"laptop\", true));",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "15000",
+            "NaN",
+            "\"laptoptrue\"",
+            "A TypeError is thrown"
+          ],
+          "correctAnswer": 1,
+          "explanation": "JavaScript coerces and multiplies \"laptop\" by true, producing NaN. There is no error, which is exactly the silent bug TypeScript prevents.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "Why does the TypeScript compiler reject the last line?",
+          "codeSnippet": {
+            "code": "let price: number = 15000000;\nprice = \"expensive\";",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "You cannot reassign a variable declared with let",
+            "Type 'string' is not assignable to type 'number'",
+            "Numbers must be wrapped in quotes",
+            "Nothing is wrong, it compiles fine"
+          ],
+          "correctAnswer": 1,
+          "explanation": "price is annotated as number, so assigning the string \"expensive\" violates the type contract. let allows reassignment, but only to another number.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which command generates a tsconfig.json file to start a TypeScript project?",
+          "codeSnippet": {
+            "code": "# after: npm install -g typescript\n$ ____",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "tsc --init",
+            "npm start",
+            "tsc --build",
+            "node tsconfig.json"
+          ],
+          "correctAnswer": 0,
+          "explanation": "tsc --init creates a tsconfig.json with sensible defaults and commented options you can customise (target, strict, outDir, rootDir, include).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which annotation correctly types this variable?",
+          "codeSnippet": {
+            "code": "let inStock: ___ = true;",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "string",
+            "number",
+            "boolean",
+            "true"
+          ],
+          "correctAnswer": 2,
+          "explanation": "true and false are boolean values, so the type annotation is boolean. (true as a type would be a literal type, too narrow here.)",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "What is the relationship between an app.ts file and the app.js that tsc produces?",
+          "codeSnippet": {
+            "code": "// app.ts\nconst n: number = 5;\n// tsc compiles to app.js\n// const n = 5;",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "tsc translates .ts to .js and strips the type annotations; only the .js runs in the browser/Node",
+            "The browser runs the .ts file directly and ignores the .js",
+            "The .js keeps all the type annotations at runtime",
+            "They are unrelated, you must write the .js by hand"
+          ],
+          "correctAnswer": 0,
+          "explanation": "TypeScript is compiled (transpiled) to plain JavaScript. Types are checked at compile time, then erased, the runtime only ever sees the .js.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "What type does TypeScript infer for category, and does the last line compile?",
+          "codeSnippet": {
+            "code": "let category = \"Electronics\";\ncategory = 42;",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Inferred string; last line is a compile error",
+            "Inferred any; last line compiles fine",
+            "Inferred number; last line compiles fine",
+            "Inferred string; last line compiles because 42 is truthy"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Initialising with \"Electronics\" infers the type string. Inference is just as strict as an explicit annotation, so assigning 42 is an error.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Function Type Annotations",
+    "order": 7,
+    "content": {
+      "text": "## Typing the Inputs and the Output\n\nFunctions are where types pay off the most, they are the contracts between different parts of your code (and between different developers). A typed function annotates **two things**:\n\n1. Each **parameter**, what type it accepts.\n2. The **return type**, what type it gives back.\n\n```ts\nfunction greet(name: string): string {\n  return `Hello, ${name}!`;\n}\n//            ▲ parameter type   ▲ return type\n```\n\nRead it as: *\"greet takes a string called name and returns a string.\"* Now nobody can call `greet(42)` or accidentally use the result as a number.\n\n## Arrow Functions Get Types Too\n\nThe same annotations work on arrow functions:\n\n```ts\nconst calculateDiscount = (price: number, percent: number): number => {\n  return price * (percent / 100);\n};\n```\n\n## The `void` Return Type\n\nSome functions don't return a value, they just *do* something (log, alert, update the page). Their return type is **`void`**:\n\n```ts\nfunction logPrice(price: number): void {\n  console.log(`Price is Rp ${price.toLocaleString(\"id-ID\")}`);\n  // no return statement\n}\n```\n\n**Careful:** `void` means *\"returns nothing useful.\"* If you try to use the result of a `void` function (`const x = logPrice(5)`), TypeScript warns you, because there is nothing to capture.\n\n## Why This Catches Real Bugs\n\nOnce parameters are typed, every **wrong call** is a compile error:\n\n```ts\nfunction isAffordable(price: number, budget: number): boolean {\n  return price <= budget;\n}\n\nisAffordable(15000000, 20000000);  // ✅ returns boolean\nisAffordable(\"cheap\", 20000000);   // ❌ \"cheap\" is not a number\nisAffordable(15000000);            // ❌ missing the budget argument\n```\n\n**Note:** The return type is just as valuable: if `isAffordable` accidentally returned a string, the `: boolean` annotation would flag it *inside* the function, before any caller is affected.\n\n## A Quick Comparison\n\n| | JavaScript | TypeScript |\n| --- | --- | --- |\n| Wrong argument type | Silent — runs with garbage | no Compile error |\n| Missing argument | Silent — becomes `undefined` | no Compile error |\n| Wrong return value | Silent — flows downstream | no Compile error inside the function |\n| Self-documentation | Read the whole body to guess | Read the signature — done |",
+      "codeSnippets": [
+        {
+          "code": "// Parameter types + return type\nfunction greet(name: string): string {\n  return `Hello, ${name}!`;\n}\n\n// Arrow function, same idea\nconst calculateDiscount = (price: number, percent: number): number => {\n  return price * (percent / 100);\n};",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - typed functions"
+        },
+        {
+          "code": "// void = returns nothing\nfunction logPrice(price: number): void {\n  console.log(\"Rp \" + price.toLocaleString(\"id-ID\"));\n}\n\n// boolean return — wrong calls are rejected\nfunction isAffordable(price: number, budget: number): boolean {\n  return price <= budget;\n}\nisAffordable(\"cheap\", 20000000); // WRONG 'cheap' is not a number",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - void & boolean returns"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Rewrite Your 3 Pricing Functions in TypeScript",
+    "order": 8,
+    "content": {
+      "instructions": "This is the capstone build. Take the three functions you wrote in **Day 3 of the JavaScript week** (`formatPrice()`, `calculateDiscount()`, and `isAffordable()`) and rewrite each one in TypeScript by adding **parameter types** and a **return type**. On your machine you would run `tsc` and fix every type error before the file compiles; here, run the code and confirm each function returns the right *type* of value (a string, a number, and a boolean). Pay attention to the return type annotation, it documents intent and catches mistakes inside the function body.",
+      "guidanceSteps": [
+        "Step 1: Annotate `formatPrice(price)` -> `formatPrice(price: number): string`, it takes a number and returns a formatted Rupiah string.",
+        "Step 2: Annotate `calculateDiscount(price, percent)` -> `(price: number, percent: number): number`, two numbers in, a number out.",
+        "Step 3: Annotate `isAffordable(price, budget)` -> `(price: number, budget: number): boolean`, the comparison already produces a boolean.",
+        "Step 4: Add a `void` function `logResult(label, value)` that just console.logs and returns nothing, annotate its return type as `void`.",
+        "Step 5 (in your local editor): try calling `calculateDiscount(\"laptop\", 20)` and run `tsc`, read the error, then fix it. This is the \"fix all type errors before submission\" habit.",
+        "Step 6: Click **Run Code** and verify formatPrice gives a STRING, calculateDiscount a NUMBER, and isAffordable a BOOLEAN (use typeof to prove it)."
+      ],
+      "starterCode": "// ============================================================\n// Rewrite Day-3's three functions WITH TypeScript types.\n// Add parameter types and a return type to each one.\n// On your machine: run `tsc` and fix every error before submitting.\n// ============================================================\n\n// TODO 1: formatPrice — takes a number, returns a STRING\nfunction formatPrice(price /* : number */) /* : string */ {\n  return \"Rp \" + price.toLocaleString(\"id-ID\");\n}\n\n// TODO 2: calculateDiscount — two numbers in, a NUMBER out\nconst calculateDiscount = (price /* : number */, percent /* : number */) => {\n  return price * (percent / 100);\n};\n\n// TODO 3: isAffordable — two numbers in, a BOOLEAN out\nconst isAffordable = (price /* : number */, budget /* : number */) => {\n  return price <= budget;\n};\n\n// TODO 4: logResult — returns nothing annotate the return type as void\nfunction logResult(label /* : string */, value /* : string */) {\n  console.log(label + \": \" + value);\n}\n\n// --- Test your typed functions ---\nconst price = 15000000;\nconsole.log(\"Formatted:\", formatPrice(price));                 // \"Rp 15.000.000\"\nconsole.log(\"Discount (20%):\", calculateDiscount(price, 20));  // 3000000\nconsole.log(\"Affordable on 10M?\", isAffordable(price, 10000000)); // false\n\n// Prove the RETURN TYPES with typeof\nconsole.log(\"Types →\",\n  typeof formatPrice(price),            // \"string\"\n  typeof calculateDiscount(price, 20),  // \"number\"\n  typeof isAffordable(price, 10000000)  // \"boolean\"\n);\n\n// TODO 5 (local editor): calculateDiscount(\"laptop\", 20) run tsc read & fix the error\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Replace each `/* : number */` comment with a real annotation: `function formatPrice(price: number): string { ... }`.",
+        "The return type goes after the parameter list and before the body: `(price: number, percent: number): number => { ... }`.",
+        "A comparison like `price <= budget` already evaluates to a boolean, so the return type is `boolean` with no extra work.",
+        "A function that only calls console.log and has no return statement should be annotated `: void`.",
+        "typeof formatPrice(price) must be \"string\", calculateDiscount \"number\", and isAffordable \"boolean\", if any is wrong, your logic (not your types) needs fixing."
+      ],
+      "expectedOutput": "The console prints:\n`Formatted: Rp 15.000.000`\n`Discount (20%): 3000000`\n`Affordable on 10M? false`\n`Types → string number boolean`\nEach function now carries parameter types and a return type. In your local editor, the bad call `calculateDiscount(\"laptop\", 20)` produced \"Argument of type 'string' is not assignable to parameter of type 'number'\" — running `tsc` failed until you fixed it, which is exactly the pre-submission discipline TypeScript enforces."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading & Fixing Compiler Errors",
+    "order": 9,
+    "content": {
+      "text": "## The Error Message Is Your Friend\n\nBeginners panic at red squiggles. Professionals **read them**. TypeScript errors are unusually clear and almost always tell you exactly what to fix. Learn to decode the most common ones and you will fix bugs in seconds.\n\n## The Big Four You Will Meet This Week\n\n### 1. Wrong argument type\n```text\nArgument of type 'string' is not assignable to parameter of type 'number'.\n```\n**Means:** you passed a string where a number was expected. **Fix:** pass a number, or convert it (`Number(value)`).\n\n### 2. Wrong assignment type\n```text\nType 'string' is not assignable to type 'boolean'.\n```\n**Means:** the value on the right doesn't match the variable's declared type. **Fix:** assign a value of the correct type.\n\n### 3. Missing argument\n```text\nExpected 2 arguments, but got 1.\n```\n**Means:** a function needs more arguments than you gave it. **Fix:** supply the missing one (or make the parameter optional, a Week-2-Lecture-2 topic).\n\n### 4. Property does not exist\n```text\nProperty 'toUpperCase' does not exist on type 'number'.\n```\n**Means:** you called a method that the value's type doesn't have. **Fix:** use the right method, or check the variable's type.\n\n## Anatomy of an Error\n\n```text\napp.ts:7:14 - error TS2345: Argument of type 'string'\n              is not assignable to parameter of type 'number'.\n        │   │      │\n   file ┘   │      └─ the actual error text\n            └─ line:column — jump straight there\n```\n\n**Note:** The `file:line:column` prefix is a coordinate, your editor lets you click it to jump to the exact spot.\n\n## The `any` Escape Hatch: Use Sparingly\n\nYou can opt out of type checking with `any`:\n\n```ts\nlet data: any = \"hello\";\ndata = 42;        // no error\ndata.foo.bar();   // no error — until it crashes at runtime 💥\n```\n\n**Careful:** `any` turns TypeScript back into JavaScript and re-opens the door to every bug we just closed. With `\"strict\": true`, TypeScript also flags accidental `any` (called *implicit any*). **Treat `any` as a last resort**, not a quick fix.\n\n## The Fix-It Workflow\n\n1. **Read** the message, it names the types involved.\n2. **Find** the spot using `file:line:column`.\n3. **Decide:** is the *value* wrong, or is the *type annotation* wrong?\n4. **Fix** the real problem (don't just slap on `any`).\n5. **Re-run `tsc`**, repeat until it compiles cleanly with zero errors.",
+      "codeSnippets": [
+        {
+          "code": "function isAffordable(price: number, budget: number): boolean {\n  return price <= budget;\n}\n\nisAffordable(15000000);\n// WRONG TS2554: Expected 2 arguments, but got 1.\n\nisAffordable(\"cheap\", 20000000);\n// WRONG TS2345: Argument of type 'string' is not\n//    assignable to parameter of type 'number'.",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - common errors"
+        },
+        {
+          "code": "// any switches OFF type checking — avoid it\nlet data: any = \"hello\";\ndata = 42;          // no complaint\ndata.toUpperCase(); // no complaint at compile time crashes at runtime\n\n// Prefer a real type so the compiler can protect you\nlet safe: string = \"hello\";",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - the any trap"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Typed Checkout Module",
+    "order": 10,
+    "content": {
+      "text": "## From Loose Functions to a Typed Module\n\nIn a real e-commerce frontend, the price math lives in one small, well-typed module that the rest of the app trusts completely. Every function declares exactly what it takes and returns, so a teammate building the cart UI can use them confidently, autocomplete guides them, and any misuse is a compile error.\n\nBelow is a complete `checkout.ts`: it combines **everything from today**, primitive variable annotations, typed parameters, return types, and a `void` logging function. Notice how readable it is. You can understand every function from its **signature alone**, without reading the body, that is the self-documenting payoff of TypeScript.\n\n```ts\n// checkout.ts\nconst TAX_RATE: number = 0.11;        // 11% — annotated number\nconst FREE_SHIP_THRESHOLD: number = 10000000;\n\n// number → string (display formatting at the edge)\nfunction formatPrice(price: number): string {\n  return \"Rp \" + price.toLocaleString(\"id-ID\");\n}\n\n// numbers in → number out (pure calculations)\nfunction lineTotal(price: number, qty: number): number {\n  return price * qty;\n}\n\nfunction applyTax(amount: number): number {\n  return amount + amount * TAX_RATE;\n}\n\nfunction applyDiscount(amount: number, percent: number): number {\n  return amount - amount * (percent / 100);\n}\n\n// number → boolean (a decision)\nfunction qualifiesForFreeShipping(subtotal: number): boolean {\n  return subtotal >= FREE_SHIP_THRESHOLD;\n}\n\n// returns nothing → void (a side effect: logging)\nfunction logLine(label: string, value: string): void {\n  console.log(label.padEnd(16), value);\n}\n\n// --- Use the module ---\nconst subtotal: number = lineTotal(15000000, 2);  // 30000000\nconst discounted: number = applyDiscount(subtotal, 5);\nconst grandTotal: number = applyTax(discounted);\nconst freeShip: boolean = qualifiesForFreeShipping(subtotal);\n\nlogLine(\"Subtotal:\", formatPrice(subtotal));\nlogLine(\"After 5% off:\", formatPrice(discounted));\nlogLine(\"Grand total:\", formatPrice(grandTotal));\nlogLine(\"Free shipping?\", freeShip ? \"Yes\" : \"No\");\n```\n\n## Why This Is Production-Quality\n\n- **Every signature is a contract**: `lineTotal(price: number, qty: number): number` can never be called with a string, and its result is always a number safe to feed into `applyTax`.\n- **Numbers stay numbers** until the very end, only `formatPrice` turns a number into a display string, so no accidental `\"30000000\" + tax` coercion bug.\n- **`void` marks side effects**: `logLine` clearly does *output*, not calculation.\n- **The compiler guards refactors**: change `TAX_RATE` or a return type and `tsc` instantly shows every spot that needs attention.\n\n This is the shape of code you will write all the way through Modules 3 and beyond: small typed functions that compose into reliable features.",
+      "codeSnippets": [
+        {
+          "code": "const TAX_RATE: number = 0.11;\n\nfunction formatPrice(price: number): string {\n  return \"Rp \" + price.toLocaleString(\"id-ID\");\n}\nfunction lineTotal(price: number, qty: number): number {\n  return price * qty;\n}\nfunction applyTax(amount: number): number {\n  return amount + amount * TAX_RATE;\n}\nfunction qualifiesForFreeShipping(subtotal: number): boolean {\n  return subtotal >= 10000000;\n}\nfunction logLine(label: string, value: string): void {\n  console.log(label.padEnd(16), value);\n}\n\nconst subtotal = lineTotal(15000000, 2);\nlogLine(\"Grand total:\", formatPrice(applyTax(subtotal)));\nlogLine(\"Free shipping?\", qualifiesForFreeShipping(subtotal) ? \"Yes\" : \"No\");",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Complete example - typed checkout module"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: TypeScript Basics Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: TypeScript Basics Mastery",
+      "description": "Test your mastery of function type annotations, void, reading compiler errors, and the TypeScript workflow.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "multiple-choice-code",
+          "question": "Which return type correctly completes this function?",
+          "codeSnippet": {
+            "code": "function greet(name: string): ___ {\n  return `Hello, ${name}!`;\n}",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "number",
+            "string",
+            "void",
+            "boolean"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The function returns a template literal (text), so the return type is string.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "A function only calls console.log and returns nothing. What is the correct return type?",
+          "codeSnippet": {
+            "code": "function logPrice(price: number): ___ {\n  console.log(\"Rp \" + price);\n}",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "number",
+            "undefined",
+            "void",
+            "empty"
+          ],
+          "correctAnswer": 2,
+          "explanation": "void is the return type for functions that perform a side effect and return no useful value.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "What does the TypeScript compiler report for the last line?",
+          "codeSnippet": {
+            "code": "function calculateDiscount(price: number, percent: number): number {\n  return price * (percent / 100);\n}\ncalculateDiscount(\"laptop\", 20);",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Argument of type 'string' is not assignable to parameter of type 'number'",
+            "Expected 1 argument, but got 2",
+            "No error, strings are converted automatically",
+            "Property 'discount' does not exist"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The first parameter price is typed number, but \"laptop\" is a string, a TS2345 argument-type error.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "What does this typed code log?",
+          "codeSnippet": {
+            "code": "const isAffordable = (price: number, budget: number): boolean => {\n  return price <= budget;\n};\nconsole.log(isAffordable(15000000, 20000000));",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "5000000",
+            "boolean"
+          ],
+          "correctAnswer": 0,
+          "explanation": "15,000,000 is less than or equal to 20,000,000, so price <= budget evaluates to true.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "Why is using any to silence this error a bad idea?",
+          "codeSnippet": {
+            "code": "let data: any = \"hello\";\ndata = 42;\ndata.toUpperCase(); // crashes at runtime",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "any turns off type checking, so bugs reappear at runtime instead of compile time",
+            "any makes the code run slower",
+            "any is not valid TypeScript syntax",
+            "any only works on numbers"
+          ],
+          "correctAnswer": 0,
+          "explanation": "any opts a value out of all type checking, re-opening exactly the runtime bugs TypeScript is meant to prevent. Use real types instead.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which tsconfig.json setting turns on the full set of strict type checks?",
+          "codeSnippet": {
+            "code": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2020\",\n    \"___\": true\n  }\n}",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "outDir",
+            "strict",
+            "include",
+            "rootDir"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"strict\": true enables all of TypeScript's strict checks (including noImplicitAny), the recommended setting for every new project.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build a Typed Order Summary Module",
+    "order": 12,
+    "content": {
+      "instructions": "Extend today's work into a small, fully typed **order summary module**, the kind of price-math file every e-commerce frontend has. Starting from the typed functions you wrote in Hands-On 3, build out a complete set of functions that calculate an order total, each with explicit parameter types and return types. On your machine you would run `tsc` and the file must compile with **zero errors** before you submit. Here, run the code and verify every value has the type you intended.",
+      "guidanceSteps": [
+        "Declare two typed constants: `TAX_RATE: number` (use 0.11) and `currency: string` (use \"Rp\").",
+        "Write `formatPrice(price: number): string` that returns the currency prefix + `price.toLocaleString(\"id-ID\")`.",
+        "Write `subtotal(price: number, qty: number): number` returning price × qty.",
+        "Write `applyDiscount(amount: number, percent: number): number` returning the amount after the percent is removed.",
+        "Write `applyTax(amount: number): number` returning the amount plus TAX_RATE.",
+        "Write `qualifiesForFreeShipping(amount: number): boolean` returning whether the amount is at least 10,000,000.",
+        "Write `printSummary(label: string, value: string): void` that logs the label and value and returns nothing.",
+        "Compose the functions to produce a final grand total, then use typeof to prove formatPrice returns a string, the math functions return numbers, and qualifiesForFreeShipping returns a boolean."
+      ],
+      "starterCode": "// ============================================================\n// Typed Order Summary Module — add ALL the type annotations.\n// Every function needs parameter types AND a return type.\n// On your machine: `tsc` must compile with ZERO errors.\n// ============================================================\n\n// TODO 1: typed constants\nconst TAX_RATE = 0.11;     // : number\nconst currency = \"Rp\";     // : string\n\n// TODO 2: formatPrice — number string\nfunction formatPrice(price) {\n  return currency + \" \" + price.toLocaleString(\"id-ID\");\n}\n\n// TODO 3: subtotal — (number, number) number\nfunction subtotal(price, qty) {\n  return price * qty;\n}\n\n// TODO 4: applyDiscount — (number, number) number\nconst applyDiscount = (amount, percent) => {\n  return amount - amount * (percent / 100);\n};\n\n// TODO 5: applyTax — number number\nconst applyTax = (amount) => {\n  return amount + amount * TAX_RATE;\n};\n\n// TODO 6: qualifiesForFreeShipping — number boolean\nconst qualifiesForFreeShipping = (amount) => {\n  return amount >= 10000000;\n};\n\n// TODO 7: printSummary — (string, string) void (returns nothing)\nfunction printSummary(label, value) {\n  console.log(label, value);\n}\n\n// --- Compose the order (fill in the calls) ---\nconst sub = subtotal(15000000, 2);          // 30000000\nconst discounted = applyDiscount(sub, 5);   // after 5% off\nconst grandTotal = applyTax(discounted);    // + 11% tax\n\nprintSummary(\"Subtotal:\", formatPrice(sub));\nprintSummary(\"After discount:\", formatPrice(discounted));\nprintSummary(\"Grand total:\", formatPrice(grandTotal));\nprintSummary(\"Free shipping?\", qualifiesForFreeShipping(sub) ? \"Yes\" : \"No\");\n\n// TODO 8: prove the return types\nconsole.log(\"Type check →\",\n  typeof formatPrice(sub),                 // \"string\"\n  typeof subtotal(15000000, 2),            // \"number\"\n  typeof qualifiesForFreeShipping(sub)     // \"boolean\"\n);\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Constants: `const TAX_RATE: number = 0.11;` and `const currency: string = \"Rp\";`.",
+        "Function declaration syntax: `function subtotal(price: number, qty: number): number { ... }`.",
+        "Arrow function syntax: `const applyTax = (amount: number): number => { ... };`.",
+        "A comparison `amount >= 10000000` already yields a boolean, annotate the return type as boolean and return it directly.",
+        "printSummary has no return statement, so its return type is void, and you cannot capture its result in a variable."
+      ],
+      "expectedOutput": "The console prints an order summary such as:\n`Subtotal: Rp 30.000.000`\n`After discount: Rp 28.500.000`\n`Grand total: Rp 31.635.000`\n`Free shipping? Yes`\n`Type check → string number boolean`\nEvery function carries explicit parameter types and a return type, and the typeof line confirms the return types are correct. On a real machine, `tsc` compiles the file with zero errors before submission."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you turned the loose, error-prone JavaScript from last week into typed code a ten-person team could trust, installing TypeScript, configuring a project, and annotating variables and functions so the compiler catches mistakes before any user ever sees them. These exact annotations are the foundation for everything ahead: typed interfaces next lecture, typed React props in Week 3, and typed API data in Week 4.",
+      "reviewQuestions": [
+        "In one sentence, what is TypeScript and what does it add to JavaScript?",
+        "What is the difference between a compile-time error and a runtime error, and why is catching errors at compile time better?",
+        "What command initialises a TypeScript project, and what file does it create?",
+        "Name three key tsconfig.json settings and what each controls.",
+        "What happens to your type annotations when tsc compiles a .ts file to .js?",
+        "Write the annotation for a variable holding a price, a product name, and an in-stock flag.",
+        "How do you annotate a function that takes two numbers and returns a number?",
+        "When do you use the void return type?",
+        "What does the error \"Argument of type 'string' is not assignable to parameter of type 'number'\" mean, and how do you fix it?",
+        "Why should you avoid the any type?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Install TypeScript on your own machine and compile a `hello.ts` that logs a typed greeting, open the generated `.js` and confirm the types are gone.",
+        "**Exercise 2:** Take any JavaScript file you wrote in Week 1 and add type annotations to every variable and function until `tsc` compiles with zero errors.",
+        "**Exercise 3:** Write a `formatName(first: string, last: string): string` function and a `logName(name: string): void` function, then call both.",
+        "**Exercise 4:** Deliberately introduce three different type errors, read each compiler message, and fix them one at a time.",
+        "**Exercise 5:** Configure a `tsconfig.json` with `rootDir: \"src\"` and `outDir: \"dist\"`, then confirm `tsc` reads from `src` and writes compiled `.js` to `dist`."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Build a typed `temperature.ts` with `celsiusToFahrenheit(c: number): number` and `fahrenheitToCelsius(f: number): number`, and verify round-trip conversions.",
+        "**Challenge 2:** Extend the order summary module with a `formatReceipt(items: number, total: number): string` function that returns a multi-line typed receipt string.",
+        "**Challenge 3:** Set `\"noImplicitAny\": true` (part of strict) and find every place TypeScript complains about an untyped parameter, then annotate them all.",
+        "**Challenge 4:** Write a function whose return type you intentionally mismatch (e.g. annotate `: number` but return a string) and explain the exact error the compiler gives."
+      ],
+      "explorationQuestions": [
+        "Why do you think the entire React and Next.js ecosystem moved to TypeScript? What problems does it solve at the scale of a large team?",
+        "TypeScript erases types at runtime. What are the upsides and the limits of that design choice?",
+        "When might dynamic, untyped JavaScript actually be the better tool for a quick task?",
+        "How could type annotations on functions reduce the number of unit tests you need to write?",
+        "If TypeScript catches errors before runtime, why do production apps still ship bugs?"
+      ],
+      "keyPoints": [
+        "**TypeScript = JavaScript + types:** every valid JS file is valid TS; you layer a type checker on top.",
+        "**Compile time beats runtime:** TypeScript catches whole classes of bugs in your editor, before users ever run the code.",
+        "**tsc compiles .ts -> .js:** browsers and Node run the generated JavaScript; type annotations are erased at runtime.",
+        "**tsc --init creates tsconfig.json:** the file that configures compilation.",
+        "**Key tsconfig settings:** `target` (output JS version), `strict` (all type checks on), `rootDir` (source folder), `outDir` (compiled output), `include` (which files to compile).",
+        "**Variable annotations:** `let name: string`, `let price: number`, `let inStock: boolean`, a colon plus the type after the name.",
+        "**Type inference:** TypeScript infers types from initial values, so you do not annotate everything, but inference is just as strict.",
+        "**Function annotations:** type each parameter and the return value, `function greet(name: string): string`.",
+        "**void return type:** for functions that perform a side effect (like logging) and return no useful value.",
+        "**Wrong types are compile errors:** wrong arguments, missing arguments, and wrong return values are all caught by tsc.",
+        "**Read the error message:** TypeScript errors name the types and give a `file:line:column` you can jump to.",
+        "**Avoid any:** it disables type checking and re-opens the runtime bugs TypeScript exists to prevent."
+      ]
+    }
+  }
+]

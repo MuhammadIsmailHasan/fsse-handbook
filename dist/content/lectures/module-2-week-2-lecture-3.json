@@ -1,0 +1,539 @@
+[
+  {
+    "id": "module-2-week-2-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Structure Is There, Now What?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------------------|------------------------------|\n| 20 min | Part 1A: SELECT & INSERT (Theory) | Lecture |\n| 30 min | Part 1B: Hands-On 1 — Populate & Query | Guided coding in pgAdmin |\n| 10 min | Break | — |\n| 20 min | Part 2A: UPDATE & DELETE (Theory) | Lecture |\n| 30 min | Part 2B: Hands-On 2 — Modify & Remove | Guided coding in pgAdmin |\n| 30 min | Exercise | - |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Scenario\n\nOpen pgAdmin, connect to **revoshop_db**, and open the **Query Tool** (Tools -> Query Tool).\n\nRun this query:\n\n```sql\nSELECT * FROM users;\n```\n\n> **Result: 0 rows.** The table exists (it has columns, constraints, a primary key) but there is nothing inside it yet.\n\n**Discussion (5 min):** A database schema is like a blank form you designed for a shop. It says \"write your name here, email here, phone here.\" But the form is empty. How do you fill it in? And once it's full, how do you look up a specific customer?\n\nThis is exactly what SQL DML does. Lecture 2 gave us the **structure** (DDL). Lecture 3 gives us the **language to talk to the data inside it** (DML).\n\n---\n\n## Recap from Lecture 2\n\n- **Schema:** defined the shape of each table, column names, types, constraints\n- **Tables created:** `users`, `products`, `orders` in **revoshop_db**\n- **Constraints used:** `NOT NULL`, `UNIQUE`, `PRIMARY KEY`, `DEFAULT`, `CHECK`\n- Today we start **writing and reading data**, the most common operations in any backend application",
+      "learningObjectives": [
+        "Use INSERT INTO to populate tables with realistic sample data",
+        "Query data with SELECT using WHERE, ORDER BY, and LIMIT",
+        "Modify existing rows safely using UPDATE with a WHERE clause",
+        "Remove rows using DELETE and explain the danger of omitting WHERE",
+        "Apply all four DML commands to answer real business questions about the revoshop database"
+      ],
+      "context": "In a real backend application, 99% of database operations are SELECT, INSERT, UPDATE, and DELETE. Understanding these four commands (and especially when to add a WHERE clause) is the foundation of everything you will build with Flask and SQLAlchemy in the coming weeks.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "SQL DML: The Four Commands",
+    "order": 2,
+    "content": {
+      "text": "## What is DML?\n\n**DML (Data Manipulation Language)** is the set of SQL commands that read and change the actual data stored in tables.\n\n| Category | Commands | What it does |\n|----------|----------|--------------|\n| DDL | `CREATE`, `ALTER`, `DROP` | Defines or changes the table structure |\n| **DML** | `SELECT`, `INSERT`, `UPDATE`, `DELETE` | **Reads and changes data inside tables** |\n\nLecture 2 was DDL. Today is entirely DML.\n\n---\n\n## SELECT: Reading Data\n\n`SELECT` is the most frequently used SQL command. In production, roughly 80% of all database calls are reads.\n\n### Basic syntax\n\n```sql\nSELECT column1, column2\nFROM table_name;\n```\n\n### Select all columns\n\n```sql\nSELECT * FROM users;\n```\n\n**Note:** `*` means \"all columns.\" Use it during exploration, but in production code always name the columns explicitly, it prevents bugs when the schema changes.\n\n### Select specific columns\n\n```sql\nSELECT id, username, email\nFROM users;\n```\n\nReturns only the columns listed, lighter, faster, and clearer.\n\n---\n\n## Column Aliases with AS\n\nRename a column in the output without changing the table:\n\n```sql\nSELECT username AS name, email AS contact\nFROM users;\n```\n\n| name | contact |\n|-------|-------------------|\n| budi | budi@mail.com |\n| siti | siti@mail.com |\n\nAliases are useful when column names are technical but the output is shown to an end user or in an API response.\n\n---\n\n## Computed Columns\n\nYou can calculate a new value directly in the SELECT:\n\n```sql\nSELECT name, price, stock_quantity,\n       price * stock_quantity AS inventory_value\nFROM products;\n```\n\nPostgreSQL computes `price * stock_quantity` for every row without storing the result in the database.",
+      "codeSnippets": [
+        {
+          "code": "-- 1. All columns\nSELECT * FROM products;\n\n-- 2. Specific columns only\nSELECT id, name, price FROM products;\n\n-- 3. With aliases\nSELECT name AS product_name, price AS price_idr\nFROM products;\n\n-- 4. Computed column\nSELECT name, price, stock_quantity,\n       price * stock_quantity AS inventory_value\nFROM products;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. SELECT variants"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "INSERT INTO: Adding Rows to a Table",
+    "order": 3,
+    "content": {
+      "text": "## INSERT INTO Syntax\n\n### Single row insert\n\n```sql\nINSERT INTO table_name (column1, column2, column3)\nVALUES (value1, value2, value3);\n```\n\nThe column list and value list must match in **order** and **count**.\n\n### Multiple rows in one statement\n\n```sql\nINSERT INTO table_name (column1, column2)\nVALUES\n    (value1a, value2a),\n    (value1b, value2b),\n    (value1c, value2c);\n```\n\n**Note:** Multi-row insert is far faster than running separate INSERT statements. PostgreSQL processes the entire batch in one transaction.\n\n---\n\n## What happens to DEFAULT columns?\n\nIf a column has a `DEFAULT` value (like `created_at TIMESTAMP DEFAULT NOW()`), you can omit it and PostgreSQL fills it in automatically.\n\n```sql\n-- created_at is omitted — PostgreSQL uses DEFAULT NOW()\nINSERT INTO users (username, email, password_hash)\nVALUES ('budi123', 'budi@mail.com', 'hash_abc');\n```\n\n---\n\n## RETURNING: get back what you just inserted\n\n```sql\nINSERT INTO users (username, email, password_hash)\nVALUES ('siti456', 'siti@mail.com', 'hash_xyz')\nRETURNING id, username, created_at;\n```\n\nPostgreSQL returns the newly created row. This is how backend APIs get the auto-generated `id` after creating a record, no separate SELECT needed.\n\n---\n\n## Common INSERT Mistakes\n\n| Mistake | Error | Fix |\n|---------|-------|-----|\n| Column count ≠ value count | `INSERT has more expressions than target columns` | Count the commas |\n| Omitting a NOT NULL column | `null value in column \"email\" violates not-null constraint` | Include all required columns |\n| Wrong data type | `invalid input syntax for type integer` | Match the column's declared type |\n| Duplicate on UNIQUE column | `duplicate key value violates unique constraint` | Use a different value |",
+      "codeSnippets": [
+        {
+          "code": "-- Single row\nINSERT INTO users (username, email, password_hash)\nVALUES ('budi123', 'budi@mail.com', 'hash_abc123');\n\n-- Multiple rows in one statement\nINSERT INTO users (username, email, password_hash)\nVALUES\n    ('siti456',  'siti@mail.com',  'hash_xyz789'),\n    ('ahmad789', 'ahmad@mail.com', 'hash_mno456'),\n    ('rina001',  'rina@mail.com',  'hash_pqr321');\n\n-- INSERT and immediately get the new ID back\nINSERT INTO products (name, description, price, stock_quantity)\nVALUES ('Sepatu Lari Nike', 'Ringan dan nyaman untuk jogging', 850000, 50)\nRETURNING id, name, created_at;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. INSERT patterns"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Filtering & Sorting: WHERE, ORDER BY, LIMIT",
+    "order": 4,
+    "content": {
+      "text": "## WHERE: Filtering Rows\n\n`WHERE` reduces the result to only the rows that match a condition.\n\n```sql\nSELECT * FROM products\nWHERE price > 100000;\n```\n\n### Comparison operators\n\n| Operator | Meaning | Example |\n|----------|---------|---------|\n| `=` | Equal | `status = 'active'` |\n| `<>` or `!=` | Not equal | `status != 'cancelled'` |\n| `>`, `<` | Greater / less than | `price > 50000` |\n| `>=`, `<=` | Greater/less or equal | `stock_quantity >= 10` |\n| `BETWEEN x AND y` | Inclusive range | `price BETWEEN 50000 AND 200000` |\n| `IN (...)` | Match any value in list | `status IN ('pending', 'processing')` |\n| `LIKE 'pattern%'` | Pattern match | `username LIKE 'a%'` (starts with a) |\n| `IS NULL` | Check for null | `description IS NULL` |\n\n### Combining conditions\n\n```sql\n-- AND: both conditions must be true\nSELECT * FROM products\nWHERE price > 100000 AND stock_quantity > 0;\n\n-- OR: at least one condition must be true\nSELECT * FROM products\nWHERE price < 50000 OR stock_quantity = 0;\n```\n\n---\n\n## ORDER BY: Sorting Results\n\n```sql\nSELECT id, name, price FROM products\nORDER BY price DESC;         -- most expensive first\n\nSELECT id, username, created_at FROM users\nORDER BY created_at ASC;     -- oldest first (ASC is the default)\n```\n\nSort by multiple columns: `ORDER BY price DESC, name ASC`\n\n---\n\n## LIMIT: Capping Result Size\n\n```sql\n-- First 3 most expensive products\nSELECT id, name, price FROM products\nORDER BY price DESC\nLIMIT 3;\n```\n\n**Note:** Always pair `LIMIT` with `ORDER BY`. Without ordering, the \"first N\" rows are unpredictable. PostgreSQL can return them in any order.\n\n---\n\n## Mandatory Clause Order in SELECT\n\n```sql\nSELECT   columns\nFROM     table_name\nWHERE    condition\nORDER BY column [ASC|DESC]\nLIMIT    n;\n```\n\n**Careful:** This order is **mandatory** in SQL. Writing `LIMIT` before `WHERE` causes a syntax error.",
+      "codeSnippets": [
+        {
+          "code": "-- Products above 100,000 IDR, sorted by price\nSELECT id, name, price\nFROM products\nWHERE price > 100000\nORDER BY price DESC;\n\n-- Users registered in 2024, most recent first, top 5\nSELECT id, username, email, created_at\nFROM users\nWHERE created_at >= '2024-01-01'\nORDER BY created_at DESC\nLIMIT 5;\n\n-- Products with stock between 10 and 100 units\nSELECT name, stock_quantity\nFROM products\nWHERE stock_quantity BETWEEN 10 AND 100\nORDER BY stock_quantity ASC;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. WHERE + ORDER BY + LIMIT combined"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Populate the Database & Query It",
+    "order": 5,
+    "content": {
+      "instructions": "You will populate the `users` and `products` tables in **revoshop_db** with realistic Indonesian e-commerce data, then query the data using SELECT with WHERE, ORDER BY, and LIMIT.\n\nOpen pgAdmin -> connect to **revoshop_db** -> open **Tools -> Query Tool**. Run each block separately by highlighting the block and pressing **F5**.",
+      "guidanceSteps": [
+        "Step 1: Run Block 1, insert 5 users. Verify the Messages panel shows INSERT 0 5.",
+        "Step 2: Run Block 2, insert 6 products. Verify INSERT 0 6.",
+        "Step 3: Run Block 3 (SELECT * FROM users; and SELECT * FROM products;), confirm all rows appear in the Data Output panel.",
+        "Step 4: Run Block 4, products priced above 150,000. Discuss with students: how many rows came back and why.",
+        "Step 5: Modify Block 4 live, add ORDER BY price DESC. Observe the sort order change in the result.",
+        "Step 6: Add LIMIT 3 to the query. Explain: this is exactly what a backend API does when it returns \"top 3 products by price\" to a mobile app."
+      ],
+      "starterCode": "-- ── Block 1: Insert users ─────────────────────────────────\nINSERT INTO users (username, email, password_hash)\nVALUES\n    ('budi_santoso',  'budi@mail.com',  'hash_budi_001'),\n    ('siti_rahma',    'siti@mail.com',  'hash_siti_002'),\n    ('ahmad_fauzi',   'ahmad@mail.com', 'hash_ahmad_003'),\n    ('rina_dewi',     'rina@mail.com',  'hash_rina_004'),\n    ('doni_pratama',  'doni@mail.com',  'hash_doni_005');\n\n-- ── Block 2: Insert products ───────────────────────────────\nINSERT INTO products (name, description, price, stock_quantity)\nVALUES\n    ('Sepatu Lari Nike Air Max',  'Ringan dan nyaman untuk jogging',         850000,  50),\n    ('Kaos Polos Cotton Combed',  'Bahan adem, tersedia berbagai warna',      75000, 200),\n    ('Celana Jogger Fleece',      'Hangat untuk olahraga musim dingin',       195000,  80),\n    ('Topi Baseball Unisex',      'Cocok untuk aktivitas outdoor',            120000, 150),\n    ('Jaket Windbreaker',         'Anti angin, material ringan',              450000,  30),\n    ('Kaus Kaki Olahraga 3-Pack', 'Menyerap keringat, cocok untuk lari',      55000, 300);\n\n-- ── Block 3: Verify all data ───────────────────────────────\nSELECT * FROM users;\nSELECT * FROM products;\n\n-- ── Block 4: Filter products by price ─────────────────────\nSELECT id, name, price\nFROM products\nWHERE price > 150000;\n\n-- ── Block 5: Top 3 most expensive products ─────────────────\nSELECT id, name, price\nFROM products\nORDER BY price DESC\nLIMIT 3;",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If you see ERROR: column \"username\" does not exist, your users table may not match the Lecture 2 schema. Run: SELECT column_name FROM information_schema.columns WHERE table_name = 'users'; to inspect the actual columns.",
+        "If INSERT gives ERROR: duplicate key value, you already ran Block 1 in a previous session. Delete the duplicates first: DELETE FROM users; then re-run Block 1.",
+        "If SELECT returns 0 rows after a successful INSERT, check you are connected to revoshop_db, the connection name appears in the top-left dropdown of the Query Tool.",
+        "To run only one block, highlight those lines with your mouse first, then press F5, only the highlighted SQL will execute."
+      ],
+      "expectedOutput": "-- Block 1 result:\nINSERT 0 5\n\n-- Block 2 result:\nINSERT 0 6\n\n-- Block 3 result (users):\n id | username      | email             | is_active | created_at\n----+---------------+-------------------+-----------+----------------------------\n  1 | budi_santoso  | budi@mail.com     | t         | 2024-xx-xx xx:xx:xx\n  2 | siti_rahma    | siti@mail.com     | t         | 2024-xx-xx xx:xx:xx\n  3 | ahmad_fauzi   | ahmad@mail.com    | t         | 2024-xx-xx xx:xx:xx\n  4 | rina_dewi     | rina@mail.com     | t         | 2024-xx-xx xx:xx:xx\n  5 | doni_pratama  | doni@mail.com     | t         | 2024-xx-xx xx:xx:xx\n(5 rows)\n\n-- Block 4 result (price > 150,000):\n id | name                    | price\n----+-------------------------+--------\n  1 | Sepatu Lari Nike Air Max | 850000\n  3 | Celana Jogger Fleece     | 195000\n  5 | Jaket Windbreaker        | 450000\n(3 rows)\n\n-- Block 5 result (top 3 by price DESC):\n id | name                    | price\n----+-------------------------+--------\n  1 | Sepatu Lari Nike Air Max | 850000\n  5 | Jaket Windbreaker        | 450000\n  3 | Celana Jogger Fleece     | 195000\n(3 rows)"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: INSERT & SELECT",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: INSERT & SELECT",
+      "description": "Test your understanding of INSERT INTO and SELECT with WHERE, ORDER BY, and LIMIT.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "How many rows will this INSERT add to the products table?",
+          "codeSnippet": {
+            "code": "INSERT INTO products (name, price, stock_quantity)\nVALUES\n    ('Baju Olahraga',  120000, 100),\n    ('Celana Training', 95000,  75),\n    ('Sepatu Futsal',  350000,  40);",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "2",
+            "3",
+            "0"
+          ],
+          "correctAnswer": 2,
+          "explanation": "There are 3 value groups in the VALUES list, so PostgreSQL inserts 3 rows in one statement. The Messages panel will show INSERT 0 3.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this INSERT statement?",
+          "codeSnippet": {
+            "code": "INSERT INTO users (username, email)\nVALUES ('budi123', 'budi@mail.com', 'hash_abc');",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "VALUES keyword is incorrect",
+            "Column list has 2 columns but VALUES provides 3 items",
+            "username should not be in single quotes",
+            "Missing semicolon at the end"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The column list specifies 2 columns (username, email) but the VALUES list provides 3 values. PostgreSQL throws: ERROR: INSERT has more expressions than target columns.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "The products table has these rows. What does this query return?",
+          "codeSnippet": {
+            "code": "-- products table\n-- name                    | price\n-- Sepatu Lari Nike Air Max | 850000\n-- Kaos Polos Cotton Combed |  75000\n-- Celana Jogger Fleece     | 195000\n-- Jaket Windbreaker        | 450000\n\nSELECT name, price\nFROM products\nWHERE price > 200000\nORDER BY price DESC\nLIMIT 2;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Sepatu Lari Nike Air Max (850000), Jaket Windbreaker (450000)",
+            "Celana Jogger Fleece (195000), Jaket Windbreaker (450000)",
+            "All 4 rows sorted by price",
+            "Sepatu Lari Nike Air Max (850000) only"
+          ],
+          "correctAnswer": 0,
+          "explanation": "WHERE price > 200000 keeps only Sepatu Lari Nike (850000) and Jaket Windbreaker (450000). ORDER BY price DESC puts 850000 first. LIMIT 2 returns both rows, since exactly 2 passed the filter.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which keyword is missing to make this a valid SELECT statement?",
+          "codeSnippet": {
+            "code": "SELECT id, username, email\n_____ users\nWHERE is_active = TRUE;",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "INTO",
+            "FROM",
+            "JOIN",
+            "TABLE"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Every SELECT requires a FROM clause to specify which table to read from. The correct syntax is: SELECT columns FROM table_name WHERE condition.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "A backend API returns \"the 5 cheapest products currently in stock.\" Which query correctly implements this?",
+          "codeSnippet": {
+            "code": "-- Option A:\nSELECT name, price FROM products LIMIT 5;\n\n-- Option B:\nSELECT name, price FROM products\nWHERE stock_quantity > 0\nORDER BY price ASC\nLIMIT 5;\n\n-- Option C:\nSELECT name, price FROM products\nORDER BY price DESC\nLIMIT 5;\n\n-- Option D:\nSELECT name, price FROM products\nWHERE price < 5;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is correct: it filters to in-stock products (stock_quantity > 0), sorts cheapest first (ORDER BY price ASC), and limits to 5. Option A has no filter or order. Option C sorts most expensive first. Option D misreads \"cheapest\" as a price threshold.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "UPDATE: Modifying Existing Rows",
+    "order": 7,
+    "content": {
+      "text": "## UPDATE Syntax\n\n`UPDATE` changes the value of one or more columns in every row that matches a condition.\n\n```sql\nUPDATE table_name\nSET    column1 = new_value1,\n       column2 = new_value2\nWHERE  condition;\n```\n\n### Real-world examples\n\nA user changed their email address:\n\n```sql\nUPDATE users\nSET   email = 'budi.new@mail.com'\nWHERE id = 1;\n```\n\nA product received a price increase:\n\n```sql\nUPDATE products\nSET   price = 920000\nWHERE id = 1;\n```\n\n---\n\n## Update multiple columns at once\n\n```sql\nUPDATE products\nSET   price          = 180000,\n      stock_quantity = 60,\n      description    = 'Updated: new batch arrived'\nWHERE id = 3;\n```\n\nSeparate multiple column assignments with commas inside the `SET` clause.\n\n---\n\n## Relative updates: use the current value\n\n```sql\n-- Add 50 units to whatever the current stock is\nUPDATE products\nSET   stock_quantity = stock_quantity + 50\nWHERE id = 5;\n```\n\nYou can reference the column's current value on the right side of `=`.\n\n---\n\n## RETURNING after UPDATE\n\nJust like INSERT, UPDATE supports `RETURNING` to see the changed row immediately:\n\n```sql\nUPDATE users\nSET   email = 'siti.new@mail.com'\nWHERE id = 2\nRETURNING id, username, email;\n```\n\nThis is how a backend API confirms the update succeeded and returns the new state in one database round-trip.\n\n---\n\n## Affected row count\n\nPostgreSQL always reports how many rows were changed:\n\n```\nUPDATE 1   ← one row was updated\nUPDATE 0   ← no row matched your WHERE — not an error, but worth checking\n```",
+      "codeSnippets": [
+        {
+          "code": "-- User changed their email (update by ID — safest)\nUPDATE users\nSET   email = 'budi.new@mail.com'\nWHERE id = 1;\n\n-- Restock: add 50 units to current quantity + update price\nUPDATE products\nSET   stock_quantity = stock_quantity + 50,\n      price          = 800000\nWHERE id = 1\nRETURNING id, name, price, stock_quantity;\n\n-- Verify the change with a SELECT\nSELECT id, username, email FROM users WHERE id = 1;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. UPDATE examples"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "DELETE: Removing Rows Safely",
+    "order": 8,
+    "content": {
+      "text": "## DELETE Syntax\n\n```sql\nDELETE FROM table_name\nWHERE condition;\n```\n\n### Real-world examples\n\nA product is discontinued, remove it from the catalogue:\n\n```sql\nDELETE FROM products\nWHERE id = 6;\n```\n\nRemove a user account:\n\n```sql\nDELETE FROM users\nWHERE username = 'doni_pratama';\n```\n\n---\n\n## THE MOST DANGEROUS QUERY IN SQL\n\n```sql\nDELETE FROM products;\n```\n\nNo `WHERE` clause. PostgreSQL erases **every row** in the table, instantly, without a confirmation prompt. This has destroyed production databases. It is one of the most common causes of data loss incidents.\n\n**Rule: never write DELETE without a WHERE clause unless you specifically intend to empty the entire table.**\n\n---\n\n## How to stay safe: preview before you delete\n\n**Step 1, run the SELECT version first:**\n\n```sql\nSELECT * FROM products WHERE stock_quantity = 0;\n```\n\n**Step 2, if the preview shows the right rows, swap SELECT for DELETE:**\n\n```sql\nDELETE FROM products WHERE stock_quantity = 0;\n```\n\nThis two-step habit catches mistakes before data is gone.\n\n---\n\n## DELETE vs TRUNCATE\n\n| | DELETE | TRUNCATE |\n|--|--------|----------|\n| Removes rows | Yes | Yes (all rows) |\n| Supports WHERE | Yes | No |\n| Can rollback | Yes | Yes (inside a transaction) |\n| Resets SERIAL counter | No | Yes (with RESTART IDENTITY) |\n| Speed | Slower (row by row) | Faster (whole table at once) |\n\n During development, use `TRUNCATE table_name RESTART IDENTITY;` to empty a table and reset its ID counter back to 1 cleanly.",
+      "codeSnippets": [
+        {
+          "code": "-- Step 1: Preview what will be deleted\nSELECT id, name, stock_quantity\nFROM products\nWHERE stock_quantity = 0;\n\n-- Step 2: Delete only after confirming the preview\nDELETE FROM products\nWHERE stock_quantity = 0;\n\n-- Delete one specific row by ID (safest — ID is unique)\nDELETE FROM users\nWHERE id = 5;\n\n-- NEVER do this — deletes ALL rows in the table:\n-- DELETE FROM products;\n\n-- Development reset: empty table + reset ID counter\n-- TRUNCATE products RESTART IDENTITY;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. DELETE safely"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Safe DML Patterns: Test Before You Commit",
+    "order": 9,
+    "content": {
+      "text": "## The Golden Rule of DML\n\n> **Before running any UPDATE or DELETE, always run the equivalent SELECT first to preview which rows will change.**\n\nThis rule applies in production, staging, and even development.\n\n---\n\n## Transactions: Your Safety Net\n\nA **transaction** groups multiple SQL statements into one atomic operation. Either all succeed, or all are rolled back.\n\n```sql\nBEGIN;                    -- start the transaction\n\nUPDATE products\nSET price = 999999\nWHERE id = 1;             -- make the change (not committed yet)\n\n-- Check if it looks right\nSELECT id, name, price FROM products WHERE id = 1;\n\nCOMMIT;                   -- save permanently\n-- or:\n-- ROLLBACK;              -- undo everything back to before BEGIN\n```\n\n**Note:** Use BEGIN -> make change -> ROLLBACK as a **dry-run** technique in pgAdmin. The data changes temporarily so you can inspect the result, then ROLLBACK brings it all back. Zero risk.\n\n---\n\n## Reading the affected row count\n\nPostgreSQL always tells you how many rows were changed:\n\n```\nUPDATE 3    ← 3 rows were updated\nDELETE 0    ← nothing matched your WHERE clause\nINSERT 0 1  ← 1 row was inserted\n```\n\nIf you expected `UPDATE 1` but see `UPDATE 0`, your WHERE condition matched nothing. Check your ID or condition before assuming the operation succeeded.\n\n---\n\n## Checklist Before Running UPDATE or DELETE\n\n- [ ] Did I write a WHERE clause?\n- [ ] Did I run the SELECT version first?\n- [ ] Does the SELECT return only the rows I intend to change?\n- [ ] Am I connected to the right database? (**revoshop_db**, not a production database)\n\n Being connected to the wrong database is the second most common cause of accidental data loss after missing WHERE. Always verify the connection name in pgAdmin's top bar before running destructive queries.",
+      "codeSnippets": [
+        {
+          "code": "-- Safe UPDATE workflow using a transaction\n\nBEGIN;\n\n-- Step 1: Preview the current state\nSELECT id, email FROM users WHERE id = 2;\n\n-- Step 2: Apply the change\nUPDATE users\nSET   email = 'siti.updated@mail.com'\nWHERE id = 2;\n\n-- Step 3: Verify the new state\nSELECT id, email FROM users WHERE id = 2;\n\n-- Step 4a: If it looks correct — save it\nCOMMIT;\n\n-- Step 4b: If something is wrong — undo everything\n-- ROLLBACK;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. Safe UPDATE with transaction"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: UPDATE & DELETE, Real Scenarios",
+    "order": 10,
+    "content": {
+      "instructions": "You will simulate three real e-commerce scenarios using UPDATE and DELETE on the data inserted in Hands-On 1. First, see the danger of running DELETE without a WHERE clause on a disposable test table, then work through each business scenario step by step.\n\nOpen pgAdmin -> connect to **revoshop_db** -> open the **Query Tool**.",
+      "guidanceSteps": [
+        "Step 1: DANGER DEMO. Create test_items with 3 rows. Run SELECT * FROM test_items; to confirm. Then run DELETE FROM test_items; (no WHERE). Show that all rows vanish immediately. Run SELECT again, 0 rows. Clean up with DROP TABLE test_items;",
+        "Step 2: Scenario A. User changed email. Run the SELECT preview first (Block 2), then the UPDATE (Block 3). Confirm the change with the final SELECT.",
+        "Step 3: Scenario B. Product discontinued. First UPDATE stock_quantity to 0 (Block 4). Then show the SELECT preview (Block 5). Then DELETE (Block 6). Confirm with SELECT * FROM products;, only 5 rows remain.",
+        "Step 4: Scenario C. New shipment arrived. Run the relative UPDATE using stock_quantity = stock_quantity + 50 with RETURNING (Block 7). Notice how the returned row proves the new value without a second query.",
+        "Step 5: Consider, what would happen in Scenario B if you forgot the WHERE clause in the DELETE? Predict the result, then trace through the logic to confirm."
+      ],
+      "starterCode": "-- ── Danger Demo ───────────────────────────────────────────\n-- Block 1: Create and populate a throwaway table\nCREATE TABLE test_items (id SERIAL PRIMARY KEY, name TEXT);\nINSERT INTO test_items (name) VALUES ('Item A'), ('Item B'), ('Item C');\nSELECT * FROM test_items;    -- shows 3 rows\n\n-- No WHERE — this wipes the ENTIRE table:\nDELETE FROM test_items;\nSELECT * FROM test_items;    -- shows 0 rows\n\nDROP TABLE test_items;       -- clean up\n\n-- ── Scenario A: User changed their email ───────────────────\n-- Block 2: Preview before updating\nSELECT id, username, email FROM users WHERE id = 1;\n\n-- Block 3: Apply the change\nUPDATE users\nSET   email = 'budi.santoso.new@mail.com'\nWHERE id = 1;\n\n-- Confirm\nSELECT id, username, email FROM users WHERE id = 1;\n\n-- ── Scenario B: Product is discontinued ────────────────────\n-- Block 4: Mark as out of stock first\nUPDATE products\nSET   stock_quantity = 0\nWHERE id = 6;   -- Kaus Kaki Olahraga 3-Pack\n\n-- Block 5: Preview which products are out of stock\nSELECT id, name, stock_quantity\nFROM products\nWHERE stock_quantity = 0;\n\n-- Block 6: Delete the discontinued product\nDELETE FROM products\nWHERE id = 6;\n\n-- Confirm it is gone\nSELECT id, name FROM products ORDER BY id;\n\n-- ── Scenario C: New shipment arrived ───────────────────────\n-- Block 7: Restock Jaket Windbreaker (+50 units)\nUPDATE products\nSET   stock_quantity = stock_quantity + 50\nWHERE id = 5\nRETURNING id, name, stock_quantity;",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Danger Demo: if DROP TABLE test_items; fails with \"does not exist\", the table was never created successfully, skip to Scenario A.",
+        "Scenario A: if UPDATE returns UPDATE 0, the row with id=1 may not exist. Run SELECT * FROM users; to check the available IDs.",
+        "Scenario B: after the DELETE, if SELECT * FROM products; still shows 6 rows, refresh the Data Output panel by pressing F5 again.",
+        "Scenario C: stock_quantity = stock_quantity + 50 is valid SQL, you reference the current column value on the right side of the assignment. The RETURNING clause shows the result of the addition."
+      ],
+      "expectedOutput": "-- Danger Demo:\nSELECT (before): 3 rows — Item A, Item B, Item C\nDELETE FROM test_items;  →  DELETE 3\nSELECT (after):  0 rows  ← all data gone instantly\n\n-- Scenario A:\nBefore SELECT: id=1 | budi_santoso | budi@mail.com\nUPDATE 1\nAfter SELECT:  id=1 | budi_santoso | budi.santoso.new@mail.com\n\n-- Scenario B:\nUPDATE 1  (stock set to 0)\nPreview SELECT: id=6 | Kaus Kaki Olahraga 3-Pack | 0\nDELETE 1\nFinal SELECT * FROM products: 5 rows (id=6 gone)\n\n-- Scenario C (RETURNING):\n id | name              | stock_quantity\n----+-------------------+---------------\n  5 | Jaket Windbreaker | 80\n(1 row)   ← was 30, now 30 + 50 = 80"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: UPDATE & DELETE Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: UPDATE & DELETE Mastery",
+      "description": "Test your understanding of UPDATE, DELETE, and safe DML practices.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "A developer wants to update only one product's price. What is wrong with this query?",
+          "codeSnippet": {
+            "code": "UPDATE products\nSET price = 900000;",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "SET syntax is wrong",
+            "Missing WHERE clause, this updates ALL products",
+            "price value should be a string in quotes",
+            "UPDATE is not a valid SQL command"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without a WHERE clause, UPDATE affects every row in the table. All products would get price = 900000. Always add WHERE id = N or another specific condition to target only the intended rows.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "The users table has 5 rows (id 1 through 5). What does PostgreSQL return for this query?",
+          "codeSnippet": {
+            "code": "DELETE FROM users\nWHERE id = 99;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "DELETE 5",
+            "DELETE 1",
+            "DELETE 0",
+            "ERROR: row not found"
+          ],
+          "correctAnswer": 2,
+          "explanation": "DELETE 0 means the WHERE condition matched no rows. PostgreSQL does NOT throw an error when no rows are deleted, it simply reports 0 affected. This is important to check in your application code after a delete.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which is the correct \"safe delete\" workflow?",
+          "codeSnippet": {
+            "code": "-- Workflow A:\nDELETE FROM products WHERE stock_quantity = 0;\n\n-- Workflow B:\nSELECT id, name FROM products WHERE stock_quantity = 0;\n-- (review the output, then:)\nDELETE FROM products WHERE stock_quantity = 0;\n\n-- Workflow C:\nTRUNCATE products;\n\n-- Workflow D:\nDELETE FROM products;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Workflow A",
+            "Workflow B",
+            "Workflow C",
+            "Workflow D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Workflow B is correct: first run the equivalent SELECT to preview which rows will be deleted, then run DELETE with the same WHERE clause. Workflow A skips the preview. Workflows C and D erase the entire table.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "What does the RETURNING clause do in this UPDATE?",
+          "codeSnippet": {
+            "code": "UPDATE products\nSET   stock_quantity = stock_quantity + 20\nWHERE id = 2\nRETURNING id, name, stock_quantity;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Rolls back the update if the result is wrong",
+            "Returns the updated row so you can see the new values without a second SELECT",
+            "Locks the row to prevent concurrent updates",
+            "Saves the old value to a history log"
+          ],
+          "correctAnswer": 1,
+          "explanation": "RETURNING returns the row after the change is applied, eliminating the need for a separate SELECT query. Backend frameworks like SQLAlchemy use this pattern to return the updated object in a single database round-trip.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "The products table has 5 rows. What does this query return?",
+          "codeSnippet": {
+            "code": "-- products table\n-- id | name                     | price\n--  1 | Sepatu Lari Nike Air Max  | 850000\n--  2 | Kaos Polos Cotton Combed  |  75000\n--  3 | Celana Jogger Fleece      | 195000\n--  4 | Topi Baseball Unisex      | 120000\n--  5 | Jaket Windbreaker         | 450000\n\nSELECT COUNT(*) FROM products WHERE price > 100000;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Products with price > 100,000: Sepatu Lari Nike (850,000) yes, Kaos Polos (75,000) no, Celana Jogger (195,000) yes, Topi Baseball (120,000) yes, Jaket Windbreaker (450,000) yes -> COUNT(*) returns 4.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which statement correctly adds 50 units to the current stock without replacing it?",
+          "codeSnippet": {
+            "code": "-- Option A:\nUPDATE products SET stock_quantity = 50 WHERE id = 3;\n\n-- Option B:\nUPDATE products SET stock_quantity = stock_quantity + 50 WHERE id = 3;\n\n-- Option C:\nUPDATE products SET stock_quantity += 50 WHERE id = 3;\n\n-- Option D:\nINSERT INTO products (stock_quantity) VALUES (stock_quantity + 50);",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is correct. In the SET clause, you can reference the column's current value on the right side of the assignment. Option A sets a fixed value of 50 (ignores whatever stock exists). Option C (+=) is not valid SQL syntax. Option D is an INSERT, not an UPDATE.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Answer 8 Business Questions with SQL",
+    "order": 12,
+    "content": {
+      "problemStatement": "The **RevoShop** operations team has 8 business questions about the online store. Write the SQL query that answers each one. Run every query in pgAdmin against **revoshop_db** and record the output.\n\nAll questions use the data in the `users` and `products` tables from Hands-On 1 (with the changes made in Hands-On 2 already applied).",
+      "requirements": [
+        "Q1: List all users whose username starts with the letter \"b\".",
+        "Q2: Show all products priced above 100,000 IDR, sorted from highest to lowest price.",
+        "Q3: Find the top 3 most expensive products that are currently in stock (stock_quantity > 0). Use WHERE, ORDER BY, and LIMIT together.",
+        "Q4: Insert a new product, name: \"Tas Ransel Laptop\", description: \"35L kapasitas, cocok untuk kerja dan kuliah\", price: 320,000 IDR, stock: 25 units. Then verify it was added with a SELECT.",
+        "Q5: The price of Topi Baseball Unisex (id=4) has increased, update it to 135,000 IDR. Use RETURNING to confirm the new price in a single statement.",
+        "Q6: Kaos Polos Cotton Combed (id=2) has sold out, update its stock_quantity to 0. Then write a SELECT to list all out-of-stock products.",
+        "Q7: Show the total number of products and the average price. Label the columns as total_products and avg_price.",
+        "Q8: User id=5 (doni_pratama) has requested account deletion. Apply the safe delete workflow: first preview with SELECT, then DELETE."
+      ],
+      "starterCode": "-- Q1: Users whose username starts with \"b\"\nSELECT ___\nFROM users\nWHERE username LIKE ___;\n\n-- Q2: Products above 100,000 IDR, sorted highest first\nSELECT ___\nFROM ___\nWHERE ___\nORDER BY ___;\n\n-- Q3: Top 3 most expensive in-stock products\nSELECT ___\nFROM ___\nWHERE ___\nORDER BY ___\nLIMIT ___;\n\n-- Q4: Insert new product + verify\nINSERT INTO products (___, ___, ___, ___)\nVALUES (___, ___, ___, ___);\n\nSELECT * FROM products WHERE name = 'Tas Ransel Laptop';\n\n-- Q5: Update Topi Baseball price, confirm with RETURNING\nUPDATE products\nSET   ___ = ___\nWHERE ___ = ___\nRETURNING ___;\n\n-- Q6: Mark Kaos Polos as out of stock + find all out-of-stock\nUPDATE products\nSET   ___ = 0\nWHERE id = 2;\n\nSELECT name, stock_quantity\nFROM products\nWHERE ___;\n\n-- Q7: Aggregate — count and average price\nSELECT COUNT(*) AS ___, AVG(price) AS ___\nFROM ___;\n\n-- Q8: Safe delete workflow for user id=5\n-- Step 1: Preview\nSELECT ___\nFROM users\nWHERE id = 5;\n\n-- Step 2: Delete (run only after confirming Step 1)\nDELETE FROM ___\nWHERE id = 5;",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Q1: The LIKE operator uses % as a wildcard. \"Starts with b\" means the pattern is 'b%'.",
+        "Q2: Use WHERE price > 100000 and ORDER BY price DESC.",
+        "Q3: Combine WHERE stock_quantity > 0 with ORDER BY price DESC and LIMIT 3, all three clauses in the correct order.",
+        "Q4: The products table columns (excluding id and created_at which have defaults) are: name, description, price, stock_quantity. The column list in INSERT must match the VALUES list exactly.",
+        "Q7: COUNT(*) counts all rows; AVG(column) computes the average of that column. No GROUP BY needed when aggregating the entire table.",
+        "Q8: If Step 1 SELECT returns 0 rows, there is nothing to delete, and the DELETE will safely return DELETE 0 without an error."
+      ],
+      "expectedOutput": "-- Q1:\n id | username\n----+--------------\n  1 | budi_santoso\n(1 row)\n\n-- Q2:\n id | name                    | price\n----+-------------------------+--------\n  1 | Sepatu Lari Nike Air Max | 850000\n  5 | Jaket Windbreaker        | 450000\n  3 | Celana Jogger Fleece     | 195000\n  4 | Topi Baseball Unisex     | 120000\n(4 rows)\n\n-- Q3:\n id | name                    | price\n----+-------------------------+--------\n  1 | Sepatu Lari Nike Air Max | 850000\n  5 | Jaket Windbreaker        | 450000\n  3 | Celana Jogger Fleece     | 195000\n(3 rows)\n\n-- Q4:\nINSERT 0 1\nSELECT: id=7 | Tas Ransel Laptop | ... | 320000 | 25\n\n-- Q5 (RETURNING):\n id | name                 | price\n----+----------------------+--------\n  4 | Topi Baseball Unisex | 135000\n(1 row)\n\n-- Q6:\nUPDATE 1\n name                    | stock_quantity\n-------------------------+---------------\n Kaos Polos Cotton Combed |             0\n(1 row)\n\n-- Q7:\n total_products |      avg_price\n----------------+-------------------\n              6 | 345833.33...\n(1 row)   ← exact value depends on your data\n\n-- Q8:\nSELECT: id=5 | doni_pratama | doni@mail.com\nDELETE 1",
+      "acceptanceCriteria": [
+        "Correctly uses INSERT INTO syntax to add the new product with all required fields populated (name, description, price, stock_quantity)",
+        "Inserted product includes the exact realistic values specified in Q4, not placeholder values",
+        "Q3 combines WHERE, ORDER BY, and LIMIT together in one query, demonstrating correct clause ordering",
+        "Q5 uses RETURNING to confirm the updated price in a single statement, not a separate SELECT",
+        "Q8 demonstrates the two-step safe-delete pattern: SELECT preview first, then DELETE"
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you brought the revoshop database to life, you moved from empty tables to a fully queryable dataset and practised the four commands that power every backend system. Every Flask route you write in Week 4 will issue some version of SELECT, INSERT, UPDATE, or DELETE under the hood; you already know what those queries look like.",
+      "reviewQuestions": [
+        "What is the difference between DDL and DML? Give one example of each.",
+        "What is the mandatory clause order in a SELECT statement? Why does it matter?",
+        "What does RETURNING do after an INSERT or UPDATE? Why is it useful for backend APIs?",
+        "What happens if you run DELETE FROM products; without a WHERE clause?",
+        "Describe the two-step safe-delete workflow. Why is the preview step important?",
+        "What does UPDATE 0 mean? Is it an error?",
+        "How do you insert multiple rows in a single INSERT statement? Why is this preferred over multiple separate inserts?",
+        "What is the difference between DELETE and TRUNCATE? When would you use TRUNCATE?",
+        "Why should LIMIT always be paired with ORDER BY?",
+        "What is a transaction? How do BEGIN + ROLLBACK help you safely test a destructive query?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add 3 more products to the products table from a category of your choice. Then write a SELECT that returns only products in a specific price range using BETWEEN.",
+        "**Exercise 2:** Find the most recently registered user using ORDER BY created_at DESC LIMIT 1.",
+        "**Exercise 3:** Write a single UPDATE that adds 20 units to every product whose stock_quantity is below 30, without specifying individual IDs.",
+        "**Exercise 4:** Write a script from scratch that recreates today's full data state: the 5 INSERT statements, then the UPDATE and DELETE changes. Run it against a freshly TRUNCATEd table to verify it reproduces the same result.",
+        "**Exercise 5:** Answer three analytical questions using only SELECT: How many active users are there? Which product has the highest inventory value (price × stock)? What is the cheapest product currently in stock?"
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Without using a JOIN, write a SELECT that lists only users who have at least one order (Hint: subquery with IN: WHERE id IN (SELECT user_id FROM orders)).",
+        "**Challenge 2:** Write a single UPDATE that applies a 10% discount to all products priced above 300,000 IDR. Then write the reverse, restore original prices (multiply by 10/9 ≈ 1.1111).",
+        "**Challenge 3:** Research the UPSERT pattern: INSERT INTO ... ON CONFLICT DO UPDATE. Write an example that inserts a new user, but if the email already exists, updates the username instead of throwing a UNIQUE violation error."
+      ],
+      "explorationQuestions": [
+        "How does an ORM like SQLAlchemy translate Python method calls, for example, User.query.filter_by(is_active=True).order_by(User.created_at.desc()).limit(5).all(), into raw SQL? What exact SELECT statement does it generate?",
+        "In a production table with millions of rows, why does SELECT * FROM users WHERE email = 'x'; become slow without an index? What would CREATE INDEX ON users(email); do?",
+        "What is SQL injection? If a developer builds a query by concatenating user input, like \"SELECT * FROM users WHERE username = '\" + user_input + \"'\", how could an attacker exploit this?",
+        "What happens at the database level when you run a transaction that modifies data and then ROLLBACK? Is the data ever written to disk, or does PostgreSQL prevent it entirely?"
+      ],
+      "keyPoints": [
+        "**SELECT:** reads rows from a table, always name columns explicitly in production code instead of using SELECT *",
+        "**WHERE:** filters rows, without it, SELECT returns all rows, UPDATE changes all rows, DELETE removes all rows",
+        "**ORDER BY:** sorts results deterministically, always pair with LIMIT to make result order predictable",
+        "**LIMIT:** caps result count, used in API pagination and \"top N\" queries",
+        "**INSERT INTO ... VALUES:** adds rows, multi-row insert is faster and preferred over multiple single-row inserts",
+        "**RETURNING:** returns the inserted or updated row immediately, eliminates a follow-up SELECT and is used by ORMs to return the new object state",
+        "**UPDATE without WHERE:** changes every row in the table, always preview with SELECT first",
+        "**DELETE without WHERE:** removes every row instantly, the most dangerous query in SQL",
+        "**UPDATE N / DELETE N:** affected row count in the Messages panel. UPDATE 0 means your WHERE matched nothing, not an error",
+        "**Safe DML workflow:** SELECT preview -> confirm rows -> run UPDATE or DELETE with the same WHERE clause",
+        "**Transactions (BEGIN/COMMIT/ROLLBACK):** wrap destructive changes so you can inspect the result before committing permanently",
+        "**Relative UPDATE:** stock_quantity = stock_quantity + 50 uses the current value, valid SQL and common in inventory and counter updates"
+      ]
+    }
+  }
+]

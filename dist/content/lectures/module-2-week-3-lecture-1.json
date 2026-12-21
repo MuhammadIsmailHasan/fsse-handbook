@@ -1,0 +1,530 @@
+[
+  {
+    "id": "module-2-week-3-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Makes Python Special?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-----------------------------------|------------------------------|\n| 10 min | Part 1A: Python Introduction | Discussion + live demo |\n| 40 min | Part 1B: Environment Setup | Guided hands-on |\n| 10 min | Break | — |\n| 15 min | Part 2A: Variables & Data Types | Brief theory |\n| 35 min | Part 2B: Variables + Control Flow | Guided hands-on × 2 |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Three Programs That Build Excitement\n\nBefore we install anything, look at what Python can do in just a few lines. You don't need to understand these yet, just notice how readable they are compared to other languages you may have heard of:\n\n```python\n# 1. Read a CSV file and find the most expensive product — 3 lines\nimport csv\nproducts = list(csv.DictReader(open('products.csv')))\nprint(max(products, key=lambda p: float(p['price']))['name'])\n```\n\n```python\n# 2. Fetch live data from GitHub's API — 3 lines\nimport urllib.request, json\ndata = json.load(urllib.request.urlopen('https://api.github.com/users/torvalds'))\nprint(f\"Linus Torvalds has {data['public_repos']} public repos on GitHub\")\n```\n\n```python\n# 3. Sort a product list by price — 1 line\nproducts = [{'name': 'Laptop', 'price': 15_000_000}, {'name': 'Mouse', 'price': 250_000}]\nprint(sorted(products, key=lambda p: p['price']))\n```\n\n**Discussion (5 min):** What makes Python different from other languages you've heard of. Java, C++, JavaScript? What do you notice about how it reads?\n\n> Python reads almost like English. There are no semicolons at the end of lines, no curly braces for code blocks, just clean indentation. This philosophy of readability is why Python is used by Netflix, Instagram, NASA, Google, and nearly every AI company in the world.\n\n---\n\n## Where We Are\n\n- **Module 1:** Pseudocode and logical thinking, the \"what\" and \"how\" of problem solving.\n- **Week 1:** Terminal, Git, GitHub, Markdown, your developer toolkit.\n- **Week 2:** PostgreSQL, where data lives permanently.\n- **This week:** Python, the language that connects everything. By Week 4, your Python code will talk to PostgreSQL and serve a web API.",
+      "learningObjectives": [
+        "Set up a Python development environment with venv and VS Code",
+        "Declare variables using Python's four core data types: str, int, float, bool",
+        "Use type() to inspect types and f-strings to produce formatted output",
+        "Apply if/elif/else control flow to solve a real business problem",
+        "Explain why Python uses indentation for code blocks instead of curly braces"
+      ],
+      "context": "Python is the primary language for this program's backend stack: you will use it to build Flask APIs in Week 4, connect to PostgreSQL in the same week, and write automated tests in Week 6. Everything you learn today is applied directly in every remaining week.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Python: An Interpreted, Dynamically-Typed Language",
+    "order": 2,
+    "content": {
+      "text": "## What Kind of Language Is Python?\n\nPython is an **interpreted** language, unlike C or Java, there is no separate compilation step. You write code, run it, and see results immediately. The Python interpreter reads your code line by line.\n\n```\nYour code (main.py)  →  Python Interpreter  →  Output\n```\n\nThis is why Python excels at rapid prototyping, the feedback loop is immediate. Save the file, run `python filename.py`, done.\n\n### Compiled vs Interpreted\n\n| Feature | Compiled (C, Java) | Interpreted (Python) |\n|---------|--------------------|----------------------|\n| Build step | Required before running | None — run directly |\n| Error discovery | Compile-time | Runtime |\n| Execution speed | Faster | Slightly slower |\n| Portability | Platform-specific binaries | Any machine with Python |\n| Development speed | Slower | Much faster |\n\n### Dynamic Typing\n\nPython figures out the type of a variable **at runtime**, not when you write the code. You never declare a type explicitly:\n\n```python\n# No need to write \"String name\" or \"int age\"\nname     = \"Budi\"     # Python sees: this is a string\nage      = 25         # Python sees: this is an integer\nprice    = 99.99      # Python sees: this is a float\nin_stock = True       # Python sees: this is a boolean\n```\n\n**Dynamic typing is powerful but requires discipline.** A variable can be reassigned to a different type, `price = \"free\"` is valid Python. This flexibility is great for productivity but risky when you lose track of types.\n\n**Python's philosophy:** \"We're all adults here.\" Python trusts you to write correct code instead of enforcing strict types at every step.",
+      "codeSnippets": [
+        {
+          "code": "# Python identifies types automatically — no declarations needed\ncompany_name   = \"Revo Shop\"       # str\nyear_founded   = 2023              # int\nannual_revenue = 1_500_000.00      # float (underscore = readability, not math)\nis_profitable  = True              # bool\n\n# Inspect the type of any variable at any time\nprint(type(company_name))    # <class 'str'>\nprint(type(year_founded))    # <class 'int'>\nprint(type(annual_revenue))  # <class 'float'>\nprint(type(is_profitable))   # <class 'bool'>\n\n# Dynamic typing in action — variables can be reassigned to a different type\nyear_founded = \"two thousand and twenty-three\"\nprint(type(year_founded))    # <class 'str'> changed!",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. Dynamic Typing in Action"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Python in the Real World",
+    "order": 3,
+    "content": {
+      "text": "## Where Python Is Used\n\nPython is the most popular programming language in the world (TIOBE index, 2024). It dominates across industries:\n\n| Industry | Use Case | Tools |\n|----------|----------|-------|\n| **Web Backend** | REST APIs, server logic | Flask, Django, FastAPI |\n| **Data Science** | Analysis, visualization | pandas, matplotlib, numpy |\n| **Machine Learning / AI** | Model training and inference | TensorFlow, PyTorch, scikit-learn |\n| **Automation** | Scripting, CI/CD pipelines | Bash-like scripts, task runners |\n| **DevOps** | Cloud infrastructure, tooling | AWS CDK, Ansible, Terraform helpers |\n\n### What We Build With Python in This Program\n\n```\nWeek 3 (today): Variables, control flow, functions, OOP basics\nWeek 4:         Flask — routing, SQLAlchemy models, PostgreSQL connection\nWeek 5:         REST APIs — CRUD endpoints, validation, error handling\nWeek 6:         Testing with pytest + cloud deployment\n```\n\n### Why Python and Not JavaScript for the Backend?\n\nBoth work well. We use Python because:\n1. **Cleaner syntax**, easier to learn as a first backend language\n2. **Dominant in data & AI**. Python skills transfer directly to data engineering and ML roles\n3. **Flask is minimal**, you see exactly what is happening, unlike heavier frameworks\n\n This does NOT mean Python is better than JavaScript. Node.js is excellent for backends. Python is simply more valuable for the full-stack + data path this program targets.",
+      "codeSnippets": [
+        {
+          "code": "# This is where you are headed — a complete Flask API endpoint\n# You will build this in Week 5. Today you start with \"what is a variable.\"\n\nfrom flask import Flask, jsonify\n\napp = Flask(__name__)\n\n@app.route('/products', methods=['GET'])\ndef get_products():\n    products = [\n        {'id': 1, 'name': 'Laptop Pro X', 'price': 15_000_000},\n        {'id': 2, 'name': 'Wireless Mouse', 'price': 250_000},\n    ]\n    return jsonify(products), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Preview. What You Will Build by Week 5"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Virtual Environments: Isolating Project Dependencies",
+    "order": 4,
+    "content": {
+      "text": "## The Problem: Global Package Pollution\n\nWhen you install a Python package globally with `pip install flask`, it installs for your entire system. Now imagine:\n\n- **Project A** needs Flask version 2.0\n- **Project B** needs Flask version 3.1\n- Both projects run on the same machine\n\nWithout isolation, only one version can exist globally. Installing Flask 3.1 for Project B **breaks** Project A.\n\n### The Solution: Virtual Environments\n\nA **virtual environment** (venv) is an isolated Python installation scoped to a single project. Each venv has:\n- Its own Python interpreter\n- Its own pip\n- Its own installed packages, completely separate from every other project\n\n```\nmy-project/\n├── venv/               ← isolated environment (never commit to Git!)\n│   ├── bin/python      ← project's own Python executable\n│   └── lib/            ← project's own packages\n├── app.py\n└── requirements.txt    ← list of packages (commit this instead)\n```\n\n### The Three-Command Workflow\n\n```bash\n# 1. Create the virtual environment (run once per project)\npython -m venv venv\n\n# 2. Activate it — run this EVERY TIME you open the project\nsource venv/bin/activate       # macOS / Linux\nvenv\\Scripts\\activate          # Windows\n\n# 3. Install packages — they go into THIS venv only\npip install flask\npip freeze > requirements.txt  # save the package list for teammates\n```\n\n**Rule:** One venv per project. Always activate before you work. Deactivate with `deactivate` when you are done.\n\n**Never commit the venv/ folder to Git.** It is large (hundreds of megabytes) and machine-specific. Add `venv/` to your `.gitignore`. Teammates regenerate it from `requirements.txt`.",
+      "codeSnippets": [
+        {
+          "code": "# Full virtual environment lifecycle — run in your project folder\n\n# Step 1: Create the environment\npython -m venv venv\n\n# Step 2: Activate (macOS/Linux)\nsource venv/bin/activate\n\n# Your prompt changes — this confirms activation:\n# (venv) username@computer:~/my-project$\n\n# Step 3: Verify you are using the project Python, not the global one\nwhich python\n# /Users/username/my-project/venv/bin/python ok (not /usr/bin/python)\n\n# Step 4: Install packages into this project only\npip install flask\n\n# Step 5: Save installed packages for teammates\npip freeze > requirements.txt\n\n# Deactivate when done with this project\ndeactivate",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Virtual Environment. Complete Lifecycle"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Install Python, Set Up venv & Run Hello World",
+    "order": 5,
+    "content": {
+      "instructions": "Set up a complete Python development environment from scratch, following along in real time. By the end, you will have Python installed, a virtual environment activated in your terminal, VS Code configured, and your first Python program running successfully.",
+      "guidanceSteps": [
+        "Step 1. Install Python: Go to python.org/downloads and download the latest stable version (3.12+). On macOS with Homebrew, run: brew install python3. On Windows, run the installer and CHECK \"Add Python to PATH\" before clicking Install, this is the most common mistake.",
+        "Step 2. Verify Python installation: Open your terminal and run: python --version (or python3 --version on macOS/Linux). You should see \"Python 3.12.x\". If you see \"command not found\", ask for help with your PATH configuration.",
+        "Step 3. Create your project folder and venv: Run: mkdir python-week3 && cd python-week3, then: python -m venv venv. You will see a new venv/ folder appear in the directory.",
+        "Step 4. Activate the venv: On macOS/Linux: source venv/bin/activate. On Windows: venv\\Scripts\\activate. Your terminal prompt must show (venv) at the start, do not proceed without this confirmation.",
+        "Step 5. Install VS Code + Python extension: If VS Code is not installed, download from code.visualstudio.com. Open VS Code, open Extensions (Cmd+Shift+X or Ctrl+Shift+X), search \"Python\" and install the Microsoft Python extension. Then open your project: code.",
+        "Step 6. Write and run Hello World: Create a file hello.py in your project folder. Type exactly: print(\"Hello, World!\"). Save the file. Back in the terminal (with venv active), run: python hello.py. You must see the output. This confirms everything is working."
+      ],
+      "starterCode": "# Run these commands in your terminal one by one\n# Lines starting with # are comments — do not type them\n\n# ── Step 2: Verify Python ──────────────────────────────────\npython --version\n# Expected: Python 3.12.x\n\n# ── Step 3: Create project + venv ─────────────────────────\nmkdir python-week3\ncd python-week3\npython -m venv venv\n\n# ── Step 4a: Activate (macOS / Linux) ─────────────────────\nsource venv/bin/activate\n\n# ── Step 4b: Activate (Windows — run this instead) ────────\n# venv\\Scripts\\activate\n\n# ── Confirm activation ─────────────────────────────────────\n# Your prompt should look like:\n# (venv) username@computer:~/python-week3$\n\n# ── Verify you are using the project Python ────────────────\nwhich python        # macOS/Linux\n# where python      # Windows — run this instead\n\n# ── Step 6: hello.py content ──────────────────────────────\n# Create hello.py and type this inside:\n#   print(\"Hello, World!\")\n\npython hello.py",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hints": [
+        "macOS: If \"python\" does not work, try \"python3\", newer Macs ship Python 3 as \"python3\". You can create an alias: alias python=python3",
+        "Windows: If the activation script is blocked by security policy, run in PowerShell: Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser",
+        "VS Code: After activating venv in terminal, open the folder with: code .. VS Code should auto-detect the venv and show \"(venv)\" in the bottom status bar",
+        "The (venv) prefix in your terminal prompt is the confirmation that the environment is active. Never skip this, always activate before working on the project"
+      ],
+      "expectedOutput": "$ python --version\nPython 3.12.3\n\n$ python -m venv venv\n(no output — this is correct)\n\n$ source venv/bin/activate\n(venv) $              ← the (venv) prefix confirms it worked!\n\n$ which python\n/Users/username/python-week3/venv/bin/python\n\n$ python hello.py\nHello, World!"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Python Basics & Setup",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Python Basics & Setup",
+      "description": "Quick check on Python fundamentals, the interpreter model, and the virtual environment workflow you just completed.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this command output when Python 3.12.3 is correctly installed?",
+          "codeSnippet": {
+            "code": "python --version",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "python 3.12.3",
+            "Python 3.12.3",
+            "3.12.3",
+            "python version 3.12.3"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python prints \"Python\" with a capital P followed by the version number. The format is always \"Python X.Y.Z\", capital P, no prefix word \"version\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this variable name?",
+          "codeSnippet": {
+            "code": "my-product-name = \"Laptop\"\nprint(my-product-name)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing wrong, this is valid Python",
+            "Variable names cannot contain hyphens; use underscores: my_product_name",
+            "Strings must use single quotes, not double quotes",
+            "print() requires parentheses around the entire expression"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python variable names cannot contain hyphens. Python reads \"my-product-name\" as \"my minus product minus name\", a subtraction expression. Use underscores instead: my_product_name.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "What does this Python code print?",
+          "codeSnippet": {
+            "code": "price = 99.99\nprint(type(price))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "<class 'number'>",
+            "<class 'decimal'>",
+            "<class 'float'>",
+            "float"
+          ],
+          "correctAnswer": 2,
+          "explanation": "type() returns the class object for a value. 99.99 is a floating-point number, so Python returns <class 'float'>. The output always includes the full <class '...'> wrapper.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which command correctly activates a virtual environment on macOS/Linux?",
+          "codeSnippet": {
+            "code": "# Project structure:\n# my-project/\n# ├── venv/\n# └── app.py\n\n# Which command activates the venv?\n___ venv/bin/activate",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "run",
+            "start",
+            "source",
+            "activate"
+          ],
+          "correctAnswer": 2,
+          "explanation": "\"source\" runs a script in the current shell session. Without \"source\", the activation runs in a subshell and your terminal would not be affected, the (venv) prefix would never appear.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Why should the \"venv/\" folder be added to .gitignore?",
+          "codeSnippet": {
+            "code": "# .gitignore\nvenv/\n__pycache__/\n*.pyc\n\n# requirements.txt — this IS committed to Git\nflask==3.0.2\nsqlalchemy==2.0.28",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Because virtual environments contain passwords and secrets",
+            "Because venv/ is large and machine-specific, teammates recreate it from requirements.txt",
+            "Because Python automatically ignores the venv/ folder anyway",
+            "Because Git cannot handle binary files inside venv/"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The venv/ folder is hundreds of megabytes and contains machine-specific binaries that differ by OS and architecture. Instead, requirements.txt records every package and version, teammates run \"pip install -r requirements.txt\" to recreate the environment on their machine.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Variables & Python's Four Core Data Types",
+    "order": 7,
+    "content": {
+      "text": "## Variables in Python\n\nA variable is a named container that holds a value. In Python, you never declare a type, you assign a value and Python infers the type.\n\n### Naming Rules\n\n| Rule | Correct | Incorrect |\n|------|---------|-----------|\n| Letters, digits, underscores only | product_price yes | product-price no |\n| Cannot start with a digit | stock_count yes | 2products no |\n| Case-sensitive | price ≠ Price ≠ PRICE | — |\n| Convention: snake_case | product_name yes | productName no |\n\n### The Four Core Data Types\n\n| Type | What It Stores | Example Value |\n|------|---------------|---------------|\n| `str` | Text (any characters) | `\"Laptop Pro X\"` |\n| `int` | Whole numbers | `15000000` |\n| `float` | Decimal numbers | `99.99` |\n| `bool` | True or False | `True` |\n\n### None: The Absence of a Value\n\n`None` (capital N) represents \"no value\" or \"not set yet\":\n\n```python\ndiscount_code = None    # not assigned yet\nif discount_code is None:\n    print(\"No discount code entered\")\n```\n\n### Type Conversion (Casting)\n\nConvert between types explicitly:\n\n```python\nprice_str   = \"15000\"\nprice_int   = int(price_str)     # \"15000\" → 15000\nprice_float = float(price_str)   # \"15000\" → 15000.0\nprice_back  = str(price_int)     # 15000 → \"15000\"\n```\n\n**Casting fails if the value cannot convert:** `int(\"hello\")` raises a `ValueError`.",
+      "codeSnippets": [
+        {
+          "code": "# Modelling a product using Python's four core types\nproduct_name  = \"Laptop Pro X\"   # str   — text\nproduct_price = 15_000_000       # int   — Rupiah, whole number\ndiscount_pct  = 12.5             # float — percentage with decimal\nis_available  = True             # bool  — in stock?\n\n# Inspect each type\nprint(type(product_name))    # <class 'str'>\nprint(type(product_price))   # <class 'int'>\nprint(type(discount_pct))    # <class 'float'>\nprint(type(is_available))    # <class 'bool'>\n\n# Type conversion examples\nprice_str      = \"250000\"\nprice_as_int   = int(price_str)     # 250000\nprice_as_float = float(price_str)   # 250000.0\nprint(price_as_int + 50_000)        # 300000",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. Four Core Types & Type Conversion"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Variables & Data Types, Model a Product",
+    "order": 8,
+    "content": {
+      "instructions": "Practice using Python's core data types by modelling a real Revo Shop product. You will declare variables, inspect their types with type(), perform string operations with f-strings, and do basic arithmetic, all printed to the terminal. Work through each section, then write and run the same code independently to lock it in.",
+      "guidanceSteps": [
+        "Step 1. Create the file: Inside python-week3/, create a new file called variables.py. Open it in VS Code. Confirm the (venv) is still active in your terminal.",
+        "Step 2. Declare product variables: Type the four variable declarations for a product, name (str), price (int), stock (int), and is_available (bool). Use a realistic Revo Shop product.",
+        "Step 3. Inspect types with type(): Add print(type(...)) calls for each variable. Run python variables.py and confirm the output shows the correct type for each.",
+        "Step 4. String concatenation vs f-strings: Combine the product name with a label string using +. Then rewrite the same line as an f-string. Notice how f-strings are cleaner when variables are involved.",
+        "Step 5. Arithmetic and formatted output: Calculate a 10% discount on the price. Store the result in discount_price. Print both values with comma formatting using {:,} inside the f-string.",
+        "Step 6. Experiment: Change is_available to False. Change stock to 0. Re-run the file and observe the output. Then try int(\"hello\"), read the error message Python gives you."
+      ],
+      "starterCode": "# variables.py — Revo Shop Product Modeller\n# Run with: python variables.py\n\n# ── Step 2: Declare product variables ─────────────────────\nproduct_name  = \"Laptop Pro X\"\nproduct_price = 15_000_000      # price in Rupiah\nproduct_stock = 42\nis_available  = True\n\n# ── Step 3: Inspect types ──────────────────────────────────\nprint(\"--- Data Types ---\")\nprint(type(product_name))\nprint(type(product_price))\nprint(type(product_stock))\nprint(type(is_available))\n\n# ── Step 4: String operations ──────────────────────────────\nprint(\"--- String Operations ---\")\n\n# Concatenation (old way — notice the required str() conversion)\n# label = \"Product: \" + product_name\n# print(label)\n\n# f-string (modern, preferred)\nprint(f\"Product: {product_name}\")\nprint(f\"In stock: {is_available}\")\nprint(f\"Stock count: {product_stock} units\")\n\n# ── Step 5: Arithmetic ─────────────────────────────────────\nprint(\"--- Pricing ---\")\n\n# TODO: calculate 10% discount\ndiscount_amount = product_price * 0.10\ndiscount_price  = product_price - discount_amount\n\nprint(f\"Original price : Rp {product_price:,}\")\nprint(f\"Discount (10%) : Rp {discount_amount:,}\")\nprint(f\"Final price    : Rp {discount_price:,}\")",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "f-strings start with the letter f before the opening quote: f\"text {variable} more text\". Anything inside {} is evaluated as Python code.",
+        "The {:,} format specifier adds comma separators to numbers: 15000000 -> 15,000,000. Use it inside the curly braces: f\"Rp {price:,}\".",
+        "Underscores in numbers (15_000_000) are purely for readability. Python treats them identically to 15000000. Think of them as a visual separator.",
+        "If you see TypeError: can only concatenate str (not 'int') to str, you are trying to + a string with a number. Use an f-string instead.",
+        "bool is a subtype of int in Python: True == 1 and False == 0. Try print(True + True) to see something unexpected!"
+      ],
+      "expectedOutput": "--- Data Types ---\n<class 'str'>\n<class 'int'>\n<class 'int'>\n<class 'bool'>\n--- String Operations ---\nProduct: Laptop Pro X\nIn stock: True\nStock count: 42 units\n--- Pricing ---\nOriginal price : Rp 15,000,000\nDiscount (10%) : Rp 1,500,000.0\nFinal price    : Rp 13,500,000.0"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Control Flow: if, elif, else",
+    "order": 9,
+    "content": {
+      "text": "## Making Decisions in Python\n\nControl flow lets your program take different paths based on conditions. Python uses `if`, `elif` (else-if), and `else` for this.\n\n### Syntax\n\n```python\nif condition:\n    # runs when condition is True\nelif another_condition:\n    # runs when the first is False but this is True\nelse:\n    # runs when ALL conditions above are False\n```\n\n**Indentation is not optional.** Python uses 4 spaces to define code blocks, there are no curly braces. Wrong indentation raises an `IndentationError`.\n\n### Comparison Operators\n\n| Operator | Meaning | Example |\n|----------|---------|---------|\n| `==` | Equal to | `price == 0` |\n| `!=` | Not equal | `name != \"\"` |\n| `>` | Greater than | `stock > 0` |\n| `<` | Less than | `price < 1000` |\n| `>=` | Greater than or equal | `age >= 18` |\n| `<=` | Less than or equal | `qty <= max_qty` |\n\n### Logical Operators\n\n| Operator | Meaning | Example |\n|----------|---------|---------|\n| `and` | Both conditions must be True | `stock > 0 and is_available` |\n| `or` | At least one condition is True | `discount > 0 or coupon is not None` |\n| `not` | Invert the condition | `not is_available` |\n\n### Truthy and Falsy Values\n\nPython evaluates more than just `True`/`False` in conditions:\n\n```python\n# Falsy — treated as False\n0, 0.0, \"\", [], {}, None, False\n\n# Truthy — treated as True\n# Any non-zero number, non-empty string, non-empty collection\n```\n\n**Note:** This means `if product_name:` checks whether the name is a non-empty string, a very Pythonic pattern.",
+      "codeSnippets": [
+        {
+          "code": "# Control flow — check product availability status\nproduct_name  = \"Laptop Pro X\"\nproduct_stock = 0\nis_available  = True\n\nif product_stock > 0 and is_available:\n    print(f\"{product_name} is in stock — ready to ship!\")\nelif product_stock == 0 and is_available:\n    print(f\"{product_name} is listed as available but stock is 0 — check warehouse!\")\nelse:\n    print(f\"{product_name} is currently unavailable.\")\n\n# Output: Laptop Pro X is listed as available but stock is 0 — check warehouse!",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python, if/elif/else with logical operators"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Revo Shop Discount Calculator",
+    "order": 10,
+    "content": {
+      "text": "## Combining Variables + Control Flow\n\nThis example ties together everything from today: variables, data types, arithmetic, f-strings, and if/elif/else. The result is a realistic shop discount receipt.\n\n### Business Rules\n\nA shop gives discounts based on the total purchase amount:\n- Purchase above **Rp 500,000** -> **10% discount** (Gold tier)\n- Purchase above **Rp 200,000** -> **5% discount** (Silver tier)\n- Below or equal to **Rp 200,000** -> **no discount** (Standard tier)\n\n### Design Before Coding\n\n```\nInput:  customer_name (str), total_purchase (int)\nOutput: formatted receipt with tier, discount, and final price\n\nLogic:\n  if total_purchase > 500_000:\n      discount_rate = 0.10, tier = \"Gold\"\n  elif total_purchase > 200_000:\n      discount_rate = 0.05, tier = \"Silver\"\n  else:\n      discount_rate = 0.00, tier = \"Standard\"\n\n  discount_amount = total_purchase * discount_rate\n  final_price     = total_purchase - discount_amount\n```\n\nNotice how the pseudocode from Module 1 maps directly to Python, the structure is identical, only the syntax changes.",
+      "codeSnippets": [
+        {
+          "code": "# discount_calculator.py — Revo Shop Discount System\n# Combines: variables, data types, arithmetic, if/elif/else, f-strings\n\n# ── Input ──────────────────────────────────────────────────\ncustomer_name  = \"Ani\"\ntotal_purchase = 750_000   # Rp 750,000\n\n# ── Discount Logic ─────────────────────────────────────────\nif total_purchase > 500_000:\n    discount_rate = 0.10\n    tier_label    = \"Gold\"\nelif total_purchase > 200_000:\n    discount_rate = 0.05\n    tier_label    = \"Silver\"\nelse:\n    discount_rate = 0.00\n    tier_label    = \"Standard\"\n\n# ── Calculation ────────────────────────────────────────────\ndiscount_amount = total_purchase * discount_rate\nfinal_price     = total_purchase - discount_amount\n\n# ── Output ─────────────────────────────────────────────────\nprint(\"===== Revo Shop Receipt =====\")\nprint(f\"Customer       : {customer_name}\")\nprint(f\"Tier           : {tier_label}\")\nprint(f\"Purchase       : Rp {total_purchase:,}\")\nprint(f\"Discount ({int(discount_rate * 100):>2}%) : Rp {discount_amount:,}\")\nprint(f\"Final Price    : Rp {final_price:,}\")\nprint(\"=============================\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Complete. Revo Shop Discount Calculator"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Variables & Control Flow Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Variables & Control Flow Mastery",
+      "description": "Test your understanding of Python variables, data types, f-strings, and if/elif/else logic from today's lecture.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this Python code print?",
+          "codeSnippet": {
+            "code": "price    = 500_000\ndiscount = 0.10\nfinal    = price - (price * discount)\nprint(f\"Final: Rp {final:,}\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Final: Rp 450000",
+            "Final: Rp 450,000.0",
+            "Final: Rp 50,000.0",
+            "Final: Rp 500,000"
+          ],
+          "correctAnswer": 1,
+          "explanation": "500_000 * 0.10 = 50000.0 (float). 500_000 - 50000.0 = 450000.0 (float). The {:,} format adds comma separators, giving 450,000.0.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is wrong with this if/elif/else block?",
+          "codeSnippet": {
+            "code": "total = 300_000\n\nif total > 500_000:\n    discount = 0.10\nelif total > 200_000:\ndiscount = 0.05\nelse:\n    discount = 0",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "elif is not valid Python, use \"else if\"",
+            "The \"discount = 0.05\" line is not indented under elif. IndentationError",
+            "Missing parentheses around conditions: if (total > 500_000)",
+            "discount = 0 should be discount = 0.0 to match the float type"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python uses indentation to define code blocks. The line \"discount = 0.05\" must be indented 4 spaces under the elif clause. Without indentation, Python raises an IndentationError.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "stock        = 0\nis_available = True\n\nif stock > 0 and is_available:\n    print(\"In stock\")\nelif stock == 0 and is_available:\n    print(\"Out of stock but listed\")\nelse:\n    print(\"Unavailable\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "In stock",
+            "Out of stock but listed",
+            "Unavailable",
+            "Nothing, no condition is True"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"stock > 0 and is_available\" is False (0 > 0 is False). Then \"stock == 0 and is_available\" is True (0 == 0 is True, is_available is True). The elif branch runs and prints \"Out of stock but listed\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which operator correctly checks if two values are equal in Python?",
+          "codeSnippet": {
+            "code": "discount_code = \"REVO10\"\nuser_input    = \"REVO10\"\n\n# Which operator fills the blank?\nif discount_code ___ user_input:\n    print(\"Valid discount code!\")",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "=",
+            "===",
+            "==",
+            "equals"
+          ],
+          "correctAnswer": 2,
+          "explanation": "== is the comparison operator for equality. A single = is assignment, using it in a condition would be a SyntaxError in Python (unlike some other languages). Python has no === (that is a JavaScript operator).",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "A customer spends Rp 180,000. Which branch executes in the discount logic below?",
+          "codeSnippet": {
+            "code": "total = 180_000\n\nif total > 500_000:\n    discount_rate = 0.10\nelif total > 200_000:\n    discount_rate = 0.05\nelse:\n    discount_rate = 0.00",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "if branch, discount_rate = 0.10",
+            "elif branch, discount_rate = 0.05",
+            "else branch, discount_rate = 0.00",
+            "Both elif and else, two conditions match"
+          ],
+          "correctAnswer": 2,
+          "explanation": "180_000 > 500_000 is False. 180_000 > 200_000 is also False (180,000 is less than 200,000). All conditions fail, so the else branch runs and discount_rate = 0.00.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "What does this f-string print?",
+          "codeSnippet": {
+            "code": "name     = \"Budi\"\ntier     = \"Gold\"\ndiscount = 0.10\n\nprint(f\"{name} qualifies for {int(discount * 100)}% off ({tier} tier)\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Budi qualifies for 0.10% off (Gold tier)",
+            "Budi qualifies for 10% off (Gold tier)",
+            "name qualifies for discount% off (tier tier)",
+            "Budi qualifies for 10.0% off (Gold tier)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "{name} -> \"Budi\", {int(discount * 100)} -> int(0.10 * 100) = int(10.0) = 10, {tier} -> \"Gold\". Result: \"Budi qualifies for 10% off (Gold tier)\".",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Build the Shop Discount Calculator",
+    "order": 12,
+    "content": {
+      "instructions": "Apply everything from today (variables, data types, f-strings, and if/elif/else) to build the Revo Shop discount calculator from scratch. Build the structure step by step, filling in each section and testing with three different purchase amounts to verify all branches work correctly.",
+      "guidanceSteps": [
+        "Step 1. Create the file: Inside python-week3/, create a new file called discount.py. Confirm the (venv) is active.",
+        "Step 2. Declare input variables: Add customer_name (str) and total_purchase (int). Start with total_purchase = 750_000 for the first test run.",
+        "Step 3. Write the discount logic: Use if/elif/else to assign discount_rate (float) and tier_label (str) based on the business rules: above 500,000 -> 10% Gold; above 200,000 -> 5% Silver; otherwise -> 0% Standard.",
+        "Step 4. Calculate: Compute discount_amount = total_purchase * discount_rate and final_price = total_purchase - discount_amount.",
+        "Step 5. Print the receipt: Use f-strings with {:,} to print a formatted receipt. Include customer name, tier label, original purchase, discount amount, and final price.",
+        "Step 6. Test all three branches: Change total_purchase to 300_000 and re-run. Then change to 150_000 and re-run. Confirm the correct tier and amount appear each time."
+      ],
+      "starterCode": "# discount.py — Revo Shop Discount Calculator\n# Run with: python discount.py\n\n# ── Step 2: Input ───────────────────────────────────────────\ncustomer_name  = \"Budi\"\ntotal_purchase = 750_000\n# Test values:\n# Test 1 750_000 (should be Gold, 10%)\n# Test 2 300_000 (should be Silver, 5%)\n# Test 3 150_000 (should be Standard, 0%)\n\n# ── Step 3: Discount Logic ─────────────────────────────────\n# Business rules:\n# - total_purchase > 500,000 10% discount (Gold tier)\n# - total_purchase > 200,000 5% discount (Silver tier)\n# - otherwise 0% discount (Standard tier)\n\n# TODO: write your if/elif/else here\n# Assign: discount_rate (float) and tier_label (str) in each branch\n\n# ── Step 4: Calculate ──────────────────────────────────────\n# TODO: compute discount_amount and final_price\n\n# ── Step 5: Print Receipt ──────────────────────────────────\n# TODO: print a formatted receipt using f-strings with {:,}\n# Required lines:\n#   Customer      : {customer_name}\n#   Tier          : {tier_label}\n#   Purchase      : Rp {total_purchase:,}\n#   Discount (N%) : Rp {discount_amount:,}\n#   Final Price   : Rp {final_price:,}",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "Put the HIGHEST threshold first in your if/elif chain. If you put > 200_000 first, it will always match purchases above 500,000, and the 10% branch will never run.",
+        "To print the discount percentage cleanly: int(discount_rate * 100) converts 0.10 -> 10. Wrap it in int() to remove the decimal.",
+        "The :, inside curly braces adds comma separators: f\"Rp {total_purchase:,}\" -> \"Rp 750,000\".",
+        "If you see NameError: name discount_rate is not defined, your if/elif/else has an indentation problem. Every branch body must be indented 4 spaces.",
+        "discount_amount and final_price will be floats (even if total_purchase is an int) because you multiply by 0.10 (a float). This is expected behavior."
+      ],
+      "expectedOutput": "# Test 1 — total_purchase = 750_000\n===== Revo Shop Receipt =====\nCustomer      : Budi\nTier          : Gold\nPurchase      : Rp 750,000\nDiscount (10%): Rp 75,000.0\nFinal Price   : Rp 675,000.0\n=============================\n\n# Test 2 — total_purchase = 300_000\n===== Revo Shop Receipt =====\nCustomer      : Budi\nTier          : Silver\nPurchase      : Rp 300,000\nDiscount (5%) : Rp 15,000.0\nFinal Price   : Rp 285,000.0\n=============================\n\n# Test 3 — total_purchase = 150_000\n===== Revo Shop Receipt =====\nCustomer      : Budi\nTier          : Standard\nPurchase      : Rp 150,000\nDiscount (0%) : Rp 0.0\nFinal Price   : Rp 150,000.0\n============================="
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you went from zero Python experience to a working development environment, your first running program, a product variable model, and a complete discount calculator, all using variables, data types, f-strings, and control flow. Everything you built today is the foundation for every remaining week: Flask (Week 4) is Python with routing on top, SQLAlchemy is Python talking to your PostgreSQL database, and pytest (Week 6) is Python calling your own functions to verify they work.",
+      "reviewQuestions": [
+        "What is the difference between a compiled language and an interpreted language? Give one example of each.",
+        "What does \"dynamically typed\" mean? Show with code how Python can reassign a variable to a different type.",
+        "List Python's four core data types and give a realistic Revo Shop value for each.",
+        "What is the difference between = (assignment) and == (comparison)? Why does confusing them cause a bug?",
+        "What is a virtual environment and why must you create one per project instead of using global pip installs?",
+        "Why should you never commit the venv/ folder to Git? What file do teammates use to recreate the environment?",
+        "What is an f-string? Rewrite this as an f-string: \"Product: \" + name + \" costs Rp \" + str(price)",
+        "What does the {:,} format specifier do inside an f-string? Show an example with a price in Rupiah.",
+        "In an if/elif/else chain with multiple True conditions, which branch runs? Why does order matter?",
+        "What is a \"truthy\" value? Give two examples of truthy values that are not the boolean True."
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Create age_check.py. Declare age = 17. Write if/elif/else that prints \"Adult\" if age >= 18, \"Teen\" if age >= 13, or \"Child\" otherwise. Test with ages 5, 13, and 21.",
+        "**Exercise 2:** Create ticket.py. Variables: movie_title (str), seat_type (\"VIP\" or \"Regular\"), base_price (int). If seat_type is \"VIP\", multiply base_price by 1.5. Print a formatted ticket receipt with f-strings.",
+        "**Exercise 3:** Create password_checker.py. Declare password = \"abc\". Print \"Strong\" if len(password) >= 12, \"Medium\" if >= 8, or \"Weak\" otherwise. Test with at least 3 different passwords.",
+        "**Exercise 4:** Extend discount.py: add has_member_card = True. If the customer has a member card AND qualifies for the Gold tier, apply an extra 2% on top of the 10%. Print which bonus was applied.",
+        "**Exercise 5:** Create temp_converter.py. Declare celsius = 37.0. Convert to Fahrenheit (F = C * 9/5 + 32). Use if/elif/else to categorize: >= 38 = \"Fever\", >= 36 = \"Normal\", < 36 = \"Hypothermia\". Print both scales and the category."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Python's bool is a subclass of int. What does print(True + True + False) output? What does print(True * 5) output? Explain why Python allows arithmetic on booleans.",
+        "**Challenge 2:** Research Python's \"walrus operator\" (:=), introduced in Python 3.8. Rewrite an if block that first calls a function and then checks its result, using := to do both in one line. What problem does it solve?",
+        "**Challenge 3:** Run print(0.1 + 0.2) in Python. Why is the result not exactly 0.3? Research IEEE 754 floating-point representation. How would you round the result to 2 decimal places using Python's built-in round() function?",
+        "**Challenge 4:** Look up Python's match/case statement (introduced in Python 3.10). Rewrite the shop discount logic from Hands-On 3 using match/case. When does match/case produce cleaner code than if/elif?"
+      ],
+      "explorationQuestions": [
+        "Python is often criticized for being slower than compiled languages. How do companies like Instagram (Python/Django) serve hundreds of millions of users? Research \"Python async/await\" and \"uvicorn ASGI server\".",
+        "Type hints were added in Python 3.5 (PEP 484). If Python is dynamically typed, why would you ever add them? Research the mypy static type checker and how it is used in large Python codebases.",
+        "The virtual environment ecosystem has many tools: venv, virtualenv, conda, poetry, pipenv, uv. Which is most popular in production in 2024? What does poetry solve that plain venv does not?",
+        "Python's Global Interpreter Lock (GIL) is a famous limitation. What does it prevent, and why has it been controversial? Research what happened to the GIL in Python 3.13."
+      ],
+      "keyPoints": [
+        "**Python is interpreted:** No compilation step, write code, run python filename.py, see results immediately.",
+        "**Dynamic typing:** You never declare a variable's type; Python infers it at runtime. Use type() to inspect at any time.",
+        "**Four core types:** str for text, int for whole numbers, float for decimals, bool for True/False.",
+        "**snake_case convention:** Use lowercase_with_underscores for variable names, product_price, not productPrice or ProductPrice.",
+        "**f-strings are preferred:** f\"Rp {price:,}\" is cleaner, faster, and less error-prone than \"Rp \" + str(price).",
+        "**{:,} adds comma separators:** 15000000 -> 15,000,000, use it whenever printing currency or large numbers.",
+        "**Virtual environments isolate dependencies:** One venv per project prevents package version conflicts between projects.",
+        "**Never commit venv/ to Git:** Commit requirements.txt instead. pip freeze > requirements.txt saves the package list.",
+        "**Indentation is mandatory:** Python uses 4-space indentation to define code blocks. IndentationError means a missing or wrong indent.",
+        "**if/elif/else short-circuits:** Only the first matching branch runs. Put the most specific (highest threshold) condition first.",
+        "**Truthy/falsy:** 0, \"\", None, [], and {} are falsy. Any non-zero or non-empty value is truthy, if product_name: checks it is not empty.",
+        "**Pseudocode maps directly to Python:** The if/elif/else structure you designed in pseudocode becomes nearly identical Python code, the logic thinking you did in Module 1 was real preparation."
+      ]
+    }
+  }
+]

@@ -1,0 +1,54 @@
+{
+  "source": "https://fsse-handbook.revou.tech/",
+  "capturedOn": "2026-11-24",
+  "scope": "All curriculum, assignment, and special-module data embedded in the publicly delivered application bundle; remote services and linked sites excluded.",
+  "modules": [
+    {
+      "id": "module-1",
+      "title": "Algorithm & Programming",
+      "weeks": 2,
+      "topics": 10
+    },
+    {
+      "id": "module-2",
+      "title": "Backend Development",
+      "weeks": 6,
+      "topics": 30
+    },
+    {
+      "id": "module-3",
+      "title": "Frontend Development",
+      "weeks": 6,
+      "topics": 30
+    },
+    {
+      "id": "module-4",
+      "title": "AI Development",
+      "weeks": 3,
+      "topics": 15
+    }
+  ],
+  "lectures": 85,
+  "steps": 1086,
+  "stepsByType": {
+    "theory": 605,
+    "code-quiz": 165,
+    "summary": 84,
+    "hands-on": 188,
+    "exercise": 44
+  },
+  "quizQuestions": 999,
+  "assignments": 14,
+  "specialModules": [
+    {
+      "id": "upgrading-to-tailwind-css-v4",
+      "title": "Upgrading to Tailwind CSS v4",
+      "steps": 11
+    },
+    {
+      "id": "enhancing-your-software-engineering-portfolio",
+      "title": "Enhancing Your Software Engineering Portfolio",
+      "steps": 12
+    }
+  ]
+}

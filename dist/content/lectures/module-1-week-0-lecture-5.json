@@ -1,0 +1,661 @@
+[
+  {
+    "id": "module-1-week-0-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Problem with Repetitive Code",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Theory -> Demo -> Exercise -> Discussion\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 25 min | Part 1A: What are Functions? | Theory + live demo |\n| 20 min | Part 1B: Parameters & Arguments | Theory + examples |\n| 10 min | Break | — |\n| 25 min | Part 2A: Return Values & Scope | Theory + examples |\n| 30 min | Part 2B: Hands-on Exercise | Build a temperature converter |\n| 10 min | Wrap-up & Q&A | Review questions + homework |\n\n---\n\nBefore we start, let's look at a common problem in programming:\n\n**Scenario:** You're building a shopping cart system. You need to calculate tax for different products.\n\n```pseudocode\n// Product 1: Laptop\nSET laptopPrice = 10000000\nSET laptopTax = laptopPrice * 0.11\nSET laptopTotal = laptopPrice + laptopTax\nPRINT \"Laptop total: \" + laptopTotal\n\n// Product 2: Mouse\nSET mousePrice = 150000\nSET mouseTax = mousePrice * 0.11\nSET mouseTotal = mousePrice + mouseTax\nPRINT \"Mouse total: \" + mouseTotal\n\n// Product 3: Keyboard\nSET keyboardPrice = 500000\nSET keyboardTax = keyboardPrice * 0.11\nSET keyboardTotal = keyboardPrice + keyboardTax\nPRINT \"Keyboard total: \" + keyboardTotal\n```\n\n**Discussion (5 min):** What's wrong with this code? What happens if the tax rate changes from 11% to 12%? How many lines would you need to update?",
+      "learningObjectives": [
+        "Understand what a function is and why it's essential for clean code",
+        "Declare and call functions with proper syntax",
+        "Use parameters to pass data into functions",
+        "Return values from functions and use them in your code",
+        "Recognize the difference between parameters and arguments",
+        "Apply the DRY principle (Don't Repeat Yourself) using functions",
+        "Debug common function-related errors"
+      ],
+      "context": "The answer: **Functions**! They let you write code once and reuse it everywhere. This is one of the most fundamental concepts in programming.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is a Function?",
+    "order": 2,
+    "content": {
+      "text": "A **function** is a reusable block of code that performs a specific task. You write it once, give it a name, and then you can \"call\" it (use it) as many times as you need.\n\n## Analogy\n\nThink of a function like a **vending machine**:\n- You put something in (input / parameters)\n- The machine does its job (processing)\n- You get something out (output / return value)\n\nOr think of it like a **recipe**:\n- The recipe has a name: \"Nasi Goreng\"\n- It has ingredients (parameters): rice, eggs, spices\n- It has steps (the function body)\n- It produces a result (the cooked dish)\n\n## Why Use Functions?\n\n### 1. **DRY Principle** (Don't Repeat Yourself)\nWrite code once, use it many times.\n\n### 2. **Easier to Maintain**\nIf you need to change something, you only change it in one place.\n\n### 3. **Easier to Read**\nFunctions with good names make your code self-documenting.\n\n### 4. **Easier to Test**\nYou can test each function independently.\n\n### 5. **Easier to Debug**\nProblems are isolated to specific functions.\n\n## Basic Function Syntax\n\n```\nFUNCTION functionName():\n    // code to execute\nEND FUNCTION\n```\n\n## Calling (Using) a Function\n\n```\nfunctionName()\n```\n\n## Key Insight\n\nA function is like a mini-program inside your program. It has a clear purpose, does one thing well, and can be used over and over.",
+      "codeSnippets": [
+        {
+          "code": "// Declaring a function\nFUNCTION greet():\n    PRINT \"Hello, welcome to the course!\"\nEND FUNCTION\n\n// Calling the function\ngreet()\n// Output: Hello, welcome to the course!\n\n// Call it again\ngreet()\n// Output: Hello, welcome to the course!\n\n// Call it as many times as you want\ngreet()\n// Output: Hello, welcome to the course!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Basic Function"
+        },
+        {
+          "code": "// Without functions - repetitive code\nPRINT \"===========================\"\nPRINT \"Welcome to our application\"\nPRINT \"===========================\"\n\n// ... later in code ...\nPRINT \"===========================\"\nPRINT \"Welcome to our application\"\nPRINT \"===========================\"\n\n// ... and again ...\nPRINT \"===========================\"\nPRINT \"Welcome to our application\"\nPRINT \"===========================\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Without Functions (Bad)"
+        },
+        {
+          "code": "// With functions - clean and reusable\nFUNCTION showWelcome():\n    PRINT \"===========================\"\n    PRINT \"Welcome to our application\"\n    PRINT \"===========================\"\nEND FUNCTION\n\n// Now just call it whenever needed\nshowWelcome()\n// ... later in code ...\nshowWelcome()\n// ... and again ...\nshowWelcome()",
+          "language": "pseudocode",
+          "label": "Pseudocode - With Functions (Good)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Function Parameters: Passing Data In",
+    "order": 3,
+    "content": {
+      "text": "**Parameters** (also called **arguments**) allow you to pass data *into* a function so it can work with different values each time.\n\n## Syntax with Parameters\n\n```\nFUNCTION functionName(parameter1, parameter2):\n    // use parameter1 and parameter2 here\nEND FUNCTION\n```\n\n## Calling with Arguments\n\n```\nfunctionName(value1, value2)\n```\n\n## Analogy\n\nThink of parameters as **labeled boxes** that the function receives. When you call the function, you put values into those boxes.\n\n## Parameters vs Arguments\n\n**Terminology clarification:**\n\n- **Parameters** = the variable names in the function definition\n- **Arguments** = the actual values you pass when calling the function\n\n```\nFUNCTION greet(name):        // \"name\" is a parameter\n    PRINT \"Hello, \" + name\nEND FUNCTION\n\ngreet(\"Ali\")                 // \"Ali\" is an argument\n```\n\nMost people use these terms interchangeably, and that's fine!\n\n## Multiple Parameters\n\nYou can have as many parameters as you need, separated by commas.\n\n## Common Mistakes\n\n1. **Wrong number of arguments**\n - Function expects 2 parameters, you pass 1 -> Error or unexpected behavior\n\n2. **Wrong order of arguments**\n - Order matters! The first argument goes to the first parameter, etc.\n\n3. **Wrong data type**\n - Passing a string when the function expects a number\n\n## Best Practice\n\nGive parameters clear, descriptive names that explain what they represent.",
+      "codeSnippets": [
+        {
+          "code": "// Function with one parameter\nFUNCTION greet(name):\n    PRINT \"Hello, \" + name + \"!\"\nEND FUNCTION\n\n// Call with different arguments\ngreet(\"Ali\")      // Output: Hello, Ali!\ngreet(\"Budi\")     // Output: Hello, Budi!\ngreet(\"Citra\")    // Output: Hello, Citra!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Single Parameter"
+        },
+        {
+          "code": "// Function with multiple parameters\nFUNCTION introduce(name, age, city):\n    PRINT \"My name is \" + name\n    PRINT \"I am \" + age + \" years old\"\n    PRINT \"I live in \" + city\nEND FUNCTION\n\n// Call with multiple arguments\nintroduce(\"Ali\", 20, \"Jakarta\")\n// Output:\n// My name is Ali\n// I am 20 years old\n// I live in Jakarta\n\nintroduce(\"Budi\", 22, \"Bandung\")\n// Output:\n// My name is Budi\n// I am 22 years old\n// I live in Bandung",
+          "language": "pseudocode",
+          "label": "Pseudocode - Multiple Parameters"
+        },
+        {
+          "code": "// Solving the tax calculation problem from warm-up\nFUNCTION calculateTotal(price):\n    SET tax = price * 0.11\n    SET total = price + tax\n    PRINT \"Total with tax: \" + total\nEND FUNCTION\n\n// Now we can reuse this for any product!\ncalculateTotal(10000000)  // Laptop\ncalculateTotal(150000)    // Mouse\ncalculateTotal(500000)    // Keyboard\n\n// If tax rate changes, we only update ONE place!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Real Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Return Values: Getting Data Out",
+    "order": 4,
+    "content": {
+      "text": "So far, our functions have only *printed* results. But what if we want to *use* the result in our code? That's where **return values** come in.\n\n## The RETURN Statement\n\nThe `RETURN` statement sends a value back to whoever called the function.\n\n```\nFUNCTION functionName(parameter):\n    // do some work\n    RETURN result\nEND FUNCTION\n```\n\n## Using the Returned Value\n\n```\nSET result = functionName(argument)\n```\n\n## Analogy\n\nThink of `RETURN` like a delivery service:\n- The function does its work (prepares a package)\n- `RETURN` sends the package back to the caller\n- The caller receives and can use the package\n\n## Key Differences: PRINT vs RETURN\n\n| PRINT | RETURN |\n|-------|--------|\n| Shows output to user/console | Sends value back to code |\n| Cannot be used in calculations | Can be used in calculations |\n| For displaying information | For passing data between functions |\n| Function continues after PRINT | Function stops at RETURN |\n\n## Important Rules\n\n1. **RETURN stops the function immediately**\n - Any code after RETURN will not execute\n\n2. **A function can only return ONE value**\n - But that value can be a list or object containing multiple items\n\n3. **Not all functions need to return a value**\n - Some functions just perform actions (like printing)\n\n## Best Practice\n\nIf a function calculates something, it should RETURN the result rather than PRINT it. This makes the function more flexible and reusable.",
+      "codeSnippets": [
+        {
+          "code": "// Function that PRINTS (less flexible)\nFUNCTION calculateTaxPrint(price):\n    SET tax = price * 0.11\n    PRINT tax\nEND FUNCTION\n\ncalculateTaxPrint(100000)\n// Output: 11000\n// But we can't use this value in our code!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Using PRINT"
+        },
+        {
+          "code": "// Function that RETURNS (more flexible)\nFUNCTION calculateTax(price):\n    SET tax = price * 0.11\n    RETURN tax\nEND FUNCTION\n\n// Now we can use the result!\nSET laptopTax = calculateTax(10000000)\nSET mouseTax = calculateTax(150000)\nSET totalTax = laptopTax + mouseTax\n\nPRINT \"Total tax for both items: \" + totalTax",
+          "language": "pseudocode",
+          "label": "Pseudocode - Using RETURN"
+        },
+        {
+          "code": "// RETURN stops the function immediately\nFUNCTION checkAge(age):\n    IF age < 18 THEN\n        RETURN \"Too young\"\n    END IF\n    \n    RETURN \"Old enough\"\n    \n    PRINT \"This will never execute!\"\nEND FUNCTION\n\nSET result = checkAge(15)\nPRINT result  // Output: Too young",
+          "language": "pseudocode",
+          "label": "Pseudocode - RETURN Stops Execution"
+        },
+        {
+          "code": "// Returning calculated values\nFUNCTION calculateTotal(price):\n    SET tax = price * 0.11\n    SET total = price + tax\n    RETURN total\nEND FUNCTION\n\n// Use the returned value in calculations\nSET laptopTotal = calculateTotal(10000000)\nSET mouseTotal = calculateTotal(150000)\nSET grandTotal = laptopTotal + mouseTotal\n\nPRINT \"Grand total: \" + grandTotal\n// Output: Grand total: 11276500",
+          "language": "pseudocode",
+          "label": "Pseudocode - Using Returned Values"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-5",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Combining Parameters and Return Values",
+    "order": 5,
+    "content": {
+      "text": "The real power of functions comes when you combine parameters (input) with return values (output). This creates flexible, reusable building blocks.\n\n## The Complete Pattern\n\n```\nFUNCTION functionName(input1, input2):\n    // process the inputs\n    SET result = input1 + input2\n    RETURN result\nEND FUNCTION\n\nSET output = functionName(value1, value2)\n```\n\n## Function Composition\n\nYou can use the output of one function as the input to another function. This is called **function composition**.\n\n## Design Principle: Single Responsibility\n\nEach function should do **one thing** and do it well. If a function is doing too many things, split it into multiple functions.\n\n**Bad Example:**\n```\nFUNCTION processOrder(price, quantity, customerName, address):\n    // calculates total\n    // validates customer\n    // checks inventory\n    // processes payment\n    // sends email\n    // updates database\n    // Too many responsibilities!\nEND FUNCTION\n```\n\n**Good Example:**\n```\nFUNCTION calculateOrderTotal(price, quantity)\nFUNCTION validateCustomer(customerName)\nFUNCTION checkInventory(productId, quantity)\nFUNCTION processPayment(amount)\nFUNCTION sendConfirmationEmail(email)\nFUNCTION updateDatabase(orderData)\n// Each function has one clear purpose\n```\n\n## Common Mistakes\n\n1. **Forgetting to RETURN**\n - Function calculates something but doesn't return it\n\n2. **Returning too early**\n - RETURN statement before the calculation is complete\n\n3. **Not using the returned value**\n - Calling a function but not storing or using what it returns\n\n4. **Modifying parameters directly**\n - In some languages, this can cause unexpected side effects",
+      "codeSnippets": [
+        {
+          "code": "// Multiple parameters with return value\nFUNCTION calculateDiscount(price, discountPercent):\n    SET discount = price * (discountPercent / 100)\n    SET finalPrice = price - discount\n    RETURN finalPrice\nEND FUNCTION\n\n// Use it\nSET originalPrice = 1000000\nSET salePrice = calculateDiscount(originalPrice, 20)\nPRINT \"Original: \" + originalPrice\nPRINT \"After 20% discount: \" + salePrice\n// Output:\n// Original: 1000000\n// After 20% discount: 800000",
+          "language": "pseudocode",
+          "label": "Pseudocode - Parameters + Return"
+        },
+        {
+          "code": "// Function composition - using output as input\nFUNCTION calculateTax(price):\n    RETURN price * 0.11\nEND FUNCTION\n\nFUNCTION calculateTotal(price):\n    SET tax = calculateTax(price)  // Using another function!\n    RETURN price + tax\nEND FUNCTION\n\nFUNCTION formatCurrency(amount):\n    RETURN \"Rp \" + amount\nEND FUNCTION\n\n// Chain them together\nSET price = 100000\nSET total = calculateTotal(price)\nSET formatted = formatCurrency(total)\nPRINT formatted\n// Output: Rp 111000",
+          "language": "pseudocode",
+          "label": "Pseudocode - Function Composition"
+        },
+        {
+          "code": "// Real-world example: User registration validation\nFUNCTION isValidEmail(email):\n    IF email contains \"@\" AND email contains \".\" THEN\n        RETURN true\n    ELSE\n        RETURN false\n    END IF\nEND FUNCTION\n\nFUNCTION isValidPassword(password):\n    IF LENGTH(password) >= 8 THEN\n        RETURN true\n    ELSE\n        RETURN false\n    END IF\nEND FUNCTION\n\nFUNCTION validateRegistration(email, password):\n    SET emailValid = isValidEmail(email)\n    SET passwordValid = isValidPassword(password)\n    \n    IF emailValid AND passwordValid THEN\n        RETURN \"Valid\"\n    ELSE\n        RETURN \"Invalid\"\n    END IF\nEND FUNCTION\n\n// Use it\nSET result = validateRegistration(\"user@email.com\", \"secret123\")\nPRINT result  // Output: Valid",
+          "language": "pseudocode",
+          "label": "Pseudocode - Real-World Validation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Function Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Function Basics",
+      "description": "Test your understanding of function declaration, parameters, and return values",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-func-mid-1",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "FUNCTION greet(name):\n    PRINT \"Hello, \" + name\nEND FUNCTION\n\ngreet(\"Ali\")",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Hello, Ali",
+            "Hello, name",
+            "greet(\"Ali\")",
+            "Nothing is printed"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The function receives \"Ali\" as the argument, which replaces the parameter \"name\", so it prints \"Hello, Ali\".",
+          "points": 1
+        },
+        {
+          "id": "q-func-mid-2",
+          "type": "code-output",
+          "question": "What is the value of result?",
+          "codeSnippet": {
+            "code": "FUNCTION add(a, b):\n    RETURN a + b\nEND FUNCTION\n\nSET result = add(5, 3)",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "5",
+            "3",
+            "8",
+            "undefined"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The function adds 5 + 3 and returns 8, which is stored in the variable result.",
+          "points": 1
+        },
+        {
+          "id": "q-func-mid-3",
+          "type": "error-identification",
+          "question": "What is wrong with this code?",
+          "codeSnippet": {
+            "code": "FUNCTION multiply(x, y):\n    SET result = x * y\nEND FUNCTION\n\nSET answer = multiply(4, 5)\nPRINT answer",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The function name is invalid",
+            "The function doesn't return the result",
+            "Too many parameters",
+            "The code is correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The function calculates the result but never returns it. It should have \"RETURN result\" before END FUNCTION.",
+          "points": 1
+        },
+        {
+          "id": "q-func-mid-4",
+          "type": "logic-analysis",
+          "question": "How many times will \"Hello\" be printed?",
+          "codeSnippet": {
+            "code": "FUNCTION sayHello():\n    PRINT \"Hello\"\nEND FUNCTION\n\nsayHello()\nsayHello()\nsayHello()",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "0 times",
+            "1 time",
+            "2 times",
+            "3 times"
+          ],
+          "correctAnswer": 3,
+          "explanation": "The function is called 3 times, so \"Hello\" is printed 3 times.",
+          "points": 1
+        },
+        {
+          "id": "q-func-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Which keyword is used to send a value back from a function?",
+          "codeSnippet": {
+            "code": "FUNCTION calculate(x):\n    SET result = x * 2\n    _____ result\nEND FUNCTION",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "PRINT",
+            "RETURN",
+            "SEND",
+            "OUTPUT"
+          ],
+          "correctAnswer": 1,
+          "explanation": "RETURN is the keyword used to send a value back from a function to the caller.",
+          "points": 1
+        },
+        {
+          "id": "q-func-mid-6",
+          "type": "logic-analysis",
+          "question": "What happens after a RETURN statement executes?",
+          "codeSnippet": {
+            "code": "FUNCTION test():\n    PRINT \"Line 1\"\n    RETURN \"Done\"\n    PRINT \"Line 2\"\nEND FUNCTION\n\ntest()",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Both lines are printed",
+            "Only \"Line 1\" is printed",
+            "Only \"Line 2\" is printed",
+            "Nothing is printed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "RETURN immediately exits the function, so \"Line 2\" never executes. Only \"Line 1\" is printed.",
+          "points": 1
+        },
+        {
+          "id": "q-func-mid-7",
+          "type": "code-output",
+          "question": "What is the output?",
+          "codeSnippet": {
+            "code": "FUNCTION double(num):\n    RETURN num * 2\nEND FUNCTION\n\nPRINT double(5) + double(3)",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "8",
+            "16",
+            "10",
+            "30"
+          ],
+          "correctAnswer": 1,
+          "explanation": "double(5) returns 10, double(3) returns 6, and 10 + 6 = 16.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Function Scope: Where Variables Live",
+    "order": 7,
+    "content": {
+      "text": "**Scope** determines where a variable can be accessed in your code. Understanding scope is crucial for writing bug-free functions.\n\n## Two Types of Scope\n\n### 1. Local Scope (Inside a Function)\nVariables declared *inside* a function only exist within that function. They are created when the function runs and destroyed when it ends.\n\n### 2. Global Scope (Outside Functions)\nVariables declared *outside* all functions can be accessed from anywhere in your code.\n\n## Analogy\n\nThink of scope like rooms in a house:\n- **Local variables** are like items in a bedroom, only accessible when you're in that room\n- **Global variables** are like items in the living room, accessible from anywhere in the house\n\n## The Scope Rule\n\n**Functions can READ global variables, but it's best practice to pass them as parameters instead.**\n\n## Common Scope Mistakes\n\n1. **Trying to access local variables outside the function**\n - Results in an error: \"variable not defined\"\n\n2. **Accidentally creating global variables**\n - Forgetting to declare a variable inside a function\n\n3. **Variable name conflicts**\n - Using the same name for local and global variables (confusing!)\n\n## Best Practice\n\n**Minimize global variables.** Pass data through parameters instead. This makes functions more predictable and easier to test.",
+      "codeSnippets": [
+        {
+          "code": "// Local scope example\nFUNCTION calculate():\n    SET localVar = 10  // Only exists inside this function\n    PRINT localVar\nEND FUNCTION\n\ncalculate()  // Output: 10\n\nPRINT localVar  // ERROR! localVar doesn't exist here",
+          "language": "pseudocode",
+          "label": "Pseudocode - Local Scope"
+        },
+        {
+          "code": "// Global scope example\nSET globalVar = 100  // Exists everywhere\n\nFUNCTION showGlobal():\n    PRINT globalVar  // Can access global variable\nEND FUNCTION\n\nshowGlobal()  // Output: 100\nPRINT globalVar  // Output: 100 (works here too)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Global Scope"
+        },
+        {
+          "code": "// Local vs Global - name conflict\nSET count = 5  // Global variable\n\nFUNCTION test():\n    SET count = 10  // Local variable (different from global!)\n    PRINT \"Inside function: \" + count\nEND FUNCTION\n\ntest()  // Output: Inside function: 10\nPRINT \"Outside function: \" + count  // Output: Outside function: 5",
+          "language": "pseudocode",
+          "label": "Pseudocode - Scope Conflict"
+        },
+        {
+          "code": "// Best practice: Use parameters instead of globals\nSET taxRate = 0.11  // Global\n\n// BAD: Function relies on global variable\nFUNCTION calculateTaxBad(price):\n    RETURN price * taxRate  // Uses global\nEND FUNCTION\n\n// GOOD: Function receives everything it needs\nFUNCTION calculateTaxGood(price, rate):\n    RETURN price * rate  // Uses parameter\nEND FUNCTION\n\n// Now the function is more flexible and testable\nSET tax1 = calculateTaxGood(100000, 0.11)\nSET tax2 = calculateTaxGood(100000, 0.15)  // Can use different rates!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Best Practice"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Default Parameters: Making Arguments Optional",
+    "order": 8,
+    "content": {
+      "text": "Sometimes you want a parameter to have a **default value** if the caller doesn't provide one. This makes functions more flexible and easier to use.\n\n## Syntax for Default Parameters\n\n```\nFUNCTION functionName(param1, param2 = defaultValue):\n    // if param2 is not provided, it uses defaultValue\nEND FUNCTION\n```\n\n## When to Use Default Parameters\n\n1. **Common default values**\n - Tax rate that's usually 11% but can be changed\n - Page size that's usually 10 items but can be customized\n\n2. **Optional features**\n - Formatting options that aren't always needed\n - Configuration settings with sensible defaults\n\n3. **Backward compatibility**\n - Adding new parameters without breaking existing code\n\n## Important Rules\n\n1. **Default parameters must come AFTER required parameters**\n - `FUNCTION test(required, optional = 10)` (correct)\n - `FUNCTION test(optional = 10, required)` (wrong)\n\n2. **You can have multiple default parameters**\n - `FUNCTION test(a, b = 5, c = 10)` (correct)\n\n## Best Practice\n\nUse default parameters for values that are almost always the same, but might occasionally need to be different.",
+      "codeSnippets": [
+        {
+          "code": "// Function with default parameter\nFUNCTION greet(name, greeting = \"Hello\"):\n    PRINT greeting + \", \" + name + \"!\"\nEND FUNCTION\n\n// Call with both arguments\ngreet(\"Ali\", \"Good morning\")\n// Output: Good morning, Ali!\n\n// Call with only required argument (uses default)\ngreet(\"Budi\")\n// Output: Hello, Budi!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Default Parameters"
+        },
+        {
+          "code": "// Real-world example: Calculate tax with default rate\nFUNCTION calculateTotal(price, taxRate = 0.11):\n    SET tax = price * taxRate\n    SET total = price + tax\n    RETURN total\nEND FUNCTION\n\n// Use default tax rate (11%)\nSET total1 = calculateTotal(100000)\nPRINT total1  // Output: 111000\n\n// Use custom tax rate (15%)\nSET total2 = calculateTotal(100000, 0.15)\nPRINT total2  // Output: 115000",
+          "language": "pseudocode",
+          "label": "Pseudocode - Tax Calculation with Default"
+        },
+        {
+          "code": "// Multiple default parameters\nFUNCTION formatPrice(amount, currency = \"Rp\", decimals = 0):\n    SET formatted = currency + \" \" + ROUND(amount, decimals)\n    RETURN formatted\nEND FUNCTION\n\n// Use all defaults\nPRINT formatPrice(150000)\n// Output: Rp 150000\n\n// Override currency\nPRINT formatPrice(150000, \"$\")\n// Output: $ 150000\n\n// Override currency and decimals\nPRINT formatPrice(150000, \"$\", 2)\n// Output: $ 150000.00",
+          "language": "pseudocode",
+          "label": "Pseudocode - Multiple Defaults"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Common Function Patterns and Best Practices",
+    "order": 9,
+    "content": {
+      "text": "Let's look at common patterns and best practices that will make your functions clean, maintainable, and professional.\n\n## 1. Guard Clauses (Early Returns)\n\nInstead of nesting IF statements, return early when conditions aren't met. This makes code easier to read.\n\n## 2. Pure Functions\n\nA **pure function**:\n- Always returns the same output for the same input\n- Has no side effects (doesn't modify external state)\n- Doesn't depend on external state\n\nPure functions are easier to test and debug.\n\n## 3. Function Naming Conventions\n\nGood function names should:\n- Start with a **verb** (what the function does)\n- Be descriptive but concise\n- Use camelCase\n\n**Examples:**\n- `calculateTotal()` (correct)\n- `getUserById()` (correct)\n- `isValidEmail()` (correct)\n- `sendEmail()` (correct)\n- `total()` (not descriptive)\n- `x()` (meaningless)\n\n## 4. Keep Functions Small\n\nA function should do **one thing** and do it well. If a function is more than 20-30 lines, consider breaking it into smaller functions.\n\n## 5. Avoid Too Many Parameters\n\nIf a function needs more than 3-4 parameters, consider:\n- Grouping related parameters into an object\n- Breaking the function into smaller functions\n- Rethinking the design\n\n## Common Anti-Patterns to Avoid\n\n1. **Functions that do too much**\n - One function that validates, calculates, saves, and sends email\n\n2. **Functions with side effects**\n - Modifying global variables unexpectedly\n - Changing input parameters\n\n3. **Unclear function names**\n - `process()`, `handle()`, `doStuff()`\n\n4. **Functions that are too long**\n - More than 50 lines usually means it should be split\n\n## The Boy Scout Rule\n\n\"Leave the code cleaner than you found it.\" When you see a function that could be improved, improve it!",
+      "codeSnippets": [
+        {
+          "code": "// BAD: Nested IF statements\nFUNCTION processOrder(order):\n    IF order is not null THEN\n        IF order.items.length > 0 THEN\n            IF order.total > 0 THEN\n                // process order\n                RETURN \"Success\"\n            ELSE\n                RETURN \"Invalid total\"\n            END IF\n        ELSE\n            RETURN \"No items\"\n        END IF\n    ELSE\n        RETURN \"Order is null\"\n    END IF\nEND FUNCTION",
+          "language": "pseudocode",
+          "label": "Pseudocode - Bad (Nested IFs)"
+        },
+        {
+          "code": "// GOOD: Guard clauses (early returns)\nFUNCTION processOrder(order):\n    // Check conditions early and return\n    IF order is null THEN\n        RETURN \"Order is null\"\n    END IF\n    \n    IF order.items.length == 0 THEN\n        RETURN \"No items\"\n    END IF\n    \n    IF order.total <= 0 THEN\n        RETURN \"Invalid total\"\n    END IF\n    \n    // Main logic is not nested\n    // process order\n    RETURN \"Success\"\nEND FUNCTION",
+          "language": "pseudocode",
+          "label": "Pseudocode - Good (Guard Clauses)"
+        },
+        {
+          "code": "// Pure function example\nFUNCTION calculateDiscount(price, percent):\n    // Always returns same output for same input\n    // Doesn't modify anything outside\n    // Doesn't depend on external state\n    RETURN price * (percent / 100)\nEND FUNCTION\n\n// This is predictable and easy to test\nSET discount1 = calculateDiscount(1000, 10)  // Always 100\nSET discount2 = calculateDiscount(1000, 10)  // Always 100",
+          "language": "pseudocode",
+          "label": "Pseudocode - Pure Function"
+        },
+        {
+          "code": "// Impure function example (has side effects)\nSET totalDiscount = 0  // Global variable\n\nFUNCTION calculateDiscountImpure(price, percent):\n    SET discount = price * (percent / 100)\n    totalDiscount = totalDiscount + discount  // Modifies global!\n    RETURN discount\nEND FUNCTION\n\n// This is unpredictable - depends on external state\nSET d1 = calculateDiscountImpure(1000, 10)  // totalDiscount = 100\nSET d2 = calculateDiscountImpure(1000, 10)  // totalDiscount = 200 (different!)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Impure Function (Avoid)"
+        },
+        {
+          "code": "// Good function naming examples\nFUNCTION calculateTax(amount)           // Clear: calculates tax\nFUNCTION getUserById(id)                // Clear: gets a user\nFUNCTION isValidEmail(email)            // Clear: checks validity\nFUNCTION sendWelcomeEmail(user)         // Clear: sends email\nFUNCTION formatCurrency(amount)         // Clear: formats money\n\n// Bad function naming examples\nFUNCTION process(data)                  // Vague: process what?\nFUNCTION doStuff()                      // Meaningless\nFUNCTION x(a, b)                        // Cryptic\nFUNCTION manager()                      // Not a verb",
+          "language": "pseudocode",
+          "label": "Pseudocode - Naming Conventions"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Shopping Cart System",
+    "order": 10,
+    "content": {
+      "text": "Let's build a complete shopping cart system that demonstrates all the function concepts we've learned. This example shows how multiple functions work together to create a real application.\n\n## System Requirements\n\nOur shopping cart needs to:\n1. Calculate item subtotals (price × quantity)\n2. Apply discounts based on quantity\n3. Calculate tax\n4. Calculate shipping based on total weight\n5. Calculate final total\n6. Format prices for display\n\n## Key Concepts Demonstrated\n\n- Multiple functions working together\n- Function composition (using output of one function as input to another)\n- Parameters and return values\n- Default parameters\n- Pure functions\n- Clear naming conventions\n- Single responsibility principle\n\n## Notice How:\n\n1. Each function does ONE thing\n2. Functions are small and focused\n3. Functions are reusable\n4. Names clearly describe what each function does\n5. We can test each function independently\n6. Changing one function doesn't break others",
+      "codeSnippets": [
+        {
+          "code": "// Shopping Cart System - Complete Example\n\n// 1. Calculate subtotal for an item\nFUNCTION calculateItemSubtotal(price, quantity):\n    RETURN price * quantity\nEND FUNCTION\n\n// 2. Calculate discount based on quantity\nFUNCTION calculateQuantityDiscount(subtotal, quantity):\n    IF quantity >= 10 THEN\n        RETURN subtotal * 0.15  // 15% discount\n    ELSE IF quantity >= 5 THEN\n        RETURN subtotal * 0.10  // 10% discount\n    ELSE\n        RETURN 0  // No discount\n    END IF\nEND FUNCTION\n\n// 3. Calculate tax\nFUNCTION calculateTax(amount, taxRate = 0.11):\n    RETURN amount * taxRate\nEND FUNCTION\n\n// 4. Calculate shipping based on weight\nFUNCTION calculateShipping(weight):\n    IF weight <= 1 THEN\n        RETURN 10000  // Light package\n    ELSE IF weight <= 5 THEN\n        RETURN 25000  // Medium package\n    ELSE\n        RETURN 50000  // Heavy package\n    END IF\nEND FUNCTION\n\n// 5. Format price for display\nFUNCTION formatPrice(amount):\n    RETURN \"Rp \" + ROUND(amount, 0)\nEND FUNCTION",
+          "language": "pseudocode",
+          "label": "Pseudocode - Helper Functions"
+        },
+        {
+          "code": "// 6. Main function that uses all helpers\nFUNCTION calculateOrderTotal(price, quantity, weight):\n    // Calculate subtotal\n    SET subtotal = calculateItemSubtotal(price, quantity)\n    \n    // Calculate and apply discount\n    SET discount = calculateQuantityDiscount(subtotal, quantity)\n    SET subtotalAfterDiscount = subtotal - discount\n    \n    // Calculate tax\n    SET tax = calculateTax(subtotalAfterDiscount)\n    \n    // Calculate shipping\n    SET shipping = calculateShipping(weight)\n    \n    // Calculate final total\n    SET total = subtotalAfterDiscount + tax + shipping\n    \n    // Return detailed breakdown\n    RETURN {\n        subtotal: subtotal,\n        discount: discount,\n        subtotalAfterDiscount: subtotalAfterDiscount,\n        tax: tax,\n        shipping: shipping,\n        total: total\n    }\nEND FUNCTION",
+          "language": "pseudocode",
+          "label": "Pseudocode - Main Calculation Function"
+        },
+        {
+          "code": "// Using the shopping cart system\n\n// Example 1: Small order\nSET order1 = calculateOrderTotal(100000, 2, 0.5)\n\nPRINT \"=== Order 1 ===\"\nPRINT \"Subtotal: \" + formatPrice(order1.subtotal)\nPRINT \"Discount: \" + formatPrice(order1.discount)\nPRINT \"After Discount: \" + formatPrice(order1.subtotalAfterDiscount)\nPRINT \"Tax: \" + formatPrice(order1.tax)\nPRINT \"Shipping: \" + formatPrice(order1.shipping)\nPRINT \"TOTAL: \" + formatPrice(order1.total)\n\n// Output:\n// === Order 1 ===\n// Subtotal: Rp 200000\n// Discount: Rp 0\n// After Discount: Rp 200000\n// Tax: Rp 22000\n// Shipping: Rp 10000\n// TOTAL: Rp 232000",
+          "language": "pseudocode",
+          "label": "Pseudocode - Example 1 (Small Order)"
+        },
+        {
+          "code": "// Example 2: Large order with discount\nSET order2 = calculateOrderTotal(50000, 12, 3)\n\nPRINT \"=== Order 2 ===\"\nPRINT \"Subtotal: \" + formatPrice(order2.subtotal)\nPRINT \"Discount: \" + formatPrice(order2.discount)\nPRINT \"After Discount: \" + formatPrice(order2.subtotalAfterDiscount)\nPRINT \"Tax: \" + formatPrice(order2.tax)\nPRINT \"Shipping: \" + formatPrice(order2.shipping)\nPRINT \"TOTAL: \" + formatPrice(order2.total)\n\n// Output:\n// === Order 2 ===\n// Subtotal: Rp 600000\n// Discount: Rp 90000 (15% for 12 items)\n// After Discount: Rp 510000\n// Tax: Rp 56100\n// Shipping: Rp 25000\n// TOTAL: Rp 591100",
+          "language": "pseudocode",
+          "label": "Pseudocode - Example 2 (Large Order)"
+        },
+        {
+          "code": "// Benefits of this approach:\n\n// 1. Easy to test individual functions\nSET testSubtotal = calculateItemSubtotal(1000, 5)\n// Expected: 5000\n\n// 2. Easy to modify one part without breaking others\n// Want to change discount rules? Just modify calculateQuantityDiscount()\n\n// 3. Easy to reuse functions\nSET tax1 = calculateTax(100000)      // Use default rate\nSET tax2 = calculateTax(100000, 0.15) // Use custom rate\n\n// 4. Easy to add new features\nFUNCTION calculateLoyaltyPoints(total):\n    RETURN FLOOR(total / 10000)  // 1 point per 10,000\nEND FUNCTION\n\n// 5. Code is self-documenting\n// Function names tell you exactly what they do!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Benefits"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Functions Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Functions Mastery",
+      "description": "Test your complete understanding of functions, parameters, return values, and best practices",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-func-end-1",
+          "type": "code-output",
+          "question": "What is the final output?",
+          "codeSnippet": {
+            "code": "FUNCTION calculate(x):\n    RETURN x * 2\nEND FUNCTION\n\nSET a = calculate(5)\nSET b = calculate(a)\nPRINT b",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "5",
+            "10",
+            "20",
+            "40"
+          ],
+          "correctAnswer": 2,
+          "explanation": "calculate(5) returns 10, stored in a. Then calculate(10) returns 20, stored in b. So b is 20.",
+          "points": 1
+        },
+        {
+          "id": "q-func-end-2",
+          "type": "error-identification",
+          "question": "What is the problem with this function?",
+          "codeSnippet": {
+            "code": "FUNCTION calculateTotal(price, quantity):\n    SET total = price * quantity\n    PRINT \"Total: \" + total\nEND FUNCTION\n\nSET orderTotal = calculateTotal(1000, 5)\nSET grandTotal = orderTotal + 100",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the issue"
+          },
+          "options": [
+            "Function has too many parameters",
+            "Function prints instead of returning",
+            "Variable names are unclear",
+            "The code is correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The function prints the total but doesn't return it, so orderTotal is undefined and can't be used in calculations.",
+          "points": 1
+        },
+        {
+          "id": "q-func-end-3",
+          "type": "logic-analysis",
+          "question": "What is the value of result?",
+          "codeSnippet": {
+            "code": "FUNCTION test(x, y = 10):\n    RETURN x + y\nEND FUNCTION\n\nSET result = test(5)",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "5",
+            "10",
+            "15",
+            "Error: missing argument"
+          ],
+          "correctAnswer": 2,
+          "explanation": "y has a default value of 10, so test(5) is equivalent to test(5, 10), which returns 15.",
+          "points": 1
+        },
+        {
+          "id": "q-func-end-4",
+          "type": "code-output",
+          "question": "How many times is \"Hello\" printed?",
+          "codeSnippet": {
+            "code": "FUNCTION greet():\n    PRINT \"Hello\"\n    RETURN \"Done\"\n    PRINT \"Hello\"\nEND FUNCTION\n\ngreet()\ngreet()",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "0 times",
+            "2 times",
+            "4 times",
+            "6 times"
+          ],
+          "correctAnswer": 1,
+          "explanation": "RETURN exits the function immediately, so the second PRINT never executes. The function is called twice, so \"Hello\" prints 2 times total.",
+          "points": 1
+        },
+        {
+          "id": "q-func-end-5",
+          "type": "logic-analysis",
+          "question": "Which function follows best practices?",
+          "codeSnippet": {
+            "code": "// Option A\nFUNCTION process(x, y, z):\n    // calculates, validates, saves, sends email\nEND FUNCTION\n\n// Option B\nFUNCTION calculateTax(amount):\n    RETURN amount * 0.11\nEND FUNCTION\n\n// Option C\nFUNCTION x(a):\n    RETURN a * 2\nEND FUNCTION\n\n// Option D\nFUNCTION getData():\n    PRINT data\nEND FUNCTION",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A - handles everything",
+            "Option B - single responsibility, clear name",
+            "Option C - short and simple",
+            "Option D - shows the data"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B follows best practices: single responsibility, clear descriptive name, returns a value, and is a pure function.",
+          "points": 1
+        },
+        {
+          "id": "q-func-end-6",
+          "type": "logic-analysis",
+          "question": "What is the scope of variable \"temp\"?",
+          "codeSnippet": {
+            "code": "SET global = 100\n\nFUNCTION calculate():\n    SET temp = 50\n    RETURN temp * 2\nEND FUNCTION\n\ncalculate()\nPRINT temp",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Global - accessible everywhere",
+            "Local - only inside calculate()",
+            "Both global and local",
+            "Undefined"
+          ],
+          "correctAnswer": 1,
+          "explanation": "temp is declared inside the function, so it has local scope and only exists within calculate(). Trying to print it outside causes an error.",
+          "points": 1
+        },
+        {
+          "id": "q-func-end-7",
+          "type": "multiple-choice-code",
+          "question": "Which is the correct way to call this function?",
+          "codeSnippet": {
+            "code": "FUNCTION calculateDiscount(price, percent):\n    RETURN price * (percent / 100)\nEND FUNCTION\n\n// Which call is correct?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "calculateDiscount(1000)",
+            "calculateDiscount(1000, 10)",
+            "calculateDiscount(percent: 10, price: 1000)",
+            "calculateDiscount[1000, 10]"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The function requires two parameters, so you must provide both arguments in the correct order: price first, then percent.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-on: Create a Temperature Converter",
+    "order": 12,
+    "content": {
+      "instructions": "Create reusable functions to convert temperatures between Celsius and Fahrenheit. This exercise will help you practice writing functions with parameters and return values.",
+      "guidanceSteps": [
+        "Create a function called celsiusToFahrenheit that takes a Celsius temperature and returns Fahrenheit",
+        "Create a function called fahrenheitToCelsius that takes a Fahrenheit temperature and returns Celsius",
+        "Test both functions with sample temperatures",
+        "Display the results in a user-friendly format",
+        "Use the formulas: F = (C × 9/5) + 32 and C = (F - 32) × 5/9"
+      ],
+      "starterCode": "// Temperature Converter Exercise\n\n// Function 1: Convert Celsius to Fahrenheit\nFUNCTION celsiusToFahrenheit(celsius):\n    // Your code here\n    // Formula: F = (C × 9/5) + 32\n    RETURN fahrenheit\nEND FUNCTION\n\n// Function 2: Convert Fahrenheit to Celsius\nFUNCTION fahrenheitToCelsius(fahrenheit):\n    // Your code here\n    // Formula: C = (F - 32) × 5/9\n    RETURN celsius\nEND FUNCTION\n\n// Test your functions\nSET tempC = 25\nSET tempF = 77\n\n// Call functions and display results\nPRINT tempC + \"°C = \" + celsiusToFahrenheit(tempC) + \"°F\"\nPRINT tempF + \"°F = \" + fahrenheitToCelsius(tempF) + \"°C\"",
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "hints": [
+        "Remember to use the RETURN statement to send the calculated value back",
+        "The parameter name (celsius or fahrenheit) is just a placeholder - you can use it in your calculations",
+        "Make sure to follow the order of operations: multiplication/division before addition/subtraction",
+        "Test with known values: 0°C = 32°F, 100°C = 212°F, 25°C = 77°F",
+        "You can use decimal numbers in your calculations (e.g., 9/5 = 1.8)"
+      ],
+      "expectedOutput": "25°C = 77°F\n77°F = 25°C\n\nAdditional test cases:\n0°C = 32°F\n100°C = 212°F\n32°F = 0°C\n212°F = 100°C"
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Congratulations! You've learned one of the most fundamental concepts in programming: functions. Functions are the building blocks that let you write clean, reusable, and maintainable code. Keep practicing, and soon writing functions will become second nature!",
+      "reviewQuestions": [
+        "What is a function and why is it important?",
+        "What is the difference between parameters and arguments?",
+        "What does the RETURN statement do?",
+        "What is the difference between PRINT and RETURN?",
+        "What is function scope and why does it matter?",
+        "What are default parameters and when should you use them?",
+        "What makes a function \"pure\"?",
+        "What is the DRY principle and how do functions help achieve it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write a function called `calculateArea` that takes length and width as parameters and returns the area of a rectangle.",
+        "**Exercise 2:** Write a function called `isEven` that takes a number as a parameter and returns true if the number is even, false if odd.",
+        "**Exercise 3:** Write a function called `getGrade` that takes a score (0-100) as a parameter and returns a letter grade (A, B, C, D, or F).",
+        "**Exercise 4:** Write a function called `formatName` that takes firstName and lastName as parameters and returns the full name in the format \"LASTNAME, Firstname\" (last name in uppercase, first name with only first letter capitalized)."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Create a function called `calculateBMI` that takes weight (kg) and height (meters) as parameters, calculates BMI (weight / height²), and returns a string describing the category: \"Underweight\", \"Normal\", \"Overweight\", or \"Obese\".",
+        "**Challenge 2:** Write a function called `isPalindrome` that takes a string as a parameter and returns true if it reads the same forwards and backwards (ignore spaces and case). Example: \"Madam\" -> true, \"Hello\" -> false.",
+        "**Challenge 3:** Create a function called `calculateCompoundInterest` that takes principal amount, annual interest rate, number of times interest is compounded per year, and number of years. Return the final amount using the compound interest formula.",
+        "**Challenge 4:** Write a function called `findLargest` that takes three numbers as parameters and returns the largest one without using any built-in max() function. Use only IF statements and comparison operators."
+      ],
+      "explorationQuestions": [
+        "How would you design a function that needs to return multiple values? What are the different approaches?",
+        "When should you use global variables vs passing parameters? What are the trade-offs?",
+        "How do functions help with debugging and testing? Can you think of a real-world example?",
+        "What happens if you call a function before it's declared? Does the order matter in your programming language?"
+      ],
+      "keyPoints": [
+        "Functions are reusable blocks of code that perform specific tasks",
+        "Parameters allow you to pass data into functions; arguments are the actual values passed",
+        "RETURN sends a value back to the caller and exits the function immediately",
+        "Local variables exist only inside functions; global variables exist everywhere",
+        "Default parameters make arguments optional with sensible defaults",
+        "Pure functions always return the same output for the same input and have no side effects",
+        "Follow the DRY principle: Don't Repeat Yourself - write code once, reuse it everywhere",
+        "Good function names start with verbs and clearly describe what the function does"
+      ]
+    }
+  }
+]

@@ -1,0 +1,522 @@
+[
+  {
+    "id": "module-2-week-4-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Problem with Hardcoded Data",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: ORM Concepts] -> [Part 1B: DB Config Hands-on] -> [Part 2A: ORM vs Raw SQL Theory] -> [Part 2B: ORM Comparison Hands-on]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------|---------------------------------------|\n| 25 min | Part 1A: What is an ORM? | Theory + discussion |\n| 25 min | Part 1B: Database Config | Guided coding — connect Flask to DB |\n| 10 min | Break | — |\n| 25 min | Part 2A: ORM vs Raw SQL | Theory + side-by-side comparison |\n| 25 min | Part 2B: ORM Comparison | Guided hands-on — insert & fetch |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## The Hardcoded Product Problem\n\nImagine you built a simple Flask store app. It looks something like this:\n\n```python\nproducts = [\n    {\"id\": 1, \"name\": \"Laptop\", \"price\": 999.99},\n    {\"id\": 2, \"name\": \"Mouse\", \"price\": 29.99},\n    {\"id\": 3, \"name\": \"Keyboard\", \"price\": 49.99},\n]\n\n@app.route('/products')\ndef get_products():\n    return jsonify(products)\n```\n\n**Discussion (5 min):** Answer these questions:\n1. What happens to the `products` list when the Flask server restarts?\n2. What happens if 1,000 users submit new products at the same time?\n3. If two developers are working on the app simultaneously, how do they share the same data?\n\nThink about these problems. By the end of this lecture, you'll understand why a **persistent, concurrent database connection** is the only real solution.",
+      "learningObjectives": [
+        "Understand what an ORM is and why it's useful for database interaction",
+        "Install and configure Flask-SQLAlchemy with psycopg2-binary",
+        "Set up SQLALCHEMY_DATABASE_URI to connect Flask to PostgreSQL",
+        "Initialize and verify a live database connection with db = SQLAlchemy(app)",
+        "Compare raw SQL queries with SQLAlchemy ORM equivalents side by side"
+      ],
+      "context": "In real-world backend development, applications must persist data across restarts and handle concurrent requests safely, both of which require a proper database connection. SQLAlchemy is the industry-standard Python ORM that bridges Flask and PostgreSQL, letting you write clean Python code instead of raw SQL strings.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is an ORM?",
+    "order": 2,
+    "content": {
+      "text": "## ORM: Object-Relational Mapper\n\nAn **ORM (Object-Relational Mapper)** is a tool that lets you interact with a relational database using your programming language's objects, instead of writing raw SQL strings.\n\n### The Translator Analogy\n\nImagine you need to communicate with someone who only speaks French, but you only speak English.\n\n| Without ORM | With ORM |\n|-------------|----------|\n| You write raw SQL (the \"foreign language\") | You write Python objects (your native language) |\n| You must know exact SQL syntax | The ORM translates Python SQL for you |\n| Typos in SQL strings crash at runtime | Python syntax errors are caught early |\n| Database-specific SQL may not port | ORM can switch databases with a config change |\n\n> **Analogy:** Raw SQL is like writing a letter in a foreign language yourself. An ORM is like having a professional translator, you speak naturally, and the translator handles the rest.\n\n### What Problem Does it Solve?\n\nWithout ORM:\n```python\n# Error-prone, database-specific, hard to refactor\ncursor.execute(\"INSERT INTO products (name, price) VALUES (%s, %s)\", (name, price))\n```\n\nWith ORM:\n```python\n# Clean, Pythonic, refactor-friendly\nproduct = Product(name=name, price=price)\ndb.session.add(product)\ndb.session.commit()\n```\n\n### ORM Key Concepts\n\n| Concept | What it means |\n|---------|--------------|\n| **Model** | A Python class that maps to a database table |\n| **Instance** | A Python object that represents one database row |\n| **Session** | The \"workspace\" where changes are tracked before committing |\n| **Query** | A Python method call that generates and runs a SQL SELECT |\n\n**Best Practice:** ORMs don't replace understanding SQL, they abstract it. When performance matters, knowing the underlying SQL the ORM generates is critical.\n\n**Warning:** ORM is not always faster than raw SQL. For complex analytics queries, raw SQL or hybrid approaches are often better.",
+      "codeSnippets": [
+        {
+          "code": "# Without ORM — raw SQL with psycopg2\nimport psycopg2\n\nconn = psycopg2.connect(\"postgresql://user:pass@localhost/mydb\")\ncursor = conn.cursor()\n\n# Insert\ncursor.execute(\"INSERT INTO products (name, price) VALUES (%s, %s)\", (\"Laptop\", 999.99))\nconn.commit()\n\n# Fetch all\ncursor.execute(\"SELECT id, name, price FROM products\")\nrows = cursor.fetchall()\nprint(rows)  # [(1, 'Laptop', 999.99), ...]\n\ncursor.close()\nconn.close()",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Raw SQL with psycopg2"
+        },
+        {
+          "code": "# With ORM — SQLAlchemy + Flask-SQLAlchemy\nfrom flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy(app)\n\nclass Product(db.Model):\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100))\n    price = db.Column(db.Float)\n\n# Insert\nproduct = Product(name=\"Laptop\", price=999.99)\ndb.session.add(product)\ndb.session.commit()\n\n# Fetch all\nproducts = Product.query.all()\nprint(products)  # [<Product 1>, <Product 2>, ...]",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "SQLAlchemy ORM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "SQLAlchemy & Flask-SQLAlchemy",
+    "order": 3,
+    "content": {
+      "text": "## Two Libraries, One Goal\n\nWhen working with Flask and PostgreSQL, you need **two separate packages**:\n\n| Package | Role |\n|---------|------|\n| `SQLAlchemy` | The core ORM engine — handles SQL generation, sessions, connections |\n| `Flask-SQLAlchemy` | Flask integration wrapper — binds SQLAlchemy to your Flask app instance |\n| `psycopg2-binary` | The PostgreSQL adapter — the actual driver that talks to Postgres |\n\n> **Think of it like:** SQLAlchemy is the engine, Flask-SQLAlchemy is the dashboard that plugs it into your Flask car, and psycopg2-binary is the fuel line to PostgreSQL.\n\n### Installation\n\n```bash\npip install flask-sqlalchemy psycopg2-binary\n```\n\nAfter installing, update your `requirements.txt`:\n\n```bash\npip freeze > requirements.txt\n```\n\nYour `requirements.txt` should now include entries like:\n```text\nFlask==3.0.0\nFlask-SQLAlchemy==3.1.1\nSQLAlchemy==2.0.23\npsycopg2-binary==2.9.9\n```\n\n### What Each Package Does at Runtime\n\n```\nYour Python Code\n      ↓\nFlask-SQLAlchemy   ← binds SQLAlchemy to Flask app context\n      ↓\nSQLAlchemy Core    ← generates SQL, manages sessions, connection pool\n      ↓\npsycopg2-binary    ← sends SQL to PostgreSQL over a TCP connection\n      ↓\nPostgreSQL Database\n```\n\n**Best Practice:** Always pin package versions in `requirements.txt` to avoid breaking changes when deploying or sharing the project.\n\n**Warning:** Use `psycopg2-binary` for development (it bundles its own C extensions). In production, some teams prefer `psycopg2` (compiled from source) for better performance, but `psycopg2-binary` works perfectly for this course."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Flask App Configuration for SQLAlchemy",
+    "order": 4,
+    "content": {
+      "text": "## Configuring Flask to Use a Database\n\nFlask stores app-level settings in `app.config`, a dictionary-like object. SQLAlchemy reads two keys from it:\n\n| Config Key | Purpose | Example Value |\n|-----------|---------|---------------|\n| `SQLALCHEMY_DATABASE_URI` | The connection string — where and how to reach the database | `\"postgresql://user:pass@localhost/mydb\"` |\n| `SQLALCHEMY_TRACK_MODIFICATIONS` | Suppress a memory overhead warning (set to `False`) | `False` |\n\n### The Connection String Format\n\n```\npostgresql://username:password@host:port/database_name\n              ↑         ↑        ↑    ↑    ↑\n              |         |        |    |    └── Database name (created in pgAdmin)\n              |         |        |    └─────── Port (default: 5432, can omit)\n              |         |        └──────────── Host (localhost for local dev)\n              |         └───────────────────── PostgreSQL password\n              └─────────────────────────────── PostgreSQL username\n```\n\n### Common Connection String Examples\n\n```python\n# Local development (default PostgreSQL setup)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/store_db'\n\n# With explicit port\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost:5432/store_db'\n\n# Using environment variable (best practice for production)\nimport os\napp.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'postgresql://postgres:password@localhost/store_db')\n```\n\n**Best Practice:** Never hardcode passwords in your code. Use environment variables. For now in development, hardcoding is acceptable, but we'll switch to env vars in a later lecture.\n\n**Warning:** The database must already exist in PostgreSQL before Flask can connect. Create it in pgAdmin first, then set the URI.\n\n### Minimal App Setup\n\n```python\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\n\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/store_db'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\n\ndb = SQLAlchemy(app)\n```\n\nThe `db` object is your gateway to the database, you'll use it to define models, run queries, and manage sessions throughout the app."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Configure the Database Connection",
+    "order": 5,
+    "content": {
+      "instructions": "You will configure a Flask app to connect to a local PostgreSQL database created in pgAdmin. By the end, the app runs without errors, confirming a live database connection.",
+      "guidanceSteps": [
+        "Step 1: Open pgAdmin, create a new database called store_db (right-click Databases -> Create -> Database)",
+        "Step 2: In your Flask project, install the required packages: pip install flask-sqlalchemy psycopg2-binary",
+        "Step 3: Update app.py, add the SQLALCHEMY_DATABASE_URI config pointing to your store_db",
+        "Step 4: Add db = SQLAlchemy(app) after the config lines",
+        "Step 5: Run flask run, verify there are no connection errors in the terminal output"
+      ],
+      "starterCode": "from flask import Flask, jsonify\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\n\n# TODO 1: Set SQLALCHEMY_DATABASE_URI to connect to your local PostgreSQL 'store_db'\n# Format: postgresql://username:password@host/database_name\napp.config['SQLALCHEMY_DATABASE_URI'] = '???'\n\n# TODO 2: Set SQLALCHEMY_TRACK_MODIFICATIONS to False\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = '???'\n\n# TODO 3: Initialize SQLAlchemy with the app\ndb = '???'\n\n@app.route('/')\ndef index():\n    return jsonify({\"message\": \"Flask is connected to PostgreSQL!\", \"status\": \"ok\"})\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Replace ??? in SQLALCHEMY_DATABASE_URI with the actual connection string: postgresql://postgres:yourpassword@localhost/store_db",
+        "SQLALCHEMY_TRACK_MODIFICATIONS should be the boolean False (not the string \"False\")",
+        "db = SQLAlchemy(app), pass the app instance as an argument",
+        "If you see \"password authentication failed\", check your PostgreSQL password in pgAdmin"
+      ],
+      "expectedOutput": "* Running on http://127.0.0.1:5000\n* Debug mode: on\n# No SQLAlchemy errors in the terminal — connection is live!\n\n# Visiting http://localhost:5000/ returns:\n{\"message\": \"Flask is connected to PostgreSQL!\", \"status\": \"ok\"}"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: ORM & Database Configuration",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: ORM & Database Configuration",
+      "description": "Tests understanding of ORM concepts, connection string format, and Flask-SQLAlchemy configuration.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this Flask configuration line do?",
+          "codeSnippet": {
+            "code": "app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:secret@localhost/store_db'",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Connects Flask directly to the database immediately",
+            "Sets the connection string that SQLAlchemy uses to reach the PostgreSQL database",
+            "Creates a new PostgreSQL database called store_db",
+            "Starts a psycopg2 cursor connection"
+          ],
+          "correctAnswer": 1,
+          "explanation": "SQLALCHEMY_DATABASE_URI tells SQLAlchemy WHERE and HOW to connect, it stores the connection string. The actual connection is established lazily when a query runs.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this connection string?",
+          "codeSnippet": {
+            "code": "app.config['SQLALCHEMY_DATABASE_URI'] = 'postgres://postgres:password@localhost/store_db'",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong, this is valid",
+            "The scheme should be \"postgresql://\" not \"postgres://\"",
+            "Missing port number 5432",
+            "Password cannot contain special characters here"
+          ],
+          "correctAnswer": 1,
+          "explanation": "SQLAlchemy requires \"postgresql://\" as the scheme (not \"postgres://\"). Modern SQLAlchemy 2.x requires the full \"postgresql://\" prefix.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly initializes SQLAlchemy with the Flask app?",
+          "codeSnippet": {
+            "code": "from flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:pass@localhost/mydb'\n\n# Which line goes here?\n___ = ___(___)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "sqlalchemy = SQLAlchemy()",
+            "db = SQLAlchemy(app)",
+            "db = SQLAlchemy.init()",
+            "app.db = SQLAlchemy()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The standard pattern is db = SQLAlchemy(app), pass the Flask app instance to SQLAlchemy so it reads from app.config and binds to the app context.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "What is the main benefit of using an ORM over raw SQL?",
+          "codeSnippet": {
+            "code": "# Raw SQL\ncursor.execute(\"INSERT INTO products (name, price) VALUES (%s, %s)\", (name, price))\n\n# ORM\nproduct = Product(name=name, price=price)\ndb.session.add(product)\ndb.session.commit()",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "ORM is always faster than raw SQL",
+            "ORM prevents all SQL injection attacks automatically",
+            "ORM lets you work with database records as Python objects, reducing SQL string errors",
+            "ORM eliminates the need to understand database schemas"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The primary benefit is working with Python objects instead of SQL strings, this reduces typos, makes refactoring easier, and integrates naturally with Python. ORM does not guarantee faster performance or eliminate all security concerns.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "Which packages must be installed to use Flask with PostgreSQL via SQLAlchemy?",
+          "codeSnippet": {
+            "code": "# Installing packages for Flask + PostgreSQL\npip install ___ ___",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the packages"
+          },
+          "options": [
+            "flask-sqlalchemy and sqlite3",
+            "flask-sqlalchemy and psycopg2-binary",
+            "sqlalchemy and postgresql",
+            "flask-db and psycopg2"
+          ],
+          "correctAnswer": 1,
+          "explanation": "flask-sqlalchemy provides the Flask integration for SQLAlchemy, and psycopg2-binary is the PostgreSQL adapter (driver). Both are required. SQLAlchemy alone cannot talk to PostgreSQL without a driver.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The db Object & Flask App Context",
+    "order": 7,
+    "content": {
+      "text": "## Understanding the `db` Object\n\nWhen you write `db = SQLAlchemy(app)`, you create a central object that manages everything related to your database:\n\n| `db` Attribute/Method | Purpose |\n|-----------------------|---------|\n| `db.Model` | Base class for defining models (tables) |\n| `db.Column` | Defines a column in a model |\n| `db.session` | The active session — used to add, update, delete records |\n| `db.session.add(obj)` | Stages a new or changed object for saving |\n| `db.session.commit()` | Writes staged changes to the database |\n| `db.session.rollback()` | Undoes staged changes if something goes wrong |\n| `db.create_all()` | Creates all tables defined in models (if they don't exist) |\n\n### Flask App Context\n\nSQLAlchemy operations must run **within the Flask application context**. This is automatically handled when a request comes in, but you must push it manually for scripts or shell commands:\n\n```python\n# Correct: pushing app context manually\nwith app.app_context():\n    db.create_all()  # Creates tables\n\n# This will fail outside of request handling:\ndb.create_all()  # RuntimeError: No application found\n```\n\n### Session Lifecycle\n\n```\n1. db.session.add(product)   ← \"I want to save this\"\n2. db.session.commit()        ← \"Actually write it to PostgreSQL\"\n\n           OR\n\n1. db.session.add(product)   ← \"I want to save this\"\n2. db.session.rollback()      ← \"Never mind, cancel everything\"\n```\n\n**Best Practice:** Always wrap database operations in try/except blocks and call `db.session.rollback()` if an exception occurs. This prevents partial writes from corrupting your data.\n\n**Warning:** Forgetting to call `db.session.commit()` means your changes are staged in memory but never written to PostgreSQL. The data will disappear when the session ends.",
+      "codeSnippets": [
+        {
+          "code": "# Session lifecycle — add, commit, and rollback\ntry:\n    product = Product(name=\"Laptop\", price=999.99)\n    db.session.add(product)\n    db.session.commit()\n    print(\"Product saved!\")\nexcept Exception as e:\n    db.session.rollback()\n    print(f\"Error: {e}\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Session add, commit, and rollback"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Raw SQL vs SQLAlchemy ORM: Side by Side",
+    "order": 8,
+    "content": {
+      "text": "## Same Operation, Two Approaches\n\nUnderstanding how ORM maps to SQL helps you debug issues and optimize queries later. Let's compare common operations:\n\n### INSERT\n\n| | Raw SQL (psycopg2) | SQLAlchemy ORM |\n|-|-------------------|----------------|\n| Code | `cursor.execute(\"INSERT INTO products ...\")` | `db.session.add(Product(...))` |\n| Commit | `conn.commit()` | `db.session.commit()` |\n| Type safety | None — strings only | Python types enforced by Column definitions |\n\n### SELECT All\n\n| | Raw SQL | SQLAlchemy ORM |\n|-|---------|----------------|\n| Code | `cursor.execute(\"SELECT * FROM products\")` | `Product.query.all()` |\n| Result type | List of tuples: `[(1, \"Laptop\", 999.99)]` | List of objects: `[<Product 1>]` |\n| Accessing data | `row[1]` or `row[\"name\"]` | `product.name` |\n\n### SELECT One by ID\n\n| | Raw SQL | SQLAlchemy ORM |\n|-|---------|----------------|\n| Code | `cursor.execute(\"SELECT * FROM products WHERE id = %s\", (id,))` | `Product.query.get(id)` |\n| Not found | Returns `None` or empty result | Returns `None` |\n\n### When to Use Each\n\n| Scenario | Prefer |\n|----------|--------|\n| Simple CRUD on defined models | ORM |\n| Complex analytics / reporting queries | Raw SQL or `db.session.execute()` |\n| Performance-critical bulk operations | Raw SQL or SQLAlchemy Core |\n| Rapid development with clear model definitions | ORM |\n\n**Best Practice:** You can mix ORM and raw SQL in the same Flask app. Use `db.session.execute(db.text(\"SELECT ...\"))` for queries where ORM is too verbose or slow.",
+      "codeSnippets": [
+        {
+          "code": "# INSERT comparison\n\n# --- Raw SQL (psycopg2) ---\nimport psycopg2\nconn = psycopg2.connect(\"postgresql://postgres:pass@localhost/store_db\")\ncursor = conn.cursor()\ncursor.execute(\n    \"INSERT INTO products (name, price) VALUES (%s, %s)\",\n    (\"Laptop\", 999.99)\n)\nconn.commit()\ncursor.close()\nconn.close()\n\n# --- SQLAlchemy ORM ---\nproduct = Product(name=\"Laptop\", price=999.99)\ndb.session.add(product)\ndb.session.commit()",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "INSERT: Raw SQL vs ORM"
+        },
+        {
+          "code": "# SELECT ALL comparison\n\n# --- Raw SQL (psycopg2) ---\ncursor.execute(\"SELECT id, name, price FROM products\")\nrows = cursor.fetchall()\nfor row in rows:\n    print(row[1], row[2])  # Access by index\n\n# --- SQLAlchemy ORM ---\nproducts = Product.query.all()\nfor product in products:\n    print(product.name, product.price)  # Access by attribute",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "SELECT ALL: Raw SQL vs ORM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Verifying Connection & Troubleshooting",
+    "order": 9,
+    "content": {
+      "text": "## How to Know Your Connection Works\n\nWhen Flask starts with SQLAlchemy configured, a successful connection means:\n1. No error output in the terminal when running `flask run`\n2. Queries execute without raising `OperationalError`\n3. pgAdmin shows active connections in Server -> Activity\n\n### Common Connection Errors\n\n| Error | Likely Cause | Fix |\n|-------|-------------|-----|\n| `OperationalError: password authentication failed` | Wrong password in URI | Check pgAdmin password, update URI |\n| `OperationalError: database \"store_db\" does not exist` | Database not created | Create it in pgAdmin first |\n| `ModuleNotFoundError: No module named 'psycopg2'` | psycopg2-binary not installed | Run `pip install psycopg2-binary` |\n| `RuntimeError: No application found` | Running db operations outside app context | Use `with app.app_context():` |\n| `ArgumentError: Could not parse rfc1738 URL` | Malformed connection string | Check URI format: `postgresql://user:pass@host/db` |\n\n### Debug Checklist\n\n```python\n# 1. Verify the URI format\nprint(app.config['SQLALCHEMY_DATABASE_URI'])\n# Should print: postgresql://postgres:yourpassword@localhost/store_db\n\n# 2. Test connection in isolation\nwith app.app_context():\n    try:\n        db.session.execute(db.text('SELECT 1'))\n        print(\"Database connection: OK\")\n    except Exception as e:\n        print(f\"Connection failed: {e}\")\n```\n\n### Reading the Error Message\n\n```\nsqlalchemy.exc.OperationalError: (psycopg2.OperationalError)\nFATAL: password authentication failed for user \"postgres\"\n```\n\nBreaking this down:\n- `sqlalchemy.exc.OperationalError` -> SQLAlchemy wrapping a psycopg2 error\n- `psycopg2.OperationalError` -> The actual PostgreSQL driver error\n- `FATAL: password authentication failed` -> The PostgreSQL server rejected the credentials\n\n**Best Practice:** Always check the innermost error message (after the last colon). That's the root cause, everything above is just the error propagating up through the stack.",
+      "codeSnippets": [
+        {
+          "code": "-- Common error and fix\n\n-- Error:\n-- sqlalchemy.exc.OperationalError: (psycopg2.OperationalError)\n-- FATAL: database \"store_db\" does not exist\n\n-- Fix: Create the database in pgAdmin, then retry\n-- OR use this SQL in pgAdmin Query Tool:\nCREATE DATABASE store_db;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Creating the database in PostgreSQL"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Product Store App with SQLAlchemy",
+    "order": 10,
+    "content": {
+      "text": "## From Hardcoded List to Persistent Database\n\nLet's evolve the hardcoded product list from the warm-up into a fully connected Flask application. This is the complete before/after transformation.\n\n### Before: Hardcoded (from Warm-up)\n\nThe data lives only in memory, lost on every restart, can't handle concurrency.\n\n### After: SQLAlchemy-Connected\n\nData persists in PostgreSQL across restarts and across multiple users.\n\n---\n\n### What This App Demonstrates\n\n1. **Flask app with full SQLAlchemy config**, database URI, track modifications off\n2. **Product model**, maps to the `products` table in PostgreSQL\n3. **Seed route**, inserts sample products (replaces the hardcoded list)\n4. **Products route**, fetches all products from the database\n5. **pgAdmin verification**, students confirm data persists after restarting the server\n\nThis pattern (configure -> model -> seed -> query) is the foundation for every Flask + PostgreSQL app you'll build this week.",
+      "codeSnippets": [
+        {
+          "code": "# Complete Flask app: from hardcoded to database-connected\n# app.py\n\nfrom flask import Flask, jsonify\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\n\n# Database configuration\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/store_db'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\n\n# Initialize SQLAlchemy\ndb = SQLAlchemy(app)\n\n\n# Product model — maps to 'products' table in PostgreSQL\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n    price = db.Column(db.Float, nullable=False)\n\n    def to_dict(self):\n        return {\"id\": self.id, \"name\": self.name, \"price\": self.price}\n\n\n# Create tables if they don't exist\nwith app.app_context():\n    db.create_all()\n\n\n# Route: seed sample data (replaces hardcoded list)\n@app.route('/seed')\ndef seed():\n    with app.app_context():\n        if Product.query.count() == 0:\n            sample_products = [\n                Product(name=\"Laptop\", price=999.99),\n                Product(name=\"Mouse\", price=29.99),\n                Product(name=\"Keyboard\", price=49.99),\n            ]\n            db.session.add_all(sample_products)\n            db.session.commit()\n            return jsonify({\"message\": \"Seeded 3 products\"})\n        return jsonify({\"message\": \"Products already exist\"})\n\n\n# Route: fetch all products from PostgreSQL\n@app.route('/products')\ndef get_products():\n    products = Product.query.all()\n    return jsonify([p.to_dict() for p in products])\n\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Complete store app, hardcoded -> SQLAlchemy"
+        },
+        {
+          "code": "-- Verify data persistence in pgAdmin Query Tool\n-- After running /seed in the browser, open pgAdmin and run:\n\nSELECT id, name, price FROM products ORDER BY id;\n\n-- Expected output:\n--  id |   name   | price\n-- ----+----------+--------\n--   1 | Laptop   | 999.99\n--   2 | Mouse    |  29.99\n--   3 | Keyboard |  49.99\n\n-- Now restart the Flask server and run this query again — data persists!",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Verify persistence in pgAdmin"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: SQLAlchemy Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: SQLAlchemy Mastery",
+      "description": "Tests comprehensive understanding of SQLAlchemy setup, ORM operations, connection strings, and troubleshooting.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What will this code print if the database connection is successful?",
+          "codeSnippet": {
+            "code": "with app.app_context():\n    try:\n        db.session.execute(db.text('SELECT 1'))\n        print(\"Connection OK\")\n    except Exception as e:\n        print(f\"Failed: {e}\")",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Failed: OperationalError",
+            "Connection OK",
+            "[(1,)]",
+            "SELECT 1"
+          ],
+          "correctAnswer": 1,
+          "explanation": "SELECT 1 is a lightweight \"ping\" query that succeeds on any live database connection. The try block succeeds, so \"Connection OK\" is printed.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This code runs but data is never saved to PostgreSQL. What is missing?",
+          "codeSnippet": {
+            "code": "@app.route('/add-product')\ndef add_product():\n    product = Product(name=\"Tablet\", price=299.99)\n    db.session.add(product)\n    return jsonify({\"message\": \"Product added\"})",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Find the missing line"
+          },
+          "options": [
+            "Missing db.session.flush()",
+            "Missing db.session.commit()",
+            "Missing db.session.save()",
+            "Missing db.create_all()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "db.session.add() only stages the object in memory. db.session.commit() is required to actually write the INSERT to PostgreSQL. Without it, the session is discarded at the end of the request.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which connection string correctly connects to a database named \"school_db\" on localhost with user \"admin\" and password \"pass123\"?",
+          "codeSnippet": {
+            "code": "# Choose the correct SQLALCHEMY_DATABASE_URI value:\n# A: 'postgres://admin:pass123@localhost/school_db'\n# B: 'postgresql://admin:pass123@localhost/school_db'\n# C: 'postgresql://localhost/school_db?user=admin&password=pass123'\n# D: 'db+postgresql://admin:pass123@localhost/school_db'",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is correct: \"postgresql://username:password@host/database\". Option A uses the deprecated \"postgres://\" scheme. Option C uses query parameters which SQLAlchemy does not support in this format. Option D adds an invalid \"db+\" prefix.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "What does this code block do?",
+          "codeSnippet": {
+            "code": "with app.app_context():\n    db.create_all()",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Connects Flask to PostgreSQL for the first time",
+            "Creates all database tables defined by SQLAlchemy models (if they don't exist)",
+            "Drops and recreates all tables with fresh data",
+            "Creates the PostgreSQL database itself"
+          ],
+          "correctAnswer": 1,
+          "explanation": "db.create_all() issues CREATE TABLE IF NOT EXISTS statements for every Model class it finds. It does NOT drop existing tables or delete data. The database itself (e.g., store_db) must already exist in PostgreSQL before this runs.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What type does Product.query.all() return?",
+          "codeSnippet": {
+            "code": "products = Product.query.all()\nprint(type(products))\nprint(type(products[0]))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "<class 'list'> and <class 'tuple'>",
+            "<class 'list'> and <class 'Product'>",
+            "<class 'dict'> and <class 'Product'>",
+            "<class 'tuple'> and <class 'Row'>"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Product.query.all() returns a Python list of Product model instances. Each element is a Product object (not a tuple or dict), so you access data via product.name, product.price, etc.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "What error will this code produce, and why?",
+          "codeSnippet": {
+            "code": "from flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\ndb = SQLAlchemy(app)\n\n# Called at module level, outside any request or app context\ndb.create_all()",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Missing context"
+          },
+          "options": [
+            "No error, this is valid",
+            "ImportError. SQLAlchemy not found",
+            "RuntimeError. No application found (no app context)",
+            "OperationalError, database not connected"
+          ],
+          "correctAnswer": 2,
+          "explanation": "SQLAlchemy operations require the Flask application context. Calling db.create_all() at module level (outside a request or with app.app_context(): block) raises RuntimeError: No application found.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Raw SQL vs ORM Side by Side",
+    "order": 12,
+    "content": {
+      "instructions": "You will perform the same two database operations (INSERT and SELECT ALL) first with raw psycopg2 SQL, then with SQLAlchemy ORM. Both approaches run against the same store_db and results are verified in pgAdmin. The goal is to see that ORM produces identical database results with cleaner Python code.\n\n**Criteria:**\n- Correctly configures SQLALCHEMY_DATABASE_URI using the proper PostgreSQL connection string format (postgresql://user:password@host/dbname)\n- Successfully initializes db = SQLAlchemy(app) and verifies the connection is live by running the app without errors",
+      "guidanceSteps": [
+        "Step 1: Show the raw psycopg2 version, connect, insert a product named \"Monitor\" with price 249.99, verify the row in pgAdmin",
+        "Step 2: Show the ORM version, create a Product object, add to session, commit, verify the same pattern works in pgAdmin",
+        "Step 3: Run Product.query.all() and cursor.fetchall(), compare the output format (objects vs tuples)",
+        "Step 4: Point out that both approaches produce identical rows in the same PostgreSQL table, the ORM just generates the SQL string for us",
+        "Step 5: Students modify the ORM insert to add one more product of their choice and verify it appears in pgAdmin"
+      ],
+      "starterCode": "# ── Part A: Raw SQL with psycopg2 ───────────────────────────────\nimport psycopg2\n\nconn = psycopg2.connect(\"postgresql://postgres:password@localhost/store_db\")\ncursor = conn.cursor()\n\n# TODO A1: Insert a product named \"Monitor\" with price 249.99 using raw SQL\ncursor.execute(\n    \"INSERT INTO products (name, price) VALUES (%s, %s)\",\n    (\"???\", ???)\n)\nconn.commit()\n\n# TODO A2: Fetch all products and print each row\ncursor.execute(\"SELECT id, name, price FROM products\")\nrows = cursor.fetchall()\nfor row in rows:\n    print(row)\n\ncursor.close()\nconn.close()\n\n\n# ── Part B: Same operations with SQLAlchemy ORM ──────────────────\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/store_db'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\ndb = SQLAlchemy(app)\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n    price = db.Column(db.Float, nullable=False)\n\nwith app.app_context():\n    # TODO B1: Insert a product named \"Webcam\" with price 79.99 using ORM\n    product = Product(name=\"???\", price=???)\n    db.session.add(product)\n    db.session.commit()\n\n    # TODO B2: Fetch all products using ORM and print name + price\n    products = Product.query.all()\n    for p in products:\n        print(p.name, p.price)",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Part A: cursor.execute takes a SQL string and a tuple of values, (\"Monitor\", 249.99)",
+        "Part B: Product(name=\"Webcam\", price=79.99), match the column names exactly as defined in the model",
+        "After running Part A, check pgAdmin: you should see \"Monitor\" in the products table",
+        "After running Part B, check pgAdmin: you should see \"Webcam\" added alongside existing rows",
+        "Both parts produce real rows in the same PostgreSQL table. ORM just handles the SQL string generation"
+      ],
+      "expectedOutput": "# Part A output (raw SQL — tuples):\n(1, 'Laptop', 999.99)\n(2, 'Mouse', 29.99)\n(3, 'Keyboard', 49.99)\n(4, 'Monitor', 249.99)\n\n# Part B output (ORM — attribute access):\nLaptop 999.99\nMouse 29.99\nKeyboard 49.99\nMonitor 249.99\nWebcam 79.99\n\n# pgAdmin: SELECT * FROM products shows all 5 rows — data persists!"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You've taken the first essential step in connecting Flask to a real database. SQLAlchemy is now your bridge between Python code and PostgreSQL, and every model, query, and migration in the coming lectures will build on this foundation.",
+      "reviewQuestions": [
+        "What is an ORM, and what problem does it solve compared to raw SQL?",
+        "What is the format of the SQLALCHEMY_DATABASE_URI connection string?",
+        "What three packages are needed for Flask + PostgreSQL? What is the role of each?",
+        "What does db = SQLAlchemy(app) do?",
+        "Why must database operations run inside an app context?",
+        "What does db.session.commit() do, and what happens if you forget it?",
+        "What does db.create_all() do? Does it drop existing data?",
+        "How do you roll back a failed database operation?",
+        "What is the difference between cursor.fetchall() and Product.query.all() in terms of result type?",
+        "Name two common causes of OperationalError when connecting Flask to PostgreSQL."
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Create a new Flask app connected to a PostgreSQL database called library_db. Add a Book model with title, author, and year columns. Run db.create_all() and verify the table appears in pgAdmin.",
+        "**Exercise 2:** Write a /seed route that inserts 3 books using ORM. Verify the data in pgAdmin, then restart the server and confirm the data persists.",
+        "**Exercise 3:** Write a /books route that fetches all books and returns them as JSON. Test it in your browser.",
+        "**Exercise 4:** Intentionally misspell the database name in SQLALCHEMY_DATABASE_URI and observe the OperationalError. Then fix it and reconnect.",
+        "**Exercise 5:** Write the equivalent INSERT and SELECT ALL operations for your Book model using both raw psycopg2 and SQLAlchemy ORM. Compare the output format."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add a /products/<id> route that fetches a single product by ID using Product.query.get(id). Return a 404 JSON response if the product is not found.",
+        "**Challenge 2:** Add error handling to the seed route, wrap the db.session operations in a try/except block that calls db.session.rollback() on failure and returns a JSON error response.",
+        "**Challenge 3:** Refactor the hardcoded product list from the warm-up into a fully working Flask app with SQLAlchemy. The /products route must fetch from PostgreSQL, and /seed must populate the data on first run.",
+        "**Challenge 4:** Research SQLAlchemy's db.session.execute(db.text(\"SELECT ...\")) and use it to run a raw SQL query from within a Flask route. When might you prefer this over ORM?"
+      ],
+      "explorationQuestions": [
+        "What is a connection pool, and how does SQLAlchemy manage database connections under the hood?",
+        "What is the difference between SQLAlchemy Core and SQLAlchemy ORM? When would you use each?",
+        "How would you handle database credentials securely in a production Flask deployment?",
+        "What is lazy loading vs. eager loading in SQLAlchemy, and why does it matter for performance?"
+      ],
+      "keyPoints": [
+        "**ORM (Object-Relational Mapper):** Maps Python classes to database tables, letting you work with objects instead of SQL strings",
+        "**SQLAlchemy:** The core ORM engine for Python, generates SQL, manages connections and sessions",
+        "**Flask-SQLAlchemy:** Flask integration wrapper, binds SQLAlchemy to the Flask app context and config",
+        "**psycopg2-binary:** The PostgreSQL adapter (driver) that actually communicates with the PostgreSQL server over TCP",
+        "**SQLALCHEMY_DATABASE_URI:** Connection string in format postgresql://user:password@host/database, must use \"postgresql://\" not \"postgres://\"",
+        "**db = SQLAlchemy(app):** Creates the central db object, gateway to all ORM operations in the app",
+        "**db.session.add() + db.session.commit():** Two-step write, stage the change, then write it to PostgreSQL",
+        "**db.session.rollback():** Undoes staged changes if an error occurs, always call in except blocks",
+        "**db.create_all():** Creates all model-defined tables (CREATE TABLE IF NOT EXISTS), must run inside app context",
+        "**App context:** SQLAlchemy requires Flask's app context, automatic in request handlers, manual with app.app_context()",
+        "**ORM result type:** Product.query.all() returns Python objects (Product instances), not tuples like cursor.fetchall()",
+        "**Hardcoded data problem:** In-memory data resets on restart and cannot handle concurrency, persistent databases solve both"
+      ]
+    }
+  }
+]

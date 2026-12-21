@@ -1,0 +1,548 @@
+[
+  {
+    "id": "module-2-week-5-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Does a Real API Look Like?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: REST Concepts] -> [Part 1B: Hands-on. GET Endpoints] -> [Part 2A: Serialization & Status Codes] -> [Part 2B: Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------|---------------------------------|\n| 25 min | Part 1A: What is REST? | Theory + discussion |\n| 25 min | Part 1B: Hands-on — GET /products | Guided coding |\n| 10 min | Break | — |\n| 25 min | Part 2A: Serialization & Status Codes | Theory + live demo |\n| 25 min | Part 2B: Exercise — GET /orders | Independent practice |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Activity: Inspect a Real API\n\nOpen your browser and navigate to this URL:\n\n```\nhttps://api.github.com/users/github\n```\n\nTake 2 minutes and look at the response. Then answer:\n\n**Discussion (5 min):** What do you notice about the structure of this response?\n\n> A few things to notice:\n> - The response is pure **JSON**, no HTML, no CSS, no JavaScript\n> - Every key is consistent and predictable (a \"contract\")\n> - The URL itself reads like a sentence: \"give me the user named 'github'\"\n> - Any client (a browser, a mobile app, a Python script) can read this\n>\n> This is what we're building today. A predictable, structured interface that any client can consume. That interface has a name: **REST API**.\n\n---\n\n## Where We Are in the Journey\n\n| Week | What We Learned | Why It Matters |\n|------|-----------------|----------------|\n| Week 1 | Terminal, Git, GitHub | Developer workflow |\n| Week 2 | PostgreSQL & SQL | Where data lives |\n| Week 3 | Python core | The language we build with |\n| Week 4 | Flask + SQLAlchemy | Server that talks to the database |\n| **Week 5** | **REST API Design** | **How the outside world talks to our server** |\n\nIn Week 4 you built a Flask app that can talk to a PostgreSQL database. This week you expose that data over HTTP in a clean, predictable format, a REST API. This is what every backend developer ships to production.",
+      "learningObjectives": [
+        "Explain the 6 REST architectural constraints and which ones matter most in practice",
+        "Design resource-based URLs following REST conventions (nouns, not verbs)",
+        "Distinguish between good and bad URL design with concrete examples",
+        "Build GET /resources and GET /resources/<id> endpoints using Flask and SQLAlchemy",
+        "Implement a to_dict() method on a SQLAlchemy model to serialize objects to JSON"
+      ],
+      "context": "REST is the dominant architectural style for web APIs, used by GitHub, Twitter, Stripe, and virtually every modern web service. Understanding REST principles lets you build APIs that other developers can use intuitively without reading documentation.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is REST?",
+    "order": 2,
+    "content": {
+      "text": "## REST: An Architectural Style, Not a Protocol\n\n**REST** (Representational State Transfer) is a set of architectural constraints defined by Roy Fielding in his 2000 PhD dissertation. It describes *how* distributed systems (like a browser and a server) should communicate over HTTP.\n\nAn API that follows REST constraints is called a **RESTful API**.\n\n> REST is not a library, a framework, or a standard. It's a set of *guidelines* for designing systems that are simple, scalable, and interoperable.\n\n## The 6 REST Constraints\n\nRoy Fielding defined 6 constraints. You need to understand all six, but **three dominate everyday API work**:\n\n| # | Constraint | Plain English |\n|---|-----------|---------------|\n| 1 | **Client-Server** | The client (browser/app) and the server are separate. The client handles UI; the server handles data. |\n| 2 | **Stateless** | Every request must contain all the information needed to process it. The server does not store session state between requests. |\n| 3 | **Cacheable** | Responses should indicate whether they can be cached by the client or intermediaries. |\n| 4 | **Uniform Interface** | Resources are identified by URLs. Operations use standard HTTP methods. Responses are consistent. |\n| 5 | **Layered System** | The client doesn't know (or care) whether it's talking directly to the server or through a proxy/load balancer. |\n| 6 | **Code on Demand** | (Optional) Servers can send executable code to clients (e.g., JavaScript). |\n\n = the ones that affect your daily API code the most.\n\n## Statelessness in Practice\n\nBecause REST is **stateless**, every request carries its own context:\n\n```\n# ✅ RESTful — each request is self-contained\nGET /orders/42\nAuthorization: Bearer <token>\n\n# ❌ Not RESTful — relies on session state stored on the server\nGET /my-orders   # \"my\" only makes sense if the server remembers who logged in\n```\n\nThis is why you always see authentication tokens sent with every request in professional APIs, the server doesn't remember you between calls.\n\n## Uniform Interface in Practice\n\nThe uniform interface means:\n1. **Resources are nouns identified by URLs**, `/products`, `/users/5`\n2. **Operations are HTTP methods**, `GET` to read, `POST` to create, `PUT/PATCH` to update, `DELETE` to remove\n3. **Responses have a consistent shape**, the same fields, every time\n4. **Self-descriptive messages**, responses include enough metadata (Content-Type, status codes) to understand them without side-channel knowledge\n\nThink of it like this: once you've used one REST API, using any other REST API feels familiar. That's the power of a uniform interface.",
+      "codeSnippets": [
+        {
+          "code": "# Stateless: every request is self-contained\nimport requests\n\ntoken = \"eyJhbGciOiJIUzI1NiJ9...\"\n\n# Request 1 — list all products\nresponse = requests.get(\n    \"https://api.example.com/products\",\n    headers={\"Authorization\": f\"Bearer {token}\"}\n)\n\n# Request 2 — get one product\n# The server has NO memory of Request 1\nresponse = requests.get(\n    \"https://api.example.com/products/42\",\n    headers={\"Authorization\": f\"Bearer {token}\"}\n)\n# Both requests carry their own auth — server is stateless",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "REST statelessness, each request self-contained"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Resource-Based URL Design",
+    "order": 3,
+    "content": {
+      "text": "## The Golden Rule: URLs are Nouns, Methods are Verbs\n\nThe most common mistake beginners make is embedding actions (verbs) in URLs. REST reserves actions for HTTP methods.\n\n| no Bad URL (verb in URL) | yes Good URL (noun + HTTP method) |\n|------------------------|--------------------------------|\n| `GET /get-all-products` | `GET /products` |\n| `GET /deleteUser?id=5` | `DELETE /users/5` |\n| `POST /createOrder` | `POST /orders` |\n| `GET /updateProductPrice?id=3` | `PATCH /products/3` |\n| `POST /user/login` | `POST /auth/sessions` (debated) |\n\n## URL Hierarchy: Collections and Items\n\nRESTful URLs follow a predictable two-level pattern:\n\n```\n/products          → collection (all products)\n/products/42       → item (one specific product)\n\n/users             → collection\n/users/7           → item\n/users/7/orders    → nested collection (all orders for user 7)\n```\n\n> **Keep nesting shallow.** Two levels (`/users/7/orders`) is fine. Three levels (`/users/7/orders/12/items`) makes URLs unwieldy. At that point, create a top-level `/order-items` resource.\n\n## HTTP Methods Map to CRUD\n\n| HTTP Method | CRUD Operation | Collection (/products) | Item (/products/42) |\n|-------------|----------------|------------------------|---------------------|\n| `GET` | Read | Retrieve all | Retrieve one |\n| `POST` | Create | Create new | — |\n| `PUT` | Replace | — | Replace entire record |\n| `PATCH` | Update | — | Partially update |\n| `DELETE` | Delete | — | Delete one |\n\n> **Today we focus only on GET.** We'll implement POST, PUT, PATCH, and DELETE in the next lectures.\n\n## Naming Conventions\n\n| Rule | Example |\n|------|---------|\n| Use **plural nouns** | `/products` not `/product` |\n| Use **lowercase** | `/user-profiles` not `/UserProfiles` |\n| Use **hyphens** for multi-word | `/order-items` not `/orderItems` or `/order_items` |\n| No trailing slash | `/products` not `/products/` |\n| No file extensions | `/products` not `/products.json` |",
+      "codeSnippets": [
+        {
+          "code": "# WRONG Verb-based routes — NOT RESTful\n@app.route('/getAllProducts')      # verb in URL\n@app.route('/deleteProduct/5')     # verb in URL\n@app.route('/createNewOrder')      # verb in URL\n\n# CORRECT Resource-based routes — RESTful\n@app.route('/products', methods=['GET'])          # list all\n@app.route('/products/<int:id>', methods=['GET']) # get one\n@app.route('/products', methods=['POST'])         # create\n@app.route('/products/<int:id>', methods=['PUT']) # replace\n@app.route('/products/<int:id>', methods=['DELETE']) # remove\n\n# CORRECT Nested resource — orders belonging to a user\n@app.route('/users/<int:user_id>/orders', methods=['GET'])",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Bad vs good Flask route design"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "HTTP Status Codes Every API Developer Needs",
+    "order": 4,
+    "content": {
+      "text": "## Why Status Codes Matter\n\nWhen your Flask function returns data, it also returns a **status code**, a 3-digit number that tells the client whether the request succeeded, failed, or something in between. A well-designed API uses status codes precisely so clients can react programmatically.\n\n```\n200 → \"Here's your data\"\n404 → \"That resource doesn't exist\"\n400 → \"Your request was malformed\"\n500 → \"Something crashed on our end\"\n```\n\nA client that gets a 404 knows to show \"Product not found.\" A client that gets a 200 knows to display the data. Without status codes, every client would have to parse the response body to guess what happened.\n\n## The Codes You'll Use Most\n\n### 2xx: Success\n\n| Code | Name | When to use |\n|------|------|------------|\n| `200` | OK | Successful GET, PUT, PATCH |\n| `201` | Created | Successful POST (resource created) |\n| `204` | No Content | Successful DELETE (nothing to return) |\n\n### 4xx: Client Errors\n\n| Code | Name | When to use |\n|------|------|------------|\n| `400` | Bad Request | Missing required field, invalid data type |\n| `401` | Unauthorized | Missing or invalid authentication token |\n| `403` | Forbidden | Authenticated but not allowed to do this |\n| `404` | Not Found | Resource with that ID doesn't exist |\n| `409` | Conflict | Duplicate — e.g., email already registered |\n| `422` | Unprocessable Entity | Data format valid but semantically wrong |\n\n### 5xx: Server Errors\n\n| Code | Name | When to use |\n|------|------|------------|\n| `500` | Internal Server Error | Unhandled exception — something crashed |\n| `503` | Service Unavailable | Server is down or overloaded |\n\n> **Never return 200 for an error.** This is the #1 API mistake. If a product isn't found, return 404, not `{\"success\": false, \"message\": \"not found\"}` with status 200.\n\n## Returning Status Codes in Flask\n\nBy default, Flask returns 200. To return a different code, pass it as the second return value:\n\n```python\nreturn jsonify(data), 200   # explicit 200 (same as default)\nreturn jsonify(product), 201  # 201 Created\nreturn jsonify({\"error\": \"Not found\"}), 404  # 404\n```\n\n## Today's Focus: GET Endpoints\n\nFor GET endpoints specifically:\n- **200** when data is found and returned\n- **404** when the specific resource (by ID) doesn't exist\n- **500** if something unexpected crashes (Flask returns this automatically)",
+      "codeSnippets": [
+        {
+          "code": "from flask import Flask, jsonify\nfrom models import db, Product\n\napp = Flask(__name__)\n\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\n    return jsonify(product.to_dict()), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Flask GET, 200 on success, 404 when missing"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Build GET /products and GET /products/<id>",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, you will add two GET endpoints to the Flask + SQLAlchemy project you built in Week 4. You will also add a `to_dict()` method to the `Product` model so Flask can serialize it to JSON cleanly.\n\nBy the end of this hands-on, you will have:\n- A `to_dict()` method on the `Product` model\n- `GET /products`, returns all products as a JSON array\n- `GET /products/<id>`, returns one product or a 404 if not found",
+      "guidanceSteps": [
+        "Step 1: Open models.py, add a to_dict() method to the Product class that returns a plain Python dict with all column values.",
+        "Step 2: Open app.py, import jsonify from flask and Product from models.",
+        "Step 3: Define GET /products, query all products with Product.query.all(), convert each to a dict with a list comprehension, and return jsonify(...), 200.",
+        "Step 4: Define GET /products/<int:id>, query one product with Product.query.get(id), return 404 with an error message if None, otherwise return jsonify(product.to_dict()), 200.",
+        "Step 5: Run the Flask server and test both endpoints in the browser and in Postman. Insert a row via psql first if the table is empty."
+      ],
+      "starterCode": "# models.py — add to_dict() to your existing Product model\n\nfrom flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id      = db.Column(db.Integer, primary_key=True)\n    name    = db.Column(db.String(100), nullable=False)\n    price   = db.Column(db.Float, nullable=False)\n    stock   = db.Column(db.Integer, default=0)\n\n    def to_dict(self):\n        # TODO: return a dict with id, name, price, stock\n        pass\n\n\n# app.py — add these two routes\n\nfrom flask import Flask, jsonify\nfrom models import db, Product\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://localhost/flaskdb'\ndb.init_app(app)\n\n@app.route('/products', methods=['GET'])\ndef get_products():\n    # TODO: query all products and return as JSON array\n    pass\n\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    # TODO: query one product, return 404 if not found\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "to_dict() should return: {\"id\": self.id, \"name\": self.name, \"price\": self.price, \"stock\": self.stock}",
+        "Use Product.query.all() to get a list of all Product objects.",
+        "Use a list comprehension: [p.to_dict() for p in products] to convert the list to dicts.",
+        "Product.query.get(id) returns None if the row does not exist, check for this before calling to_dict().",
+        "Test GET /products in the browser (you should see a JSON array. Test GET /products/999) you should see a 404 JSON error."
+      ],
+      "expectedOutput": "# GET /products\n[\n  {\"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 150000.0, \"stock\": 50},\n  {\"id\": 2, \"name\": \"USB-C Hub\",      \"price\": 320000.0, \"stock\": 30}\n]\n\n# GET /products/1\n{\"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 150000.0, \"stock\": 50}\n\n# GET /products/999\n{\"error\": \"Product 999 not found\"}\n# HTTP status: 404"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: REST & GET Endpoints",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: REST & GET Endpoints",
+      "description": "Check your understanding of REST principles, URL design, and basic GET endpoint implementation.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this Flask route return for a request to GET /products/5 when no product with id=5 exists?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "HTTP 200 with {\"error\": \"Product 5 not found\"}",
+            "HTTP 404 with {\"error\": \"Product 5 not found\"}",
+            "HTTP 500 with no body",
+            "HTTP 200 with null"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When product is None, the function returns a 404 status code with the error JSON body. The second value in the return tuple is the HTTP status code.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This URL does not follow REST conventions. What is the problem?",
+          "codeSnippet": {
+            "code": "# API endpoint used by a mobile app:\nGET /getAllProducts\n\n# Compare with the RESTful alternative:\nGET /products",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the REST violation"
+          },
+          "options": [
+            "The HTTP method should be POST, not GET",
+            "The URL contains a verb (getAllProducts) instead of a noun",
+            "The URL should end with a slash: /getAllProducts/",
+            "Nothing is wrong, both forms are acceptable"
+          ],
+          "correctAnswer": 1,
+          "explanation": "REST requires URLs to identify resources (nouns), not actions (verbs). The action is expressed by the HTTP method (GET). The correct URL is simply /products.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly completes this to_dict() method?",
+          "codeSnippet": {
+            "code": "class Product(db.Model):\n    __tablename__ = 'products'\n    id    = db.Column(db.Integer, primary_key=True)\n    name  = db.Column(db.String(100), nullable=False)\n    price = db.Column(db.Float, nullable=False)\n\n    def to_dict(self):\n        ___________________",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in to_dict()"
+          },
+          "options": [
+            "return self",
+            "return {\"id\": self.id, \"name\": self.name, \"price\": self.price}",
+            "return jsonify(self)",
+            "return Product.query.all()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "to_dict() must return a plain Python dict, not the model object, not a jsonify response. jsonify() is called in the route function, not inside the model.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Which REST constraint explains why this API design is correct?",
+          "codeSnippet": {
+            "code": "# Client sends BOTH requests with full context:\n\n# Request 1\nGET /orders/10\nAuthorization: Bearer abc123token\n\n# Request 2 (independent — server remembers nothing from Request 1)\nGET /orders/11\nAuthorization: Bearer abc123token\n\n# The server does NOT store \"which user is logged in\" between calls",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Cacheable",
+            "Layered System",
+            "Statelessness",
+            "Code on Demand"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The Statelessness constraint requires every request to contain all the information needed to process it. The server cannot rely on session state from previous requests, hence the token is sent every time.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What HTTP status code does Flask return by default when you only return a jsonify object with no second argument?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['GET'])\ndef get_products():\n    products = Product.query.all()\n    return jsonify([p.to_dict() for p in products])\n    # No status code specified",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "201",
+            "200",
+            "204",
+            "404"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Flask's default status code is 200 OK. When you return only a jsonify object without a second value, Flask automatically sets the status to 200.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "What is wrong with this route definition?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    return jsonify(product.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "The route method should be POST",
+            "<id> should be typed as <int:id> to avoid passing a string to query.get()",
+            "jsonify() should not be used inside a route",
+            "The function name must match the route path"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without the int: converter, Flask passes id as a string (\"5\" instead of 5). SQLAlchemy's query.get() may behave unexpectedly with a string primary key. Always use <int:id> for integer primary keys.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The to_dict() Serialization Pattern",
+    "order": 7,
+    "content": {
+      "text": "## Why Flask Can't Return Model Objects Directly\n\nSQLAlchemy model instances are Python objects. Flask doesn't know how to convert them to JSON automatically. If you try to pass a model object directly to `jsonify()`, you'll get a `TypeError`.\n\n```python\n# ❌ This crashes — Product is not JSON serializable\nreturn jsonify(product)\n\n# ✅ Convert to dict first\nreturn jsonify(product.to_dict())\n```\n\n## The to_dict() Convention\n\n`to_dict()` is a method you define on your model that converts the object into a plain Python dict. It's not built into SQLAlchemy, it's a convention that experienced developers use universally because:\n\n1. **Control**, you choose exactly which fields are exposed. Sensitive fields (like password hashes) can be excluded.\n2. **Consistency**, every response from `/products` has the same shape, always.\n3. **Testability**, you can unit-test `to_dict()` independently of HTTP.\n\n## Writing to_dict()\n\n```python\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id       = db.Column(db.Integer, primary_key=True)\n    name     = db.Column(db.String(100), nullable=False)\n    price    = db.Column(db.Float, nullable=False)\n    stock    = db.Column(db.Integer, default=0)\n    # Never expose: internal_cost, supplier_id\n\n    def to_dict(self):\n        return {\n            'id':    self.id,\n            'name':  self.name,\n            'price': self.price,\n            'stock': self.stock,\n        }\n```\n\n> **Common mistake:** Calling `jsonify()` inside `to_dict()`. The model should not know about HTTP. `to_dict()` returns a plain dict. The route function calls `jsonify()`.\n\n## Converting a List of Objects\n\nWhen returning a collection (`GET /products`), convert each object with a list comprehension:\n\n```python\nproducts = Product.query.all()\nreturn jsonify([p.to_dict() for p in products]), 200\n```\n\nThis returns a JSON array like: `[{\"id\":1,...}, {\"id\":2,...}]`\n\n## Handling Relationships in to_dict()\n\nWhen your model has a relationship (e.g., an `Order` has many `OrderItems`), you can include related data:\n\n```python\ndef to_dict(self):\n    return {\n        'id':         self.id,\n        'status':     self.status,\n        'items':      [item.to_dict() for item in self.order_items],\n    }\n```\n\n> Be careful with circular references (e.g., Product -> Order -> Product). Decide which side \"owns\" the relationship in the response.",
+      "codeSnippets": [
+        {
+          "code": "# Minimal to_dict() — exposes only safe fields\nclass User(db.Model):\n    __tablename__ = 'users'\n    id            = db.Column(db.Integer, primary_key=True)\n    username      = db.Column(db.String(50), nullable=False)\n    email         = db.Column(db.String(120), nullable=False)\n    password_hash = db.Column(db.String(200), nullable=False)  # NEVER expose this\n\n    def to_dict(self):\n        return {\n            'id':       self.id,\n            'username': self.username,\n            'email':    self.email,\n            # password_hash intentionally omitted\n        }\n\n# In the route:\n@app.route('/users/<int:id>', methods=['GET'])\ndef get_user(id):\n    user = User.query.get(id)\n    if user is None:\n        return jsonify({\"error\": \"User not found\"}), 404\n    return jsonify(user.to_dict()), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "to_dict() hiding sensitive fields"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Consistent JSON Response Shape",
+    "order": 8,
+    "content": {
+      "text": "## Why Response Shape Matters\n\nEvery client that consumes your API (a React frontend, a mobile app, a third-party integration) writes code that parses your responses. If your response shape changes between endpoints or over time, every client breaks.\n\nA **consistent response shape** is one of the most important aspects of API quality.\n\n## Two Common Response Patterns\n\n### Pattern 1: Return the resource directly (most common for simple APIs)\n\n```json\n// GET /products/1\n{\"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 150000.0, \"stock\": 50}\n\n// GET /products\n[{\"id\": 1, ...}, {\"id\": 2, ...}]\n```\n\nSimple, clean, and widely used for internal APIs or small projects.\n\n### Pattern 2: Wrap in an envelope (used for pagination, metadata)\n\n```json\n// GET /products\n{\n  \"data\": [{\"id\": 1, ...}, {\"id\": 2, ...}],\n  \"total\": 2,\n  \"page\": 1,\n  \"per_page\": 20\n}\n```\n\nUseful when you need to return metadata alongside the data (pagination, cursor, total count).\n\n> **Which to use?** For this course, Pattern 1 is fine. In production, most APIs use Pattern 2 for collection endpoints so pagination metadata can be added without breaking clients.\n\n## Error Response Shape\n\nErrors should also have a consistent shape:\n\n```json\n// 404\n{\"error\": \"Product 99 not found\"}\n\n// 400\n{\"error\": \"Missing required field: name\"}\n```\n\nUsing the same key (`\"error\"`) for all error responses means frontend code can always check `response.error` to display the message.\n\n## Checking Content-Type\n\nFlask's `jsonify()` automatically sets the `Content-Type: application/json` header. This tells the client \"treat this body as JSON, not HTML\". Always use `jsonify()` instead of returning a raw dict or string.\n\n```python\n# ❌ Returns a dict — Flask converts it to JSON, but in older versions this wasn't guaranteed\nreturn {\"id\": 1, \"name\": \"Mouse\"}\n\n# ✅ Explicit and always correct\nreturn jsonify({\"id\": 1, \"name\": \"Mouse\"}), 200\n```"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Filtering with Query Parameters",
+    "order": 9,
+    "content": {
+      "text": "## GET Without Parameters vs With Parameters\n\n`GET /products` returns **all** products. But what if there are 10,000 products and the client only wants products under 100,000 IDR?\n\nThe REST way to filter a collection is with **query parameters**, not a new URL:\n\n```\nGET /products?max_price=100000\nGET /products?category=electronics&in_stock=true\n```\n\nQuery parameters come after the `?` in the URL. They do not change the *resource* being requested, they *filter* or *sort* it.\n\n## Reading Query Parameters in Flask\n\nFlask exposes query parameters via `request.args`:\n\n```python\nfrom flask import request\n\n@app.route('/products', methods=['GET'])\ndef get_products():\n    max_price = request.args.get('max_price', type=float)\n    # type=float converts the string \"100000\" to the float 100000.0\n    # Returns None if the parameter is absent\n```\n\n## Conditional Filtering with SQLAlchemy\n\n```python\n@app.route('/products', methods=['GET'])\ndef get_products():\n    query = Product.query\n\n    max_price = request.args.get('max_price', type=float)\n    if max_price is not None:\n        query = query.filter(Product.price <= max_price)\n\n    products = query.all()\n    return jsonify([p.to_dict() for p in products]), 200\n```\n\n> Build the query incrementally, start with `Product.query` and chain `.filter()` calls only when the parameter is present. This pattern scales cleanly as you add more filters.\n\n## Query Parameters vs Path Parameters\n\n| | Path parameter | Query parameter |\n|-|----------------|-----------------|\n| **Syntax** | `/products/42` | `/products?max_price=100000` |\n| **Use case** | Identify a specific resource | Filter, sort, or paginate a collection |\n| **Required?** | Yes — part of the URL | Optional — absent = no filtering |\n| **Example** | `/users/7` (a specific user) | `/users?role=admin` (filtered list) |\n\n> **Don't put filters in the path.** `/products/cheap` is wrong. `/products?max_price=50000` is correct.",
+      "codeSnippets": [
+        {
+          "code": "from flask import request, jsonify\n\n@app.route('/products', methods=['GET'])\ndef get_products():\n    query = Product.query\n\n    # Optional filter: ?max_price=100000\n    max_price = request.args.get('max_price', type=float)\n    if max_price is not None:\n        query = query.filter(Product.price <= max_price)\n\n    # Optional filter: ?in_stock=true\n    in_stock = request.args.get('in_stock')\n    if in_stock == 'true':\n        query = query.filter(Product.stock > 0)\n\n    products = query.all()\n    return jsonify([p.to_dict() for p in products]), 200\n\n# Usage:\n# GET /products all products\n# GET /products?max_price=100000 products ≤ 100,000\n# GET /products?in_stock=true products with stock > 0",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "GET with optional query parameter filters"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: E-Commerce Product API",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: Backend for a Product Catalogue Page\n\nYou're building the backend for an e-commerce app. The frontend team needs:\n\n1. A list of all products (with optional filtering by max price)\n2. A single product detail page\n\nHere is a production-quality implementation that combines everything from today's lecture.",
+      "codeSnippets": [
+        {
+          "code": "# models.py\nfrom flask_sqlalchemy import SQLAlchemy\nfrom datetime import datetime\n\ndb = SQLAlchemy()\n\nclass Category(db.Model):\n    __tablename__ = 'categories'\n\n    id   = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(50), nullable=False, unique=True)\n\n    products = db.relationship('Product', backref='category', lazy=True)\n\n    def to_dict(self):\n        return {'id': self.id, 'name': self.name}\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id          = db.Column(db.Integer, primary_key=True)\n    name        = db.Column(db.String(100), nullable=False)\n    description = db.Column(db.Text)\n    price       = db.Column(db.Float, nullable=False)\n    stock       = db.Column(db.Integer, default=0)\n    category_id = db.Column(db.Integer, db.ForeignKey('categories.id'))\n    created_at  = db.Column(db.DateTime, default=datetime.utcnow)\n\n    def to_dict(self):\n        return {\n            'id':          self.id,\n            'name':        self.name,\n            'description': self.description,\n            'price':       self.price,\n            'stock':       self.stock,\n            'in_stock':    self.stock > 0,\n            'category':    self.category.to_dict() if self.category else None,\n            'created_at':  self.created_at.isoformat(),\n        }",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "models.py. Product with category relationship"
+        },
+        {
+          "code": "# routes/products.py\nfrom flask import Blueprint, jsonify, request\nfrom models import db, Product\n\nproducts_bp = Blueprint('products', __name__, url_prefix='/products')\n\n\n@products_bp.route('', methods=['GET'])\ndef get_products():\n    \"\"\"\n    GET /products\n    Optional query params:\n      - max_price (float)   — filter by maximum price\n      - category_id (int)   — filter by category\n      - in_stock (bool)     — only show items with stock > 0\n    \"\"\"\n    query = Product.query\n\n    max_price = request.args.get('max_price', type=float)\n    if max_price is not None:\n        query = query.filter(Product.price <= max_price)\n\n    category_id = request.args.get('category_id', type=int)\n    if category_id is not None:\n        query = query.filter(Product.category_id == category_id)\n\n    if request.args.get('in_stock') == 'true':\n        query = query.filter(Product.stock > 0)\n\n    products = query.order_by(Product.name).all()\n    return jsonify([p.to_dict() for p in products]), 200\n\n\n@products_bp.route('/<int:id>', methods=['GET'])\ndef get_product(id):\n    \"\"\"GET /products/<id> — retrieve a single product.\"\"\"\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "routes/products.py, production-quality GET endpoints"
+        },
+        {
+          "code": "# app.py — register the blueprint\nfrom flask import Flask\nfrom models import db\nfrom routes.products import products_bp\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://localhost/shopdb'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\n\ndb.init_app(app)\napp.register_blueprint(products_bp)\n\nif __name__ == '__main__':\n    app.run(debug=True)\n\n# Example requests:\n# GET /products all products, sorted by name\n# GET /products?max_price=200000 products ≤ 200,000\n# GET /products?category_id=3&in_stock=true in-stock electronics\n# GET /products/1 product detail\n# GET /products/9999 404 {\"error\": \"Product 9999 not found\"}",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app.py, wiring everything together"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: REST & GET Endpoints Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: REST & GET Endpoints Mastery",
+      "description": "Comprehensive check covering REST principles, URL design, to_dict(), query parameters, and status codes.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this endpoint return when called with GET /products?in_stock=true and there are 3 products, 2 of which have stock > 0?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['GET'])\ndef get_products():\n    query = Product.query\n    if request.args.get('in_stock') == 'true':\n        query = query.filter(Product.stock > 0)\n    products = query.all()\n    return jsonify([p.to_dict() for p in products]), 200",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "A JSON array with all 3 products",
+            "A JSON array with 2 products (those with stock > 0)",
+            "HTTP 400 because in_stock is not a valid parameter",
+            "An empty JSON array []"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The filter query.filter(Product.stock > 0) is applied when in_stock='true', so only the 2 products with stock > 0 are returned.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is the bug in this to_dict() implementation?",
+          "codeSnippet": {
+            "code": "class Order(db.Model):\n    __tablename__ = 'orders'\n    id     = db.Column(db.Integer, primary_key=True)\n    status = db.Column(db.String(50))\n    total  = db.Column(db.Float)\n\n    def to_dict(self):\n        return jsonify({\n            'id':     self.id,\n            'status': self.status,\n            'total':  self.total,\n        })",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Missing return statement",
+            "jsonify() should not be called inside to_dict(), return a plain dict instead",
+            "The dict keys should match the column names exactly",
+            "total should be cast to int"
+          ],
+          "correctAnswer": 1,
+          "explanation": "to_dict() must return a plain Python dict. jsonify() is an HTTP-specific function that belongs in the route function. Calling it inside a model method couples the model to HTTP concerns.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A client requests GET /orders?user_id=5. Which URL design principle does this follow?",
+          "codeSnippet": {
+            "code": "# Option A — path parameter\nGET /users/5/orders\n\n# Option B — query parameter\nGET /orders?user_id=5\n\n# Both return orders belonging to user 5.\n# Which URL design principle applies to Option B?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Path parameters identify a specific resource; query parameters filter a collection",
+            "Query parameters are only for pagination",
+            "Both options are incorrect. REST requires nested paths only",
+            "Query parameters identify a resource; path parameters filter it"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Path parameters (/users/5/orders) navigate to a nested resource. Query parameters (/orders?user_id=5) filter a collection without changing the resource type. Both are valid REST patterns; the choice depends on API depth preference.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which keyword completes this route so that it accepts a GET request to /orders/7?",
+          "codeSnippet": {
+            "code": "@app.route('/orders/<___:id>', methods=['GET'])\ndef get_order(id):\n    order = Order.query.get(id)\n    if order is None:\n        return jsonify({\"error\": \"Order not found\"}), 404\n    return jsonify(order.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the URL converter"
+          },
+          "options": [
+            "str",
+            "int",
+            "float",
+            "num"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Use int: to tell Flask to convert the URL segment to a Python integer. Without it, id is a string, which may cause issues with SQLAlchemy's query.get().",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What is the HTTP status code returned by GET /products/999 when product 999 does not exist in the database?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200",
+            "201",
+            "404",
+            "500"
+          ],
+          "correctAnswer": 2,
+          "explanation": "When Product.query.get(999) returns None, the function returns a 404 status code with the error message. 404 means \"Resource Not Found\", the correct code for a missing record.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Which of the following is the most RESTful URL for retrieving a single order with id=12?",
+          "codeSnippet": {
+            "code": "# Four URL options for retrieving order 12:\n# A: GET /getOrder?id=12\n# B: GET /order/12\n# C: GET /orders/12\n# D: GET /fetchOrderById/12",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "GET /getOrder?id=12",
+            "GET /order/12",
+            "GET /orders/12",
+            "GET /fetchOrderById/12"
+          ],
+          "correctAnswer": 2,
+          "explanation": "REST requires plural nouns (/orders not /order), no verbs (no getOrder or fetchOrderById), and path parameters for specific resources (/orders/12). Option C is correct.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build GET Endpoints for Orders",
+    "order": 12,
+    "content": {
+      "problemStatement": "In the hands-on, you built GET /products and GET /products/<id> with a to_dict() method on the Product model.\n\nNow apply the same pattern independently to an `Order` model. Your Flask app already has an `Order` table with columns: `id`, `customer_name`, `total`, and `status`. Add a `to_dict()` method to the model and implement two GET endpoints that return proper JSON responses.",
+      "requirements": [
+        "Add a to_dict() method to the Order model that returns a plain Python dict with all four fields: id, customer_name, total, status",
+        "Implement GET /orders that queries all orders and returns them as a JSON array with HTTP 200",
+        "Implement GET /orders/<id> that queries one order by integer id",
+        "Return HTTP 404 with {\"error\": \"Order <id> not found\"} when the order does not exist",
+        "Return HTTP 200 with the order dict when the order is found",
+        "Use jsonify() for all responses",
+        "Use <int:id> (not <id>) in the route definition for the single-order endpoint",
+        "Test both endpoints in Postman: confirm 200 for existing orders and 404 for a non-existent id"
+      ],
+      "starterCode": "# models.py — Order model is already defined; add to_dict()\nclass Order(db.Model):\n    __tablename__ = 'orders'\n\n    id            = db.Column(db.Integer, primary_key=True)\n    customer_name = db.Column(db.String(100), nullable=False)\n    total         = db.Column(db.Float, nullable=False)\n    status        = db.Column(db.String(50), default='pending')\n\n    def to_dict(self):\n        # TODO: return a dict with id, customer_name, total, status\n        pass\n\n\n# app.py — add these two routes below your /products routes\n\n@app.route('/orders', methods=['GET'])\ndef get_orders():\n    # TODO: query all orders and return as JSON array with 200\n    pass\n\n@app.route('/orders/<int:id>', methods=['GET'])\ndef get_order(id):\n    # TODO: query one order, return 404 if not found, 200 if found\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "to_dict() structure: return {\"id\": self.id, \"customer_name\": self.customer_name, \"total\": self.total, \"status\": self.status}",
+        "Use Order.query.all() to retrieve all orders, then convert with a list comprehension.",
+        "Use Order.query.get(id) to retrieve one order, it returns None if the id does not exist.",
+        "The error message pattern from the hands-on: return jsonify({\"error\": f\"Order {id} not found\"}), 404",
+        "Insert test data: psql -c \"INSERT INTO orders (customer_name, total, status) VALUES ('Alice', 250000, 'paid');\""
+      ],
+      "expectedOutput": "# GET /orders\n[\n  {\"id\": 1, \"customer_name\": \"Alice\",  \"total\": 250000.0, \"status\": \"paid\"},\n  {\"id\": 2, \"customer_name\": \"Bob\",    \"total\": 185000.0, \"status\": \"pending\"}\n]\n# HTTP 200\n\n# GET /orders/1\n{\"id\": 1, \"customer_name\": \"Alice\", \"total\": 250000.0, \"status\": \"paid\"}\n# HTTP 200\n\n# GET /orders/999\n{\"error\": \"Order 999 not found\"}\n# HTTP 404"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you connected two weeks of learning. Flask routing from Week 4 and REST principles from this lecture, into the first layer of a production-quality API. In the next lectures you'll add POST, PUT, and DELETE, and by the end of Week 5 you'll have a fully working CRUD API you can test with Postman.",
+      "reviewQuestions": [
+        "What does REST stand for and what type of architectural construct is it?",
+        "Name the 6 REST constraints and explain which three matter most in everyday API work.",
+        "Why is statelessness important? What does it mean in terms of how requests are made?",
+        "What is the difference between a resource URL and an action URL? Give an example of each.",
+        "Why should URLs use plural nouns? What is the correct URL to retrieve all users vs a single user?",
+        "What does the to_dict() method do and why is it defined on the model instead of in the route?",
+        "Why should to_dict() NOT call jsonify()? What should it return instead?",
+        "What HTTP status code do you return when a record is found? When it is not found?",
+        "How do you pass optional filters to a GET endpoint without creating new URL paths?",
+        "What is the difference between a path parameter (/orders/5) and a query parameter (/orders?status=paid)?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a to_dict() method to the Category model and build GET /categories and GET /categories/<id> endpoints.",
+        "**Exercise 2:** Add an optional query parameter ?status= to GET /orders so clients can filter orders by their status (e.g., GET /orders?status=paid).",
+        "**Exercise 3:** Write a to_dict() for the Order model that also includes the total number of items in the order (assuming an order_items relationship exists).",
+        "**Exercise 4:** Redesign these bad URLs to follow REST conventions: /getAllOrders, /deleteProduct?id=5, /createUser, /fetchOrderById/3.",
+        "**Exercise 5:** Add a ?sort=price_asc or ?sort=price_desc query parameter to GET /products that sorts the results before returning."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Build a GET /products/<id>/reviews endpoint that returns all reviews for a product, assuming a Review model with a product_id foreign key exists.",
+        "**Challenge 2:** Implement pagination on GET /products, add ?page= and ?per_page= query parameters. Use SQLAlchemy's .offset() and .limit() to return only the requested slice, and include total and pages in the response.",
+        "**Challenge 3:** Write a helper function serialize(obj_or_list) that accepts either a single SQLAlchemy model instance or a list of them and returns the appropriate dict or list of dicts. Use it in all your routes to eliminate repetition.",
+        "**Challenge 4:** Implement GET /orders with combined filtering: accept ?status=, ?min_total=, and ?max_total= as optional query parameters, all stackable."
+      ],
+      "explorationQuestions": [
+        "Stripe, GitHub, and Twitter all have public REST APIs, pick one and compare their URL design to what you learned today. Do they follow all the rules?",
+        "What are the trade-offs between returning resources directly ({\"id\": 1, ...}) versus wrapping them in an envelope ({\"data\": {...}, \"meta\": {...}})?",
+        "REST has alternatives like GraphQL and gRPC. When would you choose one over REST?",
+        "How does the Uniform Interface constraint make it easier to build clients for APIs you have never seen before?",
+        "What happens to a REST API's statelessness when you need to implement user authentication, how do production APIs handle this?"
+      ],
+      "keyPoints": [
+        "**REST is a set of architectural constraints, not a protocol**, an API that follows them is called RESTful.",
+        "**Statelessness** means every request carries all the information needed to process it; the server stores no session between calls.",
+        "**Uniform Interface** means resources are nouns in URLs, operations are HTTP methods, and responses have a consistent shape.",
+        "**URLs are nouns, HTTP methods are verbs**, /products + GET means \"read products\", not /getProducts.",
+        "**Use plural nouns in URLs**, /products, /orders, /users, not /product, /order, /user.",
+        "**Path parameters identify a specific resource** (/products/42); **query parameters filter a collection** (/products?max_price=100000).",
+        "**to_dict() converts a SQLAlchemy model to a plain dict**, define it on the model, call jsonify() in the route.",
+        "**Never call jsonify() inside to_dict()**, the model should not know about HTTP.",
+        "**Return 200 for successful GET**, 404 when a specific resource is not found, 500 for unhandled server errors.",
+        "**Use <int:id> in route definitions** for integer primary keys, without it, id is a string and may cause bugs.",
+        "**Consistent error responses** use the same key (\"error\") so clients can handle them uniformly.",
+        "**GET /resources returns a JSON array**, GET /resources/<id> returns a single JSON object or 404."
+      ]
+    }
+  }
+]

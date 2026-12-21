@@ -1,0 +1,557 @@
+[
+  {
+    "id": "module-3-week-3-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Where Does the Typed Text Actually Live?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Controlled vs Uncontrolled -> Hands-On (Form State -> Validation) -> State Flow -> Capstone Hands-On (Interactive Catalog)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------------------|---------------------------------------|\n| 10 min | Warm-up: where does the typed value live? | Discussion + spot the problem |\n| 12 min | Part 1A: controlled vs uncontrolled inputs | Lecture |\n| 11 min | Part 1B: shaping form state with an interface | Lecture |\n| 10 min | Part 1C: onSubmit & preventDefault | Lecture |\n| 13 min | Part 1D: Hands-On — controlled ProductForm | Guided coding (live preview) |\n| 12 min | Part 1E: Hands-On — validate() + disabled submit | Guided coding (live preview) |\n| 10 min | Break + Mid Quiz | — |\n| 11 min | Part 2A: lifting state up & the spread pattern | Lecture |\n| 11 min | Part 2B: props flow — onAddToCart & CartSummary | Lecture |\n| 60 min | Part 2C: Capstone Hands-On — complete interactive catalog | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nLast lecture the data drove the pixels, `filter()` + `map()` rendered the catalog and `stock` decided each badge. But everything flowed **one way**: from a constant array into the screen. Today the user pushes data **back in** by typing. Here is an input that looks like it works:\n\n```tsx\nfunction AddProduct() {\n  return (\n    <form onSubmit={handleSubmit}>\n      <input placeholder=\"Product name\" />\n      <button>Add product</button>\n    </form>\n  );\n}\n```\n\nThe user types \"Wireless Mouse\", hits **Add product**, and `handleSubmit` needs to read what they typed. But where is \"Wireless Mouse\"? It is **inside the DOM input**, not in React. Your component has no idea what the value is, to get it you would have to reach into the DOM and pull it out by hand.\n\n**Discussion (5 min):** *If React never sees the typed text, how can you validate it as the user types, show an error under the field, or disable the button until the form is valid?* You cannot, not until the value lives in **state**.\n\nThe fix is the **controlled input**: bind `value={state}` and update it with `onChange`. Once the value lives in React state, the form data is *always available*, ready to validate, disable a button, or submit at any moment. By the end of today you will build a fully validated `ProductForm` and wire it into a complete interactive RevoShop catalog.\n\n**Recap questions to get warmed up:**\n- Last lecture you used `useState` for a search `query`. What two things does `useState` hand back?\n- You rendered the catalog with `PRODUCTS.filter(...).map(...)`. Did `filter()` mutate `PRODUCTS` or return a new array?\n- To add a product to an array in state **without mutating it**, what spread syntax would you reach for?",
+      "learningObjectives": [
+        "Distinguish uncontrolled inputs (DOM owns the value) from controlled inputs (React state owns the value via value={state} + onChange)",
+        "Define a typed ProductFormData interface matching the fields POST /products expects, and wire each input with value + onChange",
+        "Handle submission with an onSubmit that calls event.preventDefault() and reads the typed form values from state",
+        "Add a ProductFormErrors interface and a validate() function, render errors conditionally below each input, and disable submit while errors exist",
+        "Assemble a complete interactive product catalog where page.tsx owns cart and products state, search filters live, and the form appends with the immutable spread pattern"
+      ],
+      "context": "Every form you have ever submitted (login, checkout, a comment box) is built on controlled inputs. Keeping the value in state is what lets an app validate as you type, gray out a button until the form is valid, and reliably read the data on submit. Today you connect typed user input to React state and back out to a shared catalog, the exact bridge you will cross again in Week 5 when these forms POST to the Module 2 backend.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "⌨ Controlled vs Uncontrolled Inputs",
+    "order": 2,
+    "content": {
+      "text": "## Two Places the Value Can Live\n\nWhen a user types into an `<input>`, the text has to live *somewhere*. There are exactly two choices, and they define the two kinds of inputs.\n\n### Uncontrolled: the DOM owns the value\n\n```tsx\n<input placeholder=\"Product name\" />\n```\n\nThis is a plain HTML input. The browser's DOM holds the text; React never sees it. To read it you must reach into the DOM (a `ref`, or `event.target`) at the moment you need it. React is **out of the loop**, it cannot react to each keystroke, because it does not know one happened.\n\n### Controlled: React state owns the value\n\n```tsx\nconst [name, setName] = useState(\"\");\n\n<input\n  value={name}                                  // state flows IN to the input\n  onChange={(e) => setName(e.target.value)}     // keystrokes flow OUT to state\n/>\n```\n\nNow the input's displayed value **is** `name` from state. Two wires connect them:\n\n- **`value={name}`**: the input always shows whatever is in state (state -> input).\n- **`onChange`**: every keystroke calls `setName` with the new text, updating state (input -> state).\n\nThis is a loop: you type -> `onChange` fires -> `setName` updates state -> React re-renders -> the input shows the new `value`. The state is the **single source of truth**; the input is just a view of it.\n\n{{snippet:0}}\n\n## Why Controlled Wins for Real Forms\n\n| Question | Uncontrolled | Controlled |\n| --- | --- | --- |\n| Is the value in React? | no only in the DOM | yes always in state |\n| Validate as the user types? | no hard | yes trivial — read state |\n| Disable submit until valid? | no no live value | yes check state every render |\n| Transform input (uppercase, trim)? | no awkward | yes in the onChange |\n| Read all fields on submit? | no DOM-diving | yes state already holds them |\n\n> **The headline:** with controlled inputs, the form data is *always available in state*, ready to validate or submit at any time. You never have to ask the DOM \"what did the user type?\" because you already know.\n\n> **The forgotten onChange.** If you set `value={name}` but forget `onChange`, the input becomes **read-only**, typing does nothing, because state never changes so `value` never changes. A controlled input needs *both* wires.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\nexport default function Compare() {\n  const [controlled, setControlled] = useState(\"\");\n\n  return (\n    <div className=\"p-4 space-y-4\">\n      {/* Uncontrolled: the DOM holds the text, React cannot read it live */}\n      <div>\n        <label>Uncontrolled (DOM owns it)</label>\n        <input placeholder=\"Type here...\" className=\"border px-2 py-1\" />\n        <p className=\"text-gray-400 text-sm\">React has no idea what you typed.</p>\n      </div>\n\n      {/* Controlled: state holds the text, React mirrors it instantly */}\n      <div>\n        <label>Controlled (state owns it)</label>\n        <input\n          value={controlled}\n          onChange={(e) => setControlled(e.target.value)}\n          placeholder=\"Type here...\"\n          className=\"border px-2 py-1\"\n        />\n        <p className=\"text-blue-400 text-sm\">State sees it live: \"{controlled}\"</p>\n      </div>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Uncontrolled vs controlled side by side"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Shaping Form State with a Typed Interface",
+    "order": 3,
+    "content": {
+      "text": "## One State Object Instead of Five useStates\n\nA product form has several fields: name, price, stock, category. You *could* write a separate `useState` for each, but as forms grow that gets noisy. The cleaner pattern is **one state object** whose shape is described by a TypeScript interface.\n\n### Match the interface to the API\n\nThe form exists to create a product, so its fields should match what `POST /products` expects. Define a `ProductFormData` interface that mirrors that request body:\n\n```ts\ninterface ProductFormData {\n  name: string;\n  price: number;\n  stock: number;\n  category: string;\n}\n```\n\nNow your state is a single typed object:\n\n```tsx\nconst [form, setForm] = useState<ProductFormData>({\n  name: \"\",\n  price: 0,\n  stock: 0,\n  category: \"\",\n});\n```\n\n### Updating one field without losing the others\n\nEach input still needs its own `value` and `onChange`. To change just one field, **spread the old object and override one key**, never mutate `form` directly:\n\n```tsx\n<input\n  value={form.name}\n  onChange={(e) => setForm({ ...form, name: e.target.value })}\n/>\n```\n\n`{ ...form, name: e.target.value }` builds a **new** object: every existing field copied, `name` replaced. React sees a new object reference and re-renders. The other fields keep their values because `...form` copied them.\n\n{{snippet:0}}\n\n> **Numbers come in as strings.** `e.target.value` is **always a string**, even from `<input type=\"number\">`. If `price` should be a number, convert it: `Number(e.target.value)`. Otherwise `price` holds `\"250000\"` (a string), and `price > 0` or maths on it will misbehave.\n\n> Typing the state with `useState<ProductFormData>` means the compiler catches a typo like `form.naem` or assigning a string to `price` immediately, the form's shape is enforced everywhere it is used.",
+      "codeSnippets": [
+        {
+          "code": "interface ProductFormData {\n  name: string;\n  price: number;\n  stock: number;\n  category: string;\n}\n\nconst [form, setForm] = useState<ProductFormData>({\n  name: \"\",\n  price: 0,\n  stock: 0,\n  category: \"\",\n});\n\n// Text field — value stays a string\n<input\n  value={form.name}\n  onChange={(e) => setForm({ ...form, name: e.target.value })}\n/>\n\n// Number field — convert the string to a number\n<input\n  type=\"number\"\n  value={form.price}\n  onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}\n/>\n\n// Select — same controlled pattern, value + onChange\n<select\n  value={form.category}\n  onChange={(e) => setForm({ ...form, category: e.target.value })}\n>\n  <option value=\"\">Select category</option>\n  <option value=\"accessories\">Accessories</option>\n</select>",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "One typed state object, spread-to-update per field"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Handling Submit: onSubmit & preventDefault",
+    "order": 4,
+    "content": {
+      "text": "## The Form's onSubmit, Not the Button's onClick\n\nA form is submitted by putting an `onSubmit` handler on the `<form>` and a `type=\"submit\"` button inside it. Submitting then works with the **Enter key** *and* the button click, accessibility for free.\n\n```tsx\n<form onSubmit={handleSubmit}>\n  {/* inputs */}\n  <button type=\"submit\">Add product</button>\n</form>\n```\n\n## Always Call event.preventDefault()\n\nBy default, submitting an HTML form makes the browser **reload the page** (a leftover from the era of server-rendered forms). In a React app that wipes your state and is never what you want. The very first line of the handler stops it:\n\n```tsx\nfunction handleSubmit(event) {\n  event.preventDefault();   // stop the full-page reload\n  console.log(form);        // the typed values are right here in state\n}\n```\n\nBecause the inputs are **controlled**, you do not read the DOM on submit, the values are already sitting in `form`. That is the whole payoff of controlled inputs: at the moment of submit, the data is *already in state*, fully typed, ready to validate or send.\n\n{{snippet:0}}\n\n## The Shape of a Submit Handler\n\n```tsx\nfunction handleSubmit(event: React.FormEvent) {\n  event.preventDefault();           // 1. stop the reload\n  // 2. (next step) validate the form\n  console.log(\"Submitting:\", form); // 3. use the typed values\n  // 4. (in the exercise) hand them to the parent + reset the form\n}\n```\n\n> **Forgetting preventDefault** is the #1 React form bug: you click submit, the page flashes and reloads, and your `console.log` output vanishes before you can read it. If your form \"does nothing\" on submit, check this line first.\n\n> In TypeScript the event is typed `React.FormEvent` (or `React.FormEvent<HTMLFormElement>`). Sandpack's preview strips types, so the runnable code omits the annotation, but in your real `.tsx` you type the parameter.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\nexport default function ProductForm() {\n  const [form, setForm] = useState({ name: \"\", price: 0 });\n\n  function handleSubmit(event) {\n    event.preventDefault();              // no full-page reload\n    console.log(\"Typed values:\", form);  // already in state, no DOM diving\n  }\n\n  return (\n    <form onSubmit={handleSubmit}>\n      <input\n        value={form.name}\n        onChange={(e) => setForm({ ...form, name: e.target.value })}\n        placeholder=\"Product name\"\n      />\n      <button type=\"submit\">Add product</button>\n    </form>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "onSubmit reads typed state, not the DOM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Build a Controlled ProductForm",
+    "order": 5,
+    "content": {
+      "instructions": "Together we will build a `ProductForm` whose every field is **controlled** by one typed state object. The state shape matches `ProductFormData` (the fields `POST /products` expects): `name`, `price`, `stock`, `category`. Wire each input with `value` and `onChange` (spreading the old form), then add an `onSubmit` that calls `event.preventDefault()` and `console.log`s the typed values. Type into the fields, hit **Add product**, and watch the exact object you typed appear in the console, no DOM diving.\n\n> In your real `.tsx`: `interface ProductFormData { name: string; price: number; stock: number; category: string }` and `useState<ProductFormData>({...})`. Sandpack strips types, so the runnable code omits them, design against that shape.",
+      "guidanceSteps": [
+        "Step 1 (editor): create one state object, const [form, setForm] = useState({ name: \"\", price: 0, stock: 0, category: \"\" }).",
+        "Step 2 (editor): wire the Name input, value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}.",
+        "Step 3 (editor): wire Price and Stock the same way but convert with Number(e.target.value) so they stay numbers.",
+        "Step 4 (editor): wire the Category <select> with value={form.category} and an onChange that spreads + sets category.",
+        "Step 5 (editor): finish handleSubmit, call event.preventDefault() first, then console.log(form).",
+        "Step 6: click Run Code, type a product, press Add product, and read the typed object in the console."
+      ],
+      "starterCode": "import { useState } from \"react\";\n\n// Real .tsx: interface ProductFormData { name: string; price: number; stock: number; category: string }\nexport default function ProductForm() {\n  // TODO 1: one typed state object for all four fields\n  const [form, setForm] = useState({ name: \"\", price: 0, stock: 0, category: \"\" });\n\n  function handleSubmit(event) {\n    // TODO 5: stop the page reload, then log the typed values\n    console.log(form);\n  }\n\n  return (\n    <form onSubmit={handleSubmit} className=\"p-4 w-72 space-y-3 border border-gray-700 rounded-lg\">\n      <h3 className=\"font-bold\">Add new product</h3>\n\n      <div>\n        <label className=\"block text-sm\">Name</label>\n        {/* TODO 2: controlled Name input */}\n        <input className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\" />\n      </div>\n\n      <div className=\"flex gap-2\">\n        <div>\n          <label className=\"block text-sm\">Price</label>\n          {/* TODO 3: controlled Price input — Number(e.target.value) */}\n          <input type=\"number\" className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\" />\n        </div>\n        <div>\n          <label className=\"block text-sm\">Stock</label>\n          {/* TODO 3: controlled Stock input — Number(e.target.value) */}\n          <input type=\"number\" className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\" />\n        </div>\n      </div>\n\n      <div>\n        <label className=\"block text-sm\">Category</label>\n        {/* TODO 4: controlled <select> */}\n        <select className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\">\n          <option value=\"\">Select category</option>\n          <option value=\"accessories\">Accessories</option>\n          <option value=\"audio\">Audio</option>\n        </select>\n      </div>\n\n      <button type=\"submit\" className=\"px-4 py-2 rounded bg-blue-600 text-white w-full\">\n        Add product\n      </button>\n    </form>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Every controlled input needs BOTH value={form.field} and onChange, set value and the field shows from state.",
+        "Update one field without losing the rest: setForm({ ...form, name: e.target.value }). The spread copies the other fields.",
+        "Price and Stock should be numbers: onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}.",
+        "A <select> is controlled exactly like an input, value={form.category} plus an onChange that sets category.",
+        "handleSubmit must call event.preventDefault() first, or the page reloads and the console clears."
+      ],
+      "expectedOutput": "A small form with controlled Name, Price, Stock, and a Category dropdown. Submitting logs the typed object:\n\n┌───────────────────────────┐\n│ Add new product           │\n│ Name                      │\n│ [ Wireless Mouse        ] │  < value={form.name}\n│ Price          Stock      │\n│ [ 150000  ]    [ 12   ]   │  < Number(e.target.value)\n│ Category                  │\n│ [ Accessories        v ]  │  < controlled <select>\n│ [     Add product      ]  │\n└───────────────────────────┘\n\nconsole -> { name: \"Wireless Mouse\", price: 150000, stock: 12, category: \"accessories\" }\n\nChecklist:\n- Every field is controlled (value + onChange), driven by one form state object\n- Price and Stock are stored as numbers via Number(e.target.value)\n- handleSubmit calls event.preventDefault() before logging\n- The logged object matches exactly what was typed — read from state, not the DOM"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Validation, Inline Errors & a Disabled Submit",
+    "order": 6,
+    "content": {
+      "instructions": "Because the form data lives in state, we can validate it on every render. Add a `ProductFormErrors` interface and a pure `validate(data)` function that returns an errors object, a message per invalid field, or no key when the field is fine. Render each error **conditionally below its input** with `&&`, and **disable the submit button** whenever any error exists. Try it live: an empty name, a price of 0, or no category each light up a red message and gray out the button; fix them all and the button enables.\n\n> In your real `.tsx`: `interface ProductFormErrors { name?: string; price?: string; stock?: string; category?: string }` and `validate(data: ProductFormData): ProductFormErrors`. The preview runs the JS equivalent.",
+      "guidanceSteps": [
+        "Step 1 (editor): write validate(data) returning an errors object, add errors.name when !data.name.trim(), errors.price when data.price <= 0, errors.category when !data.category.",
+        "Step 2 (editor): compute const errors = validate(form) on every render so it always reflects the current state.",
+        "Step 3 (editor): under each input render {errors.field && <p className=\"text-red-500 text-sm\">{errors.field}</p>}.",
+        "Step 4 (editor): derive const hasErrors = Object.keys(errors).length > 0 and set <button disabled={hasErrors}>.",
+        "Step 5 (editor): in handleSubmit, after preventDefault, bail out if hasErrors; otherwise log the valid form.",
+        "Step 6: click Run Code, empty/zero fields show red messages and disable the button; valid input enables it."
+      ],
+      "starterCode": "import { useState } from \"react\";\n\n// Real .tsx: interface ProductFormErrors { name?: string; price?: string; stock?: string; category?: string }\nfunction validate(data) {\n  const errors = {};\n  // TODO 1: add a message per invalid field\n  // if (!data.name.trim()) errors.name = \"Name is required\";\n  // if (data.price <= 0) errors.price = \"Price must be positive\";\n  // if (data.stock < 0) errors.stock = \"Stock cannot be negative\";\n  // if (!data.category) errors.category = \"Please select a category\";\n  return errors;\n}\n\nexport default function ProductForm() {\n  const [form, setForm] = useState({ name: \"\", price: 0, stock: 0, category: \"\" });\n\n  // TODO 2: const errors = validate(form);\n  const errors = {};\n  // TODO 4: const hasErrors = Object.keys(errors).length > 0;\n  const hasErrors = false;\n\n  function handleSubmit(event) {\n    event.preventDefault();\n    // TODO 5: if (hasErrors) return;\n    console.log(\"Valid product:\", form);\n  }\n\n  return (\n    <form onSubmit={handleSubmit} className=\"p-4 w-72 space-y-3 border border-gray-700 rounded-lg\">\n      <h3 className=\"font-bold\">Add new product</h3>\n\n      <div>\n        <label className=\"block text-sm\">Name</label>\n        <input\n          value={form.name}\n          onChange={(e) => setForm({ ...form, name: e.target.value })}\n          className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\"\n        />\n        {/* TODO 3: {errors.name && <p className=\"text-red-500 text-sm\">{errors.name}</p>} */}\n      </div>\n\n      <div className=\"flex gap-2\">\n        <div>\n          <label className=\"block text-sm\">Price</label>\n          <input\n            type=\"number\"\n            value={form.price}\n            onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}\n            className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\"\n          />\n          {/* TODO 3: price error */}\n        </div>\n        <div>\n          <label className=\"block text-sm\">Stock</label>\n          <input\n            type=\"number\"\n            value={form.stock}\n            onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })}\n            className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\"\n          />\n        </div>\n      </div>\n\n      <div>\n        <label className=\"block text-sm\">Category</label>\n        <select\n          value={form.category}\n          onChange={(e) => setForm({ ...form, category: e.target.value })}\n          className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\"\n        >\n          <option value=\"\">Select category</option>\n          <option value=\"accessories\">Accessories</option>\n          <option value=\"audio\">Audio</option>\n        </select>\n        {/* TODO 3: category error */}\n      </div>\n\n      {/* TODO 4: disabled={hasErrors} + a muted look when disabled */}\n      <button\n        type=\"submit\"\n        className=\"px-4 py-2 rounded bg-blue-600 text-white w-full disabled:bg-gray-600 disabled:cursor-not-allowed\"\n      >\n        Add product\n      </button>\n    </form>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "validate() is a pure function: take the form data, return a plain object of error messages. Add a key only when a field is invalid.",
+        "Compute errors = validate(form) on EVERY render (not inside an effect) so the UI always matches the current input.",
+        "Inline error: {errors.name && <p className=\"text-red-500 text-sm\">{errors.name}</p>}, && shows it only when the message exists.",
+        "hasErrors = Object.keys(errors).length > 0; pass it straight to disabled={hasErrors}.",
+        "In handleSubmit, return early on hasErrors so an invalid form never logs/submits."
+      ],
+      "expectedOutput": "The same form, now with live validation. Invalid fields show a red message and the button is disabled:\n\n┌───────────────────────────┐\n│ Add new product           │\n│ Name                      │\n│ [ New product           ] │\n│ Price          Stock      │\n│ [ 0     ]      [ 10   ]   │\n│ Price must be positive    │  < errors.price (red)\n│ Category                  │\n│ [ Select category    v ]  │\n│ Please select a category  │  < errors.category (red)\n│ [     Add product      ]  │  < disabled (grey) while errors exist\n└───────────────────────────┘\n\nChecklist:\n- validate(form) returns one message per invalid field, computed every render\n- Each error renders below its input with {errors.field && <p>...}\n- The submit button is disabled while Object.keys(errors).length > 0\n- Filling every field correctly clears the messages and enables the button"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Controlled Inputs & Validation",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Controlled Inputs & Validation",
+      "description": "Check your understanding of controlled inputs, the value/onChange pair, preventDefault, typed form state, and validate().",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "A teammate says \"typing in this box does nothing.\" What is wrong?",
+          "codeSnippet": {
+            "code": "const [name, setName] = useState(\"\");\n<input value={name} />",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "value must be a number",
+            "The input is missing onChange, so state never updates and value stays fixed, it is read-only",
+            "useState must start with null",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A controlled input needs both wires. With value but no onChange, state never changes so the displayed value can never change, the field is effectively read-only.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so this updates only the name field and keeps the others.",
+          "codeSnippet": {
+            "code": "const [form, setForm] = useState({ name: \"\", price: 0 });\n<input\n  value={form.name}\n  onChange={(e) => setForm(______)}\n/>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "{ ...form, name: e.target.value }",
+            "{ name: e.target.value }",
+            "form.name = e.target.value",
+            "e.target.value"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Spread the old object then override one key: { ...form, name: e.target.value } keeps price while replacing name. { name: ... } alone would drop price.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "The input is <input type=\"number\">. After typing 250000, what is typeof form.price here?",
+          "codeSnippet": {
+            "code": "onChange={(e) => setForm({ ...form, price: e.target.value })}\n// later:\nconsole.log(typeof form.price);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "\"string\"",
+            "\"number\"",
+            "\"object\"",
+            "\"undefined\""
+          ],
+          "correctAnswer": 0,
+          "explanation": "e.target.value is ALWAYS a string, even for type=\"number\". Wrap it in Number(e.target.value) to store a real number.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "Clicking submit reloads the page and the console.log output disappears. What line is missing?",
+          "codeSnippet": {
+            "code": "function handleSubmit(event) {\n  console.log(form);\n}\n<form onSubmit={handleSubmit}>...</form>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "event.stopPropagation()",
+            "event.preventDefault() as the first line",
+            "return false at the end",
+            "onSubmit should be onClick"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without event.preventDefault(), the browser performs its default full-page reload on submit, wiping state and the console. Call it first.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Which condition correctly disables the button while ANY validation error exists?",
+          "codeSnippet": {
+            "code": "const errors = validate(form); // e.g. { price: \"...\", category: \"...\" }\n<button disabled={ /* ??? */ }>Add product</button>",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Object.keys(errors).length > 0",
+            "errors === true",
+            "errors.length > 0",
+            "!errors"
+          ],
+          "correctAnswer": 0,
+          "explanation": "errors is an object, not an array, so it has no .length. Object.keys(errors).length counts how many error keys exist; > 0 means at least one field is invalid.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "Given this validate(), what does it return for { name: \"\", price: 0 }?",
+          "codeSnippet": {
+            "code": "function validate(data) {\n  const errors = {};\n  if (!data.name.trim()) errors.name = \"Name is required\";\n  if (data.price <= 0) errors.price = \"Price must be positive\";\n  return errors;\n}\nvalidate({ name: \"\", price: 0 });",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "{ name: \"Name is required\", price: \"Price must be positive\" }",
+            "{}",
+            "true",
+            "{ name: \"Name is required\" }"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Both checks fail: the empty name triggers errors.name and price 0 (<= 0) triggers errors.price, so both messages are returned.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Lifting State Up & the Immutable Spread Pattern",
+    "order": 8,
+    "content": {
+      "text": "## Who Owns the Product List?\n\nThe `ProductForm` collects a new product. But the product **grid** also needs that product so it can render a new card. If both lived in their own state, they would disagree. The React answer is **lift state up**: the shared data lives in the closest common parent (`page.tsx`) and flows **down** as props.\n\n```text\npage.tsx                     ← owns products + cart state\n├── SearchBar                ← receives query + setQuery\n├── ProductForm              ← receives onAddProduct callback\n├── ProductGrid              ← receives the products array\n│   └── ProductCard          ← receives onAddToCart callback\n└── CartSummary              ← receives the cart array\n```\n\nData flows **down** as props; events flow **up** through callbacks. The form does not own the list, it calls a function the parent gave it.\n\n## Appending Without Mutating: the Spread Pattern\n\n`page.tsx` holds `const [products, setProducts] = useState<Product[]>(INITIAL)`. When the form submits a valid product, the parent adds it. The cardinal rule of React state: **never mutate, always replace**.\n\n```tsx\n// ❌ WRONG — mutates the existing array, React may not re-render\nproducts.push(newProduct);\nsetProducts(products);\n\n// ✅ RIGHT — build a NEW array with the spread pattern\nsetProducts([...products, newProduct]);\n```\n\n`[...products, newProduct]` creates a brand-new array: every existing product spread in, the new one appended. React sees a new reference and re-renders the grid. This is the **same immutable spread** you used for objects (`{ ...form, name }`), applied to an array.\n\n{{snippet:0}}\n\n| Operation | Mutating no | Immutable yes |\n| --- | --- | --- |\n| Add an item | `arr.push(x)` | `[...arr, x]` |\n| Remove by id | `arr.splice(i, 1)` | `arr.filter((p) => p.id !== id)` |\n| Update one item | `arr[i].x = y` | `arr.map((p) => p.id === id ? { ...p, x: y } : p)` |\n\n> The parent passes a callback like `onAddProduct(product)` down to the form. The form calls it on submit; the parent runs `setProducts([...products, product])`. The form never touches `products` directly, it just reports \"here is a new product.\"\n\n> A new product needs a unique `id`. For local-only state, `Date.now()` or `crypto.randomUUID()` works; once the backend creates it (Week 5), the `POST /products` response returns the real database id.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\nexport default function Page() {\n  const [products, setProducts] = useState([\n    { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, category: \"accessories\" },\n  ]);\n\n  // Callback handed DOWN to <ProductForm onAddProduct={addProduct} />\n  function addProduct(data) {\n    const newProduct = { id: Date.now(), ...data };\n    setProducts([...products, newProduct]); // immutable append grid re-renders\n  }\n\n  return (\n    <main>\n      <ProductForm onAddProduct={addProduct} />\n      <ProductGrid products={products} />\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Parent owns the list; form appends via the spread pattern"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Props Flow: onAddToCart & a Derived CartSummary",
+    "order": 9,
+    "content": {
+      "text": "## Two Pieces of State, One Owner\n\nThe full catalog needs **two** arrays in `page.tsx`:\n\n```tsx\nconst [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);\nconst [cart, setCart] = useState<Product[]>([]);\n```\n\n`products` is what you can buy; `cart` is what you have chosen. Both live in the parent so every child can stay in sync through props.\n\n## Events Flow Up: onAddToCart\n\nEach `ProductCard` shows an **Add to cart** button, but the card does not own the cart. The parent passes a callback down, and the card calls it:\n\n```tsx\n// parent\nfunction addToCart(product) {\n  setCart([...cart, product]);          // immutable append, same spread pattern\n}\n\n// passed down: <ProductCard product={p} onAddToCart={addToCart} />\n// inside the card:\n<button onClick={() => onAddToCart(product)}>Add to cart</button>\n```\n\nThe card's only job is to say \"add *this* product.\" The parent decides what that means. This keeps `ProductCard` **reusable**, it works anywhere, regardless of how the cart is stored.\n\n{{snippet:0}}\n\n## The CartSummary Derives Everything From the Array\n\n`CartSummary` receives the `cart` array and **computes** its numbers, it stores nothing of its own. Item count, total quantity, and total price are all derived each render:\n\n```tsx\nfunction CartSummary({ cart }) {\n  const itemCount = cart.length;\n  const totalQty = cart.length; // one entry per add (extend to quantities later)\n  const totalPrice = cart.reduce((sum, p) => sum + p.price, 0);\n\n  return (\n    <div>\n      <p>Items in cart: {itemCount}</p>\n      <p>Total price: Rp {totalPrice.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}\n```\n\n`reduce()` walks the array accumulating a single value, here, summing every price into the total. Because the summary is **derived**, adding to the cart updates state once in the parent and *every* number recomputes automatically. No second source of truth to keep in sync.\n\n> This is the whole architecture of the exercise: `page.tsx` owns `products` and `cart`; `SearchBar` filters; `ProductForm` appends to `products`; `ProductCard` reports adds via `onAddToCart`; `CartSummary` reads totals from `cart`. Data down, events up.",
+      "codeSnippets": [
+        {
+          "code": "function CartSummary({ cart }) {\n  const itemCount = cart.length;\n  const totalPrice = cart.reduce((sum, p) => sum + p.price, 0);\n\n  return (\n    <div className=\"border-t border-gray-700 pt-3 mt-4 text-sm\">\n      <div className=\"flex justify-between\">\n        <span>Items in cart</span><span>{itemCount}</span>\n      </div>\n      <div className=\"flex justify-between font-bold\">\n        <span>Total price</span>\n        <span>Rp {totalPrice.toLocaleString(\"id-ID\")}</span>\n      </div>\n    </div>\n  );\n}\n\n// In the card, the Add button just reports up to the parent:\n// <button onClick={() => onAddToCart(product)}>Add to cart</button>",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "CartSummary derives totals; the card reports up"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete Interactive Catalog",
+    "order": 10,
+    "content": {
+      "text": "Here is everything wired together: `page.tsx` owns `products` and `cart`; the `SearchBar` filters the list live; the validated `ProductForm` appends new products with the spread pattern; each `ProductCard` reports adds through `onAddToCart`; and the `CartSummary` derives the count and total from the `cart` array. This is the screen your exercise builds.\n\n```text\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ Search products...                                       │  < SearchBar (controlled)\n├──────────────────────────────────────────────────────────┤\n│ Product list (from state)    | Add product form          │\n│ ┌───────────┐ ┌───────────┐  | Name                      │\n│ │    img    │ │    img    │  | [ New product           ] │  < controlled input\n│ │ Laptop    │ │ Mouse     │  | Price        Stock        │\n│ │ Stand     │ │           │  | [ 0    ]     [ 10    ]    │\n│ │ Rp 250.000│ │ Rp 150.000│  | Price must be positive    │  < error (red)\n│ │ [In stock]│ │ [In stock]│  | Category                  │\n│ │ [Add cart]│ │ [Add cart]│  | [ Select category     v ] │\n│ └───────────┘ └───────────┘  | Please select a category  │  < error (red)\n│                              | [    Add product       ]  │  < disabled on errors\n├──────────────────────────────────────────────────────────┤\n│ Items in cart                                          2 │\n│ Total qty                                              3 │  < CartSummary (derived)\n│ Total price                                   Rp 650.000 │\n└──────────────────────────────────────────────────────────┘\n```\n\nWatch how **every concept from today collaborates**:\n\n- **Controlled inputs**: every field of `ProductForm` is bound to one typed `ProductFormData` state object via `value` + `onChange`.\n- **Validation in state**: `validate(form)` runs each render, errors show inline under each field, and the submit button disables while any error exists.\n- **Lifting state up**: `page.tsx` owns `products` and `cart`; children receive data as props and report events through callbacks.\n- **Immutable spread**: `setProducts([...products, newProduct])` appends from the form; `setCart([...cart, product])` appends from each card.\n- **Derived UI**: the filtered list and the `CartSummary` totals are computed each render, never stored separately.\n\nThis is a production-shaped feature: typed state in, validation gating submission, one-way data flow out to a shared, always-consistent UI.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  stock: number;\n  category: string;\n}\ninterface ProductFormData {\n  name: string;\n  price: number;\n  stock: number;\n  category: string;\n}\ninterface ProductFormErrors {\n  name?: string;\n  price?: string;\n  stock?: string;\n  category?: string;\n}\n\nfunction validate(data: ProductFormData): ProductFormErrors {\n  const errors: ProductFormErrors = {};\n  if (!data.name.trim()) errors.name = \"Name is required\";\n  if (data.price <= 0) errors.price = \"Price must be positive\";\n  if (data.stock < 0) errors.stock = \"Stock cannot be negative\";\n  if (!data.category) errors.category = \"Please select a category\";\n  return errors;\n}\n\nconst INITIAL: Product[] = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, category: \"accessories\" },\n  { id: 2, name: \"Mouse\", price: 150000, stock: 12, category: \"accessories\" },\n];\n\nfunction ProductForm({ onAddProduct }: { onAddProduct: (p: ProductFormData) => void }) {\n  const [form, setForm] = useState<ProductFormData>({ name: \"\", price: 0, stock: 0, category: \"\" });\n  const errors = validate(form);\n  const hasErrors = Object.keys(errors).length > 0;\n\n  function handleSubmit(e: React.FormEvent) {\n    e.preventDefault();\n    if (hasErrors) return;\n    onAddProduct(form);\n    setForm({ name: \"\", price: 0, stock: 0, category: \"\" }); // reset\n  }\n\n  return (\n    <form onSubmit={handleSubmit} className=\"space-y-2 w-64\">\n      <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder=\"Name\" />\n      {errors.name && <p className=\"text-red-500 text-sm\">{errors.name}</p>}\n      <input type=\"number\" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} />\n      {errors.price && <p className=\"text-red-500 text-sm\">{errors.price}</p>}\n      <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>\n        <option value=\"\">Select category</option>\n        <option value=\"accessories\">Accessories</option>\n      </select>\n      {errors.category && <p className=\"text-red-500 text-sm\">{errors.category}</p>}\n      <button type=\"submit\" disabled={hasErrors}>Add product</button>\n    </form>\n  );\n}\n\nfunction ProductCard({ product, onAddToCart }: { product: Product; onAddToCart: (p: Product) => void }) {\n  return (\n    <div className=\"border rounded p-3 w-48\">\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p>Rp {product.price.toLocaleString(\"id-ID\")}</p>\n      <button onClick={() => onAddToCart(product)}>Add to cart</button>\n    </div>\n  );\n}\n\nfunction CartSummary({ cart }: { cart: Product[] }) {\n  const totalPrice = cart.reduce((sum, p) => sum + p.price, 0);\n  return (\n    <div className=\"border-t pt-2 mt-4\">\n      <p>Items in cart: {cart.length}</p>\n      <p>Total price: Rp {totalPrice.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}\n\nexport default function Page() {\n  const [products, setProducts] = useState<Product[]>(INITIAL);\n  const [cart, setCart] = useState<Product[]>([]);\n  const [query, setQuery] = useState(\"\");\n\n  const visible = products.filter((p) =>\n    p.name.toLowerCase().includes(query.toLowerCase())\n  );\n\n  function addProduct(data: ProductFormData) {\n    setProducts([...products, { id: Date.now(), ...data }]);\n  }\n  function addToCart(product: Product) {\n    setCart([...cart, product]);\n  }\n\n  return (\n    <main className=\"p-4\">\n      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder=\"Search products...\" />\n      <div className=\"flex gap-6\">\n        <div className=\"flex gap-3 flex-wrap\">\n          {visible.map((p) => (\n            <ProductCard key={p.id} product={p} onAddToCart={addToCart} />\n          ))}\n        </div>\n        <ProductForm onAddProduct={addProduct} />\n      </div>\n      <CartSummary cart={cart} />\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Complete interactive catalog (controlled form + validation + lifted state)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Forms & State Flow Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Forms & State Flow Mastery",
+      "description": "Test your mastery of controlled inputs, validation, lifting state up, the immutable spread pattern, and derived UI.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "This appends a product but the grid never updates on screen. What is the bug?",
+          "codeSnippet": {
+            "code": "function addProduct(p) {\n  products.push(p);\n  setProducts(products);\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "push() mutates the same array; React sees the same reference and skips re-render, use setProducts([...products, p])",
+            "setProducts should be called twice",
+            "push returns the new length, which breaks state",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Mutating then passing the SAME array reference does not signal a change to React. Build a new array immutably: [...products, p].",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "What does totalPrice log for this cart?",
+          "codeSnippet": {
+            "code": "const cart = [\n  { name: \"Laptop Stand\", price: 250000 },\n  { name: \"Laptop Stand\", price: 250000 },\n  { name: \"Mouse\", price: 150000 },\n];\nconst totalPrice = cart.reduce((sum, p) => sum + p.price, 0);\nconsole.log(totalPrice);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "650000",
+            "400000",
+            "150000",
+            "3"
+          ],
+          "correctAnswer": 0,
+          "explanation": "reduce sums every price: 250000 + 250000 + 150000 = 650000, matching the Rp 650.000 in the catalog screen.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A ProductCard must tell the parent to add its product to the cart. Which design keeps the card reusable?",
+          "codeSnippet": {
+            "code": "// Option A: card mutates a global cart array directly\n// Option B: parent passes onAddToCart; card calls onAddToCart(product)\n<button onClick={() => /* ??? */}>Add to cart</button>",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "onAddToCart(product), the parent owns the cart, the card just reports the event up",
+            "cart.push(product) inside the card",
+            "setCart inside the card via a global",
+            "window.cart = product"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Data flows down, events flow up. The card receives onAddToCart as a prop and calls it; the parent decides how the cart changes, keeping the card reusable.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so submit is blocked when the form is invalid but still runs preventDefault.",
+          "codeSnippet": {
+            "code": "function handleSubmit(e) {\n  e.preventDefault();\n  const errors = validate(form);\n  if (______) return;\n  onAddProduct(form);\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "Object.keys(errors).length > 0",
+            "errors",
+            "errors.length",
+            "!errors"
+          ],
+          "correctAnswer": 0,
+          "explanation": "errors is an object; count its keys. If any error key exists, return early so an invalid product is never added. preventDefault already ran first.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "After this runs, what is products?",
+          "codeSnippet": {
+            "code": "let products = [{ id: 1, name: \"Laptop Stand\" }];\nconst newProduct = { id: 2, name: \"Mouse\" };\nproducts = [...products, newProduct];\nconsole.log(products.length);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "1",
+            "3",
+            "undefined"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The spread copies the one existing product and appends Mouse, producing a new array of length 2, the immutable append pattern.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "The CartSummary count goes stale and disagrees with the cart. What is the design flaw?",
+          "codeSnippet": {
+            "code": "const [cart, setCart] = useState([]);\nconst [count, setCount] = useState(0); // stored separately\nfunction addToCart(p) {\n  setCart([...cart, p]);\n  // forgot to also setCount(...)\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "count should be derived from cart (cart.length), not stored in its own state",
+            "setCart should be called after setCount",
+            "cart must start as null",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 0,
+          "explanation": "count is derivable from cart, so storing it separately creates two sources of truth that drift. Compute cart.length each render instead.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Capstone Hands-On (60 min): The Complete Interactive RevoShop Catalog",
+    "order": 12,
+    "content": {
+      "instructions": "Finalize the RevoShop catalog as a complete interactive application. `page.tsx` (the `App` component) owns **two** pieces of state: `cart` and `products` (hardcoded initial list). Everything else is wired through props from `App`.\n\nWhen you click **Run Code** you should see, side by side, the **product list** (rendered from `products` state, filtered live by the SearchBar) and the **AddProductForm** (controlled inputs with validation). Adding a valid product appends it to the list with the immutable spread pattern and a new card appears. Each card's **Add to cart** button calls `onAddToCart`, and the **CartSummary** at the bottom shows the live item count, total quantity, and total price.\n\nYou have **60 minutes**. Build it in this order: (1) controlled `AddProductForm` -> (2) `validate()` with inline errors + disabled submit -> (3) live search -> (4) append products via spread -> (5) add-to-cart + derived `CartSummary`.\n\n> In your real Next.js project this is `page.tsx` with `interface Product`, `interface ProductFormData`, `interface ProductFormErrors`, `useState<Product[]>`, and `validate(data: ProductFormData): ProductFormErrors`. The live preview runs the JS equivalent, design against those types.",
+      "guidanceSteps": [
+        "Step 1: App (page.tsx) owns exactly two states: products (seeded with a hardcoded Product[]) and cart (starts empty), no other component stores the list or the cart.",
+        "Step 2: Build AddProductForm with fully controlled inputs (Name, Price, Stock, Category) bound to one ProductFormData state object via value + onChange; Price and Stock stored as numbers.",
+        "Step 3: Implement validate(data): FormErrors returning a message per invalid field (name required, price > 0, stock >= 0, category selected); render each message conditionally below its input and disable the submit button while any error exists.",
+        "Step 4: AddProductForm appends the new product to products using the immutable spread pattern: setProducts([...products, newProduct]) with a unique id, never push().",
+        "Step 5: A controlled SearchBar filters the products list live (case-insensitive, by name) before the list is rendered with one .map() keyed by id.",
+        "Step 6: Each ProductCard receives an onAddToCart prop and calls onAddToCart(product) on its Add to cart button, the card never touches cart state directly.",
+        "Step 7: CartSummary receives the cart array and derives Items in cart (count), Total qty, and Total price (reduce over price), nothing stored separately.",
+        "Step 8: Prices render with toLocaleString(\"id-ID\") as \"Rp <price>\"; submitting a valid product resets the form fields."
+      ],
+      "starterCode": "import { useState } from \"react\";\n\n// Real .tsx: interface Product { id; name; price; stock; category }\n//            interface ProductFormData { name; price; stock; category }\n//            interface ProductFormErrors { name?; price?; stock?; category? }\n\nconst INITIAL_PRODUCTS = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, category: \"accessories\" },\n  { id: 2, name: \"Mouse\", price: 150000, stock: 12, category: \"accessories\" },\n];\n\n// 1) validate(data): FormErrors — a message per invalid field\nfunction validate(data) {\n  const errors = {};\n  // TODO: name required, price > 0, stock >= 0, category selected\n  return errors;\n}\n\nfunction ProductCard({ product, onAddToCart }) {\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-48\">\n      <div className=\"bg-gray-800 h-20 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n      <span className=\"text-xs px-2 py-1 rounded-full bg-green-100 text-green-700\">In stock</span>\n      {/* TODO 6: Add to cart button onAddToCart(product) */}\n      <button className=\"mt-3 px-3 py-2 rounded bg-blue-600 text-white w-full\">Add to cart</button>\n    </div>\n  );\n}\n\nfunction AddProductForm({ onAddProduct }) {\n  const [form, setForm] = useState({ name: \"\", price: 0, stock: 0, category: \"\" });\n  // TODO 2: const errors = validate(form); const hasErrors = Object.keys(errors).length > 0;\n\n  function handleSubmit(event) {\n    event.preventDefault();\n    // TODO 3: if (hasErrors) return;\n    // TODO 4: onAddProduct(form); then reset the form\n  }\n\n  return (\n    <form onSubmit={handleSubmit} className=\"w-64 space-y-3 border border-gray-700 rounded-lg p-4\">\n      <h3 className=\"font-bold\">Add new product</h3>\n      <div>\n        <label className=\"block text-sm\">Name</label>\n        {/* TODO 1: controlled Name input + error below */}\n        <input className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\" />\n      </div>\n      <div className=\"flex gap-2\">\n        <div>\n          <label className=\"block text-sm\">Price</label>\n          {/* TODO 1: controlled Price input (Number) + error */}\n          <input type=\"number\" className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\" />\n        </div>\n        <div>\n          <label className=\"block text-sm\">Stock</label>\n          {/* TODO 1: controlled Stock input (Number) */}\n          <input type=\"number\" className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\" />\n        </div>\n      </div>\n      <div>\n        <label className=\"block text-sm\">Category</label>\n        {/* TODO 1: controlled <select> + error */}\n        <select className=\"border border-gray-600 bg-gray-800 rounded px-2 py-1 w-full\">\n          <option value=\"\">Select category</option>\n          <option value=\"accessories\">Accessories</option>\n          <option value=\"audio\">Audio</option>\n        </select>\n      </div>\n      {/* TODO 2: disabled={hasErrors} */}\n      <button type=\"submit\" className=\"px-4 py-2 rounded bg-blue-600 text-white w-full disabled:bg-gray-600 disabled:cursor-not-allowed\">\n        Add product\n      </button>\n    </form>\n  );\n}\n\nfunction CartSummary({ cart }) {\n  // TODO 7: derive count and total from cart\n  return (\n    <div className=\"border-t border-gray-700 pt-3 mt-4 text-sm w-full max-w-md\">\n      {/* TODO 7: Items in cart / Total qty / Total price (Rp toLocaleString) */}\n    </div>\n  );\n}\n\nexport default function App() {\n  const [products, setProducts] = useState(INITIAL_PRODUCTS);\n  const [cart, setCart] = useState([]);\n  const [query, setQuery] = useState(\"\");\n\n  // TODO 5: const visible = products.filter(name includes query, case-insensitive)\n  const visible = products; // replace\n\n  function addProduct(data) {\n    // TODO 4: setProducts([...products, { id: Date.now(), ...data }])\n  }\n  function addToCart(product) {\n    // TODO 6: setCart([...cart, product])\n  }\n\n  return (\n    <main className=\"p-4\">\n      <h1 className=\"font-bold text-lg mb-3\">RevoShop</h1>\n      {/* TODO 5: controlled SearchBar bound to query / setQuery */}\n      <div className=\"flex gap-6 items-start\">\n        <div className=\"flex gap-3 flex-wrap\">\n          {/* TODO 5: visible.map((p) => <ProductCard key={p.id} product={p} onAddToCart={addToCart} />) */}\n        </div>\n        <AddProductForm onAddProduct={addProduct} />\n      </div>\n      <CartSummary cart={cart} />\n    </main>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Keep ONE form state object: setForm({ ...form, price: Number(e.target.value) }) for numbers, plain e.target.value for text/select.",
+        "validate returns an object; add a key only when invalid. errors example: if (data.price <= 0) errors.price = \"Price must be positive\".",
+        "Compute errors = validate(form) and hasErrors = Object.keys(errors).length > 0 on every render; pass hasErrors to disabled and bail in handleSubmit.",
+        "Append immutably: setProducts([...products, { id: Date.now(), ...data }]). After onAddProduct(form), reset with setForm({ name: \"\", price: 0, stock: 0, category: \"\" }).",
+        "Search: visible = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())); render visible.map(...) with key={p.id}.",
+        "CartSummary derives everything: cart.length for the count, cart.reduce((sum, p) => sum + p.price, 0) for the total, store nothing."
+      ],
+      "expectedOutput": "┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ Search products...                                       │  < SearchBar (controlled)\n├──────────────────────────────────────────────────────────┤\n│ Product list (from state)    | Add product form          │\n│ ┌───────────┐ ┌───────────┐  | Name                      │\n│ │    img    │ │    img    │  | [ New product           ] │  < controlled input\n│ │ Laptop    │ │ Mouse     │  | Price        Stock        │\n│ │ Stand     │ │           │  | [ 0    ]     [ 10    ]    │\n│ │ Rp 250.000│ │ Rp 150.000│  | Price must be positive    │  < error (red)\n│ │ [In stock]│ │ [In stock]│  | Category                  │\n│ │ [Add cart]│ │ [Add cart]│  | [ Select category     v ] │\n│ └───────────┘ └───────────┘  | Please select a category  │  < error (red)\n│                              | [    Add product       ]  │  < disabled on errors\n├──────────────────────────────────────────────────────────┤\n│ Items in cart                                          2 │\n│ Total qty                                              3 │  < CartSummary (derived)\n│ Total price                                   Rp 650.000 │\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- App owns products + cart state; every child gets its data/callbacks via props\n- AddProductForm: all inputs controlled (value + onChange), one ProductFormData object\n- validate(form) shows a red message under each invalid field; submit disabled while errors exist\n- Adding a valid product appends via setProducts([...products, newProduct]) — a new card appears\n- SearchBar filters the list live (case-insensitive) before one .map() keyed by id\n- Each card's \"Add to cart\" calls onAddToCart(product); CartSummary shows count + Rp total (reduce)\n- Prices show as \"Rp 250.000\"; submitting a valid product resets the form"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today the user became a data source: controlled inputs put every keystroke into typed state, validation gated submission, and lifting state up let a form, a grid, and a cart stay perfectly in sync through one-way data flow. You built the same controlled-form-plus-shared-state pattern that powers every real app, and in Week 5 the only change is the destination: that validated ProductFormData will POST to the Module 2 backend instead of a local array.",
+      "reviewQuestions": [
+        "What two wires make an input controlled, and what happens if you set value but forget onChange?",
+        "Why does e.target.value need Number() for a price field even on <input type=\"number\">?",
+        "Why must onSubmit call event.preventDefault() as its first line?",
+        "How does a single typed state object updated with { ...form, field: value } compare to one useState per field?",
+        "What does validate() return, and how do you turn it into inline errors plus a disabled submit button?",
+        "What does \"lifting state up\" mean, and why does page.tsx own both products and cart?",
+        "Why is setProducts([...products, p]) correct but products.push(p); setProducts(products) broken?",
+        "Why should CartSummary derive its totals from the cart array instead of storing its own count?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a \"Description\" textarea to ProductForm as another controlled field in ProductFormData.",
+        "**Exercise 2:** Add a quantity stepper so the cart can hold multiple of the same product, and update Total qty accordingly.",
+        "**Exercise 3:** Show a small success message (\"Product added!\") for 2 seconds after a valid submit.",
+        "**Exercise 4:** Add a \"Remove\" button to each cart line that filters the product out immutably.",
+        "**Exercise 5:** Trim and lowercase the category on submit, and reject a product whose name already exists."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Extract a reusable <Field label error> component that wraps a label, input, and its inline error message.",
+        "**Challenge 2:** Validate on blur (touched fields) instead of every keystroke, so errors appear only after the user leaves a field.",
+        "**Challenge 3:** Persist products and cart to localStorage so the catalog survives a page refresh."
+      ],
+      "explorationQuestions": [
+        "Libraries like React Hook Form and Formik exist, what do they automate that our manual value/onChange/validate approach does by hand?",
+        "When this form POSTs to the Flask API in Week 5, where do server-side validation errors fit alongside the client-side ones?",
+        "At what point does prop-drilling state from page.tsx become painful, and what tools (Context, a store) solve it?"
+      ],
+      "keyPoints": [
+        "**Controlled input** = value={state} + onChange; React state is the single source of truth, so form data is always available.",
+        "**Uncontrolled input** leaves the value in the DOM, you cannot validate live or read it without DOM-diving.",
+        "**Typed form state:** one ProductFormData object updated immutably with { ...form, field: value } per field.",
+        "**Numbers from inputs** arrive as strings, convert with Number(e.target.value).",
+        "**onSubmit + event.preventDefault()** stops the full-page reload; the typed values are already in state.",
+        "**validate(data): FormErrors** is a pure function returning a message per invalid field, computed every render.",
+        "**Inline errors** render with {errors.field && <p>...}; **disable submit** while Object.keys(errors).length > 0.",
+        "**Lift state up:** shared products + cart live in page.tsx; data flows down as props, events flow up via callbacks.",
+        "**Immutable spread:** setProducts([...products, p]) and setCart([...cart, p]), never push() into state.",
+        "**onAddToCart** keeps ProductCard reusable, it reports the event up; the parent owns the cart.",
+        "**Derived UI:** the filtered list and CartSummary totals (cart.reduce) are computed each render, never stored twice.",
+        "**Data down, events up** is the architecture behind every multi-component React feature."
+      ]
+    }
+  }
+]

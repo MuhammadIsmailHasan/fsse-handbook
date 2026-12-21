@@ -1,0 +1,619 @@
+[
+  {
+    "id": "module-3-week-2-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Rebuild That Product Page With Everything You Know Now",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Nested Types -> Hands-On 1 (Cart) -> Tailwind Setup -> Hands-On 2 (Setup) -> Utility Classes -> Hands-On 3 (Rebuild the grid) (3 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------|-------------------------------------------|\n| 10 min | Warm-up: Rebuild the product page | Discussion + recap of the HTML/CSS grid |\n| 12 min | Part 1A: Nested types & object shapes | Lecture |\n| 22 min | Part 1B: Hands-On 1 | Build a typed Cart + addItem/removeItem |\n| 10 min | Part 1C: Tailwind setup with npm | Lecture |\n| 16 min | Part 1D: Hands-On 2 | Install, configure & verify Tailwind |\n| 10 min | Break + Mid Quiz | — |\n| 12 min | Part 2A: Layout, spacing & sizing | Lecture |\n| 22 min | Part 2B: Hands-On 3 | Rebuild the product-card grid in Tailwind |\n| 12 min | Part 2C: Old CSS vs Tailwind side by side | Lecture + comparison |\n| 14 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nRemember the **product cards page** you built in the HTML/CSS week? A grid of cards, each with an image, a title, a price, and a \"Buy\" button, laid out with a hand-written CSS file full of `.card`, `.grid`, `display: grid`, `grid-template-columns`, padding and margin rules you tuned by hand.\n\n```html\n<div class=\"grid\">\n  <article class=\"card\">\n    <h2 class=\"card-title\">Laptop</h2>\n    <p class=\"card-price\">Rp 15.000.000</p>\n    <button class=\"card-btn\">Buy now</button>\n  </article>\n  <!-- …more cards… -->\n</div>\n```\n\nYou recognise the structure instantly, semantic HTML, a CSS grid, cards. **Now answer the real question: how would you rebuild this today, with everything you now know?** This week you have two new tools. **TypeScript** can power the *data layer*, a typed `Cart` of `Product`s instead of values hard-coded in the HTML. **Tailwind** can replace *every line* of that hand-written CSS file with utility classes written directly in the markup.\n\nBy the end of this lecture you will have rebuilt that exact page: the data described by a nested `Cart` interface, and the layout produced entirely by Tailwind utilities, **no custom CSS file at all**.\n\n**Discussion (5 min):** Look at your old product-page CSS. How many lines was it? How many of those lines were \"boilerplate\", padding, margin, flex, grid you write on every project? What if you never had to open a `.css` file again to do that?\n\n**Recap questions to get warmed up:**\n- In the HTML/CSS week, which CSS property turned a container into a grid, and how did you set the number of columns?\n- How did you describe a single product in plain JavaScript, and how would a teammate know its shape?\n- What is the difference between a class you *invent* (`.card-title`) and a class that already *means something* (like a Tailwind `text-xl`)?",
+      "learningObjectives": [
+        "Define a nested interface (a Cart containing a User object, a Product[] array, and a computed totalPrice) and implement typed addItem(), removeItem(), and getTotal() functions over it",
+        "Install and configure Tailwind CSS with npm, init the project, add the three Tailwind directives, set content paths in tailwind.config.js, and verify utility classes render",
+        "Use Tailwind layout utilities (flex, grid, grid-cols-3, gap-4) to structure a page without writing a custom CSS file",
+        "Use Tailwind spacing (p-4, m-2, px-6, py-3) and sizing (w-full, h-screen, max-w-xl) utilities to size and space elements",
+        "Rebuild the product-card grid from the HTML/CSS week using only Tailwind utilities and compare it side by side with the hand-written CSS approach"
+      ],
+      "context": "This lecture is the hinge between the two halves of Week 2: the TypeScript you learned for describing data, and the Tailwind you will use to style every screen for the rest of the module. The typed Cart you build is the same shape you will pass as React props in Week 3; the Tailwind product grid is the same markup pattern you will turn into a reusable React component. Rebuilding a page you already know (but with professional tools) is exactly how real teams modernise a codebase.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Nested Types: Objects Inside Objects, Arrays of Objects",
+    "order": 2,
+    "content": {
+      "text": "## Real Data Is Nested\n\nA single `Product` is a flat object. But the page you are rebuilding does not hold *one* product, it holds a **cart**: who owns it, the *list* of products in it, and the total. That is a **nested** shape: an object whose fields are themselves objects and arrays.\n\n```ts\ninterface User {\n  id: number;\n  name: string;\n}\n\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n}\n\ninterface Cart {\n  user: User;          // a nested object\n  items: Product[];    // an array of objects\n  totalPrice: number;  // a computed number\n}\n```\n\nRead `Cart` top to bottom and you understand the whole feature: a cart **belongs to** a `User`, **contains** a list of `Product`s, and **carries** a `totalPrice`. Each piece is itself fully typed, the compiler checks the nested `user` against `User` and **every** element of `items` against `Product`.\n\n## Building and Reading a Nested Object\n\nYou create a nested object by filling in each field with a value of the right shape:\n\n```ts\nconst cart: Cart = {\n  user: { id: 1, name: \"Ayu\" },\n  items: [\n    { id: 10, name: \"Laptop\", price: 15000000 },\n    { id: 11, name: \"Mouse\", price: 200000 },\n  ],\n  totalPrice: 15200000,\n};\n\ncart.user.name;          // \"Ayu\"  — drill into the nested object\ncart.items.length;       // 2      — it's a real array\ncart.items[0].price;     // 15000000\n```\n\nAutocomplete follows you all the way down: type `cart.user.` and the editor offers `id` and `name`; type `cart.items[0].` and it offers `id`, `name`, `price`.\n\n## Typed Functions That Operate on the Shape\n\nThe point of a typed shape is to write **functions that transform it safely**. A function that adds an item takes a `Cart` and a `Product` and returns a **new** `Cart`:\n\n```ts\nfunction addItem(cart: Cart, product: Product): Cart {\n  const items = [...cart.items, product];\n  return { ...cart, items, totalPrice: getTotal(items) };\n}\n```\n\nThe signature alone documents the operation: *give me a cart and a product, I give you back a cart*. Pass the wrong type and it will not compile.\n\n| Field | Type | Meaning |\n| ----- | ---- | ------- |\n| `user` | `User` | a nested object — its own interface |\n| `items` | `Product[]` | an array where every element is a Product |\n| `totalPrice` | `number` | a value computed from `items` |\n\n> **Return a new object, don't mutate:** `addItem` builds a fresh cart with the spread `...` operator instead of pushing into the old one. This \"return a new value\" habit is exactly how you will update React state in Week 3, start it now.\n\n**Common mistake:** `totalPrice` is **data**, not magic. Nothing recomputes it for you, if you add an item but forget to update `totalPrice`, the cart lies. That is *why* you write a `getTotal()` function and call it every time `items` changes.",
+      "codeSnippets": [
+        {
+          "code": "interface User {\n  id: number;\n  name: string;\n}\n\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n}\n\ninterface Cart {\n  user: User;          // nested object\n  items: Product[];    // array of objects\n  totalPrice: number;  // computed total\n}",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - a nested Cart interface"
+        },
+        {
+          "code": "const cart: Cart = {\n  user: { id: 1, name: \"Ayu\" },\n  items: [\n    { id: 10, name: \"Laptop\", price: 15000000 },\n    { id: 11, name: \"Mouse\", price: 200000 },\n  ],\n  totalPrice: 15200000,\n};\n\n// drill into the nested shape — all autocompleted, all checked:\nconsole.log(cart.user.name);       // \"Ayu\"\nconsole.log(cart.items.length);    // 2\nconsole.log(cart.items[0].price);  // 15000000",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - building and reading a nested object"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: A Typed Cart with addItem, removeItem & getTotal",
+    "order": 3,
+    "content": {
+      "instructions": "Define a nested `interface Cart` (a `User` object, a `Product[]` array, and a `totalPrice` number), then implement and test three typed functions over it: `addItem(cart, product)`, `removeItem(cart, productId)`, and `getTotal(cart)`. The platform strips the type annotations and runs the result as JavaScript, so the console shows the real data flowing through your functions, but the lesson is the shape: on your machine (with `ts-node` / `tsc`) every function signature is enforced, and passing the wrong type is a red error before the code ever runs. Build the functions, watch the cart total update as you add and remove items.",
+      "guidanceSteps": [
+        "Step 1: Define `interface User` (`id: number`, `name: string`), `interface Product` (`id: number`, `name: string`, `price: number`), and `interface Cart` (`user: User`, `items: Product[]`, `totalPrice: number`).",
+        "Step 2: Write `getTotal(items: Product[]): number` that sums every `price` with `reduce`, this is the single source of truth for the total.",
+        "Step 3: Write `addItem(cart: Cart, product: Product): Cart` that returns a NEW cart with the product appended and `totalPrice` recomputed via getTotal.",
+        "Step 4: Write `removeItem(cart: Cart, productId: number): Cart` that filters out the matching product and recomputes the total.",
+        "Step 5 (in your local editor with ts-node): call `addItem(cart, 123)` with a number instead of a Product and read the type error it reports.",
+        "Step 6: Click **Run Code** to add two items, remove one, and confirm the total is correct after every operation."
+      ],
+      "starterCode": "// ============================================================\n// Hands-On 1: A typed, nested Cart and the functions over it.\n// Run locally with ts-node to see the full type checking;\n// here the types are stripped and the data flow prints to console.\n// ============================================================\n\n// TODO 1: the three interfaces (User, Product, Cart)\n// interface User { id: number; name: string; }\n// interface Product { id: number; name: string; price: number; }\n// interface Cart { user: User; items: Product[]; totalPrice: number; }\n\n// TODO 2: getTotal — the single source of truth for the total\nfunction getTotal(items /* : Product[] */) {\n  return items.reduce((sum, p) => sum + p.price, 0);\n}\n\n// TODO 3: addItem — returns a NEW cart (don't mutate the old one)\nfunction addItem(cart /* : Cart */, product /* : Product */) {\n  const items = [...cart.items, product];\n  return { ...cart, items, totalPrice: getTotal(items) };\n}\n\n// TODO 4: removeItem — filter by id, then recompute the total\nfunction removeItem(cart /* : Cart */, productId /* : number */) {\n  const items = cart.items.filter((p) => p.id !== productId);\n  return { ...cart, items, totalPrice: getTotal(items) };\n}\n\n// An empty starting cart for Ayu\nlet cart /* : Cart */ = {\n  user: { id: 1, name: \"Ayu\" },\n  items: [],\n  totalPrice: 0,\n};\n\nconst laptop = { id: 10, name: \"Laptop\", price: 15000000 };\nconst mouse = { id: 11, name: \"Mouse\", price: 200000 };\n\ncart = addItem(cart, laptop);\ncart = addItem(cart, mouse);\nconsole.log(cart.user.name + \"'s cart:\", cart.items.length, \"items, total Rp\", cart.totalPrice.toLocaleString(\"id-ID\"));\n\ncart = removeItem(cart, 10); // remove the laptop\nconsole.log(\"After removing the laptop:\", cart.items.length, \"items, total Rp\", cart.totalPrice.toLocaleString(\"id-ID\"));\n\n// TODO 5 (local editor with ts-node): this is a COMPILE error —\n// addItem(cart, 123);\n//               ~~~ number is not assignable to parameter of type 'Product'\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "getTotal should take the items array (not the whole cart) so addItem/removeItem can call it on the new array before the cart exists.",
+        "Build a new array with the spread operator: `[...cart.items, product]` to add, `cart.items.filter(...)` to remove, never `push`/`splice` the original.",
+        "Always return `{ ...cart, items, totalPrice: getTotal(items) }` so the total can never drift out of sync with the items.",
+        "removeItem matches on id: keep every product whose `p.id !== productId`.",
+        "A wrong-type error names the parameter: \"number is not assignable to parameter of type 'Product'\"."
+      ],
+      "expectedOutput": "The console prints:\n`Ayu's cart: 2 items, total Rp 15.200.000`\n`After removing the laptop: 1 items, total Rp 200.000`\nEach operation returned a new Cart and recomputed totalPrice from the items, so the total is always correct. In your local editor, `addItem(cart, 123)` failed with \"number is not assignable to parameter of type 'Product'\" — proof the nested shape is enforced before the code runs."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Setting Up Tailwind CSS With npm",
+    "order": 4,
+    "content": {
+      "text": "## What Tailwind Is: and Why Set It Up\n\nTailwind is a **utility-first CSS framework**. Instead of writing `.card { padding: 1rem; }` in a separate file, you compose tiny single-purpose classes (`p-4`, `rounded`, `shadow`) directly in your HTML. To use it in a real project, you install it with npm and let its build tool scan your files and generate exactly the CSS you used, nothing more.\n\n> In this learning platform Tailwind is **auto-injected via CDN**, so utility classes \"just work\" in the editor. But a real project uses the **npm build setup** below, and that is what this hands-on teaches, because that is what you will run at work and in Week 6 when you build for production.\n\n## The Setup, Step by Step\n\n**1. Initialise the project**, creates `package.json`:\n\n```bash\nnpm init -y\n```\n\n**2. Install Tailwind and its peers** as dev dependencies:\n\n```bash\nnpm install -D tailwindcss postcss autoprefixer\n```\n\n**3. Generate the config files**, `tailwind.config.js` and `postcss.config.js`:\n\n```bash\nnpx tailwindcss init -p\n```\n\n**4. Configure the content paths** so Tailwind knows which files to scan for class names. This is the line beginners forget, if a file is not listed here, its classes are stripped from the final CSS:\n\n{{snippet:1}}\n\n**5. Add the three Tailwind directives** to your CSS entry file. These are the placeholders Tailwind replaces with real CSS:\n\n```css\n/* src/input.css */\n@tailwind base;\n@tailwind components;\n@tailwind utilities;\n```\n\n**6. Build the CSS** (and re-build on change with `--watch`):\n\n```bash\nnpx tailwindcss -i ./src/input.css -o ./dist/output.css --watch\n```\n\n**7. Link the generated CSS** in your HTML and open it with a live server to verify utility classes render:\n\n```html\n<link href=\"./dist/output.css\" rel=\"stylesheet\" />\n<h1 class=\"text-3xl font-bold text-blue-600\">It works!</h1>\n```\n\n| Step | Command / File | Produces |\n| ---- | -------------- | -------- |\n| init | `npm init -y` | `package.json` |\n| install | `npm install -D tailwindcss postcss autoprefixer` | `node_modules` |\n| config | `npx tailwindcss init -p` | `tailwind.config.js`, `postcss.config.js` |\n| content | edit `content: [...]` | tells Tailwind what to scan |\n| directives | `@tailwind base/components/utilities` | the injection points |\n| build | `npx tailwindcss -i ... -o ... --watch` | `output.css` |\n\n**Common mistake:** an empty or wrong `content` array is the #1 \"Tailwind isn't working\" bug. If `content` doesn't match the file using the classes, Tailwind sees no class names, generates almost no CSS, and your page renders unstyled.",
+      "codeSnippets": [
+        {
+          "code": "# 1) create package.json\nnpm init -y\n\n# 2) install Tailwind + PostCSS + Autoprefixer\nnpm install -D tailwindcss postcss autoprefixer\n\n# 3) generate tailwind.config.js AND postcss.config.js\nnpx tailwindcss init -p\n\n# 4) build (and watch for changes)\nnpx tailwindcss -i ./src/input.css -o ./dist/output.css --watch",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Bash - the Tailwind npm setup commands"
+        },
+        {
+          "code": "// tailwind.config.js — the content paths are the critical part\nmodule.exports = {\n  content: [\"./*.html\", \"./src/**/*.{html,js}\"],\n  theme: { extend: {} },\n  plugins: [],\n};",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "tailwind.config.js - content paths",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Configure Tailwind & Verify Utility Classes Render",
+    "order": 5,
+    "content": {
+      "instructions": "Walk through the full npm setup (init -> install -> `init -p` -> configure content paths -> add the three directives) and then **verify the result**: an HTML file whose styling comes entirely from Tailwind utility classes. In the editor below the verification step is live. Tailwind's CDN renders the classes immediately, exactly as your built `output.css` would once the setup is correct. Replace each TODO with a real Tailwind class and click **Run Code**: if the heading turns big, bold and blue and the card has padding, a shadow, and rounded corners, your \"setup\" works.",
+      "guidanceSteps": [
+        "Step 1 (in your terminal): run `npm init -y`, then `npm install -D tailwindcss postcss autoprefixer`, then `npx tailwindcss init -p`, note the four files created.",
+        "Step 2 (terminal): set `content: [\"./*.html\"]` in tailwind.config.js and add the three `@tailwind` directives to src/input.css.",
+        "Step 3 (terminal): run the build with `--watch` and link `dist/output.css` in the HTML, that is the real pipeline.",
+        "Step 4 (editor): in the HTML below, replace each `TODO-class` with a Tailwind utility so the heading is large/bold/blue and the box becomes a padded, rounded, shadowed white card.",
+        "Step 5: Click **Run Code** and confirm the page renders styled, this is the live-server \"verify it works\" step.",
+        "Step 6: Delete one class (e.g. the padding) and Run again to SEE how a single missing utility changes the layout, proof each class does exactly one job."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Hands-On 2: Verify Tailwind works.\n In a real project, these classes come from your built\n output.css after `npm install` + `init -p` + content paths.\n Replace each TODO-class with a real Tailwind utility.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100 p-8\">\n\n <!-- TODO 1: make this big, bold, and blue (text-3xl font-bold text-blue-600) -->\n <h1 class=\"TODO-heading\">Tailwind setup verified (correct)</h1>\n\n <!-- TODO 2: turn this box into a white card:\n padding, rounded corners, a shadow, and a max width centered -->\n <div class=\"TODO-card mt-6\">\n <h2 class=\"text-lg font-semibold text-gray-800\">Laptop</h2>\n <p class=\"text-gray-500\">Rp 15.000.000</p>\n\n <!-- TODO 3: make this a blue button with padding and white text -->\n <button class=\"TODO-button mt-4\">Buy now</button>\n </div>\n\n</div>",
+        "css": "/* No custom CSS needed, every style comes from a Tailwind utility class.\n In a real project this file would be src/input.css and contain only:\n\n @tailwind base;\n @tailwind components;\n @tailwind utilities;\n\n Tailwind's build step replaces those three lines with the real CSS. */",
+        "javascript": ""
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Heading: `text-3xl font-bold text-blue-600`, size, weight, colour, each its own class.",
+        "Card: `bg-white p-6 rounded-xl shadow-md max-w-sm mx-auto`, background, padding, radius, shadow, width, centering.",
+        "Button: `bg-blue-600 text-white px-4 py-2 rounded`, and try `hover:bg-blue-700` for a hover state.",
+        "If nothing changes, you left the literal text `TODO-heading` in the class, it is not a real Tailwind class, so it does nothing.",
+        "Deleting `p-6` from the card removes the inner spacing entirely, that is what a missing content path would do to every class at once in a real build."
+      ],
+      "expectedOutput": "A live preview on a light-gray full-height background: a large, bold, blue heading \"Tailwind setup verified ✅\", and below it a centered white card with inner padding, rounded corners and a soft shadow, containing \"Laptop\", a gray price, and a blue \"Buy now\" button with white text. Removing a single utility (like the card's padding) visibly collapses that one aspect — proof each Tailwind class maps to exactly one CSS rule, just as your built output.css would."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Nested Types & Tailwind Setup",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Nested Types & Tailwind Setup",
+      "description": "Check your understanding of nested interfaces, typed functions over a cart, and the Tailwind npm setup.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "In this interface, what does the items field hold?",
+          "codeSnippet": {
+            "code": "interface Cart {\n  user: User;\n  items: Product[];\n  totalPrice: number;\n}",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "A single Product object",
+            "An array where every element must be a Product",
+            "A string list of product names",
+            "Any array of any type"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Product[] is a typed array, every element is checked against the Product interface. A non-Product element is a compile error.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "Types are stripped at runtime. What does this log?",
+          "codeSnippet": {
+            "code": "const items = [\n  { id: 1, name: \"Laptop\", price: 15000000 },\n  { id: 2, name: \"Mouse\", price: 200000 },\n];\nconst total = items.reduce((s, p) => s + p.price, 0);\nconsole.log(total);",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "200000",
+            "15000000",
+            "15200000",
+            "NaN"
+          ],
+          "correctAnswer": 2,
+          "explanation": "reduce sums each price starting from 0: 15000000 + 200000 = 15200000. This is exactly what getTotal() computes.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "Why does the compiler reject this call?",
+          "codeSnippet": {
+            "code": "function addItem(cart: Cart, product: Product): Cart {\n  return { ...cart, items: [...cart.items, product] };\n}\naddItem(cart, 123);",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "addItem needs three arguments",
+            "123 (a number) is not assignable to parameter of type Product",
+            "Cart cannot be spread with ...",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The second parameter is typed as Product, so passing a number fails: \"number is not assignable to parameter of type 'Product'\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which command generates both tailwind.config.js AND postcss.config.js?",
+          "codeSnippet": {
+            "code": "npm install -D tailwindcss postcss autoprefixer\n___",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "npx tailwindcss init -p",
+            "npm run tailwind",
+            "tailwind build",
+            "npm init tailwind"
+          ],
+          "correctAnswer": 0,
+          "explanation": "npx tailwindcss init -p scaffolds tailwind.config.js and (because of -p) postcss.config.js.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "error-identification",
+          "question": "Tailwind classes render nothing in the built CSS. What is the most likely cause?",
+          "codeSnippet": {
+            "code": "// tailwind.config.js\nmodule.exports = {\n  content: [],\n  theme: { extend: {} },\n  plugins: [],\n};",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "theme.extend is empty",
+            "plugins is empty",
+            "content is empty, so Tailwind scans no files and finds no class names",
+            "module.exports is the wrong syntax"
+          ],
+          "correctAnswer": 2,
+          "explanation": "An empty content array means Tailwind scans nothing, finds no utility names, and generates almost no CSS, the classic \"Tailwind isn't working\" bug.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Which three directives belong in your Tailwind CSS entry file?",
+          "codeSnippet": {
+            "code": "/* src/input.css */\n@tailwind ___;\n@tailwind ___;\n@tailwind ___;",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "base; components; utilities",
+            "reset; layout; theme",
+            "core; extra; custom",
+            "import; export; default"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The three directives are @tailwind base; @tailwind components; @tailwind utilities;. Tailwind replaces them with the generated CSS.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Layout, Spacing & Sizing Utilities",
+    "order": 7,
+    "content": {
+      "text": "## Three Families of Utility You Need for the Grid\n\nTo rebuild the product page you need exactly three kinds of utility: **layout** (how children arrange), **spacing** (gaps inside and around boxes), and **sizing** (how big a box is). Master these and you can rebuild that whole page without a CSS file.\n\n## Layout: flex & grid\n\n```html\n<!-- a row of items, evenly spaced -->\n<div class=\"flex gap-4\">…</div>\n\n<!-- a 3-column grid with gaps between cards -->\n<div class=\"grid grid-cols-3 gap-4\">…</div>\n```\n\n| Class | CSS it replaces | Effect |\n| ----- | --------------- | ------ |\n| `flex` | `display: flex` | lay children in a row |\n| `grid` | `display: grid` | lay children in a grid |\n| `grid-cols-3` | `grid-template-columns: repeat(3, 1fr)` | 3 equal columns |\n| `gap-4` | `gap: 1rem` | space between grid/flex children |\n\n{{snippet:0}}\n\n{{snippet:1}}\n\nThat `grid grid-cols-3 gap-4` is the **exact replacement** for the hand-written `.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }` you wrote in the HTML/CSS week, three classes instead of a CSS block.\n\n## Spacing: padding & margin\n\nSpacing utilities follow a simple scale where each number is `0.25rem` (so `4` = `1rem`):\n\n```html\n<div class=\"p-4\">padding on all sides</div>\n<div class=\"px-6 py-3\">padding left/right 1.5rem, top/bottom 0.75rem</div>\n<div class=\"m-2\">margin on all sides</div>\n```\n\n| Prefix | Means | Example |\n| ------ | ----- | ------- |\n| `p-` | padding all sides | `p-4` `padding: 1rem` |\n| `px-` / `py-` | padding x-axis / y-axis | `px-6`, `py-3` |\n| `m-` | margin all sides | `m-2` `margin: 0.5rem` |\n| `mt-` / `mb-` etc. | margin one side | `mt-4` |\n\n## Sizing: width & height\n\n```html\n<div class=\"w-full\">full width of the parent</div>\n<div class=\"h-screen\">full height of the viewport</div>\n<div class=\"max-w-xl mx-auto\">caps the width and centers it</div>\n```\n\n| Class | Effect |\n| ----- | ------ |\n| `w-full` | `width: 100%` |\n| `h-screen` | `height: 100vh` |\n| `max-w-xl` | cap the max width (good for readable content) |\n| `mx-auto` | center horizontally |\n\n> **The mental shift:** you are no longer *naming* things (`.product-card-container`) and styling the name elsewhere. You *describe the look right where the element lives*. The class list **is** the style, one place to read, one place to change.\n\n**Common mistake:** Tailwind's spacing numbers are **rem-scale steps, not pixels**. `p-4` is `1rem` (16px), not 4px. And `gap-4` only does anything on a `flex` or `grid` container, on a plain block it has no effect.",
+      "codeSnippets": [
+        {
+          "code": "<!-- A responsive-ready 3-column card grid: layout in one line -->\n<div class=\"grid grid-cols-3 gap-4\">\n  <article class=\"bg-white p-4 rounded-lg shadow\">Card 1</article>\n  <article class=\"bg-white p-4 rounded-lg shadow\">Card 2</article>\n  <article class=\"bg-white p-4 rounded-lg shadow\">Card 3</article>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - grid layout + spacing",
+          "executable": true
+        },
+        {
+          "code": "/* The hand-written CSS this single class list replaces: */\n.grid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 1rem;\n}\n.card {\n  background: #fff;\n  padding: 1rem;\n  border-radius: 0.5rem;\n  box-shadow: 0 1px 3px rgba(0,0,0,.1);\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - the old approach, for comparison",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Rebuild the Product-Card Grid With Tailwind Only",
+    "order": 8,
+    "content": {
+      "instructions": "This is the payoff promised in the warm-up: rebuild the **product-card grid from the HTML/CSS week using only Tailwind utility classes, no custom CSS file**. The HTML structure is the same one you already know (a container with three `<article>` cards); your job is to add layout (`grid grid-cols-3 gap-6`), spacing (`p-4`, `px-4 py-2`), and sizing (`max-w-5xl mx-auto`, `w-full`) utilities until it looks like a real shop. Keep the `<style>` tab empty the entire time, that is the point. Click **Run Code** and watch the grid render live.",
+      "guidanceSteps": [
+        "Step 1: Wrap the three cards in `<div class=\"grid grid-cols-3 gap-6 max-w-5xl mx-auto\">`, layout + sizing in one element, no CSS file.",
+        "Step 2: Style each `<article>` as a card: `bg-white rounded-xl shadow-md overflow-hidden`.",
+        "Step 3: Give the card body padding (`p-4`) and space the title, price and button with spacing utilities (`mt-1`, `mt-3`).",
+        "Step 4: Make the image `w-full h-40 object-cover` so every card image is the same size.",
+        "Step 5: Style the button `w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700`.",
+        "Step 6: Click **Run Code**, confirm a clean 3-up product grid renders, then confirm the CSS tab is still empty, you rebuilt the page with zero custom CSS."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Hands-On 3: Rebuild the product-card grid. TAILWIND ONLY.\n Do NOT add anything to the CSS tab. Add utility classes here.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100 p-8\">\n <h1 class=\"text-3xl font-bold text-gray-800 mb-6 text-center\">Our Products</h1>\n\n <!-- TODO 1: make this a centered 3-column grid with gaps (grid grid-cols-3 gap-6 max-w-5xl mx-auto) -->\n <div class=\"TODO-grid\">\n\n <!-- TODO 2: make each <article> a white rounded card with a shadow -->\n <article class=\"TODO-card\">\n <img class=\"TODO-image\" src=\"https://placehold.co/400x200/2563eb/ffffff?text=Laptop\" alt=\"Laptop\" />\n <div class=\"p-4\">\n <h2 class=\"text-lg font-semibold text-gray-800\">Laptop</h2>\n <p class=\"text-blue-600 font-bold mt-1\">Rp 15.000.000</p>\n <button class=\"TODO-button\">Buy now</button>\n </div>\n </article>\n\n <article class=\"TODO-card\">\n <img class=\"TODO-image\" src=\"https://placehold.co/400x200/16a34a/ffffff?text=Mouse\" alt=\"Mouse\" />\n <div class=\"p-4\">\n <h2 class=\"text-lg font-semibold text-gray-800\">Wireless Mouse</h2>\n <p class=\"text-blue-600 font-bold mt-1\">Rp 250.000</p>\n <button class=\"TODO-button\">Buy now</button>\n </div>\n </article>\n\n <article class=\"TODO-card\">\n <img class=\"TODO-image\" src=\"https://placehold.co/400x200/db2777/ffffff?text=Keyboard\" alt=\"Keyboard\" />\n <div class=\"p-4\">\n <h2 class=\"text-lg font-semibold text-gray-800\">Keyboard</h2>\n <p class=\"text-blue-600 font-bold mt-1\">Rp 500.000</p>\n <button class=\"TODO-button\">Buy now</button>\n </div>\n </article>\n\n </div>\n</div>",
+        "css": "/* Leave this EMPTY on purpose, the entire grid is built from Tailwind utilities.\n This is the point of the rebuild: no hand-written CSS. */",
+        "javascript": ""
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Grid: `grid grid-cols-3 gap-6 max-w-5xl mx-auto`, three columns, a 1.5rem gap, capped width, centered.",
+        "Card: `bg-white rounded-xl shadow-md overflow-hidden`, the overflow-hidden keeps the image corners rounded.",
+        "Image: `w-full h-40 object-cover`, full card width, fixed height, cropped instead of stretched.",
+        "Button: `w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700`, full-width call to action.",
+        "If the cards stack in one column instead of three, you left `TODO-grid` in place, replace it with the real `grid grid-cols-3` classes."
+      ],
+      "expectedOutput": "A live preview of a shop page: a centered \"Our Products\" heading on a light-gray background, and below it a clean three-column grid of white cards. Each card has a full-width colored banner image with a fixed height, a padded body with a product name, a bold blue price, and a full-width blue \"Buy now\" button that darkens on hover. The CSS tab is empty — the entire layout, spacing, and sizing came from Tailwind utilities alone, rebuilding the HTML/CSS-week page with no custom stylesheet."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Old CSS vs Tailwind: The Same Page, Two Approaches",
+    "order": 9,
+    "content": {
+      "text": "## The Same Card, Side by Side\n\nYou just rebuilt the product grid twice in your career: once with a hand-written CSS file in the HTML/CSS week, and once with Tailwind utilities just now. Put them next to each other and the trade-off becomes clear.\n\n**The old way, separate CSS file:**\n\n```html\n<article class=\"card\">\n  <h2 class=\"card-title\">Laptop</h2>\n  <button class=\"card-btn\">Buy now</button>\n</article>\n```\n```css\n.card { background:#fff; padding:1rem; border-radius:.75rem; box-shadow:0 1px 3px rgba(0,0,0,.1); }\n.card-title { font-size:1.125rem; font-weight:600; }\n.card-btn { background:#2563eb; color:#fff; padding:.5rem 1rem; border-radius:.375rem; }\n```\n\n**The Tailwind way, utilities in the markup:**\n\n```html\n<article class=\"bg-white p-4 rounded-xl shadow-md\">\n  <h2 class=\"text-lg font-semibold\">Laptop</h2>\n  <button class=\"bg-blue-600 text-white px-4 py-2 rounded\">Buy now</button>\n</article>\n```\n\n{{snippet:0}}\n\n{{snippet:1}}\n\n## What Actually Changed\n\n| Aspect | Hand-written CSS | Tailwind utilities |\n| ------ | ---------------- | ------------------ |\n| Where styles live | a separate `.css` file | in the markup, on the element |\n| Naming | you invent `.card-title` etc. | none — classes are pre-named |\n| Switching files | edit HTML *and* CSS | edit one place |\n| Unused CSS | accumulates, hard to delete safely | only used classes ship |\n| Consistency | every dev picks their own spacing | a fixed scale (`p-2`, `p-4`, `p-6`) |\n| Reading the look | jump to the CSS to find out | read it on the element |\n\n## The Honest Trade-offs\n\nTailwind is not magic, it has costs too. Be able to name both sides:\n\n- **Faster to build**: no naming, no file-switching, a consistent scale, dead CSS disappears.\n- **Long class lists** can look noisy, there is a vocabulary to learn, and very repeated patterns (the same card ten times) beg to be extracted, which is exactly what **React components** will do for you next week.\n\n> **Where this is heading:** the repetition you feel writing the same card classes three times is the motivation for Week 3. A `<ProductCard />` React component holds the Tailwind classes **once** and renders many cards from your typed `Product[]`, the data layer from Hands-On 1 meeting the styling from Hands-On 3.\n\n**Common mistake:** thinking \"utility classes = inline styles.\" They are not. Tailwind classes are reusable, responsive (`md:grid-cols-3`), support states (`hover:`, `focus:`), and come from a constrained design scale, none of which raw `style=\"...\"` attributes give you.",
+      "codeSnippets": [
+        {
+          "code": "<!-- OLD: markup references invented class names defined elsewhere -->\n<div class=\"grid\">\n  <article class=\"card\">\n    <h2 class=\"card-title\">Laptop</h2>\n    <p class=\"card-price\">Rp 15.000.000</p>\n    <button class=\"card-btn\">Buy now</button>\n  </article>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Old approach - markup + a separate stylesheet",
+          "executable": true
+        },
+        {
+          "code": "<!-- NEW: the same markup, styled entirely inline with utilities, no CSS file -->\n<div class=\"grid grid-cols-3 gap-6 max-w-5xl mx-auto\">\n  <article class=\"bg-white p-4 rounded-xl shadow-md\">\n    <h2 class=\"text-lg font-semibold text-gray-800\">Laptop</h2>\n    <p class=\"text-blue-600 font-bold mt-1\">Rp 15.000.000</p>\n    <button class=\"w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700\">Buy now</button>\n  </article>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind approach - same page, zero custom CSS",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Typed Data Rendering a Tailwind Product Grid",
+    "order": 10,
+    "content": {
+      "text": "## The Scenario: Both Halves of Today, Together\n\nA real product page is the **typed data layer of Hands-On 1** feeding the **Tailwind UI of Hands-On 3**. The cart/products are described by interfaces; the page is rendered by reading that typed data and stamping out Tailwind-styled cards. Below is that full picture in one place: a nested `Cart` shape, the typed functions over it, and an HTML grid whose entire appearance is utility classes, no custom CSS.\n\nThis is the reference example to study. The TypeScript on top is what `ts-node`/`tsc` checks; the HTML below is what Tailwind renders. In Week 3 these two halves literally merge: the typed `Product[]` becomes React state, and the card markup becomes a `<ProductCard product={...} />` component, but the data shapes and the utility classes are exactly the ones you see here.",
+      "codeSnippets": [
+        {
+          "code": "// ---- The typed data layer (runs under ts-node) ----\ninterface User {\n  id: number;\n  name: string;\n}\n\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  image: string;\n}\n\ninterface Cart {\n  user: User;\n  items: Product[];\n  totalPrice: number;\n}\n\nfunction getTotal(items: Product[]): number {\n  return items.reduce((sum, p) => sum + p.price, 0);\n}\n\nfunction addItem(cart: Cart, product: Product): Cart {\n  const items = [...cart.items, product];\n  return { ...cart, items, totalPrice: getTotal(items) };\n}\n\nfunction removeItem(cart: Cart, productId: number): Cart {\n  const items = cart.items.filter((p) => p.id !== productId);\n  return { ...cart, items, totalPrice: getTotal(items) };\n}\n\nconst catalogue: Product[] = [\n  { id: 1, name: \"Laptop\", price: 15000000, image: \"/laptop.png\" },\n  { id: 2, name: \"Mouse\", price: 250000, image: \"/mouse.png\" },\n  { id: 3, name: \"Keyboard\", price: 500000, image: \"/keyboard.png\" },\n];\n\nlet cart: Cart = { user: { id: 1, name: \"Ayu\" }, items: [], totalPrice: 0 };\ncart = addItem(cart, catalogue[0]);\ncart = addItem(cart, catalogue[2]);\n\nconsole.log(`${cart.user.name}: ${cart.items.length} items, Rp ${cart.totalPrice.toLocaleString(\"id-ID\")}`);\n// Ayu: 2 items, Rp 15.500.000",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - the typed cart powering the page"
+        },
+        {
+          "code": "<!-- ---- The Tailwind UI that renders that data — no custom CSS ---- -->\n<div class=\"min-h-screen bg-gray-100 p-8\">\n  <h1 class=\"text-3xl font-bold text-gray-800 mb-6 text-center\">Our Products</h1>\n\n  <div class=\"grid grid-cols-3 gap-6 max-w-5xl mx-auto\">\n    <!-- one of these per Product in catalogue -->\n    <article class=\"bg-white rounded-xl shadow-md overflow-hidden\">\n      <img class=\"w-full h-40 object-cover\"\n           src=\"https://placehold.co/400x200/2563eb/ffffff?text=Laptop\" alt=\"Laptop\" />\n      <div class=\"p-4\">\n        <h2 class=\"text-lg font-semibold text-gray-800\">Laptop</h2>\n        <p class=\"text-blue-600 font-bold mt-1\">Rp 15.000.000</p>\n        <button class=\"w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700\">\n          Add to cart\n        </button>\n      </div>\n    </article>\n    <!-- …Mouse and Keyboard cards follow the identical pattern… -->\n  </div>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - the rendered product grid (zero custom CSS)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Nested Types & Tailwind Utilities Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Nested Types & Tailwind Utilities Mastery",
+      "description": "Test your mastery of nested interfaces, typed cart functions, and Tailwind layout, spacing, and sizing utilities.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Which Tailwind class list creates a 3-column grid with a 1rem gap?",
+          "codeSnippet": {
+            "code": "<div class=\"???\">\n  <article>…</article>\n  <article>…</article>\n  <article>…</article>\n</div>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "grid grid-cols-3 gap-4",
+            "flex flex-col gap-3",
+            "block columns-3",
+            "grid-rows-3 gap-4"
+          ],
+          "correctAnswer": 0,
+          "explanation": "grid turns on CSS grid, grid-cols-3 makes three equal columns, and gap-4 (1rem) spaces them, the direct replacement for hand-written grid-template-columns.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Which class gives an element padding of 1rem on all four sides?",
+          "codeSnippet": {
+            "code": "<div class=\"___ bg-white rounded\">Card</div>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "p-1",
+            "p-4",
+            "m-4",
+            "px-4"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The spacing scale is 0.25rem per step, so p-4 = 1rem on all sides. p-1 is 0.25rem, m-4 is margin not padding, and px-4 is only left/right.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "What does this combination of sizing utilities do?",
+          "codeSnippet": {
+            "code": "<div class=\"max-w-xl mx-auto w-full\">…</div>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "Makes the box full width but never wider than xl, and centers it horizontally",
+            "Fixes the box to exactly xl pixels",
+            "Stretches the box to full viewport height",
+            "Floats the box to the right"
+          ],
+          "correctAnswer": 0,
+          "explanation": "w-full takes the available width, max-w-xl caps it at the xl breakpoint width, and mx-auto centers it with automatic left/right margins.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "Why does the totalPrice end up wrong here?",
+          "codeSnippet": {
+            "code": "function addItem(cart: Cart, product: Product): Cart {\n  cart.items.push(product);\n  return cart; // totalPrice never recomputed\n}",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "push() is not a function on arrays",
+            "It mutates items but never updates totalPrice, so the total no longer matches the items",
+            "Product cannot be pushed into Product[]",
+            "The return type should be void"
+          ],
+          "correctAnswer": 1,
+          "explanation": "totalPrice is plain data, adding an item without calling getTotal() leaves the total stale. The fix is to recompute it: totalPrice: getTotal(items).",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "Types are erased at runtime. What does this log?",
+          "codeSnippet": {
+            "code": "const cart = {\n  user: { id: 1, name: \"Ayu\" },\n  items: [{ id: 1, name: \"Laptop\", price: 15000000 }],\n};\nconsole.log(cart.user.name + \" has \" + cart.items.length + \" item(s)\");",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Ayu has 1 item(s)",
+            "undefined has 0 item(s)",
+            "Ayu has 0 item(s)",
+            "[object Object] has 1 item(s)"
+          ],
+          "correctAnswer": 0,
+          "explanation": "cart.user.name drills into the nested object (\"Ayu\") and cart.items.length reads the array length (1): \"Ayu has 1 item(s)\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Which statement about Tailwind vs a hand-written CSS file is accurate?",
+          "codeSnippet": {
+            "code": "<!-- A -->\n<button class=\"bg-blue-600 text-white px-4 py-2 rounded\">Buy</button>\n<!-- B -->\n<button class=\"card-btn\">Buy</button>\n<!-- .card-btn defined in styles.css -->",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "A keeps the styling in the markup with no separate CSS file; B requires a CSS file defining .card-btn",
+            "A and B are identical in every way",
+            "A is inline style and cannot be reused or made responsive",
+            "B ships less CSS than A in every case"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Tailwind (A) styles the element in place via reusable utilities and needs no custom CSS file; the named-class approach (B) needs .card-btn defined elsewhere. Utilities are reusable and support responsive/state variants, unlike raw inline styles.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Rebuild a Full Shop Page in Tailwind",
+    "order": 12,
+    "content": {
+      "instructions": "Extend Hands-On 3 into a complete, independent **shop page rebuild**, the same kind of product page from the HTML/CSS week, but produced entirely with Tailwind utility classes and **no custom CSS file**. Add a header bar, a responsive product grid of at least four cards, and a price-and-button footer area on each card. Keep the CSS tab empty the whole time; everything, layout, spacing, sizing, colours, hover states, must come from Tailwind utilities. Run it and confirm a polished, shop-quality page renders in the live preview.",
+      "guidanceSteps": [
+        "Keep the CSS tab completely empty, every style must be a Tailwind utility class.",
+        "Add a header/nav bar using flex utilities: a shop name on the left and a \"Cart (0)\" label on the right, with padding and a background colour.",
+        "Lay the products out in a grid: use `grid grid-cols-2` and make it 3 columns on larger screens with `md:grid-cols-3` (a responsive prefix).",
+        "Render at least FOUR product cards, each a white rounded card with a shadow and an image sized with `w-full h-40 object-cover`.",
+        "Inside each card body use spacing utilities (`p-4`, `mt-1`, `mt-3`) to separate the title, price, and button.",
+        "Style every \"Add to cart\" button `w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700`.",
+        "Center the whole grid with `max-w-6xl mx-auto` and give the page a `min-h-screen bg-gray-100` background.",
+        "Run the code and confirm the rendered page looks like a real shop, then confirm the CSS tab is still empty."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Exercise: Rebuild a full shop page. TAILWIND UTILITIES ONLY.\n The CSS tab must stay empty. Replace every TODO with classes.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100\">\n\n <!-- TODO 1: header bar, flex, justify-between, items-center, padding, bg-white, shadow -->\n <header class=\"TODO-header\">\n <span class=\"text-xl font-bold text-blue-600\">TokoTS</span>\n <span class=\"text-gray-600\">Cart (0)</span>\n </header>\n\n <main class=\"p-8\">\n <h1 class=\"text-2xl font-bold text-gray-800 mb-6 text-center\">All Products</h1>\n\n <!-- TODO 2: grid, 2 cols on mobile, 3 on md+, gap-6, max-w-6xl mx-auto -->\n <div class=\"TODO-grid\">\n\n <!-- TODO 3: repeat this card 4+ times; make it a white rounded shadowed card -->\n <article class=\"TODO-card\">\n <img class=\"TODO-image\" src=\"https://placehold.co/400x200/2563eb/ffffff?text=Laptop\" alt=\"Laptop\" />\n <div class=\"p-4\">\n <h2 class=\"text-lg font-semibold text-gray-800\">Laptop</h2>\n <p class=\"text-blue-600 font-bold mt-1\">Rp 15.000.000</p>\n <button class=\"TODO-button\">Add to cart</button>\n </div>\n </article>\n\n <!-- TODO 4: card 2 -->\n\n <!-- TODO 5: card 3 -->\n\n <!-- TODO 6: card 4 -->\n\n </div>\n </main>\n</div>",
+        "css": "/* Leave EMPTY. The entire shop page is built from Tailwind utilities only. */",
+        "javascript": ""
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Header: `flex justify-between items-center px-8 py-4 bg-white shadow`, a flex row pushed to the edges.",
+        "Grid: `grid grid-cols-2 md:grid-cols-3 gap-6 max-w-6xl mx-auto`, the `md:` prefix only applies at the medium breakpoint and up.",
+        "Card: `bg-white rounded-xl shadow-md overflow-hidden`, overflow-hidden keeps the image corners rounded.",
+        "Image: `w-full h-40 object-cover` keeps every card image the same height without stretching.",
+        "Copy the first <article> three more times and change only the title, price, and placehold.co colour/text to make four distinct cards."
+      ],
+      "expectedOutput": "A live preview of a complete shop page with zero custom CSS: a white header bar showing \"TokoTS\" on the left and \"Cart (0)\" on the right, then a centered \"All Products\" heading, and below it a responsive grid of at least four white product cards (two per row on narrow screens, three per row on wider ones). Each card has a full-width banner image of fixed height, a padded body with a product name and a bold blue price, and a full-width blue \"Add to cart\" button that darkens on hover. The CSS tab remains empty — the entire HTML/CSS-week shop page rebuilt with Tailwind utilities alone."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You opened the lecture looking at an old product page and asking \"how would I rebuild this today?\", and you answered it twice over. TypeScript gave the page a typed data layer: a nested Cart of Products with addItem, removeItem, and getTotal functions the compiler guarantees. Tailwind replaced the entire hand-written CSS file with utility classes written right in the markup. Those two halves, typed data and utility-styled UI, are exactly what merges into a React component next week, where one <ProductCard /> renders many cards from your typed Product[].",
+      "reviewQuestions": [
+        "What three fields make up the nested Cart interface, and what is the type of each?",
+        "Why does addItem return a NEW cart instead of pushing into the existing one?",
+        "Why must getTotal be called every time the items array changes?",
+        "What is the difference between a Product and a Product[] in a field type?",
+        "List the four npm/CLI steps to set Tailwind up in a real project.",
+        "What goes wrong if the content array in tailwind.config.js is empty or incorrect?",
+        "Which three @tailwind directives go in your CSS entry file, and what do they do?",
+        "Which Tailwind classes turn a container into a 3-column grid with gaps?",
+        "On the spacing scale, what does p-4 equal in rem, and is it the same as 4px?",
+        "Give one advantage and one trade-off of Tailwind versus a hand-written CSS file."
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a `quantity: number` field to Product and update getTotal to multiply price by quantity.",
+        "**Exercise 2:** Write an `updateUser(cart: Cart, user: User): Cart` function that swaps the nested user and returns a new cart.",
+        "**Exercise 3:** Configure a fresh tailwind.config.js content array for a project with HTML in the root and JS under `src/`.",
+        "**Exercise 4:** Take any plain HTML card and restyle it using only `flex`, `gap`, padding, and sizing utilities, no custom CSS.",
+        "**Exercise 5:** Add a `md:grid-cols-4` responsive variant to your product grid and resize the preview to watch the columns change."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a typed `checkout(cart: Cart): { orderId: string; total: number }` that reads the cart and returns an order summary object.",
+        "**Challenge 2:** Build a cart-with-quantities model where addItem increments quantity if the product already exists instead of duplicating it.",
+        "**Challenge 3:** Rebuild your shop page so the cards use a `flex flex-col` body that pins the \"Add to cart\" button to the bottom regardless of text length.",
+        "**Challenge 4:** Extract the repeated card markup mentally into a \"component\" shape, list the props (name, price, image) it would need, foreshadowing Week 3."
+      ],
+      "explorationQuestions": [
+        "When data is nested several levels deep, what does typing each level buy you that a flat object does not?",
+        "Why do professional teams prefer the npm Tailwind build over the CDN for production sites?",
+        "Where is the line between \"a utility class\" and \"an inline style\", what can Tailwind do that style=\"...\" cannot?",
+        "At what point does repeating the same Tailwind classes signal you should reach for a React component instead?",
+        "How will the typed Product[] and the Tailwind card markup from today combine into a single React component next week?"
+      ],
+      "keyPoints": [
+        "**Nested interfaces model real data:** a Cart holds a User object, a Product[] array, and a computed totalPrice, each level fully typed.",
+        "**Typed functions transform typed shapes:** addItem(cart, product): Cart and removeItem(cart, productId): Cart document the operation in their signature.",
+        "**Recompute, don't drift:** totalPrice is data, so getTotal must run on every change, and returning a NEW object (spread) beats mutating the old one.",
+        "**Tailwind is installed with npm:** `npm init -y`, `npm install -D tailwindcss postcss autoprefixer`, `npx tailwindcss init -p`, then build.",
+        "**Content paths are critical:** the `content` array tells Tailwind which files to scan; an empty/wrong one is the #1 \"Tailwind isn't working\" bug.",
+        "**Three directives wire it up:** `@tailwind base; @tailwind components; @tailwind utilities;` are replaced by the generated CSS.",
+        "**Layout utilities:** `flex`, `grid`, `grid-cols-3`, and `gap-4` arrange children, a direct swap for hand-written display/grid-template-columns.",
+        "**Spacing utilities:** `p-4`, `m-2`, `px-6`, `py-3` follow a 0.25rem-per-step scale (so p-4 = 1rem, not 4px).",
+        "**Sizing utilities:** `w-full`, `h-screen`, `max-w-xl`, and `mx-auto` control width, height, and centering.",
+        "**Rebuild with zero custom CSS:** the product-card grid from the HTML/CSS week becomes a Tailwind-only page, styles live in the markup.",
+        "**Old CSS vs Tailwind trade-off:** utilities are faster, name-free, and ship only what you use; long class lists and repetition are the cost.",
+        "**This is the bridge to React:** typed Product[] data plus repeated Tailwind card markup is exactly what a reusable <ProductCard /> component captures next week."
+      ]
+    }
+  }
+]

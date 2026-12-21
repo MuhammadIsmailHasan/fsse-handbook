@@ -1,0 +1,532 @@
+[
+  {
+    "id": "module-2-week-4-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: SQL Table vs. Python Class",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Model Definition] -> [Part 1B: Hands-on. Product Model] -> [Part 2A: CRUD Theory] -> [Part 2B: Hands-on. CRUD Routes]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------|----------------------------------------|\n| 20 min | Part 1A: Model Definition Theory | Theory + discussion |\n| 30 min | Part 1B: Hands-on — Product Model | Guided coding — define columns |\n| 10 min | Break | — |\n| 20 min | Part 2A: CRUD with Sessions | Theory + live walkthrough |\n| 30 min | Part 2B: Hands-on — CRUD Routes | Guided coding — add/query/update/delete|\n| 10 min | Wrap-up & Q&A | Review + exercise intro |\n\n---\n\n## SQL vs. SQLAlchemy Side-by-Side\n\nLook at these two representations of the same table:\n\n```sql\n-- Raw SQL (PostgreSQL)\nCREATE TABLE products (\n    id        SERIAL PRIMARY KEY,\n    name      VARCHAR(100) NOT NULL,\n    price     NUMERIC(10, 2) NOT NULL,\n    in_stock  BOOLEAN DEFAULT TRUE\n);\n```\n\n```python\n# SQLAlchemy db.Model (Python)\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id       = db.Column(db.Integer, primary_key=True)\n    name     = db.Column(db.String(100), nullable=False)\n    price    = db.Column(db.Float, nullable=False)\n    in_stock = db.Column(db.Boolean, default=True)\n```\n\n**Discussion (5 min):**\n1. Which version is easier to read and modify in a Python project?\n2. Where else in your Python code would you reference the `Product` class?\n3. In the SQL version, what SQL command would you write to fetch all products? How does that compare to `Product.query.all()`?\n\nThe model class is the **single source of truth**, it defines the database table structure AND gives you Python objects to work with throughout your application.",
+      "learningObjectives": [
+        "Define a SQLAlchemy model class that maps to a PostgreSQL table",
+        "Declare columns with db.Column() using the correct data types",
+        "Apply constraints: primary_key, nullable, unique, and default",
+        "Perform all four CRUD operations via Flask routes using db.session",
+        "Build and test a User model with uniqueness constraint enforcement"
+      ],
+      "context": "Every professional Flask application separates database structure from application logic using models. Once you define a model class, SQLAlchemy handles the SQL generation, so you write Python, not SQL strings, when building routes, validations, and business logic.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Anatomy of a SQLAlchemy Model",
+    "order": 2,
+    "content": {
+      "text": "## What is a Model?\n\nA **model** is a Python class that inherits from `db.Model`. SQLAlchemy reads this class and maps it to a table in your database. Each class attribute that uses `db.Column()` becomes a column in that table.\n\n```\nPython class  →  SQLAlchemy ORM  →  PostgreSQL table\n```\n\n## The Minimum Valid Model\n\n```python\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n```\n\n| Part | Purpose |\n|------|---------|\n| `class Product(db.Model)` | Inherits ORM behaviour from Flask-SQLAlchemy |\n| `__tablename__ = 'products'` | Sets the exact table name in PostgreSQL |\n| `db.Column(...)` | Maps a Python attribute to a database column |\n| `primary_key=True` | Marks the column as the table's PK (auto-increments for Integer) |\n\n## Why `__tablename__` Matters\n\nWithout it, SQLAlchemy generates the table name automatically (e.g., `product` in lowercase). Always declare it explicitly so your table name matches what you'd write in SQL.\n\n```python\n# Implicit (avoid) — SQLAlchemy guesses 'product'\nclass Product(db.Model):\n    id = db.Column(db.Integer, primary_key=True)\n\n# Explicit (preferred) — table name is exactly 'products'\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n```\n\n## Where to Define Models\n\nModels are defined in `models.py` (or `app.py` for small apps) and imported wherever you need to interact with the database.\n\n```\nproject/\n├── app.py       ← Flask app + db initialization\n├── models.py    ← Model classes defined here\n└── routes.py    ← Import models and use them in routes\n```\n\n**Best practice:** Put all models in `models.py`. Import them at the top of any file that needs database access."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Column Types: Mapping Python to PostgreSQL",
+    "order": 3,
+    "content": {
+      "text": "## SQLAlchemy Column Types\n\nEvery `db.Column()` requires a **type** as its first argument. SQLAlchemy types map directly to PostgreSQL column types.\n\n| SQLAlchemy Type | PostgreSQL Type | Use Case |\n|----------------|-----------------|----------|\n| `db.Integer` | `INTEGER` | IDs, counts, quantities |\n| `db.String(n)` | `VARCHAR(n)` | Names, emails, short text |\n| `db.Text` | `TEXT` | Long descriptions, body content |\n| `db.Float` | `FLOAT` | Prices, measurements (approximate) |\n| `db.Numeric(p, s)` | `NUMERIC(p, s)` | Money (exact decimal precision) |\n| `db.Boolean` | `BOOLEAN` | Flags, toggles (True/False) |\n| `db.DateTime` | `TIMESTAMP` | Timestamps, created_at, updated_at |\n| `db.Date` | `DATE` | Birth dates, calendar dates |\n\n## String vs Text\n\n```python\n# db.String(n) — fixed max length, stored as VARCHAR\nname = db.Column(db.String(100))   # max 100 characters\n\n# db.Text — unlimited length, stored as TEXT\ndescription = db.Column(db.Text)   # no length limit\n```\n\n**Warning:** Always provide a length for `db.String()`. Without it, behaviour differs between database engines. For PostgreSQL, omitting the length is allowed but not recommended for clarity.\n\n## DateTime with a Default\n\n```python\nfrom datetime import datetime\n\ncreated_at = db.Column(db.DateTime, default=datetime.utcnow)\n```\n\n**Note:** Note: `default=datetime.utcnow` passes the **function reference**, not `datetime.utcnow()` (with parentheses). SQLAlchemy calls the function at insert time, so each row gets the current timestamp.",
+      "codeSnippets": [
+        {
+          "code": "from datetime import datetime\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id          = db.Column(db.Integer, primary_key=True)\n    name        = db.Column(db.String(100))\n    description = db.Column(db.Text)\n    price       = db.Column(db.Float)\n    in_stock    = db.Column(db.Boolean)\n    created_at  = db.Column(db.DateTime, default=datetime.utcnow)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Column types reference"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Column Constraints: nullable, unique, default",
+    "order": 4,
+    "content": {
+      "text": "## Constraints Mirror What You Learned in PostgreSQL Week\n\nIn Week 2, you applied constraints to SQL tables directly. In SQLAlchemy, those same constraints are keyword arguments inside `db.Column()`.\n\n| SQL Constraint | SQLAlchemy Equivalent | Effect |\n|---------------|----------------------|--------|\n| `PRIMARY KEY` | `primary_key=True` | Unique identifier; auto-increments for Integer |\n| `NOT NULL` | `nullable=False` | Column cannot be empty (default: nullable=True) |\n| `UNIQUE` | `unique=True` | No two rows can have the same value |\n| `DEFAULT value` | `default=value` | Value used when no value is provided on insert |\n| `CHECK (...)` | `db.CheckConstraint()` | Custom validation rule (advanced) |\n\n## Putting It Together\n\n```python\nemail = db.Column(db.String(150), nullable=False, unique=True)\n```\n\nThis single line tells SQLAlchemy:\n- Store up to 150 characters\n- Reject inserts where email is missing (`NOT NULL`)\n- Reject inserts where email already exists (`UNIQUE`)\n\n## nullable Default Is True\n\nSQLAlchemy columns are **nullable by default**. You must explicitly add `nullable=False` to enforce NOT NULL.\n\n```python\n# BAD — PostgreSQL will accept NULL for 'name'\nname = db.Column(db.String(100))\n\n# GOOD — PostgreSQL will reject NULL for 'name'\nname = db.Column(db.String(100), nullable=False)\n```\n\n## server_default vs default\n\n| Keyword | Where default runs | Use case |\n|---------|-------------------|----------|\n| `default=value` | In Python, before SQL INSERT | Python functions, `datetime.utcnow` |\n| `server_default='now()'` | In PostgreSQL, during INSERT | Pure SQL expressions |\n\nFor timestamps, prefer `default=datetime.utcnow` so Python controls the value.",
+      "codeSnippets": [
+        {
+          "code": "from datetime import datetime\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id          = db.Column(db.Integer, primary_key=True)\n    name        = db.Column(db.String(100), nullable=False)\n    sku         = db.Column(db.String(50), nullable=False, unique=True)\n    price       = db.Column(db.Float, nullable=False)\n    in_stock    = db.Column(db.Boolean, default=True)\n    created_at  = db.Column(db.DateTime, default=datetime.utcnow)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Full Product model with constraints"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Define the Product Model",
+    "order": 5,
+    "content": {
+      "instructions": "You will create a complete Product model in models.py, register it with the Flask app, create the database table, and verify the table structure in pgAdmin.",
+      "guidanceSteps": [
+        "Step 1: Create models.py and import db. Define the Product class extending db.Model with __tablename__ = \"products\".",
+        "Step 2: Add columns one by one, id (Integer, PK), name (String 100, not null), sku (String 50, not null, unique), price (Float, not null), in_stock (Boolean, default True), created_at (DateTime, default datetime.utcnow).",
+        "Step 3: In app.py, import the Product model after db is initialized. Call db.create_all() inside app context and run the Flask app.",
+        "Step 4: Open pgAdmin, navigate to the products table, and confirm all columns appear with the correct types and constraints.",
+        "Step 5: Add a to_dict() method to Product so it can be returned as JSON from routes."
+      ],
+      "starterCode": "# models.py\nfrom datetime import datetime\nfrom app import db  # import the db instance from app.py\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    # TODO: Add id column — Integer, primary key\n    # TODO: Add name column — String(100), not nullable\n    # TODO: Add sku column  — String(50), not nullable, unique\n    # TODO: Add price column — Float, not nullable\n    # TODO: Add in_stock column — Boolean, default True\n    # TODO: Add created_at column — DateTime, default datetime.utcnow\n\n    def to_dict(self):\n        # TODO: Return a dict with all column values\n        pass",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "db.Column() takes the type as the first positional argument and constraints as keyword arguments: db.Column(db.String(100), nullable=False)",
+        "For the default timestamp, pass the function without calling it: default=datetime.utcnow. NOT default=datetime.utcnow()",
+        "to_dict() should return: {\"id\": self.id, \"name\": self.name, ...}, include all columns",
+        "After defining the model, call db.create_all() inside \"with app.app_context():\" in app.py to generate the table"
+      ],
+      "expectedOutput": "-- Verify in pgAdmin Query Tool:\nSELECT column_name, data_type, is_nullable\nFROM information_schema.columns\nWHERE table_name = 'products';\n\n-- Expected result:\n-- id         | integer                  | NO\n-- name       | character varying        | NO\n-- sku        | character varying        | NO\n-- price      | double precision         | NO\n-- in_stock   | boolean                  | YES\n-- created_at | timestamp without time zone | YES"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Model Definition",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Model Definition",
+      "description": "Tests understanding of db.Model structure, column types, and constraints from Steps 2–5.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Which keyword argument enforces a NOT NULL constraint in SQLAlchemy?",
+          "codeSnippet": {
+            "code": "class Product(db.Model):\n    __tablename__ = 'products'\n    name = db.Column(db.String(100), ___=False)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "not_null",
+            "nullable",
+            "required",
+            "allow_null"
+          ],
+          "correctAnswer": 1,
+          "explanation": "nullable=False maps to NOT NULL in PostgreSQL. The default is nullable=True, so you must explicitly set it to False.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this timestamp column definition?",
+          "codeSnippet": {
+            "code": "from datetime import datetime\n\ncreated_at = db.Column(db.DateTime, default=datetime.utcnow())",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "db.DateTime should be db.Timestamp",
+            "default= is not valid for DateTime columns",
+            "datetime.utcnow() is called immediately, every row gets the same timestamp",
+            "Nothing is wrong with this code"
+          ],
+          "correctAnswer": 2,
+          "explanation": "default= expects a callable (function reference), not a value. Writing datetime.utcnow() calls the function at class definition time, so all rows share the same frozen timestamp. The correct form is default=datetime.utcnow (no parentheses).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "After running this model definition and calling db.create_all(), what table name does SQLAlchemy create in PostgreSQL?",
+          "codeSnippet": {
+            "code": "class Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Product",
+            "product",
+            "products",
+            "db_products"
+          ],
+          "correctAnswer": 2,
+          "explanation": "__tablename__ = \"products\" explicitly sets the PostgreSQL table name to \"products\". Without it, SQLAlchemy would generate \"product\" (lowercase class name).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Which column definition correctly enforces that no two products can share the same SKU?",
+          "codeSnippet": {
+            "code": "# Option A\nsku = db.Column(db.String(50), nullable=False)\n\n# Option B\nsku = db.Column(db.String(50), nullable=False, unique=True)\n\n# Option C\nsku = db.Column(db.String(50), unique=False, nullable=False)\n\n# Option D\nsku = db.Column(db.String(50), primary_key=True)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "unique=True adds a UNIQUE constraint to the column, preventing duplicate values. Option A has no uniqueness enforcement. Option C explicitly disables it. Option D makes it a primary key, which is different from a unique business key.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Which SQLAlchemy type should you use for a product's price field to store values like 29.99?",
+          "codeSnippet": {
+            "code": "class Product(db.Model):\n    __tablename__ = 'products'\n    id    = db.Column(db.Integer, primary_key=True)\n    price = db.Column(___, nullable=False)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "db.String(10)",
+            "db.Integer",
+            "db.Float",
+            "db.Boolean"
+          ],
+          "correctAnswer": 2,
+          "explanation": "db.Float maps to PostgreSQL FLOAT and can store decimal numbers like 29.99. db.Integer would truncate decimals. For exact financial calculations, db.Numeric(10, 2) is preferred, but db.Float is acceptable for this exercise.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The SQLAlchemy Session: Your Database Transaction Manager",
+    "order": 7,
+    "content": {
+      "text": "## What is db.session?\n\n`db.session` is SQLAlchemy's **unit of work**, it tracks all database changes you make in Python and sends them to PostgreSQL in a single transaction when you call `db.session.commit()`.\n\nThink of it like a shopping cart: you add items (changes), and only when you check out (commit) do the changes actually hit the database.\n\n```\nPython code          db.session          PostgreSQL\n─────────────        ──────────          ──────────\nproduct = Product()  ← add() tracks it\ndb.session.add(p)    →  pending list\ndb.session.commit()  →  BEGIN; INSERT; COMMIT;\n```\n\n## Session Lifecycle\n\n| Action | Method | SQL equivalent |\n|--------|--------|----------------|\n| Stage a new record | `db.session.add(obj)` | Prepares INSERT |\n| Stage a deletion | `db.session.delete(obj)` | Prepares DELETE |\n| Send all staged changes | `db.session.commit()` | Executes transaction |\n| Discard all staged changes | `db.session.rollback()` | ROLLBACK |\n\n## Querying Without the Session\n\nFor SELECT operations, SQLAlchemy provides query methods directly on the model class, no session required for reading:\n\n```python\nProduct.query.all()          # SELECT * FROM products\nProduct.query.get(1)         # SELECT ... WHERE id = 1\nProduct.query.filter_by(name='Laptop').first()  # SELECT ... WHERE name = 'Laptop' LIMIT 1\n```\n\n## Always Commit After Write Operations\n\nIf you add or delete a record without calling `db.session.commit()`, the change stays in the session but **never reaches PostgreSQL**. When the request ends, the session closes and the change is lost.",
+      "codeSnippets": [
+        {
+          "code": "# INSERT — stage then commit\nnew_product = Product(name='Laptop', price=999.99, sku='LAP-001')\ndb.session.add(new_product)\ndb.session.commit()   # change hits PostgreSQL here\n\n# UPDATE — modify attribute then commit\nproduct = Product.query.get(1)\nproduct.price = 899.99\ndb.session.commit()   # no need to call add() for updates\n\n# DELETE — stage deletion then commit\nproduct = Product.query.get(1)\ndb.session.delete(product)\ndb.session.commit()",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Session write operations"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "CRUD in Flask Routes",
+    "order": 8,
+    "content": {
+      "text": "## Wiring CRUD to Flask Routes\n\nEach CRUD operation maps to an HTTP method and a Flask route:\n\n| Operation | HTTP Method | Route | db.session pattern |\n|-----------|------------|-------|--------------------|\n| Create | POST | `/products` | `add() → commit()` |\n| Read (all) | GET | `/products` | `Product.query.all()` |\n| Read (one) | GET | `/products/<id>` | `Product.query.get(id)` |\n| Update | PUT | `/products/<id>` | `modify attr → commit()` |\n| Delete | DELETE | `/products/<id>` | `delete() → commit()` |\n\n## Handling Missing Records\n\nBefore updating or deleting, always check if the record exists:\n\n```python\nproduct = Product.query.get(product_id)\nif product is None:\n    return jsonify({'error': 'Product not found'}), 404\n```\n\n## Reading Request Body Data\n\nFor POST and PUT routes, the client sends JSON in the request body. Extract it with `request.get_json()`:\n\n```python\nfrom flask import request\n\ndata = request.get_json()\nname  = data.get('name')\nprice = data.get('price')\n```\n\n**Note:** `request.get_json()` returns `None` if the request body is not valid JSON. Always check for `None` before accessing fields.\n\n## Response Pattern\n\nReturn JSON with an appropriate HTTP status code:\n\n```python\nreturn jsonify(product.to_dict()), 201  # Created\nreturn jsonify(product.to_dict()), 200  # OK\nreturn jsonify({'message': 'Deleted'}), 200  # Deleted\nreturn jsonify({'error': 'Not found'}), 404  # Not Found\n```",
+      "codeSnippets": [
+        {
+          "code": "from flask import Flask, jsonify, request\nfrom models import db, Product\n\n# CREATE\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    product = Product(\n        name=data['name'],\n        sku=data['sku'],\n        price=data['price']\n    )\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n\n# READ (one)\n@app.route('/products/<int:product_id>', methods=['GET'])\ndef get_product(product_id):\n    product = Product.query.get(product_id)\n    if product is None:\n        return jsonify({'error': 'Not found'}), 404\n    return jsonify(product.to_dict()), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "CREATE and READ routes"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-9",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Full CRUD Routes for Product",
+    "order": 9,
+    "content": {
+      "instructions": "You will implement all four CRUD routes for the Product model built in Step 5. Each route is tested in the browser (GET) or Postman (POST, PUT, DELETE) after it is written.",
+      "guidanceSteps": [
+        "Step 1: Write the GET /products route, returns Product.query.all() serialized via to_dict(). Test in browser at http://localhost:5000/products.",
+        "Step 2: Write the POST /products route, reads JSON body, creates a Product instance, calls db.session.add() and db.session.commit(), returns the new product with status 201. Test in Postman.",
+        "Step 3: Write the GET /products/<id> route, calls Product.query.get(id); return 404 if None. Test both a valid ID and a missing ID in Postman.",
+        "Step 4: Write the PUT /products/<id> route, fetch the product, update name/price/in_stock from JSON body, commit. Test updating a price in Postman.",
+        "Step 5: Write the DELETE /products/<id> route, fetch the product, call db.session.delete(), commit, return a confirmation message. Test in Postman and verify the product no longer appears in GET /products."
+      ],
+      "starterCode": "# routes.py (or add to app.py)\nfrom flask import jsonify, request\nfrom app import app, db\nfrom models import Product\n\n# GET all products\n@app.route('/products', methods=['GET'])\ndef get_products():\n    # TODO: Query all products, return as JSON list\n    pass\n\n# POST — create a product\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    # TODO: Create a Product instance from 'data', add to session, commit, return 201\n    pass\n\n# GET one product by ID\n@app.route('/products/<int:product_id>', methods=['GET'])\ndef get_product(product_id):\n    # TODO: Fetch product by ID; return 404 if not found\n    pass\n\n# PUT — update a product\n@app.route('/products/<int:product_id>', methods=['PUT'])\ndef update_product(product_id):\n    data = request.get_json()\n    # TODO: Fetch product, update fields from data, commit, return updated product\n    pass\n\n# DELETE — remove a product\n@app.route('/products/<int:product_id>', methods=['DELETE'])\ndef delete_product(product_id):\n    # TODO: Fetch product, delete from session, commit, return confirmation\n    pass",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "GET all: return jsonify([p.to_dict() for p in Product.query.all()]), 200",
+        "POST: check for missing fields before inserting, if not data or \"name\" not in data: return jsonify({\"error\": \"Missing fields\"}), 400",
+        "GET one: Product.query.get(product_id) returns None when the ID doesn't exist, always handle this case",
+        "PUT: you don't need to call db.session.add() for updates, just modify the attribute and commit",
+        "DELETE: db.session.delete(product) then db.session.commit(), return {\"message\": \"Deleted\"}, 200"
+      ],
+      "expectedOutput": "# POST /products\n{\n  \"id\": 1,\n  \"name\": \"Laptop\",\n  \"sku\": \"LAP-001\",\n  \"price\": 999.99,\n  \"in_stock\": true,\n  \"created_at\": \"2024-01-15T10:30:00\"\n}\n\n# GET /products\n[\n  {\"id\": 1, \"name\": \"Laptop\", \"sku\": \"LAP-001\", \"price\": 999.99, \"in_stock\": true},\n  {\"id\": 2, \"name\": \"Mouse\", \"sku\": \"MOU-001\", \"price\": 29.99, \"in_stock\": true}\n]\n\n# DELETE /products/1\n{\"message\": \"Product deleted successfully\"}"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: E-Commerce Product Catalog API",
+    "order": 10,
+    "content": {
+      "text": "## Complete Product Catalog API\n\nThis is a production-quality example combining everything from today's lecture: a well-defined model with constraints, full CRUD routes, proper error handling, and JSON serialization.\n\nNotice how the model and routes work together as a cohesive unit. The model defines the schema and the serialization logic; the routes handle HTTP concerns and delegate all database work to the session.",
+      "codeSnippets": [
+        {
+          "code": "# models.py\nfrom datetime import datetime\nfrom app import db\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id          = db.Column(db.Integer, primary_key=True)\n    name        = db.Column(db.String(100), nullable=False)\n    sku         = db.Column(db.String(50), nullable=False, unique=True)\n    description = db.Column(db.Text)\n    price       = db.Column(db.Float, nullable=False)\n    stock_qty   = db.Column(db.Integer, default=0)\n    is_active   = db.Column(db.Boolean, default=True)\n    created_at  = db.Column(db.DateTime, default=datetime.utcnow)\n\n    def to_dict(self):\n        return {\n            'id':          self.id,\n            'name':        self.name,\n            'sku':         self.sku,\n            'description': self.description,\n            'price':       self.price,\n            'stock_qty':   self.stock_qty,\n            'is_active':   self.is_active,\n            'created_at':  self.created_at.isoformat() if self.created_at else None,\n        }",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "models.py, complete Product model"
+        },
+        {
+          "code": "# routes.py — full CRUD\nfrom flask import jsonify, request\nfrom app import app, db\nfrom models import Product\n\n@app.route('/products', methods=['GET'])\ndef list_products():\n    active_only = request.args.get('active', 'false').lower() == 'true'\n    query = Product.query\n    if active_only:\n        query = query.filter_by(is_active=True)\n    products = query.order_by(Product.created_at.desc()).all()\n    return jsonify([p.to_dict() for p in products]), 200\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data or not data.get('name') or not data.get('sku') or not data.get('price'):\n        return jsonify({'error': 'name, sku, and price are required'}), 400\n    product = Product(\n        name=data['name'],\n        sku=data['sku'],\n        description=data.get('description'),\n        price=data['price'],\n        stock_qty=data.get('stock_qty', 0),\n    )\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n\n@app.route('/products/<int:product_id>', methods=['GET'])\ndef get_product(product_id):\n    product = Product.query.get(product_id)\n    if product is None:\n        return jsonify({'error': 'Product not found'}), 404\n    return jsonify(product.to_dict()), 200\n\n@app.route('/products/<int:product_id>', methods=['PUT'])\ndef update_product(product_id):\n    product = Product.query.get(product_id)\n    if product is None:\n        return jsonify({'error': 'Product not found'}), 404\n    data = request.get_json()\n    if 'name'      in data: product.name      = data['name']\n    if 'price'     in data: product.price     = data['price']\n    if 'stock_qty' in data: product.stock_qty = data['stock_qty']\n    if 'is_active' in data: product.is_active = data['is_active']\n    db.session.commit()\n    return jsonify(product.to_dict()), 200\n\n@app.route('/products/<int:product_id>', methods=['DELETE'])\ndef delete_product(product_id):\n    product = Product.query.get(product_id)\n    if product is None:\n        return jsonify({'error': 'Product not found'}), 404\n    db.session.delete(product)\n    db.session.commit()\n    return jsonify({'message': f'Product {product_id} deleted successfully'}), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "routes.py, complete CRUD routes"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Models & CRUD Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Models & CRUD Mastery",
+      "description": "Tests understanding of SQLAlchemy models, db.session operations, and CRUD route patterns from the full lecture.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "After running this code, how many rows are in the products table?",
+          "codeSnippet": {
+            "code": "p1 = Product(name='Laptop', sku='LAP-001', price=999.99)\np2 = Product(name='Mouse',  sku='MOU-001', price=29.99)\ndb.session.add(p1)\ndb.session.add(p2)\n# No commit called",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "0",
+            "1",
+            "2",
+            "Depends on the database"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Without db.session.commit(), the records are staged in the session but never written to PostgreSQL. The table remains empty until commit() is called.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This UPDATE route has a bug. What is it?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:product_id>', methods=['PUT'])\ndef update_product(product_id):\n    data = request.get_json()\n    product = Product.query.get(product_id)\n    product.price = data['price']\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the issue"
+          },
+          "options": [
+            "PUT should use POST method",
+            "db.session.add() is unnecessary for updates, but not harmful; the real bug is missing the 404 check when product is None",
+            "product.price should use data.get() not data[]",
+            "jsonify cannot serialize the model directly"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When product_id does not exist, Product.query.get() returns None, and \"product.price = data['price']\" raises AttributeError. Always check \"if product is None: return 404\" before modifying. db.session.add() on an existing object is harmless but unnecessary.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which SQLAlchemy query retrieves only the product with id=5?",
+          "codeSnippet": {
+            "code": "# Option A\nProduct.query.all()\n\n# Option B\nProduct.query.get(5)\n\n# Option C\nProduct.query.filter_by(id=5).first()\n\n# Option D — both B and C are correct",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D, both B and C are correct"
+          ],
+          "correctAnswer": 3,
+          "explanation": "Both Product.query.get(5) and Product.query.filter_by(id=5).first() return the product with id=5 (or None if not found). .get() is a shortcut for primary key lookup. Option A returns all products.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which method removes a record from the database when followed by db.session.commit()?",
+          "codeSnippet": {
+            "code": "product = Product.query.get(1)\n\n# Which line correctly stages this product for deletion?\ndb.session.___(product)\ndb.session.commit()",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "remove()",
+            "delete()",
+            "drop()",
+            "destroy()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "db.session.delete(obj) stages the object for deletion. Combined with db.session.commit(), it executes DELETE FROM products WHERE id = 1 in PostgreSQL.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What HTTP status code should a successful POST /products route return?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    product = Product(name=data['name'], price=data['price'], sku=data['sku'])\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), ___",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the status code"
+          },
+          "options": [
+            "200",
+            "201",
+            "204",
+            "400"
+          ],
+          "correctAnswer": 1,
+          "explanation": "201 Created is the correct status code when a new resource is successfully created. 200 OK is used for successful reads and updates. 204 No Content means success but no response body.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "A student tries to insert a product with the same SKU as an existing product. What will happen?",
+          "codeSnippet": {
+            "code": "# In models.py:\nsku = db.Column(db.String(50), nullable=False, unique=True)\n\n# In a route:\ndup = Product(name='Duplicate', sku='LAP-001', price=50.00)\ndb.session.add(dup)\ndb.session.commit()  # what happens here?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "The new product silently overwrites the old one",
+            "SQLAlchemy raises IntegrityError because of the unique constraint",
+            "PostgreSQL ignores the duplicate and the row is skipped",
+            "db.session.commit() returns False to indicate failure"
+          ],
+          "correctAnswer": 1,
+          "explanation": "PostgreSQL enforces the UNIQUE constraint and rejects the INSERT, raising an IntegrityError in SQLAlchemy. You need a try/except block around commit() to catch this and return a 409 Conflict response.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build the User Model",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are building the authentication layer for an e-commerce backend. Your task is to define a User model alongside the existing Product model and implement two Flask routes:\n\n1. **POST /users/register**, accepts JSON with username, email, and password_hash; creates a new user; returns the created user.\n2. **GET /users/<id>**, returns the user with the given ID, or 404 if not found.\n\nAfter implementing both routes, test that the unique constraint on email is enforced by attempting to register the same email address twice.",
+      "requirements": [
+        "Define User model in models.py with: id (Integer, PK), username (String 80, not null), email (String 120, not null, unique), password_hash (String 255, not null), created_at (DateTime, default current timestamp)",
+        "Add a to_dict() method that returns all fields except password_hash (never expose passwords in API responses)",
+        "Implement POST /users/register, read JSON body, create User instance, add to session, commit, return 201",
+        "Implement GET /users/<id>, fetch user by ID, return 404 JSON error if not found",
+        "Test the unique constraint: register the same email twice and confirm the second request returns an error (hint: wrap db.session.commit() in try/except IntegrityError)",
+        "All routes must return valid JSON responses with appropriate HTTP status codes"
+      ],
+      "starterCode": "# Add to models.py (alongside the existing Product model)\nfrom datetime import datetime\nfrom app import db\n\nclass User(db.Model):\n    __tablename__ = 'users'\n\n    # TODO: Define all 5 columns (id, username, email, password_hash, created_at)\n\n    def to_dict(self):\n        # TODO: Return dict WITHOUT password_hash\n        pass\n\n\n# Add to routes.py (or app.py)\nfrom sqlalchemy.exc import IntegrityError\n\n# POST /users/register\n@app.route('/users/register', methods=['POST'])\ndef register_user():\n    data = request.get_json()\n    # TODO: Validate required fields: username, email, password_hash\n    # TODO: Create User, add to session, commit\n    # TODO: Handle IntegrityError (duplicate email) return 409\n    pass\n\n# GET /users/<id>\n@app.route('/users/<int:user_id>', methods=['GET'])\ndef get_user(user_id):\n    # TODO: Fetch user by ID, return 404 if not found\n    pass",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Email column: db.Column(db.String(120), nullable=False, unique=True), this is the uniqueness enforcement",
+        "to_dict() should NOT include password_hash: return {\"id\": self.id, \"username\": self.username, \"email\": self.email, \"created_at\": ...}",
+        "Wrap db.session.commit() in try/except: from sqlalchemy.exc import IntegrityError, if IntegrityError, rollback and return 409",
+        "After catching IntegrityError, call db.session.rollback() before returning the error response, otherwise the session is in a broken state",
+        "Test duplicate email: POST /users/register twice with the same email. First call -> 201. Second call -> 409 Conflict."
+      ],
+      "expectedOutput": "# POST /users/register (first call)\nStatus: 201 Created\n{\n  \"id\": 1,\n  \"username\": \"alice\",\n  \"email\": \"alice@example.com\",\n  \"created_at\": \"2024-01-15T10:30:00\"\n}\n\n# POST /users/register (duplicate email)\nStatus: 409 Conflict\n{\n  \"error\": \"Email already registered\"\n}\n\n# GET /users/1\nStatus: 200 OK\n{\n  \"id\": 1,\n  \"username\": \"alice\",\n  \"email\": \"alice@example.com\",\n  \"created_at\": \"2024-01-15T10:30:00\"\n}\n\n# GET /users/999\nStatus: 404 Not Found\n{\n  \"error\": \"User not found\"\n}"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you turned database tables into Python classes, and that shift is the foundation of every professional Flask backend. Next lecture, you'll connect this model layer to a live PostgreSQL database and run your first migration with Flask-Migrate.",
+      "reviewQuestions": [
+        "What does inheriting from db.Model give a Python class?",
+        "Why is __tablename__ declared explicitly rather than letting SQLAlchemy generate it?",
+        "What is the difference between db.String(n) and db.Text?",
+        "What happens if you call db.session.add() and then don't call db.session.commit()?",
+        "How do you update a record with SQLAlchemy, do you need to call db.session.add() again?",
+        "What is the difference between default=datetime.utcnow and default=datetime.utcnow()?",
+        "How do you handle the case where Product.query.get(id) returns None in a route?",
+        "Which SQLAlchemy exception is raised when a UNIQUE constraint is violated?",
+        "What method do you call to stage a record for deletion before committing?",
+        "Why should password_hash be excluded from to_dict()?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a Category model with id, name (unique), and description. Create a GET /categories route that lists all categories.",
+        "**Exercise 2:** Add a stock_qty column to Product and implement a PUT /products/<id>/restock route that increases stock_qty by a given amount.",
+        "**Exercise 3:** Add a is_active column to User (Boolean, default True) and implement a DELETE /users/<id> route that sets is_active to False instead of deleting the row (\"soft delete\").",
+        "**Exercise 4:** Query all products where price is less than 50.00 using Product.query.filter(Product.price < 50).all() and return them from a GET /products/budget route.",
+        "**Exercise 5:** Add input validation to POST /users/register, return 400 if username is less than 3 characters or email does not contain \"@\"."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add a relationship between Product and Category, add a category_id foreign key to Product and use db.relationship() so product.category returns the Category object. Update to_dict() to include the category name.",
+        "**Challenge 2:** Implement pagination for GET /products, accept ?page=1&per_page=10 query parameters and use Product.query.paginate() to return only the requested page. Include total_pages and current_page in the response.",
+        "**Challenge 3:** Implement a search endpoint GET /products/search?q=laptop that filters products where the name contains the query string using Product.query.filter(Product.name.ilike(f\"%{q}%\")).all().",
+        "**Challenge 4:** Add an updated_at timestamp column to both Product and User that automatically updates every time the record is modified. Research SQLAlchemy's onupdate parameter to implement this."
+      ],
+      "explorationQuestions": [
+        "What are the trade-offs between using db.Float vs db.Numeric(10, 2) for a price column in a real e-commerce system?",
+        "Why might a production application use \"soft delete\" (is_active = False) instead of actually deleting a row with db.session.delete()?",
+        "How would you handle the situation where two requests try to update the same product at the same time, what database feature prevents data corruption?",
+        "SQLAlchemy supports \"lazy loading\" and \"eager loading\" for relationships. What are the performance implications of each?",
+        "If you rename a column in your Python model class, does SQLAlchemy automatically rename the column in PostgreSQL? Why or why not?"
+      ],
+      "keyPoints": [
+        "**db.Model inheritance:** Every SQLAlchemy model class inherits from db.Model, which wires it into Flask-SQLAlchemy's ORM engine.",
+        "**__tablename__:** Always declare it explicitly, it sets the exact PostgreSQL table name and prevents naming surprises.",
+        "**db.Column types:** db.Integer -> int, db.String(n) -> VARCHAR(n), db.Float -> float, db.Boolean -> bool, db.DateTime -> timestamp.",
+        "**nullable=False:** Columns are nullable by default. Add nullable=False to enforce NOT NULL, same behaviour as in SQL.",
+        "**unique=True:** Adds a UNIQUE constraint to the column. PostgreSQL rejects duplicate values with an IntegrityError.",
+        "**default= function reference:** Pass datetime.utcnow (no parentheses), not datetime.utcnow(). SQLAlchemy calls it at insert time per row.",
+        "**db.session.add() -> commit():** Stage the object then commit to persist it. No commit = no change in PostgreSQL.",
+        "**Updates don't need add():** Modify an attribute on a fetched object and call commit(). SQLAlchemy tracks the change automatically.",
+        "**db.session.delete() -> commit():** Stage the deletion then commit to remove the row from the database.",
+        "**IntegrityError handling:** Wrap commit() in try/except IntegrityError for routes that enforce uniqueness. Always call db.session.rollback() in the except block.",
+        "**Never expose password_hash:** Exclude sensitive fields from to_dict(). API responses must not leak secrets.",
+        "**Model = single source of truth:** The model class defines both the database schema and the Python objects used throughout the application."
+      ]
+    }
+  }
+]

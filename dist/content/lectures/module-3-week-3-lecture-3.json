@@ -1,0 +1,582 @@
+[
+  {
+    "id": "module-3-week-3-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Counter That Refuses to Update",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** State -> Hands-On (Counter -> SearchBar -> Cart) -> Events & Immutability -> Exercise (Interactive RevoShop)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------|---------------------------------------|\n| 10 min | Warm-up: the counter that never updates | Discussion + spot the bug |\n| 12 min | Part 1A: useState — values React watches | Lecture |\n| 13 min | Part 1B: updating state correctly | Lecture |\n| 15 min | Part 1C: Hands-On — quantity counter | Guided coding (live preview) |\n| 15 min | Part 1D: Hands-On — SearchBar filter | Guided coding (live preview) |\n| 10 min | Break + Mid Quiz | — |\n| 15 min | Part 2A: Hands-On — cart state | Guided coding (live preview) |\n| 12 min | Part 2B: events & TypeScript event types | Lecture |\n| 10 min | Part 2C: immutable state patterns | Lecture |\n| 18 min | Part 2D: Exercise — interactive RevoShop | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nLast lecture your `ProductCard` took data through **props** and rendered it. But props are read-only, the parent owns them. What about data that **changes while the user interacts**: a quantity counter, a search box, a shopping cart? Watch this attempt at a counter:\n\n```tsx\nfunction ProductCard() {\n  let count = 0;                                  // a plain variable\n  return (\n    <div>\n      <button onClick={() => { count = count + 1; console.log(count); }}>+</button>\n      <span>Quantity: {count}</span>\n    </div>\n  );\n}\n```\n\nClick the button. The `console.log` happily prints `1`, `2`, `3`... but the screen is **frozen at `Quantity: 0`**. The variable changes; the UI never moves.\n\n**Discussion (5 min):** *Why does the number change in the console but not on the screen?* The button clearly runs. The variable clearly increments. So why does React refuse to update what the user sees?\n\nThe answer is the heart of this lecture: **React does not watch plain variables.** It only re-renders a component when its **state** changes, and the way you declare state is the `useState` hook. By the end of today you will replace that broken `let count = 0` with state, wire up real event handlers, and manage a whole shopping cart.\n\n**Recap questions to get warmed up:**\n- Last lecture, were props read-only or writable inside the child component? Who owns the data props carry?\n- You used `onClick` once or twice already, what kind of value does `onClick` expect (a string? a function call? a function)?\n- In Week 2 you learned `...spread` for arrays and objects. Why might \"make a copy then change the copy\" matter for React?",
+      "learningObjectives": [
+        "Explain why React ignores plain variable changes and re-renders only when state changes, and use useState to track re-render-triggering values",
+        "Build a quantity counter on ProductCard with increment/decrement buttons that respect stock as the upper limit",
+        "Handle onClick, onChange, and onSubmit events with the correct TypeScript event types",
+        "Build a SearchBar whose onChange handler updates state on every keystroke and filters a Product[] array live",
+        "Apply immutable update patterns to add products to a Product[] cart state held in the page component"
+      ],
+      "context": "State is what turns a static page into an app. Every interactive feature you use (a like button, a search box, a cart badge, a form) is state changing and React re-rendering in response. Today you learn the single most-used React hook, useState, and the event handlers that drive it. This is the skill that connects the typed components you built last lecture to the live, clickable interfaces you will ship in Weeks 4 and 5.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "useState: Values React Watches",
+    "order": 2,
+    "content": {
+      "text": "## Why the Plain Variable Failed\n\nWhen React renders a component, it runs the function top to bottom once, producing JSX. A line like `let count = 0` is **re-created from scratch every render** and React has no idea it exists. Changing it later does two things wrong:\n\n1. React is **not notified**, so it never re-renders.\n2. Even if it did re-render, the function would run again and reset `count` back to `0`.\n\nA plain variable cannot **survive** a re-render *and* cannot **trigger** one. We need something that does both.\n\n{{snippet:1}}\n\n## Enter `useState`\n\n`useState` is a **hook**, a special function React provides. It gives your component a value that **persists between renders** and a function that **updates the value AND tells React to re-render**.\n\n```tsx\nimport { useState } from \"react\";\n\nfunction ProductCard() {\n  const [count, setCount] = useState(0);   // 0 is the INITIAL value\n  // ...\n}\n```\n\n`useState(0)` returns an **array of two things**, which we destructure:\n\n| Returned | Name (by convention) | What it is |\n| --- | --- | --- |\n| `[0]` | `count` | the **current** value this render |\n| `[1]` | `setCount` | the **setter** — call it to change the value + re-render |\n\nThe naming convention is `[thing, setThing]`, `[count, setCount]`, `[query, setQuery]`, `[cart, setCart]`.\n\n{{snippet:0}}\n\n## The Re-render Loop\n\nThis is the mental model to lock in:\n\n```text\n1. Component renders → reads current state (count = 0)\n2. User clicks → handler calls setCount(1)\n3. React updates state AND schedules a re-render\n4. Component runs again → now reads count = 1\n5. JSX reflects the new value → screen updates\n```\n\nYou never edit the screen yourself. You **change state**, and React re-runs your component to match. This is why React is called *declarative*: you describe what the UI should look like **for a given state**, and React keeps the screen in sync.\n\n**Read state, set state, never reassign it.** `count = 5` does nothing useful. Always go through the setter: `setCount(5)`.\n\n**State updates are not instant.** After `setCount(1)` the `count` variable in *this* run is still the old value. React gives you the new value on the **next** render, not the next line.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\nexport default function Counter() {\n  // count survives re-renders; setCount updates it and re-renders\n  const [count, setCount] = useState(0);\n\n  return (\n    <button onClick={() => setCount(count + 1)}>\n      Clicked {count} times\n    </button>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "useState, the canonical counter"
+        },
+        {
+          "code": "// WRONG BROKEN: a plain variable React never watches\nlet count = 0;                       // reset every render, no re-render triggered\n\n// CORRECT FIXED: state React watches\nconst [count, setCount] = useState(0);  // persists + triggers re-render on setCount",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "Plain variable vs state"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Updating State Correctly",
+    "order": 3,
+    "content": {
+      "text": "## The Setter Replaces, Then Re-renders\n\nCalling `setCount(5)` does two things: it **replaces** the stored value with `5`, and it **schedules a re-render** so the new value shows. Whatever you pass becomes the next value.\n\n```tsx\nsetCount(count + 1);   // next value = current + 1  (increment)\nsetCount(count - 1);   // next value = current - 1  (decrement)\nsetCount(0);           // next value = 0            (reset)\n```\n\n## Guarding the Range (Min / Max)\n\nA quantity counter should not go below `1` or above the available `stock`. Put the rule **inside the handler** before you call the setter:\n\n```tsx\nfunction increment() {\n  if (count < stock) setCount(count + 1);   // never exceed stock\n}\nfunction decrement() {\n  if (count > 1) setCount(count - 1);       // never below 1\n}\n```\n\nOr clamp with `Math`:\n\n```tsx\nsetCount(Math.min(count + 1, stock));   // cap at stock\nsetCount(Math.max(count - 1, 1));       // floor at 1\n```\n\nYou can also **disable** a button when it would break the rule, so the user sees the limit:\n\n{{snippet:0}}\n\n```tsx\n<button onClick={increment} disabled={count >= stock}>+</button>\n```\n\n## Updating Based on the Previous Value\n\nWhen the next value depends on the current one, the safest form passes a **function** to the setter. React calls it with the latest value:\n\n```tsx\nsetCount((prev) => prev + 1);   // functional update — always uses the freshest value\n```\n\nFor a single click `setCount(count + 1)` is fine. But if several updates happen together, the functional form is the reliable one because each call receives the result of the previous.\n\n| You want to… | Write |\n| --- | --- |\n| set an exact value | `setCount(5)` |\n| increment | `setCount(count + 1)` or `setCount((c) => c + 1)` |\n| cap at a maximum | `setCount(Math.min(count + 1, stock))` |\n| floor at a minimum | `setCount(Math.max(count - 1, 1))` |\n\n**Do not read state right after setting it.** `setCount(count + 1); console.log(count);` still logs the **old** value, the new one only exists on the next render.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\nexport default function Quantity({ stock }) {\n  const [qty, setQty] = useState(1);\n\n  const increase = () => { if (qty < stock) setQty(qty + 1); };\n  const decrease = () => { if (qty > 1) setQty(qty - 1); };\n\n  return (\n    <div className=\"flex items-center gap-2\">\n      <button onClick={decrease} disabled={qty <= 1}>-</button>\n      <span>{qty}</span>\n      <button onClick={increase} disabled={qty >= stock}>+</button>\n    </div>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "A range-guarded counter"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: A Quantity Counter That Respects Stock",
+    "order": 4,
+    "content": {
+      "instructions": "Add a **quantity counter** to `ProductCard` using `useState`. The card shows a `-` button, the current quantity, and a `+` button. The quantity must never drop below `1` and never exceed the product's `stock`.\n\n> **About the live preview:** in your real Next.js project this is `ProductCard.tsx`, typed with `interface Product { id: number; name: string; price: number; in_stock: boolean; stock: number }`. The live editor runs the JavaScript equivalent (Sandpack strips types), so the runnable code omits annotations, but think of `product` as a typed `Product`.\n\nWhen you click **Run Code**, clicking `+` raises the number up to the stock limit (then stops), and `-` lowers it down to 1 (then stops). This is the broken warm-up counter, fixed with state.",
+      "guidanceSteps": [
+        "Step 1 (editor): import useState and inside ProductCard add: const [qty, setQty] = useState(1).",
+        "Step 2 (editor): write increase = () => { if (qty < product.stock) setQty(qty + 1); }.",
+        "Step 3 (editor): write decrease = () => { if (qty > 1) setQty(qty - 1); }.",
+        "Step 4 (editor): render <button onClick={decrease}>-</button>, then {qty}, then <button onClick={increase}>+</button>.",
+        "Step 5 (editor): disable each button at its limit: disabled={qty <= 1} and disabled={qty >= product.stock}.",
+        "Step 6: click Run Code, confirm + stops at stock (5) and - stops at 1."
+      ],
+      "starterCode": "import { useState } from \"react\";\n\n// In your real .tsx: interface Product { id; name; price; in_stock; stock }\nconst product = { id: 2, name: \"Keyboard\", price: 450000, in_stock: true, stock: 5 };\n\nfunction ProductCard({ product }) {\n  // TODO: const [qty, setQty] = useState(1)\n\n  // TODO: increase -> only if qty < product.stock\n  // TODO: decrease -> only if qty > 1\n\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n      <span className=\"text-xs px-2 py-1 rounded-full bg-green-100 text-green-700\">In stock</span>\n\n      <div className=\"flex items-center gap-3 mt-3\">\n        {/* TODO: minus button (disabled at 1) */}\n        {/* TODO: show {qty} */}\n        {/* TODO: plus button (disabled at product.stock) */}\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"p-4\">\n      <ProductCard product={product} />\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Declare state first: const [qty, setQty] = useState(1), initial quantity is 1.",
+        "Guard the upper bound with product.stock: if (qty < product.stock) setQty(qty + 1).",
+        "Guard the lower bound with 1: if (qty > 1) setQty(qty - 1).",
+        "Disable buttons so the limit is visible: disabled={qty >= product.stock} and disabled={qty <= 1}."
+      ],
+      "expectedOutput": "One ProductCard with a working quantity stepper:\n\n┌────────────┐\n│    img     │\n│ Keyboard   │\n│ Rp 450.000 │\n│ [In stock] │   < Badge\n│ (-) 1 (+)  │   < quantity stepper: 1 .. product.stock\n└────────────┘\n\n- Clicking (+) raises the number, but STOPS at 5 (the stock)\n- Clicking (-) lowers the number, but STOPS at 1\n- The number lives in useState — clicking re-renders the card"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: A SearchBar That Filters Live",
+    "order": 5,
+    "content": {
+      "instructions": "Build a **SearchBar** that filters a hardcoded `products` array as the user types. The `onChange` handler fires on **every keystroke**, updates a `query` state, and the list below shows only matching products.\n\nThe key pattern is the **controlled input**: the input's `value` comes *from* state, and `onChange` writes *back* to state. State is the single source of truth.\n\n> In your real `.tsx` file the handler is typed: `(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)`. The live preview runs the JS equivalent without the annotation.\n\nAfter **Run Code**, typing \"key\" should narrow the list to just \"Keyboard\"; clearing the box shows everything again, filtering happens live, with no submit button.",
+      "guidanceSteps": [
+        "Step 1 (editor): add state for the text: const [query, setQuery] = useState(\"\").",
+        "Step 2 (editor): make the input controlled: value={query} onChange={(e) => setQuery(e.target.value)}.",
+        "Step 3 (editor): derive the filtered list: products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())).",
+        "Step 4 (editor): map the filtered list to a card for each match (key={p.id}).",
+        "Step 5 (editor): type in the box and watch the list shrink on every keystroke.",
+        "Step 6: click Run Code, type \"key\" and confirm only Keyboard remains."
+      ],
+      "starterCode": "import { useState } from \"react\";\n\nconst products = [\n  { id: 1, name: \"Laptop Stand\", price: 250000 },\n  { id: 2, name: \"Keyboard\", price: 450000 },\n  { id: 3, name: \"Mouse\", price: 150000 },\n  { id: 4, name: \"Monitor\", price: 1800000 },\n];\n\nexport default function App() {\n  // TODO: const [query, setQuery] = useState(\"\")\n\n  // TODO: const filtered = products.filter(p => name includes query, case-insensitive)\n  const filtered = products; // replace this\n\n  return (\n    <div className=\"p-4 space-y-4\">\n      {/* TODO: controlled input: value={query} onChange updates query */}\n      <input\n        className=\"w-full bg-gray-800 border border-gray-700 rounded px-3 py-2\"\n        placeholder=\"Search products...\"\n      />\n\n      <div className=\"flex gap-4 flex-wrap\">\n        {filtered.map((p) => (\n          <div key={p.id} className=\"border border-gray-700 rounded-lg p-4 w-44\">\n            <h3 className=\"font-bold\">{p.name}</h3>\n            <p>Rp {p.price.toLocaleString(\"id-ID\")}</p>\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "A controlled input needs BOTH value={query} and onChange, together they bind the box to state.",
+        "Read the typed text from the event: e.target.value, then setQuery(e.target.value).",
+        "Case-insensitive match: p.name.toLowerCase().includes(query.toLowerCase()).",
+        "No submit needed, filtering is just the array .filter() recomputed on every render as query changes."
+      ],
+      "expectedOutput": "A live-filtering search (after typing \"key\"):\n\n[ Search products...                       key ]   < SearchBar (onChange)\n\n┌────────────┐\n│ Keyboard   │   < only matches remain, updated every keystroke\n│ Rp 450.000 │\n└────────────┘\n\n- Typing updates query state on EVERY keystroke (onChange)\n- The list is products.filter(...) recomputed each render\n- Clearing the box shows all four products again"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: A Cart Held as Immutable Array State",
+    "order": 6,
+    "content": {
+      "instructions": "Lift a **cart** into the page component as a `Product[]` state array. Each \"Add to cart\" click appends a product **immutably**, by building a *new* array with the spread operator, never by `push`-ing into the old one. A `CartSummary` at the bottom shows the item count and the total price.\n\nThe rule: **never mutate state directly.** `cart.push(p)` changes the existing array in place and React may not re-render. Instead create a new array: `setCart([...cart, p])`.\n\n> In your real `.tsx` file the state is typed `const [cart, setCart] = useState<Product[]>([])`. The live preview runs the JS equivalent.\n\nAfter **Run Code**, clicking \"Add to cart\" on any product bumps \"Items in cart\" and adds its price to the total, each click producing a brand-new array.",
+      "guidanceSteps": [
+        "Step 1 (editor): in App add cart state: const [cart, setCart] = useState([]).",
+        "Step 2 (editor): write addToCart(product) { setCart([...cart, product]); }, spread builds a NEW array.",
+        "Step 3 (editor): give each product an <button onClick={() => addToCart(p)}>Add to cart</button>.",
+        "Step 4 (editor): compute the count as cart.length and total with cart.reduce((sum, p) => sum + p.price, 0).",
+        "Step 5 (editor): render CartSummary showing the count and Rp {total.toLocaleString(\"id-ID\")}.",
+        "Step 6: click Run Code, add a few items, and watch the count and total grow."
+      ],
+      "starterCode": "import { useState } from \"react\";\n\nconst products = [\n  { id: 1, name: \"Laptop Stand\", price: 250000 },\n  { id: 2, name: \"Keyboard\", price: 450000 },\n  { id: 3, name: \"Mouse\", price: 150000 },\n];\n\nfunction CartSummary({ cart }) {\n  // TODO: total = cart.reduce((sum, p) => sum + p.price, 0)\n  const total = 0; // replace\n  return (\n    <div className=\"border-t border-gray-700 mt-6 pt-3 flex justify-between\">\n      <div>\n        <p className=\"text-xs text-gray-400\">Items in cart</p>\n        <p className=\"font-bold\">Total</p>\n      </div>\n      <div className=\"text-right\">\n        {/* TODO: show cart.length */}\n        <p className=\"font-bold\">Rp {total.toLocaleString(\"id-ID\")}</p>\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  // TODO: const [cart, setCart] = useState([])\n\n  // TODO: addToCart(product) -> setCart([...cart, product])  (NEVER cart.push)\n\n  return (\n    <div className=\"p-4\">\n      <div className=\"flex gap-4 flex-wrap\">\n        {products.map((p) => (\n          <div key={p.id} className=\"border border-gray-700 rounded-lg p-4 w-44\">\n            <h3 className=\"font-bold\">{p.name}</h3>\n            <p className=\"mb-2\">Rp {p.price.toLocaleString(\"id-ID\")}</p>\n            {/* TODO: Add to cart button calling addToCart(p) */}\n          </div>\n        ))}\n      </div>\n\n      {/* TODO: <CartSummary cart={cart} /> */}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Immutable append: setCart([...cart, product]), the spread copies the old items, then adds the new one.",
+        "Never use cart.push(product), it mutates the existing array and React may skip the re-render.",
+        "Item count is just cart.length; total is cart.reduce((sum, p) => sum + p.price, 0).",
+        "Pass the product into the handler with an arrow: onClick={() => addToCart(p)}."
+      ],
+      "expectedOutput": "A cart that grows immutably:\n\n┌────────────┐  ┌────────────┐  ┌────────────┐\n│Laptop Stand│  │ Keyboard   │  │ Mouse      │\n│Rp 250.000  │  │ Rp 450.000 │  │ Rp 150.000 │\n│ [Add cart] │  │ [Add cart] │  │ [Add cart] │\n└────────────┘  └────────────┘  └────────────┘\n─────────────────────────────────────────────\nItems in cart                              1     < CartSummary\nTotal                              Rp 450.000\n\n- Each click runs setCart([...cart, product]) — a NEW array\n- Items in cart = cart.length; Total = cart.reduce(...)\n- No cart.push: state is replaced, never mutated"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: useState & the Re-render Loop",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: useState & the Re-render Loop",
+      "description": "Check your understanding of useState, the setter, controlled inputs, and immutable array updates.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "This counter logs the right number but the screen never updates. Why?",
+          "codeSnippet": {
+            "code": "function Counter() {\n  let count = 0;\n  return (\n    <button onClick={() => { count = count + 1; }}>\n      Count: {count}\n    </button>\n  );\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Nothing is wrong",
+            "count is a plain variable. React does not watch it, so no re-render happens. Use useState.",
+            "onClick must call the function, not pass it",
+            "A button cannot display a variable"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Plain variables are not tracked by React and reset every render. You need const [count, setCount] = useState(0) and setCount(count + 1).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank to declare state with an initial value of 1.",
+          "codeSnippet": {
+            "code": "import { useState } from \"react\";\n\nconst [qty, setQty] = ________;",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "useState(1)",
+            "useState[1]",
+            "setState(1)",
+            "state(1)"
+          ],
+          "correctAnswer": 0,
+          "explanation": "useState(1) returns [currentValue, setterFunction]; the argument 1 is the initial value.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "A user clicks the + button once. What renders, and does it ever exceed stock=2?",
+          "codeSnippet": {
+            "code": "const [qty, setQty] = useState(2);\nconst stock = 2;\nconst inc = () => { if (qty < stock) setQty(qty + 1); };\n// user clicks the + button (calls inc) once",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "qty becomes 3",
+            "qty stays 2, the guard if (qty < stock) is false",
+            "qty becomes 0",
+            "It throws an error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "qty (2) is not less than stock (2), so the guard blocks the update and qty stays at 2.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Which input is correctly \"controlled\" by the query state?",
+          "codeSnippet": {
+            "code": "const [query, setQuery] = useState(\"\");\n// Which <input> is controlled?",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "<input value={query} onChange={(e) => setQuery(e.target.value)} />",
+            "<input onChange={query} />",
+            "<input value={query} />",
+            "<input defaultValue={setQuery} />"
+          ],
+          "correctAnswer": 0,
+          "explanation": "A controlled input needs BOTH value={query} (state drives the box) and onChange writing e.target.value back to state.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "error-identification",
+          "question": "Why might this \"Add to cart\" fail to update the UI?",
+          "codeSnippet": {
+            "code": "const [cart, setCart] = useState([]);\nfunction addToCart(product) {\n  cart.push(product);\n  setCart(cart);\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Nothing is wrong",
+            "cart.push mutates the SAME array; React sees the same reference and may skip the re-render. Use setCart([...cart, product]).",
+            "You cannot store an array in state",
+            "push is not a function on arrays"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Mutating then passing the same array reference can skip the re-render. Build a new array immutably: setCart([...cart, product]).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "What does this log after the click handler runs?",
+          "codeSnippet": {
+            "code": "const [count, setCount] = useState(0);\nfunction handle() {\n  setCount(count + 1);\n  console.log(count);\n}\n// handle() runs on click",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "0",
+            "undefined",
+            "2"
+          ],
+          "correctAnswer": 1,
+          "explanation": "State updates are not instant. count is still 0 on this line; the new value (1) is only available on the next render.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Event Handling & TypeScript Event Types",
+    "order": 8,
+    "content": {
+      "text": "## Pass a Function, Do Not Call It\n\nEvent props like `onClick` expect a **function reference**. React calls it *when the event happens*. A classic mistake is calling the function during render:\n\n```tsx\n<button onClick={handleClick}>OK</button>        // ✅ passes the function\n<button onClick={() => handleClick()}>OK</button>// ✅ arrow wrapper (needed to pass args)\n<button onClick={handleClick()}>OK</button>      // ❌ CALLS it during render, every render\n```\n\nUse the arrow wrapper when you need to pass an argument: `onClick={() => addToCart(product)}`.\n\n## The Three Events You Use Constantly\n\n| Event | Fires when… | Common element |\n| --- | --- | --- |\n| `onClick` | the element is clicked | `<button>` |\n| `onChange` | an input's value changes (per keystroke) | `<input>`, `<select>` |\n| `onSubmit` | a form is submitted | `<form>` |\n\n## Reading Values From the Event\n\nThe handler receives an **event object**. For inputs, the typed value is at `e.target.value`:\n\n```tsx\nfunction handleChange(e) {\n  setQuery(e.target.value);   // the current text in the box\n}\n```\n\nFor forms, call `e.preventDefault()` to stop the browser's default full-page reload:\n\n```tsx\nfunction handleSubmit(e) {\n  e.preventDefault();         // stop the page from reloading\n  // ...do something with the form state\n}\n```\n\n## TypeScript Event Types\n\nIn a real `.tsx` file you type the event parameter so `e.target.value` is known to be a string. The three you need this week:\n\n```tsx\n// a button click\nfunction handleClick(e: React.MouseEvent<HTMLButtonElement>) { /* ... */ }\n\n// an input change\nfunction handleChange(e: React.ChangeEvent<HTMLInputElement>) {\n  setQuery(e.target.value);\n}\n\n// a form submit\nfunction handleSubmit(e: React.FormEvent<HTMLFormElement>) {\n  e.preventDefault();\n}\n```\n\n| Event | TypeScript type |\n| --- | --- |\n| click | `React.MouseEvent<HTMLButtonElement>` |\n| input change | `React.ChangeEvent<HTMLInputElement>` |\n| form submit | `React.FormEvent<HTMLFormElement>` |\n\n{{snippet:0}}\n\n The pattern is `React.<Kind>Event<HTMLElementType>`. Getting it right gives you autocomplete on `e.target` and catches typos before runtime.\n\n Inline arrows are often **inferred** correctly without an annotation: `onChange={(e) => setQuery(e.target.value)}`. TypeScript already knows `e` here. You mostly write the explicit type when the handler is a **standalone named function**.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\nexport default function SearchForm() {\n  const [query, setQuery] = useState(\"\");\n\n  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {\n    setQuery(e.target.value);            // onChange: per keystroke\n  };\n\n  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {\n    e.preventDefault();                  // onSubmit: stop the reload\n    console.log(\"Searching for:\", query);\n  };\n\n  return (\n    <form onSubmit={handleSubmit}>\n      <input value={query} onChange={handleChange} />\n      <button type=\"submit\">Search</button>\n    </form>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "onChange + onSubmit with typed events"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Immutable State Patterns (Arrays & Objects)",
+    "order": 9,
+    "content": {
+      "text": "## Why Immutability Matters\n\nReact decides whether to re-render partly by checking if the state **reference** changed. If you mutate the existing array or object in place, the reference is the **same**, and React can skip the update. The rule:\n\n> **Never change state directly. Always create a new value and pass it to the setter.**\n\n```tsx\ncart.push(product);        // ❌ mutates the same array — reference unchanged\nsetCart([...cart, product]); // ✅ brand-new array — React sees a change\n```\n\n## Array Patterns With the Spread Operator\n\n`...spread` (from Week 2) copies items into a new array. Combine it with array methods that **return new arrays**:\n\n| Operation | Immutable pattern |\n| --- | --- |\n| **Add** to end | `setCart([...cart, product])` |\n| **Remove** by id | `setCart(cart.filter((p) => p.id !== id))` |\n| **Update** one item | `setCart(cart.map((p) => p.id === id ? { ...p, qty: p.qty + 1 } : p))` |\n| **Clear** | `setCart([])` |\n\n`filter` and `map` already return **new** arrays, so they are safe. `push`, `pop`, `splice`, and `sort` mutate in place, avoid them on state.\n\n{{snippet:0}}\n\n## Object Patterns\n\nTo update one field of an object in state, copy the object and override the field:\n\n```tsx\nconst [user, setUser] = useState({ name: \"Sara\", city: \"Jakarta\" });\n\nsetUser({ ...user, city: \"Bandung\" });   // ✅ copy, then override city\nuser.city = \"Bandung\";                    // ❌ mutates — no re-render\n```\n\nThe `{ ...user, city: \"Bandung\" }` copies every field, then the later `city` wins.\n\n{{snippet:1}}\n\n## Deriving Values From State (Do Not Store Them)\n\nYou do **not** need a separate state for the cart total or item count, **derive** them from the cart on each render:\n\n```tsx\nconst count = cart.length;\nconst total = cart.reduce((sum, p) => sum + p.price, 0);\n```\n\nStoring derived values invites bugs (they fall out of sync). Compute them from the source of truth instead.\n\n**`sort` and `reverse` mutate.** To sort state, copy first: `setItems([...items].sort(...))`.",
+      "codeSnippets": [
+        {
+          "code": "// Immutable array updates — each returns a NEW array\nconst add    = (p)  => setCart([...cart, p]);\nconst remove = (id) => setCart(cart.filter((p) => p.id !== id));\nconst clear  = ()   => setCart([]);\n\n// Derived values — compute, do not store\nconst count = cart.length;\nconst total = cart.reduce((sum, p) => sum + p.price, 0);",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Immutable cart operations + derived values"
+        },
+        {
+          "code": "// Object update — copy then override one field\nconst [filters, setFilters] = useState({ q: \"\", inStockOnly: false });\n\nsetFilters({ ...filters, inStockOnly: true });  // CORRECT new object\n// filters.inStockOnly = true; // WRONG mutation, no re-render",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Immutable object update"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: An Interactive RevoShop",
+    "order": 10,
+    "content": {
+      "text": "Here is everything from today combined into one interactive page, the exact shape of a real product listing. The page component owns **three pieces of state**: the search `query`, and the `cart` array. Each `ProductCard` owns its **own** quantity counter. Events (`onChange`, `onClick`) drive the state; immutable updates keep React in sync; the totals are **derived**, not stored.\n\n```text\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ [ Search products...                          key ]      │  < SearchBar (onChange)\n├──────────────────────────────────────────────────────────┤\n│ ( useState - quantity + search filter + cart state )     │  < note pill\n│ ┌────────────┐                                           │\n│ │    img     │                                           │\n│ │ Keyboard   │                                           │  < ProductCard (filtered)\n│ │ Rp 450.000 │                                           │\n│ │ [In stock] │                                           │  < Badge\n│ │ (-) 1 (+)  [ Add to cart ]                             │  < counter + onClick\n│ └────────────┘                                           │\n├──────────────────────────────────────────────────────────┤\n│ Items in cart                                       1    │  < CartSummary (derived)\n│ Total                                      Rp 450.000    │\n└──────────────────────────────────────────────────────────┘\n```\n\nNotice the division of responsibility this design buys you:\n\n- **Local vs lifted state.** Each card's quantity is **local** (`useState` inside `ProductCard`) because no one else needs it. The cart is **lifted** to the page because the `CartSummary` also reads it.\n- **Events change state, never the DOM.** `onChange` sets `query`; `onClick` calls `addToCart`. You never touch the screen directly. React re-renders from the new state.\n- **Derived, not duplicated.** The item count and total are computed from `cart` every render, so they can never drift out of sync.\n\nThe complete component below is the reference implementation, trace each piece of state to the part of the screen it controls.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  in_stock: boolean;\n  stock: number;\n}\n\nconst PRODUCTS: Product[] = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, in_stock: true, stock: 8 },\n  { id: 2, name: \"Keyboard\", price: 450000, in_stock: true, stock: 5 },\n  { id: 3, name: \"Mouse\", price: 150000, in_stock: true, stock: 12 },\n];\n\nfunction ProductCard({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {\n  const [qty, setQty] = useState(1);\n  const increase = () => { if (qty < product.stock) setQty(qty + 1); };\n  const decrease = () => { if (qty > 1) setQty(qty - 1); };\n\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n      <span className=\"text-xs px-2 py-1 rounded-full bg-green-100 text-green-700\">In stock</span>\n      <div className=\"flex items-center gap-3 mt-3\">\n        <button onClick={decrease} disabled={qty <= 1} className=\"px-2 border rounded\">-</button>\n        <span>{qty}</span>\n        <button onClick={increase} disabled={qty >= product.stock} className=\"px-2 border rounded\">+</button>\n        <button onClick={() => onAdd(product)} className=\"ml-auto px-3 py-1 bg-blue-600 rounded\">Add to cart</button>\n      </div>\n    </div>\n  );\n}\n\nfunction CartSummary({ cart }: { cart: Product[] }) {\n  const total = cart.reduce((sum, p) => sum + p.price, 0);\n  return (\n    <div className=\"border-t border-gray-700 mt-6 pt-3 flex justify-between\">\n      <div>\n        <p className=\"text-xs text-gray-400\">Items in cart</p>\n        <p className=\"font-bold\">Total</p>\n      </div>\n      <div className=\"text-right\">\n        <p>{cart.length}</p>\n        <p className=\"font-bold\">Rp {total.toLocaleString(\"id-ID\")}</p>\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  const [query, setQuery] = useState(\"\");\n  const [cart, setCart] = useState<Product[]>([]);\n\n  const filtered = PRODUCTS.filter((p) =>\n    p.name.toLowerCase().includes(query.toLowerCase())\n  );\n\n  const addToCart = (product: Product) => setCart([...cart, product]);\n\n  return (\n    <main className=\"p-4\">\n      <input\n        value={query}\n        onChange={(e) => setQuery(e.target.value)}\n        placeholder=\"Search products...\"\n        className=\"w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 mb-4\"\n      />\n      <div className=\"flex gap-4 flex-wrap\">\n        {filtered.map((p) => (\n          <ProductCard key={p.id} product={p} onAdd={addToCart} />\n        ))}\n      </div>\n      <CartSummary cart={cart} />\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Complete interactive RevoShop (counter + search + cart)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: State & Events Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: State & Events Mastery",
+      "description": "Test your mastery of useState, event handling, TypeScript event types, and immutable updates.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "This button calls the handler immediately on every render instead of on click. What is wrong?",
+          "codeSnippet": {
+            "code": "<button onClick={addToCart(product)}>Add to cart</button>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Nothing is wrong",
+            "addToCart(product) CALLS the function during render, wrap it: onClick={() => addToCart(product)}",
+            "onClick cannot take arguments at all",
+            "You must use onPress in React"
+          ],
+          "correctAnswer": 1,
+          "explanation": "onClick needs a function reference. addToCart(product) calls it during render; use an arrow wrapper to defer it and pass the argument.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Which TypeScript type fits the onChange handler of a text input?",
+          "codeSnippet": {
+            "code": "const handleChange = (e: ____________) => {\n  setQuery(e.target.value);\n};",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "React.MouseEvent<HTMLButtonElement>",
+            "React.ChangeEvent<HTMLInputElement>",
+            "React.FormEvent<HTMLFormElement>",
+            "string"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An input value change is a ChangeEvent on an HTMLInputElement: React.ChangeEvent<HTMLInputElement>.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which line adds a product to cart state immutably?",
+          "codeSnippet": {
+            "code": "const [cart, setCart] = useState([]);\n// add \"product\" to the cart",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "setCart([...cart, product])",
+            "cart.push(product)",
+            "setCart(cart.push(product))",
+            "cart = [...cart, product]"
+          ],
+          "correctAnswer": 0,
+          "explanation": "setCart([...cart, product]) builds a new array. push mutates; cart.push returns a number (the length), not an array.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "After typing \"mo\" into this controlled input, what is the value of query and the visible list?",
+          "codeSnippet": {
+            "code": "const products = [\n  { id: 1, name: \"Mouse\" },\n  { id: 2, name: \"Monitor\" },\n  { id: 3, name: \"Keyboard\" },\n];\nconst [query, setQuery] = useState(\"mo\");\nconst filtered = products.filter((p) =>\n  p.name.toLowerCase().includes(query.toLowerCase())\n);",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "query=\"mo\"; shows Mouse and Monitor",
+            "query=\"mo\"; shows all three",
+            "query=\"mo\"; shows only Keyboard",
+            "query=\"\"; shows nothing"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Both \"Mouse\" and \"Monitor\" lowercased contain \"mo\"; \"Keyboard\" does not. So the filter keeps Mouse and Monitor.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "Why should the cart total NOT be stored in its own useState?",
+          "codeSnippet": {
+            "code": "const [cart, setCart] = useState([]);\n// Option A: const [total, setTotal] = useState(0);\n// Option B: const total = cart.reduce((s, p) => s + p.price, 0);",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option B derives total from cart each render, so it can never fall out of sync",
+            "Option A is required, derived values are not allowed",
+            "reduce cannot be used in a component",
+            "There is no difference"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Total is derived data. Computing it from cart each render keeps it consistent; a separate state can drift out of sync.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Complete the form handler so the page does not reload on submit.",
+          "codeSnippet": {
+            "code": "const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {\n  ____________;\n  console.log(\"submitted\");\n};",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "e.preventDefault()",
+            "e.stopReload()",
+            "return false",
+            "e.target.reset()"
+          ],
+          "correctAnswer": 0,
+          "explanation": "e.preventDefault() stops the browser default form submission (full-page reload) so React keeps control.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: The Interactive RevoShop",
+    "order": 12,
+    "content": {
+      "instructions": "Build the interactive RevoShop from the target screenshot, combining **all three** of today's skills: a per-card **quantity counter** (`useState`, respecting stock), a **SearchBar** that filters the product list live via `onChange`, and a **cart** held as immutable `Product[]` state with a derived `CartSummary`.\n\nWhen you click **Run Code** and type \"key\" into the search box, the list narrows to the **Keyboard** card. The card shows its image, name, **Rp 450.000**, a green **In stock** badge, a **(-) 1 (+)** stepper, and an **Add to cart** button. Clicking Add to cart sets **Items in cart** to **1** and **Total** to **Rp 450.000**.\n\n> In your real Next.js project this is `page.tsx` typed with `interface Product { ... }`, `useState<Product[]>([])`, and `React.ChangeEvent<HTMLInputElement>`. The live preview runs the JS equivalent, design against those types.\n\nThis is the full interactive pattern: local state for the counter, lifted state for the cart, events to drive both, and immutable updates throughout.",
+      "guidanceSteps": [
+        "A SearchBar: a controlled <input> whose value comes from a query state and whose onChange updates it on every keystroke",
+        "Filter the products array live: only products whose name includes the query (case-insensitive) are shown",
+        "Each ProductCard has its OWN quantity counter via useState, with - and + buttons",
+        "The counter never goes below 1 and never above the product.stock (guard or disable the buttons)",
+        "An \"Add to cart\" button whose onClick adds the product to a Product[] cart state IMMUTABLY (setCart([...cart, product]))",
+        "A CartSummary showing \"Items in cart\" = cart.length and \"Total\" = cart.reduce(...), both DERIVED (no separate total state)",
+        "Prices formatted with toLocaleString(\"id-ID\") and shown as \"Rp <price>\"",
+        "No direct mutation anywhere, no cart.push, no reassigning state variables"
+      ],
+      "starterCode": "import { useState } from \"react\";\n\n// Real .tsx: interface Product { id; name; price; in_stock; stock }\nconst PRODUCTS = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, in_stock: true, stock: 8 },\n  { id: 2, name: \"Keyboard\", price: 450000, in_stock: true, stock: 5 },\n  { id: 3, name: \"Mouse\", price: 150000, in_stock: true, stock: 12 },\n];\n\n// 1) Per-card quantity counter + Add to cart\nfunction ProductCard({ product, onAdd }) {\n  // TODO: const [qty, setQty] = useState(1)\n  // TODO: increase only if qty < product.stock; decrease only if qty > 1\n\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n      <span className=\"text-xs px-2 py-1 rounded-full bg-green-100 text-green-700\">In stock</span>\n      <div className=\"flex items-center gap-3 mt-3\">\n        {/* TODO: (-) button, {qty}, (+) button, then Add to cart */}\n      </div>\n    </div>\n  );\n}\n\n// 2) Derived summary — count + total from the cart\nfunction CartSummary({ cart }) {\n  // TODO: const total = cart.reduce((sum, p) => sum + p.price, 0)\n  const total = 0; // replace\n  return (\n    <div className=\"border-t border-gray-700 mt-6 pt-3 flex justify-between\">\n      <div>\n        <p className=\"text-xs text-gray-400\">Items in cart</p>\n        <p className=\"font-bold\">Total</p>\n      </div>\n      <div className=\"text-right\">\n        {/* TODO: cart.length */}\n        <p className=\"font-bold\">Rp {total.toLocaleString(\"id-ID\")}</p>\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  // TODO: const [query, setQuery] = useState(\"\")\n  // TODO: const [cart, setCart] = useState([])\n\n  // TODO: filtered = PRODUCTS.filter(name includes query, case-insensitive)\n  const filtered = PRODUCTS; // replace\n\n  // TODO: addToCart(product) -> setCart([...cart, product])\n\n  return (\n    <main className=\"p-4\">\n      {/* TODO: controlled search input (value + onChange) */}\n      <div className=\"flex gap-4 flex-wrap\">\n        {filtered.map((p) => (\n          <ProductCard key={p.id} product={p} /* onAdd={addToCart} */ />\n        ))}\n      </div>\n      {/* TODO: <CartSummary cart={cart} /> */}\n    </main>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Search: const [query, setQuery] = useState(\"\"); input gets value={query} onChange={(e) => setQuery(e.target.value)}.",
+        "Filter live: PRODUCTS.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())).",
+        "Counter lives INSIDE ProductCard so each card is independent: const [qty, setQty] = useState(1).",
+        "Guard the counter: if (qty < product.stock) setQty(qty + 1) and if (qty > 1) setQty(qty - 1); or disable the buttons.",
+        "Cart add is immutable: const addToCart = (p) => setCart([...cart, p]); pass it down as onAdd and call onClick={() => onAdd(product)}.",
+        "Derive, do not store: const total = cart.reduce((s, p) => s + p.price, 0) and count = cart.length."
+      ],
+      "expectedOutput": "Target layout (after typing \"key\", then clicking Add to cart):\n\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ [ Search products...                          key ]      │  < SearchBar (onChange)\n├──────────────────────────────────────────────────────────┤\n│ ( useState - quantity + search filter + cart state )     │  < note pill\n│ ┌────────────┐                                           │\n│ │    img     │                                           │\n│ │ Keyboard   │                                           │  < ProductCard (filtered)\n│ │ Rp 450.000 │                                           │\n│ │ [In stock] │                                           │  < Badge\n│ │ (-) 1 (+)  [ Add to cart ]                             │  < counter + onClick\n│ └────────────┘                                           │\n├──────────────────────────────────────────────────────────┤\n│ Items in cart                                       1    │  < CartSummary (derived)\n│ Total                                      Rp 450.000    │\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- Typing \"key\" filters the list to just Keyboard (onChange + filter)\n- Each card has its own (-) 1 (+) counter via useState, capped at stock\n- Add to cart appends immutably: setCart([...cart, product])\n- Items in cart = cart.length; Total = cart.reduce(...) — both derived\n- Prices formatted with toLocaleString(\"id-ID\")"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you made your components come alive. You learned why React ignores plain variables and re-renders only on state change, wired up useState for a quantity counter, handled onClick / onChange / onSubmit events with their TypeScript types, and managed a cart with immutable array updates. Local state for a counter, lifted state for a cart, events that change state, and derived values for totals, this is the interaction model behind every real React app, and the foundation for the forms and live data you will build in Weeks 4 and 5.",
+      "reviewQuestions": [
+        "Why does changing a plain variable like let count = 0 not update the screen?",
+        "What two things does useState return, and what does each do?",
+        "What happens, step by step, between calling a setter and the screen updating?",
+        "How do you stop a quantity counter from exceeding the available stock?",
+        "Why does reading state on the line right after setting it give the old value?",
+        "What makes an input \"controlled\", and which two props are required?",
+        "What is the difference between onClick={handle} and onClick={handle()}?",
+        "Which TypeScript types describe a click, an input change, and a form submit?",
+        "Why must you avoid cart.push when updating array state, and what do you do instead?",
+        "Why derive the cart total each render instead of storing it in its own state?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a \"Reset\" button to the counter that sets qty back to 1 with setQty(1).",
+        "**Exercise 2:** Show the per-card subtotal: qty multiplied by product.price, updating as the counter changes.",
+        "**Exercise 3:** Add a \"Remove\" action to the cart using setCart(cart.filter((p) => p.id !== id)).",
+        "**Exercise 4:** Add a \"Clear cart\" button with setCart([]) and confirm count and total reset.",
+        "**Exercise 5:** Add an \"In stock only\" checkbox whose onChange toggles a boolean state and filters the list."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Make Add to cart respect the chosen quantity, add the product qty times (or store { product, qty }).",
+        "**Challenge 2:** Deduplicate the cart: if a product is already in it, increment its quantity with map instead of adding a new row.",
+        "**Challenge 3:** Combine search + an in-stock filter so both conditions apply, derived from two state values."
+      ],
+      "explorationQuestions": [
+        "When should state live inside a child component (local) versus be lifted to the parent?",
+        "How would you persist the cart so it survives a page refresh (hint: you will meet useEffect and storage soon)?",
+        "What problems appear if two components each keep their own copy of the same data?",
+        "How does the immutable-update rule connect to React being able to compare old and new state quickly?"
+      ],
+      "keyPoints": [
+        "**React watches state, not variables:** only a state change triggers a re-render; plain variables are ignored and reset each render.",
+        "**useState returns [value, setter]:** const [count, setCount] = useState(0), value persists, setter updates and re-renders.",
+        "**Set, never reassign:** change state through the setter (setCount(...)), never count = ....",
+        "**Updates are async:** the new value appears on the next render, not the next line.",
+        "**Guard ranges in the handler:** check qty < stock / qty > 1 before setting, or disable the button at its limit.",
+        "**Controlled inputs:** value={query} + onChange={(e) => setQuery(e.target.value)} make state the single source of truth.",
+        "**Pass functions, do not call them:** onClick={handle} or onClick={() => handle(arg)}, never onClick={handle()}.",
+        "**Three core events:** onClick (buttons), onChange (inputs, per keystroke), onSubmit (forms, with e.preventDefault()).",
+        "**TypeScript event types:** React.MouseEvent / React.ChangeEvent<HTMLInputElement> / React.FormEvent<HTMLFormElement>.",
+        "**Never mutate state:** build a new array/object, setCart([...cart, p]), filter, map, or { ...obj, field }.",
+        "**Derive, do not duplicate:** compute count (cart.length) and total (cart.reduce(...)) from state each render.",
+        "**Local vs lifted state:** keep a counter local to its card; lift the cart to the page so the summary can read it."
+      ]
+    }
+  }
+]

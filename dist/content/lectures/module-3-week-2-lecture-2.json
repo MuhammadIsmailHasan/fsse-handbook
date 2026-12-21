@@ -1,0 +1,594 @@
+[
+  {
+    "id": "module-3-week-2-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Shape Is This Object Supposed To Be?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Interfaces -> Hands-On 1 (Interfaces) -> Type Aliases & Unions -> Hands-On 2 (Unions) -> Optional/readonly/Arrays -> Hands-On 3 (Order) (3 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------|---------------------------------------|\n| 10 min | Warm-up: The shapeless object | Discussion + JS vs TS demo |\n| 12 min | Part 1A: Interfaces | Lecture |\n| 20 min | Part 1B: Hands-On 1 | Define & implement a Product interface|\n| 12 min | Part 1C: Type aliases & union types | Lecture |\n| 18 min | Part 1D: Hands-On 2 | PaymentMethod & ID unions |\n| 10 min | Break + Mid Quiz | — |\n| 12 min | Part 2A: Optional, readonly & arrays | Lecture |\n| 20 min | Part 2B: Hands-On 3 | Build a complete Order interface |\n| 12 min | Part 2C: Interface vs type & pitfalls | Lecture + live debugging |\n| 14 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nLast lecture you typed *variables* and *functions*. But real apps move around **objects**, a product, a user, an order. Here is one a teammate just handed you:\n\n```js\nconst item = { name: \"Laptop\", price: 15000000, category: null, discount: undefined };\n```\n\nNow answer honestly: **how does any other developer know what shape this object is supposed to have?** Is `category` always `null`? Is `discount` required or optional? Is there supposed to be a `stock` field that someone forgot? In plain JavaScript the only answers are *read the documentation* (if it exists) or *guess* (and hope).\n\nTypeScript replaces guessing with a **contract**. You declare the shape once, and the compiler enforces it everywhere the object is created or read:\n\n```ts\ninterface Product {\n  name: string;\n  price: number;\n  category: string;\n  discount?: number;   // the ? says \"optional\"\n}\n\nconst item: Product = { name: \"Laptop\", price: 15000000 };\n//    ~~~~\n// ❌ Property 'category' is missing in type '{ name: string; price: number; }'.\n```\n\nThe mistake is now **impossible to miss**, it is a red squiggle while you type, not a 2am production incident.\n\n**Discussion (5 min):** On a team of ten, an object's shape is a promise between whoever *creates* it and whoever *reads* it. Without a written contract, who keeps that promise? What happens when one developer adds a field and three others never find out?\n\n**Recap questions to get warmed up:**\n- Last lecture, how did you annotate a single variable that holds a number? A function that returns a string?\n- What is the difference between a compile-time error and a runtime error, and which one is cheaper to fix?\n- If `discount` is `undefined` on one product but `0` on another, how would a teammate know which is \"correct\"?",
+      "learningObjectives": [
+        "Define an interface to describe the shape of an object and watch the compiler catch missing or mistyped fields immediately",
+        "Use type aliases to name a type, and build union types that restrict a value to a fixed set of options",
+        "Combine string-literal unions (e.g. \"cash\" | \"credit_card\" | \"transfer\") and primitive unions (e.g. string | number) inside function signatures",
+        "Add optional properties with ?, lock fields with readonly, and type collections with Product[] and Array<Product>",
+        "Assemble a complete Order interface (required, optional, readonly, union, and array fields) and verify TypeScript enforces every rule"
+      ],
+      "context": "Every screen you will build from here on renders data objects, a product card, a user profile, a cart, an order summary. Interfaces and union types are how professional React and Next.js teams describe that data so the compiler guarantees the UI never reads a field that does not exist. The Product and Order types you write today are the exact same types you will pass as typed React props in Week 3 and receive from typed API responses in Week 4.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Interfaces: A Contract for the Shape of Data",
+    "order": 2,
+    "content": {
+      "text": "## An Interface Names the Shape of an Object\n\nAn **interface** describes the shape an object must have: which properties exist, and what type each one is. It is the primary tool in TypeScript for describing data. Think of it as a **form template**, every object that claims to be a `Product` must fill in exactly the fields the template defines.\n\n```ts\ninterface Product {\n  name: string;\n  price: number;\n  category: string;\n}\n```\n\nRead it as a checklist: *to be a Product, an object must have a `name` (string), a `price` (number), and a `category` (string)*, no more guessing, no documentation to hunt for.\n\n## Implementing an Interface\n\nYou \"implement\" an interface by annotating a variable with it. The compiler then checks the object against the contract:\n\n```ts\nconst laptop: Product = {\n  name: \"Laptop\",\n  price: 15000000,\n  category: \"Electronics\"\n};   // ✅ all three fields present and correctly typed\n```\n\n## What the Compiler Catches Immediately\n\nThree classes of mistake become **impossible to miss**:\n\n| Mistake | What you write | The error |\n| ------- | -------------- | --------- |\n| **Missing field** | `{ name: \"Laptop\", price: 15000000 }` | `Property 'category' is missing` |\n| **Wrong type** | `{ ..., price: \"15000000\" }` | `Type 'string' is not assignable to type 'number'` |\n| **Extra field** | `{ ..., colour: \"silver\" }` | `Object literal may only specify known properties` |\n\n```ts\nconst broken: Product = {\n  name: \"Mouse\",\n  price: \"cheap\",        // ❌ Type 'string' is not assignable to type 'number'\n};                       // ❌ Property 'category' is missing\n```\n\n> **The payoff:** the *tenth developer* on your team never has to read documentation to know what a `Product` looks like. The interface **is** the documentation, and the compiler keeps it honest.\n\n**Common mistake:** interfaces describe shape, they do not create data. Writing `interface Product { ... }` defines nothing at runtime, you still have to create real objects that satisfy it. Types are erased when `tsc` compiles to JavaScript.",
+      "codeSnippets": [
+        {
+          "code": "interface Product {\n  name: string;\n  price: number;\n  category: string;\n}\n\nconst laptop: Product = {\n  name: \"Laptop\",\n  price: 15000000,\n  category: \"Electronics\"\n};\n\n// Reading a field that exists is safe and autocompleted:\nconsole.log(laptop.name, laptop.price);",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - An interface and an object that implements it"
+        },
+        {
+          "code": "// Every one of these is a COMPILE error against the Product interface:\nconst missing: Product = { name: \"Mouse\", price: 200000 };\n//    ~~~~~~~ Property 'category' is missing\n\nconst mistyped: Product = { name: \"Mouse\", price: \"cheap\", category: \"Acc\" };\n//                                          ~~~~~ 'string' not assignable to 'number'",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - Errors the compiler catches instantly"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Define a Product Interface & Implement It",
+    "order": 3,
+    "content": {
+      "instructions": "Define an `interface Product` with typed properties, then create real objects that implement it. The platform strips types at runtime, so what you see in the console is the plain JavaScript that `tsc` would generate, but the *point* of this exercise is what happens **before** that: in your local editor (with `tsc` / the red squiggles) a missing or mistyped field is rejected instantly. Build the valid objects here, then deliberately break one and watch the compiler complain.",
+      "guidanceSteps": [
+        "Step 1: Write `interface Product` with `name: string`, `price: number`, `category: string`, and `inStock: boolean`.",
+        "Step 2: Create a valid `laptop: Product` object filling in all four fields with correctly typed values.",
+        "Step 3: Create a second valid `mouse: Product` object, prove the same contract works for many objects.",
+        "Step 4: Write a `describe(p: Product): string` helper that reads `p.name` and `p.price` and returns a sentence, notice the editor autocompletes the field names.",
+        "Step 5 (in your local editor): create a `broken` object missing `category` and another with `price: \"cheap\"`, run `tsc`, and read the two errors it reports.",
+        "Step 6: Click **Run Code** to confirm the valid objects print correctly, then discuss what the compiler caught that JavaScript never would."
+      ],
+      "starterCode": "// ============================================================\n// Hands-On 1: Describe the shape of a Product with an interface.\n// On your machine, tsc rejects any object that breaks the contract.\n// ============================================================\n\n// TODO 1: define the interface (name, price, category, inStock)\n// interface Product {\n//   name: string;\n//   price: number;\n//   category: string;\n//   inStock: boolean;\n// }\n\n// TODO 2: a valid product\nconst laptop /* : Product */ = {\n  name: \"Laptop\",\n  price: 15000000,\n  category: \"Electronics\",\n  inStock: true,\n};\n\n// TODO 3: a second valid product\nconst mouse /* : Product */ = {\n  name: \"Wireless Mouse\",\n  price: 250000,\n  category: \"Accessories\",\n  inStock: false,\n};\n\n// TODO 4: a helper typed with the interface\nfunction describe(p /* : Product */) {\n  return p.name + \" — Rp \" + p.price.toLocaleString(\"id-ID\");\n}\n\nconsole.log(describe(laptop));\nconsole.log(describe(mouse));\nconsole.log(\"Laptop in stock?\", laptop.inStock);\n\n// TODO 5 (local editor): make a broken object missing 'category'\n// const broken: Product = { name: \"Keyboard\", price: 500000, inStock: true };\n// tsc: Property 'category' is missing\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Interface fields end with a semicolon or newline, not a comma: `name: string;` then `price: number;`.",
+        "Annotate the object, not the interface: `const laptop: Product = { ... }`, that is what triggers the contract check.",
+        "Autocomplete is the tell that types are working: after `p.` the editor should offer name, price, category, inStock.",
+        "A missing field error names the exact property (\"Property 'category' is missing\"); a wrong-type error names both types (\"string is not assignable to number\")."
+      ],
+      "expectedOutput": "The console prints:\n`Laptop — Rp 15.000.000`\n`Wireless Mouse — Rp 250.000`\n`Laptop in stock? true`\nBoth objects satisfy the Product contract. In your local editor, the broken object missing `category` produced \"Property 'category' is missing in type\", and `price: \"cheap\"` produced \"Type 'string' is not assignable to type 'number'\" — proof the interface is enforced before the code ever runs."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Type Aliases & Union Types: Naming the Set of Allowed Values",
+    "order": 4,
+    "content": {
+      "text": "## Type Aliases Give a Type a Name\n\nA **type alias** uses the `type` keyword to give any type a reusable name. It is an alternative to an interface for naming the shape or kind of a value:\n\n```ts\ntype ProductName = string;\ntype Price = number;\n```\n\nOn its own that looks trivial, the power shows up when the type is something more specific than just `string`.\n\n## Union Types: \"One Of These\"\n\nA **union type** (written with `|`) says a value must be **one of** several types. The most powerful version is a **string-literal union**, which restricts a value to a fixed set of exact strings:\n\n```ts\ntype Status = \"active\" | \"inactive\" | \"pending\";\n\nlet s: Status = \"active\";    // ✅\ns = \"pending\";               // ✅\ns = \"deleted\";               // ❌ Type '\"deleted\"' is not assignable to type 'Status'\n```\n\nOnly those **three** exact strings are accepted, anything else is a compile error, and your editor autocompletes the valid options for you. This is how you model real-world \"states\" and \"categories\" that should never hold a random value.\n\n## Unions of Different Primitive Types\n\nA union can also mix entirely different types, like a value that is legitimately either a string **or** a number:\n\n```ts\ntype ID = string | number;\n\nlet a: ID = \"ORD-001\";   // ✅ a string id\nlet b: ID = 42;          // ✅ a numeric id\nlet c: ID = true;        // ❌ 'boolean' is not assignable to type 'ID'\n```\n\n## Using Unions in Function Signatures\n\nThe real value appears in function parameters, you constrain *exactly* what callers may pass:\n\n```ts\ntype PaymentMethod = \"cash\" | \"credit_card\" | \"transfer\";\n\nfunction checkout(method: PaymentMethod, id: ID): string {\n  return `Order ${id} paid by ${method}`;\n}\n\ncheckout(\"transfer\", \"ORD-9\");   // ✅\ncheckout(\"paypal\", 7);            // ❌ '\"paypal\"' is not assignable to 'PaymentMethod'\n```\n\n| Concept | Syntax | Meaning |\n| ------- | ------ | ------- |\n| Type alias | `type Name = ...` | Give a type a reusable name |\n| String-literal union | `\"a\" \\| \"b\" \\| \"c\"` | Value must be exactly one of these strings |\n| Primitive union | `string \\| number` | Value may be either type |\n\n> **When to use what:** reach for an **interface** to describe the *shape of an object*; reach for a **type alias** to name a *union*, a primitive, or a combination. Both can name object shapes, but unions can only be written with `type`.\n\n**Common mistake:** the literals are case- and spelling-sensitive. `\"Cash\"`, `\"credit-card\"`, or `\"transfers\"` are **not** members of `\"cash\" | \"credit_card\" | \"transfer\"`, the compiler treats each as a different, invalid value.",
+      "codeSnippets": [
+        {
+          "code": "type Status = \"active\" | \"inactive\" | \"pending\";\ntype ID = string | number;\ntype PaymentMethod = \"cash\" | \"credit_card\" | \"transfer\";\n\nlet orderStatus: Status = \"pending\";   // CORRECT\nlet orderId: ID = \"ORD-001\";           // CORRECT or a number: 1001\nlet pay: PaymentMethod = \"transfer\";   // CORRECT",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - Type aliases and union types"
+        },
+        {
+          "code": "function checkout(method: PaymentMethod, id: ID): string {\n  return `Order ${id} paid by ${method}`;\n}\n\ncheckout(\"cash\", 1001);          // CORRECT\ncheckout(\"credit_card\", \"A-7\");  // CORRECT\ncheckout(\"paypal\", 7);\n// ~~~~~~~~ WRONG '\"paypal\"' is not assignable to parameter of type 'PaymentMethod'",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - Unions constrain function arguments"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: PaymentMethod & ID Union Types in a Function",
+    "order": 5,
+    "content": {
+      "instructions": "Define `type PaymentMethod = \"cash\" | \"credit_card\" | \"transfer\"` and `type ID = string | number`, then use **both** in a single function signature and test it with valid and invalid values. The valid calls run and print here; the invalid ones are the real lesson, in your local editor each one is a red error before the program ever runs, proving the compiler only accepts the values you allowed.",
+      "guidanceSteps": [
+        "Step 1: Declare `type PaymentMethod = \"cash\" | \"credit_card\" | \"transfer\"`, exactly those three strings.",
+        "Step 2: Declare `type ID = string | number`, an id that may be either form.",
+        "Step 3: Write `payOrder(id: ID, method: PaymentMethod): string` that returns a confirmation sentence using both parameters.",
+        "Step 4: Call it three valid ways, a numeric id with \"cash\", a string id with \"transfer\", and one with \"credit_card\".",
+        "Step 5 (in your local editor): call `payOrder(7, \"paypal\")` and `payOrder(true, \"cash\")`, run `tsc`, and read the two errors, one rejects the bad method, one rejects the boolean id.",
+        "Step 6: Click **Run Code** to confirm only the valid calls print, then discuss why the compiler refused the invalid ones."
+      ],
+      "starterCode": "// ============================================================\n// Hands-On 2: Constrain a function with union types.\n// Valid values run; invalid values are compile errors in tsc.\n// ============================================================\n\n// TODO 1: a string-literal union — only these three are allowed\n// type PaymentMethod = \"cash\" | \"credit_card\" | \"transfer\";\n\n// TODO 2: a primitive union — either a string or a number\n// type ID = string | number;\n\n// TODO 3: use BOTH unions in one signature\nfunction payOrder(id /* : ID */, method /* : PaymentMethod */) {\n  return \"Order \" + id + \" paid by \" + method;\n}\n\n// TODO 4: three VALID calls\nconsole.log(payOrder(1001, \"cash\"));          // numeric id\nconsole.log(payOrder(\"ORD-7\", \"transfer\"));   // string id\nconsole.log(payOrder(\"ORD-9\", \"credit_card\"));\n\n// TODO 5 (local editor): these are COMPILE errors — try them with tsc\n// payOrder(7, \"paypal\");\n//             ~~~~~~~~ '\"paypal\"' is not assignable to type 'PaymentMethod'\n// payOrder(true, \"cash\");\n//          ~~~~ 'boolean' is not assignable to type 'ID'\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "String-literal unions use quotes around each option and a `|` between them: `\"cash\" | \"credit_card\" | \"transfer\"`.",
+        "A primitive union mixes type names (not strings): `string | number`, no quotes.",
+        "Both parameters get an annotation: `function payOrder(id: ID, method: PaymentMethod): string { ... }`.",
+        "Spelling matters: \"credit_card\" (underscore) is valid; \"credit-card\" or \"creditcard\" are different, invalid values.",
+        "A union error names the rejected literal and the target type: '\"paypal\"' is not assignable to type 'PaymentMethod'."
+      ],
+      "expectedOutput": "The console prints:\n`Order 1001 paid by cash`\n`Order ORD-7 paid by transfer`\n`Order ORD-9 paid by credit_card`\nAll three calls used allowed values. In your local editor, `payOrder(7, \"paypal\")` failed with \"'\"paypal\"' is not assignable to type 'PaymentMethod'\" and `payOrder(true, \"cash\")` failed with \"'boolean' is not assignable to type 'ID'\" — the unions accept only the values you declared."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Interfaces & Union Types",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Interfaces & Union Types",
+      "description": "Check your understanding of describing object shapes with interfaces and constraining values with type aliases and unions.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "Why does the compiler reject this object?",
+          "codeSnippet": {
+            "code": "interface Product {\n  name: string;\n  price: number;\n  category: string;\n}\nconst p: Product = { name: \"Laptop\", price: 15000000 };",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "price must be a string",
+            "Property 'category' is missing in type",
+            "Interfaces cannot have three fields",
+            "Nothing is wrong, it compiles fine"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The Product contract requires name, price, AND category. Omitting category breaks the contract: \"Property 'category' is missing in type\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Given this type, which assignment is allowed?",
+          "codeSnippet": {
+            "code": "type Status = \"active\" | \"inactive\" | \"pending\";\nlet s: Status;",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "s = \"deleted\";",
+            "s = \"Active\";",
+            "s = \"pending\";",
+            "s = true;"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Only the three exact strings are members of Status. \"pending\" is one of them; \"deleted\" is not a member, \"Active\" has the wrong case, and true is a boolean.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which type correctly allows an id to be either a string or a number?",
+          "codeSnippet": {
+            "code": "type ID = ___;\nlet a: ID = \"ORD-1\";\nlet b: ID = 42;",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "string & number",
+            "string | number",
+            "\"string\" | \"number\"",
+            "string, number"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A union uses |, so `string | number` allows either type. & would mean \"both at once\" (impossible here), and quoting the names makes them string literals, not types.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "Why does this function call fail to compile?",
+          "codeSnippet": {
+            "code": "type PaymentMethod = \"cash\" | \"credit_card\" | \"transfer\";\nfunction pay(m: PaymentMethod) { return m; }\npay(\"credit-card\");",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "\"credit-card\" uses a hyphen, but the allowed value is \"credit_card\" with an underscore",
+            "pay() needs two arguments",
+            "PaymentMethod must be an interface",
+            "Functions cannot return a union type"
+          ],
+          "correctAnswer": 0,
+          "explanation": "String literals are matched exactly. \"credit-card\" is a different string from \"credit_card\", so it is not a member of PaymentMethod.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Which statement about interfaces vs type aliases is correct?",
+          "codeSnippet": {
+            "code": "interface User { id: number; name: string; }\ntype Role = \"admin\" | \"member\" | \"guest\";",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Both can name object shapes, but only a type alias can name a union",
+            "Only interfaces can describe object shapes",
+            "Union types must be written with the interface keyword",
+            "type and interface are identical with no differences"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Interfaces and type aliases can both describe object shapes, but unions like \"admin\" | \"member\" | \"guest\" can only be expressed with a type alias.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "These annotations are stripped at runtime. What does this compiled code log?",
+          "codeSnippet": {
+            "code": "type ID = string | number;\nconst id: ID = \"ORD-7\";\nconst method = \"cash\";\nconsole.log(\"Order \" + id + \" by \" + method);",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Order ORD-7 by cash",
+            "Order undefined by cash",
+            "A type error is logged",
+            "Order string by cash"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Types are erased when tsc compiles to JavaScript. At runtime only the values remain, so the string concatenation prints \"Order ORD-7 by cash\".",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Optional Properties, readonly & Typed Arrays",
+    "order": 7,
+    "content": {
+      "text": "## Optional Properties with `?`\n\nNot every field is always present. A discount, a coupon code, a middle name, these may or may not exist. Mark them **optional** with a `?` after the property name:\n\n```ts\ninterface Product {\n  name: string;\n  price: number;\n  discount?: number;   // optional — may be absent\n}\n\nconst a: Product = { name: \"Mouse\", price: 200000 };               // ✅ no discount\nconst b: Product = { name: \"Laptop\", price: 15000000, discount: 10 }; // ✅ with discount\n```\n\nAn optional field has the type `number | undefined`, so before you use it, you should check it exists:\n\n```ts\nconst final = product.discount ? product.price * (1 - product.discount / 100) : product.price;\n```\n\n## Immutable Fields with `readonly`\n\nSome fields should never change once the object is created, an `id`, a creation timestamp. Mark them `readonly` and the compiler blocks any reassignment:\n\n```ts\ninterface Product {\n  readonly id: number;\n  name: string;\n}\n\nconst p: Product = { id: 1, name: \"Laptop\" };\np.name = \"Gaming Laptop\";   // ✅ name is mutable\np.id = 999;                 // ❌ Cannot assign to 'id' because it is a read-only property\n```\n\n## Typed Arrays\n\nA list of products is not just any array, it is an array **of Products**. There are two equivalent syntaxes:\n\n```ts\nconst items: Product[] = [laptop, mouse];        // shorthand (most common)\nconst more: Array<Product> = [keyboard];         // generic form — identical meaning\n```\n\nEither way, TypeScript checks **every element**. Push something that is not a `Product` and it is rejected:\n\n```ts\nitems.push({ id: 3, name: \"Webcam\", price: 500000, category: \"Acc\" }); // ✅\nitems.push(\"not a product\");\n//          ~~~~~~~~~~~~~~~ ❌ 'string' is not assignable to type 'Product'\n```\n\n| Feature | Syntax | Meaning |\n| ------- | ------ | ------- |\n| Optional property | `discount?: number` | Field may be present or absent |\n| Readonly property | `readonly id: number` | Cannot be reassigned after creation |\n| Typed array (shorthand) | `Product[]` | Array where every element is a Product |\n| Typed array (generic) | `Array<Product>` | Identical to `Product[]` |\n\n> **Nesting types:** an interface field can itself be a typed array or another interface. `items: Product[]` inside an `Order` interface means an order *contains* a list of products, exactly how real shopping carts are modelled.\n\n**Common mistake:** `?` (optional, may be absent) is **not** the same as `| undefined` you must always supply. With `discount?: number` you may omit the key entirely; without the `?`, the key is required even if you set it to `undefined`.",
+      "codeSnippets": [
+        {
+          "code": "interface Product {\n  readonly id: number;     // set once, never reassigned\n  name: string;\n  price: number;\n  discount?: number;       // optional\n}\n\nconst laptop: Product = { id: 1, name: \"Laptop\", price: 15000000 };\nlaptop.price = 14000000;   // CORRECT price is mutable\nlaptop.id = 99;            // WRONG Cannot assign to 'id' (read-only)",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - optional and readonly fields"
+        },
+        {
+          "code": "const cart: Product[] = [\n  { id: 1, name: \"Laptop\", price: 15000000 },\n  { id: 2, name: \"Mouse\", price: 200000, discount: 10 },\n];\n\n// Array<Product> means exactly the same thing:\nconst wishlist: Array<Product> = [];\nwishlist.push({ id: 3, name: \"Keyboard\", price: 500000 });  // CORRECT\n// wishlist.push(\"oops\"); // WRONG 'string' is not assignable to type 'Product'",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - Product[] and Array<Product>"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Build a Complete Order Interface",
+    "order": 8,
+    "content": {
+      "instructions": "This is the capstone build, everything from today in one type. Define a complete `interface Order` with **required** fields, **optional** fields (`?`), a **readonly** id, a **union-type** status, and a `Product[]` items array. Then create **three** sample order objects and verify TypeScript catches any shape violation. The valid orders print here; in your local editor, each deliberate mistake (missing field, wrong status, reassigned id, non-Product in items) is a compile error you must fix first.",
+      "guidanceSteps": [
+        "Step 1: Define `interface Product` with `readonly id: number`, `name: string`, `price: number`, and optional `discount?: number`.",
+        "Step 2: Define `type OrderStatus = \"pending\" | \"paid\" | \"shipped\" | \"cancelled\"` for the union status field.",
+        "Step 3: Define `interface Order` with `readonly orderId: string`, `status: OrderStatus`, `items: Product[]`, required `total: number`, and optional `couponCode?: string` and `note?: string`.",
+        "Step 4: Create three Order objects, one minimal (no optional fields), one with a couponCode, one with both optionals and a different status.",
+        "Step 5 (in your local editor): break each one in turn (drop `total`, set `status: \"refunded\"`, reassign `orderId`, push a string into `items`) run `tsc` and read all four errors.",
+        "Step 6: Click **Run Code** to confirm the three valid orders summarise correctly, then discuss which mistakes the compiler caught."
+      ],
+      "starterCode": "// ============================================================\n// Hands-On 3: One interface combining EVERYTHING:\n// required, optional (?), readonly, a union status, and Product[].\n// ============================================================\n\n// TODO 1: Product (readonly id, required fields, optional discount)\n// interface Product {\n//   readonly id: number;\n//   name: string;\n//   price: number;\n//   discount?: number;\n// }\n\n// TODO 2: the union status\n// type OrderStatus = \"pending\" | \"paid\" | \"shipped\" | \"cancelled\";\n\n// TODO 3: the Order interface\n// interface Order {\n//   readonly orderId: string;\n//   status: OrderStatus;\n//   items: Product[];\n//   total: number;\n//   couponCode?: string;\n//   note?: string;\n// }\n\n// TODO 4: three sample orders\nconst order1 /* : Order */ = {\n  orderId: \"ORD-001\",\n  status: \"pending\",\n  items: [{ id: 1, name: \"Laptop\", price: 15000000 }],\n  total: 15000000,\n};\n\nconst order2 /* : Order */ = {\n  orderId: \"ORD-002\",\n  status: \"paid\",\n  items: [\n    { id: 2, name: \"Mouse\", price: 200000, discount: 10 },\n    { id: 3, name: \"Keyboard\", price: 500000 },\n  ],\n  total: 700000,\n  couponCode: \"SAVE10\",\n};\n\nconst order3 /* : Order */ = {\n  orderId: \"ORD-003\",\n  status: \"shipped\",\n  items: [{ id: 4, name: \"Monitor\", price: 3000000 }],\n  total: 3000000,\n  couponCode: \"FREESHIP\",\n  note: \"Leave at front desk\",\n};\n\nfunction summarise(o /* : Order */) {\n  return o.orderId + \" [\" + o.status + \"] — \" + o.items.length +\n    \" item(s), Rp \" + o.total.toLocaleString(\"id-ID\") +\n    (o.couponCode ? \" (coupon: \" + o.couponCode + \")\" : \"\");\n}\n\nconsole.log(summarise(order1));\nconsole.log(summarise(order2));\nconsole.log(summarise(order3));\n\n// TODO 5 (local editor): try each of these and run tsc —\n// status: \"refunded\" not assignable to type 'OrderStatus'\n// (drop 'total') Property 'total' is missing\n// order1.orderId = \"X\" Cannot assign to 'orderId' (read-only)\n// items: [\"not a product\"] 'string' is not assignable to type 'Product'\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Put the union in its own alias first (`type OrderStatus = ...`), then use it as the field type: `status: OrderStatus;`.",
+        "A nested typed array is just the interface name plus []: `items: Product[];`, every element must satisfy Product.",
+        "Optional fields (`couponCode?`, `note?`) may be omitted entirely, order1 leaves both out and still compiles.",
+        "readonly only blocks reassignment after creation; you still set orderId once in the object literal.",
+        "If a sample order errors on a required field, the message names it: \"Property 'total' is missing in type\"."
+      ],
+      "expectedOutput": "The console prints three summaries, for example:\n`ORD-001 [pending] — 1 item(s), Rp 15.000.000`\n`ORD-002 [paid] — 2 item(s), Rp 700.000 (coupon: SAVE10)`\n`ORD-003 [shipped] — 1 item(s), Rp 3.000.000 (coupon: FREESHIP)`\nAll three satisfy the Order contract. In your local editor, `status: \"refunded\"` was rejected (\"not assignable to type 'OrderStatus'\"), dropping `total` reported \"Property 'total' is missing\", reassigning `orderId` failed because it is read-only, and a string inside `items` was rejected as not a Product — every shape rule enforced at compile time."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Interface vs Type, Nesting & Reading the Errors",
+    "order": 9,
+    "content": {
+      "text": "## Interface or Type Alias: Which Do I Reach For?\n\nBoth can describe an object shape, and for that purpose they are nearly interchangeable. The practical rule:\n\n| Use… | When you are describing… | Example |\n| ---- | ------------------------ | ------- |\n| `interface` | the **shape of an object** (especially data and React props) | `interface Product { ... }` |\n| `type` | a **union**, a primitive alias, or a combination | `type Status = \"a\" \\| \"b\"` |\n\n`interface` also supports **extension**, building a bigger shape on top of a smaller one:\n\n```ts\ninterface Product { id: number; name: string; }\ninterface DiscountedProduct extends Product {\n  discountPercent: number;     // inherits id + name, adds one field\n}\n```\n\n## Composing Types: Shapes Inside Shapes\n\nReal data is nested. An interface field can be another interface, a typed array, or a union, and they combine freely:\n\n```ts\ninterface Customer { id: ID; name: string; }\n\ninterface Order {\n  readonly orderId: string;\n  customer: Customer;          // a nested object\n  items: Product[];            // a typed array\n  status: \"pending\" | \"paid\";  // an inline union\n  couponCode?: string;         // optional\n}\n```\n\nThis single `Order` type now documents an entire feature: who ordered, what they bought, where it is in its lifecycle, and an optional coupon, all enforced by the compiler.\n\n## Reading the Errors You'll Actually See\n\nFour messages cover almost everything in this lecture. Learn to recognise them on sight:\n\n| Message | Cause | Fix |\n| ------- | ----- | --- |\n| `Property 'x' is missing in type` | required field omitted | add the field |\n| `Type 'A' is not assignable to type 'B'` | wrong type / bad union member | use a value of the right type |\n| `Object literal may only specify known properties` | extra/misspelled field | remove or rename it |\n| `Cannot assign to 'x' because it is a read-only property` | reassigning `readonly` | don't mutate it |\n\n> **Habit to build:** read the type name in the error, jump to the `file:line:column`, and fix the *shape*, not by deleting the annotation (`any` makes the error vanish and the bug return), but by making the data match the contract.\n\n**Common mistake:** the \"may only specify known properties\" error usually means a **typo**, not an illegal field, `catagory` instead of `category`. TypeScript is telling you the field name you wrote is not on the interface.",
+      "codeSnippets": [
+        {
+          "code": "interface Product { readonly id: number; name: string; price: number; }\n\n// extend to build a richer shape without repeating fields\ninterface DiscountedProduct extends Product {\n  discountPercent: number;\n}\n\nconst d: DiscountedProduct = {\n  id: 1, name: \"Laptop\", price: 15000000, discountPercent: 15\n};",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - extending an interface"
+        },
+        {
+          "code": "interface Order {\n  readonly orderId: string;\n  items: Product[];          // typed array (composition)\n  status: \"pending\" | \"paid\" | \"shipped\";  // inline union\n  couponCode?: string;       // optional\n}\n// A typo is caught as an \"unknown property\":\nconst o: Order = { orderId: \"1\", items: [], status: \"paid\", coupon: \"X\" };\n//                                                            ~~~~~~ did you mean couponCode?",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - composition + a typo error"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Fully Typed E-Commerce Order Module",
+    "order": 10,
+    "content": {
+      "text": "## The Scenario\n\nYou are building the order-summary feature of an e-commerce app. The data flows from a cart (a list of products) into an order (with a customer, a status, an optional coupon, and a computed total). This is the model that will later become typed React props and a typed API response, so getting the types right *now* pays off for the rest of the module.\n\nBelow is a complete, production-shaped module that uses **every concept from this lecture**: an interface for the object shapes, a type alias for the union status, optional and readonly fields, and `Product[]` arrays, composed together and consumed by typed functions. Notice how a reader can understand the entire feature just from the types at the top, without running anything.\n\nThis is the reference example to study: each idea you practised in isolation (Hands-On 1–3) appears here doing real work inside one coherent module.",
+      "codeSnippets": [
+        {
+          "code": "// ---- Shared aliases & shapes ----\ntype ID = string | number;\ntype OrderStatus = \"pending\" | \"paid\" | \"shipped\" | \"cancelled\";\ntype PaymentMethod = \"cash\" | \"credit_card\" | \"transfer\";\n\ninterface Product {\n  readonly id: number;\n  name: string;\n  price: number;\n  discount?: number;          // optional percent off\n}\n\ninterface Customer {\n  readonly id: ID;\n  name: string;\n  email?: string;             // optional\n}\n\ninterface Order {\n  readonly orderId: string;\n  customer: Customer;         // nested object\n  items: Product[];           // typed array\n  status: OrderStatus;        // union\n  payment: PaymentMethod;     // union\n  couponCode?: string;        // optional\n  total: number;              // required, computed\n}\n\n// ---- Typed functions over the shapes ----\nfunction lineTotal(p: Product): number {\n  const off = p.discount ? p.price * (p.discount / 100) : 0;\n  return p.price - off;\n}\n\nfunction cartTotal(items: Product[]): number {\n  return items.reduce((sum, p) => sum + lineTotal(p), 0);\n}\n\nfunction describeOrder(o: Order): string {\n  const coupon = o.couponCode ? ` (coupon ${o.couponCode})` : \"\";\n  return `${o.orderId} for ${o.customer.name}: ` +\n    `${o.items.length} item(s), ${o.status}, ` +\n    `Rp ${o.total.toLocaleString(\"id-ID\")}${coupon}`;\n}\n\n// ---- Build a real order from a cart ----\nconst cart: Product[] = [\n  { id: 1, name: \"Laptop\", price: 15000000, discount: 10 },\n  { id: 2, name: \"Mouse\", price: 200000 },\n];\n\nconst order: Order = {\n  orderId: \"ORD-2026-001\",\n  customer: { id: \"CUST-7\", name: \"Ayu\", email: \"ayu@example.com\" },\n  items: cart,\n  status: \"paid\",\n  payment: \"transfer\",\n  couponCode: \"WELCOME10\",\n  total: cartTotal(cart),\n};\n\nconsole.log(describeOrder(order));\n// ORD-2026-001 for Ayu: 2 item(s), paid, Rp 13.700.000 (coupon WELCOME10)",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Complete example - a fully typed order module"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Advanced Types Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Advanced Types Mastery",
+      "description": "Test your mastery of interfaces, unions, optional/readonly fields, and typed arrays composed into one shape.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "multiple-choice-code",
+          "question": "Which keyword marks a field that cannot be reassigned after the object is created?",
+          "codeSnippet": {
+            "code": "interface Product {\n  ___ id: number;\n  name: string;\n}",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "const",
+            "final",
+            "readonly",
+            "static"
+          ],
+          "correctAnswer": 2,
+          "explanation": "readonly makes a property immutable after creation. const is for variables, not object fields; final and static do not exist in TypeScript interfaces.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Why does the last line fail to compile?",
+          "codeSnippet": {
+            "code": "interface Product { readonly id: number; name: string; }\nconst p: Product = { id: 1, name: \"Laptop\" };\np.id = 99;",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Cannot assign to 'id' because it is a read-only property",
+            "id must be a string",
+            "name is missing",
+            "You cannot reassign a const object"
+          ],
+          "correctAnswer": 0,
+          "explanation": "id is declared readonly, so it can be set once in the object literal but never reassigned afterwards.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "What is the difference between `discount?: number` and `discount: number`?",
+          "codeSnippet": {
+            "code": "interface A { discount?: number; }\ninterface B { discount: number; }",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "In A the field may be omitted entirely; in B it is required",
+            "There is no difference",
+            "A allows strings, B allows only numbers",
+            "B makes the field readonly"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The ? makes a property optional, an object satisfying A may leave discount out completely. B requires discount to be present.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which two declarations describe the SAME type, an array of Products?",
+          "codeSnippet": {
+            "code": "const a: ___ = [];\nconst b: ___ = [];",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "Product[] and Array<Product>",
+            "Product{} and Object<Product>",
+            "[Product] and List<Product>",
+            "Products and Product[]"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Product[] (shorthand) and Array<Product> (generic) are two identical ways to type an array whose every element is a Product.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "Why does this Order object fail to compile?",
+          "codeSnippet": {
+            "code": "type OrderStatus = \"pending\" | \"paid\" | \"shipped\";\ninterface Order { orderId: string; status: OrderStatus; }\nconst o: Order = { orderId: \"ORD-1\", status: \"refunded\" };",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "\"refunded\" is not a member of OrderStatus",
+            "orderId must be a number",
+            "Order needs an items field",
+            "status cannot be a union type"
+          ],
+          "correctAnswer": 0,
+          "explanation": "OrderStatus allows only \"pending\", \"paid\", or \"shipped\". \"refunded\" is not one of those literals, so it is not assignable to type OrderStatus.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "Types are erased at runtime. What does this compiled code log?",
+          "codeSnippet": {
+            "code": "interface Product { name: string; price: number; discount?: number; }\nconst p: Product = { name: \"Mouse\", price: 200000, discount: 10 };\nconst final = p.discount ? p.price * (1 - p.discount / 100) : p.price;\nconsole.log(final);",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "200000",
+            "180000",
+            "NaN",
+            "undefined"
+          ],
+          "correctAnswer": 1,
+          "explanation": "discount is 10, so final = 200000 * (1 - 0.10) = 180000. The optional field exists here, so the truthy branch runs.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Type a Complete Order System",
+    "order": 12,
+    "content": {
+      "instructions": "Extend Hands-On 3 into a small, fully typed **order system**, the data model behind any real checkout page. Define the interfaces and aliases, build a typed catalogue of products and a few orders, then write functions that compute totals and summaries. On your machine the file must compile with **zero errors** before you submit; here, run it and confirm every value has the shape and type you intended. Every interface should use at least one required field, one optional field, a readonly field, a union, and a typed array somewhere across the model.",
+      "guidanceSteps": [
+        "Define `type ID = string | number` and `type OrderStatus = \"pending\" | \"paid\" | \"shipped\" | \"cancelled\"`.",
+        "Define `interface Product` with `readonly id: number`, `name: string`, `price: number`, and optional `discount?: number`.",
+        "Define `interface Order` with `readonly orderId: string`, `customerId: ID`, `items: Product[]`, `status: OrderStatus`, required `total: number`, and optional `couponCode?: string`.",
+        "Create a `catalogue: Product[]` of at least three products (give at least one a discount).",
+        "Create at least two `Order` objects with different statuses, one using a coupon, one without.",
+        "Write `lineTotal(p: Product): number` that subtracts any discount percent, and `cartTotal(items: Product[]): number` that sums the line totals.",
+        "Write `summarise(o: Order): string` returning a one-line summary (orderId, status, item count, formatted total, coupon if present).",
+        "Log each order summary, and use typeof to prove cartTotal returns a number and summarise returns a string."
+      ],
+      "starterCode": "// ============================================================\n// Typed Order System — add ALL the interfaces, aliases & annotations.\n// On your machine: tsc must compile with ZERO errors before submitting.\n// ============================================================\n\n// TODO 1: aliases\n// type ID = string | number;\n// type OrderStatus = \"pending\" | \"paid\" | \"shipped\" | \"cancelled\";\n\n// TODO 2: Product (readonly id, required fields, optional discount)\n// interface Product { ... }\n\n// TODO 3: Order (readonly orderId, customerId: ID, items: Product[], status, total, couponCode?)\n// interface Order { ... }\n\n// TODO 4: a catalogue of products\nconst catalogue /* : Product[] */ = [\n  { id: 1, name: \"Laptop\", price: 15000000, discount: 10 },\n  { id: 2, name: \"Mouse\", price: 200000 },\n  { id: 3, name: \"Keyboard\", price: 500000, discount: 20 },\n];\n\n// TODO 5: two orders with different statuses\nconst orderA /* : Order */ = {\n  orderId: \"ORD-001\",\n  customerId: \"CUST-7\",\n  items: [catalogue[0], catalogue[1]],\n  status: \"paid\",\n  couponCode: \"SAVE10\",\n  total: 0, // fill from cartTotal below\n};\n\nconst orderB /* : Order */ = {\n  orderId: \"ORD-002\",\n  customerId: 42,\n  items: [catalogue[2]],\n  status: \"pending\",\n  total: 0,\n};\n\n// TODO 6: lineTotal — applies the optional discount\nfunction lineTotal(p /* : Product */) {\n  const off = p.discount ? p.price * (p.discount / 100) : 0;\n  return p.price - off;\n}\n\n// TODO 7: cartTotal — sums line totals, returns a number\nfunction cartTotal(items /* : Product[] */) {\n  return items.reduce((sum, p) => sum + lineTotal(p), 0);\n}\n\n// TODO 8: summarise — returns a string\nfunction summarise(o /* : Order */) {\n  return o.orderId + \" [\" + o.status + \"] — \" + o.items.length +\n    \" item(s), Rp \" + o.total.toLocaleString(\"id-ID\") +\n    (o.couponCode ? \" (\" + o.couponCode + \")\" : \"\");\n}\n\norderA.total = cartTotal(orderA.items);\norderB.total = cartTotal(orderB.items);\n\nconsole.log(summarise(orderA));\nconsole.log(summarise(orderB));\n\n// TODO 9: prove the return types\nconsole.log(\"Type check →\",\n  typeof cartTotal(catalogue),   // \"number\"\n  typeof summarise(orderA)       // \"string\"\n);\n",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Put the unions in aliases first, then reference them inside the interface: `status: OrderStatus;` and `customerId: ID;`.",
+        "A required field has no `?`; an optional one does, `total: number;` is required, `couponCode?: string;` is not.",
+        "readonly only blocks reassignment: you still set `orderId` once in the literal, but `orderA.orderId = \"X\"` would error.",
+        "`items: Product[]` means every element is checked, a non-Product in the array is a compile error.",
+        "If a value is wrong, read the message: a bad status names OrderStatus, a missing total says \"Property 'total' is missing\"."
+      ],
+      "expectedOutput": "The console prints two order summaries plus a type check, for example:\n`ORD-001 [paid] — 2 item(s), Rp 13.700.000 (SAVE10)`\n`ORD-002 [pending] — 1 item(s), Rp 400.000`\n`Type check → number string`\nEvery interface enforces its required, optional, readonly, union, and array fields, and the typeof line confirms cartTotal returns a number and summarise returns a string. On a real machine, `tsc` compiles the file with zero errors before submission."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you stopped guessing the shape of your data and started declaring it. Interfaces gave your objects a contract, type aliases and unions pinned values to exactly the options you allow, and optional/readonly fields plus typed arrays let you model a complete Order the compiler guarantees end to end. These are the very types you will hand to React components as props in Week 3 and receive from your API in Week 4, describe the data once, and every screen downstream is safer for it.",
+      "reviewQuestions": [
+        "What does an interface describe, and how do you make an object implement it?",
+        "Name the three classes of mistake the compiler catches against an interface (missing, mistyped, extra).",
+        "What is a type alias, and what can it express that an interface cannot?",
+        "Write a string-literal union for an order status with four states.",
+        "What does `string | number` mean, and when would you use it for an id?",
+        "How do you mark a property optional, and what type does an optional field actually have?",
+        "What does `readonly` prevent, and when does it still let you set the value?",
+        "Give the two equivalent ways to type an array of Products.",
+        "When would you reach for `interface` vs `type`?",
+        "What does \"Property 'category' is missing in type\" tell you, and how do you fix it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Define an `interface User` (id, name, email?, role union) and create two users, one with an email, one without.",
+        "**Exercise 2:** Write a `type Category = \"electronics\" | \"fashion\" | \"food\"` and a function that accepts only those values.",
+        "**Exercise 3:** Add a `readonly createdAt: string` to your Product interface and prove the compiler blocks reassigning it.",
+        "**Exercise 4:** Build a `wishlist: Product[]`, push three products, then try pushing a string and read the error.",
+        "**Exercise 5:** Extend an interface (`interface PremiumProduct extends Product`) with one extra field and create an object that implements it."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Model a `Cart` interface that contains a `Customer`, a `Product[]`, an optional `couponCode`, and a union `status`, then write a typed `checkout(cart: Cart): Order` function.",
+        "**Challenge 2:** Replace every `?` optional field in your Order with a default-applying helper so the rest of the code never deals with `undefined`.",
+        "**Challenge 3:** Write a `type Result = Order | { error: string }` and a function that returns one or the other, then narrow it with an `if` check before using it.",
+        "**Challenge 4:** Add a nested `shipping?: { address: string; readonly trackingId?: string }` field to Order and create an order that fills it in."
+      ],
+      "explorationQuestions": [
+        "Why do typed object shapes matter more as a team and a codebase grow? What breaks without them?",
+        "String-literal unions vs a plain string: what bugs does the union prevent that the string allows?",
+        "When is an optional field the right model, and when does it just hide a missing required value?",
+        "How will these Product and Order types help when you pass them as React props next week?",
+        "TypeScript erases types at runtime, so what guarantees do interfaces give you, and what do they NOT?"
+      ],
+      "keyPoints": [
+        "**Interfaces describe object shape:** an interface is a contract listing each property and its type, the primary tool for modelling data.",
+        "**The compiler enforces the contract:** missing fields, wrong types, and unknown/misspelled properties are all caught instantly.",
+        "**Type aliases name a type:** `type Name = ...` gives any type (including unions and primitives) a reusable name.",
+        "**Union types mean \"one of\":** `|` restricts a value to a fixed set; string-literal unions like `\"cash\" | \"credit_card\" | \"transfer\"` allow only those exact strings.",
+        "**Primitive unions mix types:** `string | number` lets a value be either form, useful for ids that come in both shapes.",
+        "**Unions in signatures constrain callers:** annotating parameters with a union means only allowed values compile.",
+        "**Optional fields use `?`:** `discount?: number` may be present or absent, and its type is really `number | undefined`.",
+        "**readonly locks a field:** set once at creation, never reassigned, ideal for ids and timestamps.",
+        "**Typed arrays check every element:** `Product[]` and `Array<Product>` are identical; both reject non-Product items.",
+        "**Types compose:** interfaces nest other interfaces, typed arrays, and unions to model whole features in one shape.",
+        "**interface vs type:** both name object shapes; only `type` expresses unions, and only `interface` uses `extends` for inheritance.",
+        "**Read the error, fix the shape:** match the data to the contract, never silence the error with `any`, which brings the runtime bugs back."
+      ]
+    }
+  }
+]

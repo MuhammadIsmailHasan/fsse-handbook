@@ -1,0 +1,556 @@
+[
+  {
+    "id": "module-3-week-6-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Who Else Can Use Your App Right Now?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Why deploy + how Vercel works -> Hands-On 1 (deploy to Vercel) -> Hands-On 2 (production env vars) -> Hands-On 3 (E2E against production) -> Production-launch theory\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------------------|---------------------------------|\n| 20 min | Part 1A: localhost vs the public web + Vercel | Demo + theory |\n| 45 min | Part 1B: Hands-On 1–3 (deploy, env, E2E) | Guided terminal + dashboard work|\n| 10 min | Break | — |\n| 25 min | Part 2A: prod env vars + why prod tests differ | Theory + walkthrough |\n| 15 min | Part 2B: real-world full launch | Reference example |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen your own application on your phone. Type `localhost:3000` into the phone's browser. **It does not load.** Now ask yourself the question that opens this entire lecture:\n\n**Discussion (5 min):** ***Who else can use your application right now?*** Trace it honestly. `localhost` means \"this machine.\" The dev server is bound to *your* laptop, your phone can't reach it, your classmate can't reach it, a customer on the other side of the world certainly can't. The answer is: **nobody but you.** A working app that only runs on `localhost` is, from the user's point of view, not shipped at all.\n\nNow open a previously deployed app at a real `https://...vercel.app` URL, on a phone, on a tablet, and on a classmate's laptop. It just works, everywhere, at once. Now consider: ***what had to happen for this to work?*** Name the three things: (1) a **public server** that is always on and reachable from the internet, (2) a **production build** of the app served from that server, and (3) **environment variables** pointing the deployed frontend at the *deployed* backend API, not at `localhost`.\n\nToday you cross that line. You will deploy your Next.js app to Vercel and get a live URL, configure its production environment variables to hit your deployed Flask API, and then run your full Playwright E2E suite against the **live production site** to see what really holds up once it leaves your machine.\n\n**Recap from Lecture 4:** the production build (`npm run build`, minified, tree-shaken, code-split), `.env.local` vs `.env.production`, the `NEXT_PUBLIC_` prefix rule, and `NEXT_PUBLIC_API_BASE_URL`. This lecture takes that production build and actually puts it on the public internet.",
+      "learningObjectives": [
+        "Explain what deployment means (localhost -> a public server with a live URL) and what Vercel does: build, host, global CDN, automatic HTTPS",
+        "Deploy a Next.js app to Vercel and share the live production URL",
+        "Set production environment variables in Vercel project settings, with NEXT_PUBLIC_API_BASE_URL pointing at the deployed Flask API",
+        "Point Playwright baseURL at the live Vercel URL and run the full E2E suite against production",
+        "Diagnose why some production tests fail when the same tests pass locally (env, CORS, cold start, data differences)"
+      ],
+      "context": "Deployment is the moment an app stops being a personal project and becomes something other people can actually use. Every full-stack developer must be able to ship a frontend to a public URL and verify it works against the real backend.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "localhost vs the Public Web",
+    "order": 2,
+    "content": {
+      "text": "Your dev server feels like \"the app is running,\" but it is running in a place only *you* can reach. Understanding why is the whole reason deployment exists.\n\n## Why localhost is invisible to everyone else\n\n`localhost` (and its address `127.0.0.1`) always means **\"this same machine.\"** When your phone's browser asks for `localhost:3000`, it asks *itself*, and there is no dev server on your phone, so it fails. The dev server lives on your laptop, behind your home router, with no public address. Nothing on the internet can route to it.\n\n| | localhost (dev) | Deployed (production) |\n|---|------------------|------------------------|\n| **Who can open it** | only you, on that machine | anyone, anywhere |\n| **Address** | `localhost:3000` (private) | `https://your-app.vercel.app` (public) |\n| **Uptime** | only while `npm run dev` runs | always on |\n| **Build served** | unoptimized dev build | optimized production build |\n| **HTTPS** | no (plain http) | yes, automatic |\n\n{{snippet:0}}\n\n## The three things deployment provides\n\nTo go from \"works on my laptop\" to \"works for everyone,\" you need:\n\n```\n1. A PUBLIC SERVER   — always-on, reachable from the internet, with a real domain\n2. A PRODUCTION BUILD — npm run build output served to users (not the dev server)\n3. ENVIRONMENT CONFIG — the deployed frontend pointed at the DEPLOYED backend API\n```\n\nThe third one is the trap. A perfectly deployed frontend still breaks if it tries to call `http://localhost:8000` for its data, because to a user's browser, `localhost` is *their* machine, which has no API. The deployed app must point at the deployed API.\n\n A live URL is the deliverable. \"It works on my machine\" is not a thing you can hand to a user, a URL they can open on their own phone is.\n\n Deploying the frontend is only half the system. Your Flask API must *also* be deployed and public, and the frontend's `NEXT_PUBLIC_API_BASE_URL` must point at that public API URL, not `localhost`.",
+      "codeSnippets": [
+        {
+          "code": "# On your laptop, this works — for YOU only:\nnpm run dev\n# - Local: http://localhost:3000 your phone cannot reach this\n\n# 'localhost' on your phone means your PHONE — which has no server.\n# To let anyone open the app, it must live at a PUBLIC url:\n# https://revoshop.vercel.app phone, tablet, classmate: all work",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Why localhost only works for you"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "▲ What Vercel Does for You",
+    "order": 3,
+    "content": {
+      "text": "**Vercel** is the company that builds Next.js, and its hosting platform is purpose-built to deploy Next.js apps. You connect your Git repository, and Vercel turns every push into a live, optimized, globally served website, no servers to manage.\n\n## What a deploy actually does\n\nWhen you deploy, Vercel runs the same pipeline you would run by hand, then hosts the result:\n\n```\ngit push  →  Vercel clones the repo\n          →  runs 'npm install'\n          →  runs 'npm run build'      (the production build from Lecture 4)\n          →  uploads the output to a global CDN\n          →  gives you a live https URL with automatic HTTPS\n```\n\n{{snippet:0}}\n\n## What you get out of the box\n\n| Feature | What it means |\n|---------|---------------|\n| **Global CDN** | static pages served from a location near each user — fast worldwide |\n| **Automatic HTTPS** | a valid TLS certificate, no config — every deploy is `https://` |\n| **Preview deploys** | every branch/PR gets its own temporary URL to review before merging |\n| **Production deploy** | your main branch maps to the stable production URL |\n| **Env var management** | a dashboard to set secrets and config per environment |\n| **Zero server admin** | no OS, no nginx, no SSL renewals — Vercel runs it all |\n\n## Two ways to deploy\n\n| Method | How | Best for |\n|--------|-----|----------|\n| **Git integration** | connect repo on vercel.com every push auto-deploys | the normal workflow |\n| **Vercel CLI** | `npm i -g vercel` then `vercel` / `vercel --prod` | quick deploys from the terminal |\n\n The Git workflow is the one teams use: push to a branch -> get a preview URL -> merge to main -> production updates automatically. You wire it up once and never think about it again.\n\n Vercel runs `npm run build` on *their* servers. If your build fails locally (Lecture 4), it fails on Vercel too, and the deploy is rejected. A green local build is the prerequisite for a successful deploy.",
+      "codeSnippets": [
+        {
+          "code": "# Option A — the Vercel CLI (quick, from your terminal)\nnpm install -g vercel\nvercel login\nvercel            # creates a preview deployment\nvercel --prod     # promotes it to the production URL\n\n# Option B — Git integration (the team workflow)\n#   1. Push your repo to GitHub\n#   2. Import it on vercel.com\n#   3. Every push to main now auto-deploys to production",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Two paths to a live URL"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Deploy to Vercel",
+    "order": 4,
+    "content": {
+      "instructions": "Deploy your RevoShop Next.js app to Vercel and get a live, shareable URL. These are commands and dashboard steps you run on your **own machine and the Vercel website**, bash steps are not executed in this editor, so use the `expectedOutput` below as your checklist.\n\nYou will do your first real deployment two ways' worth of understanding: the quick CLI path now, with a note on the Git path for your team workflow. By the end you will paste your live `https://...vercel.app` URL into the class chat and open it on your phone, the same phone that could not load `localhost`.",
+      "guidanceSteps": [
+        "Step 1: Make sure your production build is green first, run \"npm run build\" locally. Vercel runs the same build; if it fails locally it fails on Vercel.",
+        "Step 2: Create a free account at vercel.com (sign in with GitHub), then install the CLI: npm install -g vercel and run \"vercel login\".",
+        "Step 3: From your project folder run \"vercel\". Accept the prompts (scope, link to a new project, default settings). This creates a PREVIEW deployment and prints a URL.",
+        "Step 4: Promote it to production with \"vercel --prod\". Copy the production URL it prints (e.g. https://revoshop.vercel.app).",
+        "Step 5: Open that URL on your PHONE, a tablet, and a classmate's laptop, confirm it loads everywhere (unlike localhost).",
+        "Step 6: Share your live URL in the class chat. (Note: the data-driven pages may look empty until Hands-On 2 wires up the production API URL.)"
+      ],
+      "starterCode": "# ============================================================\n# HANDS-ON 1 — deploy RevoShop to Vercel. Run these in YOUR\n# project terminal. (bash steps are not executed in this editor\n# — follow the expectedOutput as your checklist.)\n# ============================================================\n\n# 1) Confirm the production build is green BEFORE deploying.\n#    Vercel runs this exact command on its servers.\nnpm run build\n# must end with \" ok Compiled successfully\"\n\n# 2) Install the Vercel CLI and log in (one-time setup):\nnpm install -g vercel\nvercel login        # opens the browser to authenticate\n\n# 3) From the project root, create a preview deployment:\nvercel\n#    Prompts: set up and deploy? Y\n#             link to existing project? N (create new)\n#             project name? revoshop\n#             directory? ./        (accept default)\n# prints a PREVIEW url: https://revoshop-xxxx.vercel.app\n\n# 4) Promote to the stable PRODUCTION url:\nvercel --prod\n# prints: https://revoshop.vercel.app your live site\n\n# 5) Open that production URL on your phone, a tablet, and a\n#    classmate's laptop. It loads everywhere — unlike localhost.\n\n# 6) Paste your live URL in the class chat.\n#    (Data pages may be empty until Hands-On 2 sets the API URL.)",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "If \"vercel\" fails immediately, the cause is almost always a failing \"npm run build\", fix the build locally first (Lecture 4 covered the TS/ESLint errors that surface at build time).",
+        "The first \"vercel\" run creates a PREVIEW deploy; \"vercel --prod\" promotes to the production URL. Both are real, public, HTTPS URLs.",
+        "Prefer the Git workflow for real teams: push to GitHub, import the repo on vercel.com, and every push to main auto-deploys, no CLI needed.",
+        "The app will load but data-driven pages may be empty or error until you set NEXT_PUBLIC_API_BASE_URL in Hands-On 2, that is expected at this stage.",
+        "Your live URL is shareable forever (until you delete the project), this is the deliverable you hand to a user."
+      ],
+      "expectedOutput": "Terminal after \"vercel --prod\":\n\n  Vercel CLI\n  🔍  Inspect: https://vercel.com/you/revoshop/...\n  ✅  Production: https://revoshop.vercel.app [2s]\n\nOpening https://revoshop.vercel.app:\n- Loads on your phone, a tablet, and a classmate's laptop — all at once.\n- The URL is https:// (automatic HTTPS) and always-on.\n- Data-driven pages may be empty until Hands-On 2 wires the API URL.\n\nChecklist (criteria):\n- \"npm run build\" passes locally before deploying\n- A Vercel account exists and the CLI is authenticated (vercel login)\n- \"vercel\" creates a preview deployment with a live URL\n- \"vercel --prod\" promotes it to the production URL\n- The production https://...vercel.app URL opens on a phone/tablet/other laptop\n- You shared the live URL"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Production Environment Variables",
+    "order": 5,
+    "content": {
+      "instructions": "Your deployed app loads, but its data pages are empty, because it has no idea where the API is. The `.env.local` from Lecture 4 lives on your laptop and is gitignored, so it was never deployed. On Vercel, production environment variables live in the **project settings dashboard**, not in a file.\n\nAdd `NEXT_PUBLIC_API_BASE_URL` in the Vercel dashboard, pointing at your **deployed Flask API URL** (not `localhost`), then redeploy so the new value is baked into the build. This is the first lecture criterion after deploying.",
+      "guidanceSteps": [
+        "Step 1: In the Vercel dashboard, open your project -> Settings -> Environment Variables.",
+        "Step 2: Add a variable: Name = NEXT_PUBLIC_API_BASE_URL, Value = your deployed Flask API URL (e.g. https://revoshop-api.onrender.com). NOT http://localhost:8000.",
+        "Step 3: Choose the environment(s): tick \"Production\" (and Preview if you want previews to hit the API too). Save.",
+        "Step 4: Add any other public config the app needs the same way, each as its own NEXT_PUBLIC_ variable.",
+        "Step 5: Redeploy so the new env var is built in: \"vercel --prod\" again, or push a commit if using Git integration. NEXT_PUBLIC_ values are inlined at BUILD time, so a redeploy is required.",
+        "Step 6: Reload the live URL, data pages now populate from the deployed API. Confirm in the browser Network tab that requests go to your Flask API URL, not localhost."
+      ],
+      "starterCode": "# ============================================================\n# HANDS-ON 2 — set production env vars in the VERCEL DASHBOARD.\n# These are NOT a file you commit — they live in project settings.\n# ============================================================\n\n# In the browser:\n# vercel.com your project Settings Environment Variables\n#\n#   ┌─────────────────────────────────────────────────────────┐\n#   │ Name   NEXT_PUBLIC_API_BASE_URL                          │\n# │ Value https://revoshop-api.onrender.com deployed API │\n#   │ Envs   [x] Production   [x] Preview   [ ] Development     │\n#   │                                          [ Save ]         │\n#   └─────────────────────────────────────────────────────────┘\n#\n# Value is the DEPLOYED Flask API URL — never http://localhost:8000\n#       (localhost would mean the USER'S machine, which has no API).\n\n# The frontend reads it exactly as before (Lecture 4):\n#\n#   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;\n#   const res = await fetch(baseUrl + '/products');\n\n# NEXT_PUBLIC_ vars are inlined at BUILD time, so you MUST redeploy\n# after adding/changing them:\nvercel --prod        # or push a commit if using Git integration\n\n# Then reload the live URL — data pages now load from the real API.\n# Verify in DevTools Network: requests go to the Flask API URL.",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Env vars set in the Vercel dashboard replace the gitignored .env.local, that file never reaches Vercel, which is why the dashboard exists.",
+        "NEXT_PUBLIC_ variables are inlined into the client bundle at BUILD time, not read at runtime. Changing one in the dashboard does nothing until you redeploy.",
+        "The Value MUST be your deployed, public Flask API URL (https). localhost:8000 points at the user's own machine and will fail for everyone but you.",
+        "Use the environment checkboxes deliberately: Production for the live site, Preview for branch deploys. You usually leave Development unticked (that is your .env.local).",
+        "If the API call fails with a CORS error, the Flask backend must allow your Vercel origin (https://your-app.vercel.app) in its CORS config, a backend change, not a frontend one."
+      ],
+      "expectedOutput": "In Vercel → Settings → Environment Variables:\n\n  NEXT_PUBLIC_API_BASE_URL = https://revoshop-api.onrender.com   [Production, Preview]\n\nAfter \"vercel --prod\" (redeploy to bake in the value):\n- Reloading https://revoshop.vercel.app now shows real products.\n- DevTools → Network shows fetches to https://revoshop-api.onrender.com/products\n  (NOT http://localhost:8000).\n\nChecklist (criteria):\n- NEXT_PUBLIC_API_BASE_URL is set in Vercel project settings\n- Its value is the DEPLOYED Flask API URL (https), not localhost\n- It is enabled for the Production environment\n- The app was REDEPLOYED so the new value is built in\n- The live site loads data from the deployed API (verified in Network tab)"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Run E2E Tests Against Production",
+    "order": 6,
+    "content": {
+      "instructions": "Your Playwright suite (Lecture 3) has been running against `http://localhost:3000`. Now point it at the **live Vercel URL** and run the full suite against production. This is the ultimate confidence check: do the real user journeys work on the deployed site, against the deployed API?\n\nUpdate `baseURL` in `playwright.config.ts` to your production URL, run `npx playwright test`, and **observe which tests pass and which fail**, then reason about *why* a test that is green locally can be red against production. This is the final lecture criterion.",
+      "guidanceSteps": [
+        "Step 1: Open playwright.config.ts and change use.baseURL from \"http://localhost:3000\" to your live URL \"https://revoshop.vercel.app\".",
+        "Step 2: Remove or disable the webServer block, you are NOT starting a local dev server anymore; you are testing the already-deployed site.",
+        "Step 3: Run the full suite against production: npx playwright test",
+        "Step 4: Read the results. Note WHICH tests pass and WHICH fail, do not assume all-green. Open the HTML report: npx playwright show-report.",
+        "Step 5: For each failure, classify the cause: env/data difference (prod has different data than your seeded local DB), CORS, a cold-start timeout on the API, or HTTPS/redirect behavior.",
+        "Step 6: Fix what is a real bug; for environment-only differences (e.g. tests that assumed seeded data), note that production needs test-safe data or adjusted assertions, a key lesson of testing against production."
+      ],
+      "starterCode": "// ============================================================\n// HANDS-ON 3 — run the FULL Playwright suite against the LIVE\n// Vercel URL. Edit playwright.config.ts, then run the suite.\n// ============================================================\n\n// playwright.config.ts\nimport { defineConfig, devices } from '@playwright/test';\n\nexport default defineConfig({\n  testDir: './e2e',\n  fullyParallel: true,\n  reporter: 'html',\n  use: {\n    // BEFORE: baseURL: 'http://localhost:3000',\n    // AFTER — point at the live production deployment:\n    baseURL: 'https://revoshop.vercel.app',\n    trace: 'on-first-retry',\n  },\n\n  // Testing the DEPLOYED site — do NOT start a local dev server.\n  // Comment out / remove the webServer block entirely:\n  //\n  // webServer: {\n  //   command: 'npm run dev',\n  //   url: 'http://localhost:3000',\n  // },\n\n  projects: [\n    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },\n  ],\n});\n\n// Then run the FULL suite against production and read the results:\n//   npx playwright test\n//   npx playwright show-report\n//\n// Observe which tests PASS and which FAIL — production differs\n// from localhost (data, CORS, cold starts). That difference is\n// the whole point of this exercise.",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Set baseURL to the production URL and REMOVE the webServer block, webServer tells Playwright to boot a local server, which you do not want when testing a deployed site.",
+        "Expect some failures. The lesson is not \"make it all green\", it is to read each failure and classify it as a real bug vs. an environment difference.",
+        "A common production-only failure: tests assert on seeded data (\"expects 3 products\") but the production DB has different data. That is an environment difference, not a frontend bug.",
+        "Cold starts: a free-tier API that sleeps may be slow on the first request and time out. Raise the timeout or warm the API before the run.",
+        "CORS failures in the test mean the deployed Flask API does not allow your Vercel origin, fix it in the backend CORS config, then re-run.",
+        "npx playwright show-report opens the HTML report with traces/screenshots of each failure, your fastest way to see what actually happened in the browser."
+      ],
+      "expectedOutput": "After \"npx playwright test\" against https://revoshop.vercel.app:\n\n  Running 12 tests using 1 worker\n\n    ✓  homepage loads product grid          (1.2s)\n    ✓  navigate to product detail           (0.9s)\n    ✓  login with valid credentials         (1.5s)\n    ✘  cart shows exactly 3 seeded items    (prod DB has different data)\n    ✘  checkout completes                    (API cold-start timeout)\n\n  10 passed, 2 failed\n\n  npx playwright show-report   → open the HTML report for traces\n\nReading the failures:\n- \"3 seeded items\" → environment difference: prod data ≠ your local seed.\n- \"checkout timeout\" → API cold start; warm it or raise the timeout.\n- Neither is a frontend bug — they are real production conditions.\n\nChecklist (criteria):\n- playwright.config.ts baseURL points at the live Vercel URL\n- The webServer block is removed (testing the deployed site, not local)\n- The FULL suite runs against production: npx playwright test\n- You observed which tests passed and which failed\n- You classified each failure (env/data, CORS, cold start) vs. a real bug"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Deploying & Configuring Production",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Deploying & Configuring Production",
+      "description": "Check your understanding of localhost vs the public web, what Vercel does, production env vars, and pointing E2E tests at production.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Your app runs fine with \"npm run dev\" but your phone cannot open localhost:3000. Why?",
+          "codeSnippet": {
+            "code": "npm run dev\n#   - Local:   http://localhost:3000",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "The phone needs the same npm version",
+            "localhost means \"this same machine\"; on the phone it points at the phone, which has no dev server, the app must be deployed to a public URL",
+            "Phones cannot run JavaScript",
+            "The dev server is too slow for mobile"
+          ],
+          "correctAnswer": 1,
+          "explanation": "localhost / 127.0.0.1 always means the current device. Your laptop's dev server has no public address, so only your laptop can reach it. A public URL (deployment) is required for anyone else.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "What does Vercel run on its servers when it deploys your Next.js app?",
+          "codeSnippet": {
+            "code": "git push   # triggers a Vercel deploy",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Only npm run dev",
+            "npm install then npm run build, then it hosts the output on a global CDN with automatic HTTPS",
+            "It copies your laptop's running process",
+            "Nothing, it just links to localhost"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Vercel clones the repo, installs deps, runs the production build (npm run build), and serves the output from a global CDN with automatic HTTPS, the same build you ran in Lecture 4.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "The deployed site loads but every product page is empty. The env config is below. What is wrong?",
+          "codeSnippet": {
+            "code": "# Vercel Settings Environment Variables\nNEXT_PUBLIC_API_BASE_URL=http://localhost:8000",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Why is the deployed app showing no data?"
+          },
+          "options": [
+            "NEXT_PUBLIC_ is not allowed in production",
+            "The value points at localhost, in a user's browser that means THEIR machine, which has no API; it must be the deployed Flask API URL",
+            "Environment variables cannot be set on Vercel",
+            "The variable name must be lowercase"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A deployed frontend runs in each user's browser, where localhost is their own machine. The production value must be the public, deployed API URL (https), not localhost.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "You changed NEXT_PUBLIC_API_BASE_URL in the Vercel dashboard but the live site still uses the old value. What must you do?",
+          "codeSnippet": {
+            "code": "# Changed the env var in Vercel settings...\n# ...but the live site is unchanged. Next step:\n______",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the command"
+          },
+          "options": [
+            "Nothing, it updates instantly",
+            "vercel --prod (redeploy. NEXT_PUBLIC_ values are inlined at build time)",
+            "Clear the browser cache only",
+            "Rename the variable"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NEXT_PUBLIC_ variables are baked into the client bundle at build time. Changing one in the dashboard requires a redeploy (vercel --prod or a new push) to take effect.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "To run your E2E suite against the live site, which baseURL is correct in playwright.config.ts?",
+          "codeSnippet": {
+            "code": "export default defineConfig({\n  use: {\n    baseURL: '______',\n  },\n});",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the baseURL"
+          },
+          "options": [
+            "http://localhost:3000",
+            "https://revoshop.vercel.app",
+            "file:///index.html",
+            "127.0.0.1:8000"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Testing against production means baseURL must be the live Vercel URL. localhost would test your local dev server, not the deployed site.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "When testing against production, why should you remove the webServer block from playwright.config.ts?",
+          "codeSnippet": {
+            "code": "// webServer: {\n//   command: 'npm run dev',\n//   url: 'http://localhost:3000',\n// },",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Why disable webServer for prod tests?"
+          },
+          "options": [
+            "webServer is deprecated",
+            "webServer tells Playwright to start a LOCAL dev server; when testing the deployed site you want to hit the live URL, not boot localhost",
+            "It makes tests run faster only",
+            "webServer breaks HTTPS"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The webServer block boots a local server before tests. For production testing you target the already-deployed site, so starting a local server is wrong and unnecessary.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Production Env Vars: Dashboard, Not a File",
+    "order": 8,
+    "content": {
+      "text": "In Hands-On 2 you set `NEXT_PUBLIC_API_BASE_URL` in the Vercel dashboard. Here is the full model of why config lives there in production, and how it maps to the `.env` files from Lecture 4.\n\n## Files locally, dashboard in the cloud\n\n| Environment | Where config lives | Example value |\n|-------------|--------------------|---------------|\n| **Local dev** | `.env.local` (gitignored, on your machine) | `http://localhost:8000` |\n| **Vercel Production** | Vercel dashboard Environment Variables Production | `https://revoshop-api.onrender.com` |\n| **Vercel Preview** | Vercel dashboard Preview | a staging API URL |\n\n`.env.local` is **gitignored**, so it never reaches Vercel, that is by design (it holds your machine's values, sometimes secrets). The deployed app gets its config from the dashboard instead.\n\n## Build-time vs runtime: the key gotcha\n\n```\nNEXT_PUBLIC_ variables are INLINED into the JS bundle at BUILD time.\n   → changing one in the dashboard does NOTHING to the running site\n   → you must REDEPLOY for the new value to take effect\n```\n\nThis trips up everyone once. The value is not read live on each request; it is literally written into the JavaScript when Vercel runs `npm run build`. New value = new build = redeploy.\n\n{{snippet:0}}\n\n## Public vs secret, again\n\n| Variable | Prefix | Reaches the browser? | Set where |\n|----------|--------|----------------------|-----------|\n| `NEXT_PUBLIC_API_BASE_URL` | `NEXT_PUBLIC_` | yes (it is a public URL) | dashboard, any env |\n| `DATABASE_URL`, API secret | none | no — server only | dashboard, marked as secret |\n\n The base URL is *meant* to be public, it is just the address of your API, which the browser must know to make requests. Real secrets (DB passwords, private keys) go in the dashboard too, but **without** the `NEXT_PUBLIC_` prefix so they stay on the server.\n\n Setting the variable for the wrong environment is a silent failure. If you tick only \"Development,\" the Production build won't have it and your live data pages stay empty. Tick **Production** (and Preview if you use preview deploys).",
+      "codeSnippets": [
+        {
+          "code": "// The SAME code reads the value in every environment —\n// only the SOURCE of the value changes:\n\nconst baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;\nconst res = await fetch(baseUrl + '/products');\n\n// local dev .env.local http://localhost:8000\n// Vercel prod dashboard (Production) https://revoshop-api.onrender.com\n// Vercel preview dashboard (Preview) https://staging-api.onrender.com\n\n// Reminder: NEXT_PUBLIC_ is inlined at build time redeploy after a change.",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Same code, environment-specific value"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Tests Pass Locally but Fail in Production",
+    "order": 9,
+    "content": {
+      "text": "In Hands-On 3 you almost certainly saw some tests go red against production that were green locally. That is not a flaw in your tests, it is production telling you the truth. Here is how to read those failures.\n\n## The usual suspects\n\n| Failure category | What happened | Real bug? |\n|------------------|---------------|-----------|\n| **Data differences** | tests assert on seeded local data (\"3 products\") but prod has different data | usually no — fix the assertion or use test-safe data |\n| **CORS** | the deployed Flask API rejects requests from `https://your-app.vercel.app` | yes — add the Vercel origin to the backend CORS allow-list |\n| **Cold starts** | a free-tier API that sleeps is slow on the first hit timeout | environment — warm the API or raise the timeout |\n| **HTTPS / redirects** | mixed-content or trailing-slash redirects differ from local http | sometimes — production uses https and may redirect |\n| **Env not set** | a needed `NEXT_PUBLIC_` var is missing in the Production env | yes — set it in the dashboard and redeploy |\n\n## The diagnostic habit\n\n```\nA test fails against production →\n   1. Open the trace (npx playwright show-report) — see the actual screen.\n   2. Was it the FRONTEND (UI broken) or the DATA/API (request failed)?\n   3. Reproduce the request in the browser/DevTools against the prod URL.\n   4. Classify: real bug → fix it; environment difference → adjust the test\n      or the environment (data, CORS, timeout).\n```\n\n{{snippet:0}}\n\n## Testing against production is a real strategy\n\nRunning E2E against the live site is sometimes called **smoke testing in production**, the highest-fidelity check that the real, deployed system works end to end. The trade-off is data: you don't want tests creating junk in your real database. Teams handle this with a dedicated test account, a staging environment, or assertions that don't depend on exact data counts.\n\n \"It passed on my machine but failed in production\" is the single most valuable signal in deployment. Every such failure is a difference between your assumptions and reality, chase it down, don't suppress it.\n\n Be careful running *mutating* tests (checkout, sign-up) against real production, they create real records. Prefer a staging deployment or a dedicated test user for anything that writes data.",
+      "codeSnippets": [
+        {
+          "code": "# A production-only failure and how to read it:\n\n  ✘  cart shows exactly 3 seeded items\n     Expected: 3\n     Received: 7\n     → NOT a frontend bug. Local DB was seeded with 3 items;\n       production has 7 real ones. Fix: assert \"at least 1\"\n       or use a dedicated test account with known data.\n\n  ✘  checkout completes\n     TimeoutError: waiting for response from /api/checkout\n     → API cold start (free tier slept). Warm it first or\n       raise the action timeout for production runs.",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Classifying a production test failure"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Production Launch Checklist",
+    "order": 10,
+    "content": {
+      "text": "Deployment is not a single command, it is a short sequence you run every time you ship. This checklist folds the whole lecture (and Lecture 4) into a launch you can repeat on any project.\n\n## Pre-launch launch verify\n\n| Phase | Step | Pass condition |\n|-------|------|----------------|\n| **Pre** | `npm run build` is green locally | \"yes Compiled successfully\" — Vercel runs the same build |\n| **Pre** | Backend (Flask API) is deployed and public | a reachable `https://` API URL exists |\n| **Launch** | Deploy frontend to Vercel | a live `https://...vercel.app` URL responds |\n| **Launch** | Set `NEXT_PUBLIC_API_BASE_URL` (Production) deployed API | data pages load from the real API |\n| **Launch** | Backend CORS allows the Vercel origin | no CORS errors in the browser console |\n| **Verify** | Open the URL on a phone + another device | it works for someone other than you |\n| **Verify** | Run the E2E suite against the production URL | failures are understood and classified |\n| **Verify** | Check HTTPS + no console errors | green padlock, clean console |\n\n{{snippet:0}}\n\n## Launch is the start, not the end\n\nOnce live, real production work begins: watching for errors, performance (the Core Web Vitals from Lecture 4), and the deploy workflow itself.\n\n| Concern | Tool / habit |\n|---------|--------------|\n| **Continuous deploys** | Git integration: push to main auto-deploy |\n| **Preview every change** | every PR gets its own preview URL to test first |\n| **Rollback** | Vercel keeps every deployment — promote a previous one to roll back instantly |\n| **Monitoring** | watch errors and analytics; a deploy that builds can still break at runtime |\n\n The Git workflow makes deployment boring (which is the goal): branch -> preview URL -> review -> merge -> production. You set it up once and ship many times a day without thinking about it.\n\n A successful *build* is not a successful *launch*. The build can pass while the live app is broken, wrong API URL, CORS blocked, or a runtime error. Always verify on a real device and with the E2E suite, not just the green build checkmark.",
+      "codeSnippets": [
+        {
+          "code": "# The repeatable launch sequence\nnpm run build              # 1. green build locally (Vercel runs the same)\n# (ensure the Flask API is deployed & public, CORS allows the Vercel origin)\nvercel --prod # 2. deploy the frontend live URL\n\n# 3. set NEXT_PUBLIC_API_BASE_URL (Production) in the Vercel dashboard\n# redeploy so it is inlined:\nvercel --prod\n\n# 4. verify against the live site\nnpx playwright test        # baseURL = the production URL\nnpx playwright show-report # read & classify any failures",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "The repeatable launch sequence"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-11",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Launching RevoShop End to End",
+    "order": 11,
+    "content": {
+      "text": "Here is the whole launch for RevoShop, start to finish, the exact shape you would follow to take any full-stack app from `localhost` to a URL real users open.\n\n```text\nThe deployed system\n┌──────────────────────────────────────────────────────────────┐\n│  User's phone / laptop  (anywhere)                             │\n│        │  opens                                                │\n│        ▼                                                        │\n│  https://revoshop.vercel.app        ← Next.js on Vercel (CDN)  │\n│        │  fetch(NEXT_PUBLIC_API_BASE_URL + '/products')        │\n│        ▼                                                        │\n│  https://revoshop-api.onrender.com  ← Flask API (deployed)     │\n│        │                                                        │\n│        ▼                                                        │\n│  Postgres database                  ← real production data     │\n└──────────────────────────────────────────────────────────────┘\n```\n\n## The launch, step by step\n\n1. **Green build.** `npm run build` passes locally, no TS/ESLint errors (Lecture 4). Vercel will run this same build.\n2. **Backend is live.** The Flask API is already deployed at `https://revoshop-api.onrender.com` and reachable over HTTPS.\n3. **Deploy the frontend.** `vercel --prod` -> `https://revoshop.vercel.app` is live, on the global CDN, with automatic HTTPS.\n4. **Wire the API URL.** In Vercel -> Settings -> Environment Variables, `NEXT_PUBLIC_API_BASE_URL = https://revoshop-api.onrender.com` for **Production**, then redeploy so it is inlined.\n5. **Allow the origin.** The Flask API's CORS config lists `https://revoshop.vercel.app` so the browser's requests aren't blocked.\n6. **Verify on real devices.** Open the URL on a phone, a tablet, and a classmate's laptop, it loads everywhere, with real data.\n7. **Test production.** Point Playwright's `baseURL` at the live URL, run the full suite, and classify every failure (data differences vs. real bugs).\n\n## What \"done\" looks like\n\nA green build, a live HTTPS URL anyone can open, data flowing from the deployed API, CORS clean, and an E2E run whose failures you understand. That is a launched product, not \"it works on my machine,\" but \"here is the link.\"\n\nThis is the capstone of the whole frontend module: you took an idea from HTML and CSS, through React and Next.js, forms and auth, testing and optimization, and finally onto the public internet where real people can use it.",
+      "codeSnippets": [
+        {
+          "code": "# RevoShop — the complete launch, in commands and settings\n\n# 1) green build (Vercel runs this too)\nnpm run build\n\n# 2) deploy the frontend\nvercel --prod\n# https://revoshop.vercel.app\n\n# 3) Vercel Settings Environment Variables (Production):\n#    NEXT_PUBLIC_API_BASE_URL = https://revoshop-api.onrender.com\n#    then redeploy to inline it:\nvercel --prod\n\n# 4) Flask CORS must allow the Vercel origin:\n#    CORS(app, origins=['https://revoshop.vercel.app'])\n\n# 5) verify against production\nnpx playwright test          # baseURL https://revoshop.vercel.app\nnpx playwright show-report",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "The full RevoShop launch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-12",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Deployment & Launch Mastery",
+    "order": 12,
+    "content": {
+      "title": "End-of-Lecture Quiz: Deployment & Launch Mastery",
+      "description": "Confirm you can deploy to Vercel, configure production env vars, run E2E against production, and reason about launch and production failures.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "What are the three things deployment provides to take an app from localhost to \"anyone can use it\"?",
+          "codeSnippet": {
+            "code": "# localhost works only for you. Deployment adds...\n# 1) ?   2) ?   3) ?",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "A faster laptop, more RAM, a bigger screen",
+            "A public always-on server, a production build served from it, and env config pointing at the deployed API",
+            "A new framework, a new language, a new database",
+            "More console.log statements"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Deployment provides a public server (reachable, always-on), a production build served from it, and environment configuration so the deployed frontend talks to the deployed backend.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "You set the API URL in Vercel but the live site still hits the old API. What did you forget?",
+          "codeSnippet": {
+            "code": "# Updated in Vercel Settings:\nNEXT_PUBLIC_API_BASE_URL=https://revoshop-api.onrender.com\n# ...but the live site still calls the old URL.",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Why is the change not live?"
+          },
+          "options": [
+            "The variable name is wrong",
+            "You must redeploy. NEXT_PUBLIC_ values are inlined at build time, so the new value only applies after a new build",
+            "Vercel does not support env vars",
+            "localhost is required as a fallback"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NEXT_PUBLIC_ variables are baked into the bundle at build time. A dashboard change requires a redeploy (vercel --prod or a new push) to take effect.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Which change points the Playwright suite at the deployed site instead of localhost?",
+          "codeSnippet": {
+            "code": "use: {\n  baseURL: '______',\n},",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the baseURL"
+          },
+          "options": [
+            "'http://localhost:3000'",
+            "'https://revoshop.vercel.app'",
+            "'npm run dev'",
+            "'127.0.0.1'"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Setting baseURL to the live Vercel URL runs all relative-path navigations against the deployed site instead of a local dev server.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "A test that passes locally fails against production with \"Expected 3, Received 7\" products. How should you treat it?",
+          "codeSnippet": {
+            "code": "✘ cart shows exactly 3 seeded items\n  Expected: 3\n  Received: 7",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "A critical frontend bug, the UI is broken",
+            "An environment difference, local was seeded with 3 items, prod has real data; fix the assertion or use a known test account",
+            "Vercel corrupted the data",
+            "Playwright miscounted; ignore it"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The frontend works; the data differs. Local seed data ≠ production data. Adjust the assertion (e.g. \"at least 1\") or use a dedicated test account with known data.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "The deployed frontend logs a CORS error when calling the deployed Flask API. Where is the fix?",
+          "codeSnippet": {
+            "code": "// Browser console on https://revoshop.vercel.app:\n// Access to fetch at 'https://revoshop-api.onrender.com/products'\n// from origin 'https://revoshop.vercel.app' has been blocked by CORS",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Where do you fix this?"
+          },
+          "options": [
+            "In the frontend fetch call",
+            "In the Flask backend CORS config, add https://revoshop.vercel.app to the allowed origins",
+            "In playwright.config.ts",
+            "In .env.local"
+          ],
+          "correctAnswer": 1,
+          "explanation": "CORS is enforced by the server. The Flask API must list the Vercel origin in its allowed origins so the browser permits the cross-origin request.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which statement about a Vercel deploy is correct?",
+          "codeSnippet": {
+            "code": "git push   # to the main branch connected to Vercel",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Vercel uploads your running dev server",
+            "Vercel runs npm install + npm run build on its servers and serves the output over a global CDN with automatic HTTPS",
+            "Vercel only works with plain HTML",
+            "A push to main does nothing until you run npm run dev"
+          ],
+          "correctAnswer": 1,
+          "explanation": "On each push, Vercel installs dependencies, runs the production build, and serves the result from a global CDN with automatic HTTPS, no servers for you to manage.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You crossed the line from \"it works on my machine\" to \"here is the link\", a live, public, HTTPS URL anyone can open, wired to a deployed API, and verified end to end against production. That is a launched product, and the capstone of everything you built across the frontend module.",
+      "reviewQuestions": [
+        "Why can your phone not open localhost:3000, and what does deployment change?",
+        "What three things does deployment provide to make an app usable by anyone?",
+        "What does Vercel actually run on its servers when it deploys your app?",
+        "Where do production environment variables live on Vercel, and why not in .env.local?",
+        "Why must you redeploy after changing a NEXT_PUBLIC_ variable in the dashboard?",
+        "Why must NEXT_PUBLIC_API_BASE_URL point at the deployed API and never localhost?",
+        "Which two changes in playwright.config.ts make the suite run against production?",
+        "Name three reasons a test can pass locally but fail against production.",
+        "Where do you fix a CORS error between the Vercel frontend and the Flask API?",
+        "What does \"a green build is not a green launch\" mean?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Deploy your own Week 5 app to Vercel and share the live production URL.",
+        "**Exercise 2:** Open your live URL on a phone, a tablet, and a classmate's device and confirm it loads everywhere.",
+        "**Exercise 3:** Set NEXT_PUBLIC_API_BASE_URL in Vercel to your deployed Flask API, redeploy, and verify data loads in the Network tab.",
+        "**Exercise 4:** Point playwright.config.ts baseURL at your live URL, remove the webServer block, and run the full suite.",
+        "**Exercise 5:** Take each production test failure and classify it: real bug, data difference, CORS, or cold start."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Wire up Git integration so every push to main auto-deploys, and open a PR to see its preview URL.",
+        "**Challenge 2:** Reproduce and fix a real CORS failure between your Vercel frontend and Flask API end to end.",
+        "**Challenge 3:** Make your E2E suite production-safe, use a dedicated test account and assertions that do not depend on exact data counts."
+      ],
+      "explorationQuestions": [
+        "When would you run E2E against a dedicated staging environment instead of real production?",
+        "How does Vercel's instant rollback work, and when would you use it?",
+        "What are the risks of running mutating (write) tests against a live production database?",
+        "How would preview deployments change the way a team reviews a frontend change?"
+      ],
+      "keyPoints": [
+        "**localhost is private:** it means \"this machine,\" so only you can reach your dev server, deployment gives the app a public URL.",
+        "**Three pillars of deployment:** a public always-on server, a production build served from it, and config pointing the frontend at the deployed API.",
+        "**Vercel:** connect a repo, and it runs npm install + npm run build, then serves the output on a global CDN with automatic HTTPS.",
+        "**vercel / vercel --prod:** the CLI creates a preview deploy and promotes it to the production URL; Git integration auto-deploys on push.",
+        "**Production env vars live in the dashboard:** .env.local is gitignored and never reaches Vercel, set NEXT_PUBLIC_API_BASE_URL in project settings.",
+        "**Point at the DEPLOYED API:** NEXT_PUBLIC_API_BASE_URL must be the public Flask API URL, never localhost (which is the user's own machine).",
+        "**NEXT_PUBLIC_ is build-time:** values are inlined when Vercel builds, change one and you must redeploy.",
+        "**Test against production:** set Playwright baseURL to the live URL and remove the webServer block so it hits the deployed site.",
+        "**Read failures, do not suppress them:** classify each as a real bug vs. an environment difference (data, CORS, cold start).",
+        "**CORS is a backend fix:** add the Vercel origin to the Flask API's allowed origins.",
+        "**A green build is not a green launch:** verify on a real device and with the E2E suite, not just the build checkmark.",
+        "**Launch is repeatable:** green build -> deploy -> set env + redeploy -> verify on devices and against production."
+      ]
+    }
+  }
+]

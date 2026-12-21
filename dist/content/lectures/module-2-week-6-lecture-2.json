@@ -1,0 +1,522 @@
+[
+  {
+    "id": "module-2-week-6-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Can We Test Flask Routes with Plain pytest?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Why naive pytest fails] -> [Part 1B: Hands-on, test client + GET test] -> [Part 2A: Testing CRUD endpoints] -> [Part 2B: Hands-on. POST, GET by ID, PUT] -> [Exercise with AI]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------------------|---------------------------------|\n| 15 min | Part 1A: Request context & the Flask test client | Theory + live demo |\n| 25 min | Part 1B: Hands-on — conftest.py + first GET test | Guided coding |\n| 10 min | Break | — |\n| 10 min | Part 2A: Testing POST, GET by ID, PUT | Theory + live demo |\n| 25 min | Part 2B: Hands-on — CRUD test suite for /products | Guided coding |\n| 25 min | Exercise with AI | Independent practice |\n| 10 min | Wrap-up & Q\\&A | Review |\n\n---\n\n## Opening: Naive pytest vs Flask Routes\n\nFrom Day 1 you know that pytest can test a plain Python function like this:\n\n```python\n# Plain function — works fine with pytest\ndef add(a, b):\n    return a + b\n\ndef test_add():\n    assert add(2, 3) == 5\n```\n\nNow suppose you want to test this Flask route directly:\n\n```python\n# app/routes.py\n@app.route('/products')\ndef get_products():\n    products = Product.query.all()\n    return jsonify([p.to_dict() for p in products]), 200\n```\n\n**Discussion (5 min):** If we just imported `get_products` and called it like a normal function in a test, what do you think would happen?\n\n> Take a guess before reading on, it might return JSON, or a list, or maybe an error.\n>\n> If you try it in a live Python shell, you'll hit this crash:\n>\n>```\n> RuntimeError: Working outside of application context.\n> ```\n>\n> Why does this happen? What does Flask need that a plain Python function doesn't?\n>\n> The insight: Flask routes need an active **request context**, information about the incoming HTTP request (headers, URL params, body) that only exists when a real (or simulated) HTTP request is being processed. Calling the function directly never creates that context.\n\n---\n\n## Recap from Day 1\n\nBefore we write endpoint tests, confirm your Day 1 foundations:\n\n1. What naming rule must a file and function follow for pytest to automatically discover them?\n2. If `assert result == 5` fails and `result` is `4`, what does pytest print?\n3. What does `@pytest.fixture` do, and why is `yield` used inside one?",
+      "learningObjectives": [
+        "Explain why calling a Flask view function directly in pytest raises a context error",
+        "Set up Flask's built-in test client via a conftest.py fixture pointing to an in-memory test database",
+        "Write endpoint tests that assert status codes and JSON response shapes",
+        "Test CRUD endpoints covering valid input (happy path) and invalid input (error cases)",
+        "Build a full test suite for a REST resource independently using AI assistance"
+      ],
+      "context": "Every professional team runs automated endpoint tests before deploying, they catch broken routes in seconds instead of minutes of manual Postman clicking. This lecture closes the gap between \"testing plain Python functions\" and \"testing a real Flask API.\"",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Flask Routes Need a Request Context",
+    "order": 2,
+    "content": {
+      "text": "## Flask's Request Lifecycle\n\nWhen a browser or Postman sends `GET /products`, Flask does a lot of work before your view function runs:\n\n1. Receives the raw HTTP request\n2. **Pushes an application context**, makes `current_app`, `g`, and the database connection available\n3. **Pushes a request context**, makes `request`, `session`, and `url_for()` available\n4. Calls your view function\n5. Pops both contexts after the response is sent\n\nWhen you call the view function directly in a test, steps 2 and 3 never happen. Flask has nowhere to put things like `request.get_json()` or `db.session`, so it raises a `RuntimeError`.\n\n## The Crash in Full\n\n```\nRuntimeError: Working outside of application context.\n\nThis typically means that you attempted to use functionality that needed\nthe current application. To solve this, set up an application context\nwith app.app_context().\n```\n\nEven wrapping the call in `with app.app_context():` is not enough, you still need a **request context** for route-level things like `request.args` or `request.get_json()`.\n\n## What We Need\n\nWe need something that:\n- Creates both the application context AND the request context\n- Lets us send a fake HTTP request with a real URL, method, and body\n- Returns the response (status code + JSON body) just like a real HTTP response\n\nThat something is the **Flask test client**.\n\n```python\n# The test client simulates HTTP requests without a real server\nclient = app.test_client()\n\nresponse = client.get('/products')\nprint(response.status_code)   # 200\nprint(response.get_json())    # [{\"id\": 1, \"name\": \"Laptop\", ...}]\n```\n\n> The test client is built into Flask, no extra package needed. It handles all the context setup and teardown automatically.\n\n## Summary\n\n| Approach | Application Context | Request Context | Works? |\n|----------|--------------------|-----------------|---------|\n| Call view function directly | no | no | no RuntimeError |\n| `with app.app_context()` only | yes | no | no Still crashes on request access |\n| Flask test client (`app.test_client()`) | yes | yes | yes Works correctly |",
+      "codeSnippets": [
+        {
+          "code": "# What happens when you try to test a Flask route directly (DON'T do this)\n\nfrom app.routes import get_products   # importing the view function\n\ndef test_get_products_WRONG():\n    result = get_products()           # calling it like a normal function\n    # CRASHES:\n    # RuntimeError: Working outside of application context.\n    assert result.status_code == 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Avoid: Naive approach, crashes immediately"
+        },
+        {
+          "code": "# The correct approach: use the Flask test client\nfrom app import create_app\n\napp = create_app({'TESTING': True})\nclient = app.test_client()\n\ndef test_get_products_CORRECT():\n    response = client.get('/products')      # sends a real simulated HTTP GET\n    assert response.status_code == 200      # check the HTTP status code\n    data = response.get_json()              # parse the JSON body\n    assert isinstance(data, list)           # confirm it's a list",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Good: Correct approach. Flask test client"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Flask Test Client: Methods & Response Object",
+    "order": 3,
+    "content": {
+      "text": "## Creating a Test Client\n\n```python\nclient = app.test_client()\n```\n\nOnce you have a client, you call methods that mirror the HTTP methods:\n\n| Method | Use |\n|--------|-----|\n| `client.get('/path')` | Sends GET request |\n| `client.post('/path', json={...})` | Sends POST with JSON body |\n| `client.put('/path', json={...})` | Sends PUT with JSON body |\n| `client.delete('/path')` | Sends DELETE request |\n\nThe `json=` parameter automatically serialises the dict to JSON and sets the `Content-Type: application/json` header, exactly what your Flask routes expect when they call `request.get_json()`.\n\n## The Response Object\n\nEvery test client method returns a `TestResponse` object. The most important attributes:\n\n| Attribute | Type | What it gives you |\n|-----------|------|-------------------|\n| `response.status_code` | `int` | HTTP status code (200, 201, 400, 404…) |\n| `response.get_json()` | `dict | list` | Parses the JSON body; returns `None` if body is not JSON |\n| `response.data` | `bytes` | Raw response body |\n| `response.headers` | `dict` | Response headers |\n\n## Typical Assertion Pattern\n\n```python\ndef test_create_product():\n    response = client.post('/products', json={\n        'name': 'Keyboard',\n        'price': 75.0,\n        'category_id': 1,\n    })\n\n    # 1. Always check the status code first\n    assert response.status_code == 201\n\n    # 2. Parse and inspect the JSON body\n    data = response.get_json()\n    assert data['name'] == 'Keyboard'\n    assert data['price'] == 75.0\n    assert 'id' in data           # server assigned a new ID\n```\n\n> Always call `response.get_json()` and assign it to a variable before making multiple assertions. Calling it twice is wasteful and can behave unexpectedly if the response stream is consumed.\n\n## Sending Headers and Query Parameters\n\n```python\n# Query parameters — appended to the URL directly\nclient.get('/products?category_id=2')\n\n# Custom headers (e.g., Authorization)\nclient.get('/products', headers={'Authorization': 'Bearer my-token'})\n```",
+      "codeSnippets": [
+        {
+          "code": "# Test client cheat sheet — common patterns\n\n# GET all\nresponse = client.get('/products')\nassert response.status_code == 200\ndata = response.get_json()\nassert isinstance(data, list)\n\n# POST — create\nresponse = client.post('/products', json={'name': 'Mouse', 'price': 25.0})\nassert response.status_code == 201\nassert response.get_json()['name'] == 'Mouse'\n\n# GET by ID\nresponse = client.get('/products/1')\nassert response.status_code == 200\nassert response.get_json()['id'] == 1\n\n# GET non-existent 404\nresponse = client.get('/products/9999')\nassert response.status_code == 404\n\n# PUT — update\nresponse = client.put('/products/1', json={'price': 30.0})\nassert response.status_code == 200\n\n# DELETE\nresponse = client.delete('/products/1')\nassert response.status_code == 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Test client, all HTTP methods at a glance"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "conftest.py: Shared Fixtures for Flask Tests",
+    "order": 4,
+    "content": {
+      "text": "## Why conftest.py?\n\nIf every test file creates its own `app = create_app()` and `client = app.test_client()`, you're duplicating setup code everywhere. pytest has a built-in solution: **conftest.py**.\n\nAny fixture defined in `conftest.py` is automatically available to every test file in the same directory (and subdirectories), no import needed.\n\n```\nproject/\n├── app/\n│   ├── __init__.py     ← create_app() lives here\n│   └── models.py\n├── tests/\n│   ├── conftest.py     ← shared fixtures\n│   ├── test_products.py\n│   └── test_categories.py\n```\n\n## The Test Database Problem\n\nYour production app connects to a real PostgreSQL database. Running tests against it would:\n- Pollute production data with test records\n- Make tests non-deterministic (test results depend on database state)\n- Make tests fail if the database is unreachable\n\n**Solution:** configure the test app to use a separate, throw-away database. SQLite's `sqlite:///:memory:` is the simplest choice, it exists only in RAM, is created fresh each test session, and disappears when the process exits.\n\n## A Standard conftest.py\n\n```python\n# tests/conftest.py\nimport pytest\nfrom app import create_app, db as _db\n\n@pytest.fixture(scope='module')\ndef app():\n    \"\"\"Flask app configured for testing — uses in-memory SQLite.\"\"\"\n    test_config = {\n        'TESTING': True,\n        'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',\n        'SQLALCHEMY_TRACK_MODIFICATIONS': False,\n    }\n    flask_app = create_app(test_config)\n\n    with flask_app.app_context():\n        _db.create_all()       # create all tables\n        yield flask_app        # run tests\n        _db.session.remove()\n        _db.drop_all()         # clean up tables after all module tests finish\n\n@pytest.fixture(scope='module')\ndef client(app):\n    \"\"\"Test client — depends on the app fixture.\"\"\"\n    return app.test_client()\n```\n\n## Understanding `scope`\n\n| Scope | Fixture created | Fixture destroyed |\n|-------|----------------|-------------------|\n| `'function'` (default) | Before each test | After each test |\n| `'module'` | Once per test file | After the last test in the file |\n| `'session'` | Once per pytest run | After all tests finish |\n\nFor the `app` fixture, `scope='module'` is usually the right balance: the Flask app and its database are created once per test file, which is fast, while each test file gets a clean starting state.\n\n> When using `scope='module'`, test functions that mutate the database (POST, PUT, DELETE) will affect later tests in the same file. Either use a unique `scope='function'` fixture that resets the database, or sequence your tests so they don't interfere. The simplest approach for this lecture: seed data in the fixture, and write read-only tests first.\n\n## Using Fixtures in Test Files\n\n```python\n# tests/test_products.py\n# No import needed — pytest picks up conftest.py automatically\n\ndef test_get_all_products(client):   # ← 'client' fixture injected by name\n    response = client.get('/products')\n    assert response.status_code == 200\n```",
+      "codeSnippets": [
+        {
+          "code": "# tests/conftest.py — complete file you will use today\n\nimport pytest\nfrom app import create_app, db as _db\nfrom app.models import Product, Category\n\n@pytest.fixture(scope='module')\ndef app():\n    flask_app = create_app({\n        'TESTING': True,\n        'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',\n        'SQLALCHEMY_TRACK_MODIFICATIONS': False,\n    })\n    with flask_app.app_context():\n        _db.create_all()\n\n        # Seed initial data so GET tests have something to read\n        cat = Category(name='Electronics')\n        _db.session.add(cat)\n        _db.session.flush()   # assigns cat.id before commit\n\n        p1 = Product(name='Laptop', price=999.0, category_id=cat.id)\n        p2 = Product(name='Mouse', price=25.0, category_id=cat.id)\n        _db.session.add_all([p1, p2])\n        _db.session.commit()\n\n        yield flask_app\n\n        _db.session.remove()\n        _db.drop_all()\n\n@pytest.fixture(scope='module')\ndef client(app):\n    return app.test_client()",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "conftest.py, app + client fixtures with seed data"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Flask Test Client Setup + Testing GET /products",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor you will wire up the Flask test client from scratch: create conftest.py with the app and client fixtures, seed two products into the in-memory database, and write your first endpoint test that asserts both the 200 status code and the shape of the JSON response.",
+      "guidanceSteps": [
+        "Step 1: Create tests/conftest.py, paste the app() and client() fixtures; confirm create_app() accepts a config dict",
+        "Step 2: Seed a Category and two Products inside the app() fixture using _db.session.add_all() + commit()",
+        "Step 3: Create tests/test_products.py, write test_get_all_products(client) asserting status_code == 200",
+        "Step 4: Add a second assert, parse the JSON with response.get_json() and confirm it's a list with len >= 1",
+        "Step 5: Add a third assert, check that the first item has the keys \"id\", \"name\", and \"price\"",
+        "Step 6: Run pytest tests/test_products.py -v and confirm the test is green; read the output together"
+      ],
+      "starterCode": "# tests/conftest.py\nimport pytest\nfrom app import create_app, db as _db\nfrom app.models import Product, Category\n\n@pytest.fixture(scope='module')\ndef app():\n    flask_app = create_app({\n        'TESTING': True,\n        'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',\n        'SQLALCHEMY_TRACK_MODIFICATIONS': False,\n    })\n    with flask_app.app_context():\n        _db.create_all()\n\n        # TODO: seed one Category and two Products here\n        # Hint: _db.session.add(obj) then _db.session.commit()\n\n        yield flask_app\n\n        _db.session.remove()\n        _db.drop_all()\n\n@pytest.fixture(scope='module')\ndef client(app):\n    return app.test_client()\n\n\n# tests/test_products.py\n\ndef test_get_all_products(client):\n    response = client.get('/products')\n\n    # TODO 1: assert status code is 200\n    # TODO 2: parse JSON and assert it is a list\n    # TODO 3: assert the first item has keys 'id', 'name', 'price'\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "response.status_code gives you the integer HTTP status code",
+        "response.get_json() returns the parsed Python object (list or dict) from the JSON body",
+        "Use isinstance(data, list) to check the top-level type",
+        "Check for keys with the \"in\" operator: assert \"id\" in data[0]",
+        "If conftest.py cannot import create_app, check that app/__init__.py defines it and that you run pytest from the project root"
+      ],
+      "expectedOutput": "$ pytest tests/test_products.py -v\n\n========================= test session starts ==========================\ncollected 1 item\n\ntests/test_products.py::test_get_all_products   PASSED   [100%]\n\n========================== 1 passed in 0.18s ==========================="
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Flask Test Client Fundamentals",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Flask Test Client Fundamentals",
+      "description": "Tests understanding of why the Flask test client is needed and how to use it correctly.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What happens when you run this test?",
+          "codeSnippet": {
+            "code": "from app.routes import get_products   # importing the view function directly\n\ndef test_products():\n    result = get_products()\n    assert result.status_code == 200",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Passes, the view function returns a Response object with status 200",
+            "Fails with AssertionError because result is None",
+            "Crashes with RuntimeError: Working outside of application context",
+            "Fails with ImportError because view functions cannot be imported"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Calling a Flask view function directly never pushes an application context. Flask cannot find the database connection or request data, so it raises RuntimeError. The test client is needed to simulate a proper HTTP request.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly sends a POST request with a JSON body using the Flask test client?",
+          "codeSnippet": {
+            "code": "# client is a Flask test client\n\n# Option A\nclient.post('/products', data={'name': 'Lamp', 'price': 40.0})\n\n# Option B\nclient.post('/products', json={'name': 'Lamp', 'price': 40.0})\n\n# Option C\nclient.post('/products', body={'name': 'Lamp', 'price': 40.0})\n\n# Option D\nclient.send('POST', '/products', payload={'name': 'Lamp', 'price': 40.0})",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Pick the correct call"
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The `json=` parameter serialises the dict to JSON and sets Content-Type: application/json automatically, exactly what Flask routes expect when they call request.get_json(). `data=` sends form-encoded data, not JSON.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "This test always crashes on the last line. What is wrong?",
+          "codeSnippet": {
+            "code": "def test_create_product(client):\n    response = client.post('/products', json={\n        'name': 'Monitor',\n        'price': 300.0,\n    })\n    assert response.status_code == 201\n    assert response.json['name'] == 'Monitor'  # line 7",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "`response.json` should be `response.get_json()`",
+            "The assert on line 6 must use `==` not `is`",
+            "You cannot chain two asserts in the same test function",
+            "The JSON key should use single quotes only"
+          ],
+          "correctAnswer": 0,
+          "explanation": "`response.json` is not a valid attribute on the Flask TestResponse object. The correct method is `response.get_json()`, which parses the body and returns a Python dict or list.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "A conftest.py fixture uses scope=\"module\". When is the fixture created and destroyed?",
+          "codeSnippet": {
+            "code": "# tests/conftest.py\nimport pytest\nfrom app import create_app, db as _db\n\n@pytest.fixture(scope='module')\ndef app():\n    flask_app = create_app({'TESTING': True, 'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:'})\n    with flask_app.app_context():\n        _db.create_all()\n        yield flask_app\n        _db.drop_all()",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Created before every test function; destroyed after every test function",
+            "Created once for the entire pytest run; destroyed when all tests finish",
+            "Created once per test file that uses it; destroyed after that file's last test",
+            "Created when pytest discovers the file; destroyed before the first test runs"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`scope=\"module\"` means the fixture is created once when the first test in a file requests it, and destroyed after the last test in that file finishes. Each test file gets its own instance.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What does this assertion verify?",
+          "codeSnippet": {
+            "code": "def test_get_all_products(client):\n    response = client.get('/products')\n    data = response.get_json()\n\n    assert isinstance(data, list)\n    assert len(data) >= 1\n    assert 'id' in data[0]\n    assert 'name' in data[0]",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Only that the endpoint returns status 200",
+            "That the response is a non-empty list and the first item has \"id\" and \"name\" keys",
+            "That every item in the list has exactly the keys \"id\" and \"name\"",
+            "That the list contains no more than one item"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The test checks: (1) the body is a JSON array, (2) the array has at least one item, (3) the first item contains \"id\" and \"name\" keys. It does not verify all items or the exact set of keys.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Testing POST Endpoints: Happy Path and Validation Errors",
+    "order": 7,
+    "content": {
+      "text": "## What Makes a Good POST Test?\n\nA POST endpoint has three distinct behaviours worth testing:\n\n| Scenario | Input | Expected |\n|----------|-------|---------|\n| Happy path | All required fields present, valid values | 201 Created + new resource in body |\n| Missing required field | A required field is absent from the body | 400 Bad Request + error message |\n| Invalid value | Field present but value violates a rule (negative price, empty name) | 400 Bad Request + specific error |\n\nTesting all three scenarios gives you confidence that the endpoint correctly handles both good and bad input.\n\n## Happy Path Test\n\n```python\ndef test_create_product_returns_201(client):\n    payload = {\n        'name': 'Webcam',\n        'price': 89.99,\n        'category_id': 1,\n    }\n    response = client.post('/products', json=payload)\n\n    assert response.status_code == 201\n\n    data = response.get_json()\n    assert data['name'] == 'Webcam'\n    assert data['price'] == 89.99\n    assert 'id' in data    # server must have assigned a new ID\n```\n\n## Missing Field Test\n\n```python\ndef test_create_product_missing_name_returns_400(client):\n    payload = {\n        # 'name' is intentionally missing\n        'price': 89.99,\n        'category_id': 1,\n    }\n    response = client.post('/products', json=payload)\n\n    assert response.status_code == 400\n\n    data = response.get_json()\n    # The error message should be informative, not a blank 400\n    assert 'name' in data.get('error', '').lower() or 'name' in str(data).lower()\n```\n\n> Testing the error message content (not just the status code) is valuable because it catches the case where the endpoint returns 400 for the wrong reason.\n\n## Invalid Value Test\n\n```python\ndef test_create_product_negative_price_returns_400(client):\n    payload = {\n        'name': 'Broken Item',\n        'price': -10.0,    # negative price — business rule violation\n        'category_id': 1,\n    }\n    response = client.post('/products', json=payload)\n\n    assert response.status_code == 400\n```\n\n## Why Test All Three?\n\nSuppose your endpoint does this:\n\n```python\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    product = Product(**data)   # bug: no validation at all\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n```\n\n- The happy path test passes (coincidentally)\n- The missing field test **fails**, it returns 201 or crashes instead of 400\n- The negative price test **fails**, it returns 201 with a negative price in the database\n\nThe validation tests are the ones that reveal the bug."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Testing GET by ID: Found and Not Found",
+    "order": 8,
+    "content": {
+      "text": "## The Two Cases for GET /resource/<id>\n\n`GET /products/<id>` is the simplest endpoint to test, it has exactly two interesting paths:\n\n| Scenario | Input | Expected |\n|----------|-------|---------|\n| Existing ID | ID that exists in the database | 200 OK + the resource object |\n| Non-existent ID | ID that has no matching row | 404 Not Found + error message |\n\n## Testing the Happy Path\n\n```python\ndef test_get_product_by_id_returns_200(client):\n    # ID 1 was seeded in conftest.py\n    response = client.get('/products/1')\n\n    assert response.status_code == 200\n\n    data = response.get_json()\n    assert data['id'] == 1\n    assert 'name' in data\n    assert 'price' in data\n```\n\n## Testing the 404 Case\n\n```python\ndef test_get_product_nonexistent_id_returns_404(client):\n    response = client.get('/products/9999')   # ID 9999 does not exist\n\n    assert response.status_code == 404\n\n    data = response.get_json()\n    # Good APIs always return an error message with 4xx responses\n    assert 'error' in data or 'message' in data\n```\n\n> Use an obviously large ID like `9999` rather than `0` or `-1`. Your endpoint might reject negative IDs with a 400 (invalid parameter) rather than a 404 (not found), and both are valid designs. Using 9999 unambiguously targets the \"record exists but isn't in the database\" case.\n\n## Connecting Test Data to Test Assertions\n\nYour test assertions must match your seed data. If conftest.py seeded:\n\n```python\np1 = Product(name='Laptop', price=999.0, category_id=cat.id)\n```\n\nThen in your test you can rely on:\n- `client.get('/products/1')` will return the Laptop\n- `data['name'] == 'Laptop'`\n- `data['price'] == 999.0`\n\n> Seeding deterministic data in conftest.py (specific names, prices) lets your assertions be specific. If tests rely on randomly generated data, assertions become vague and can mask bugs."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Testing PUT and DELETE Endpoints",
+    "order": 9,
+    "content": {
+      "text": "## Testing PUT /resource/<id>\n\nA PUT test typically checks three things:\n1. The response status is `200`\n2. The response body reflects the updated values\n3. A follow-up GET confirms the change persisted\n\n```python\ndef test_update_product_returns_200(client):\n    updated = {'price': 850.0}\n    response = client.put('/products/1', json=updated)\n\n    assert response.status_code == 200\n    data = response.get_json()\n    assert data['price'] == 850.0      # updated value returned in body\n    assert data['id'] == 1             # same resource — ID unchanged\n\ndef test_update_nonexistent_product_returns_404(client):\n    response = client.put('/products/9999', json={'price': 1.0})\n    assert response.status_code == 404\n```\n\n## Testing DELETE /resource/<id>\n\n```python\ndef test_delete_product_returns_200(client):\n    # Create a product specifically for deletion — don't delete seeded data\n    create_response = client.post('/products', json={\n        'name': 'Disposable Item',\n        'price': 1.0,\n        'category_id': 1,\n    })\n    new_id = create_response.get_json()['id']\n\n    # Delete it\n    delete_response = client.delete(f'/products/{new_id}')\n    assert delete_response.status_code == 200\n\n    # Confirm it is gone\n    get_response = client.get(f'/products/{new_id}')\n    assert get_response.status_code == 404\n```\n\n> When testing DELETE, create a fresh resource in the same test rather than deleting seeded data. If you delete a seeded record (e.g., ID 1), every test that runs afterward and relies on that record will break, this is the \"test pollution\" problem.\n\n## Test Isolation Checklist\n\n| Rule | Why |\n|------|-----|\n| Never delete seeded data in a test | Later tests depend on it |\n| Never hardcode a newly created resource's ID | The ID is assigned by the database and may vary |\n| Use the ID from the create response | `new_id = create_response.get_json()['id']` |\n| Order read tests before write tests in a file | Reads rely on seed data; writes change state |"
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Complete CRUD Test Suite for /products",
+    "order": 10,
+    "content": {
+      "instructions": "Together with the instructor you will extend tests/test_products.py to cover all CRUD operations on the /products endpoints: POST (valid and invalid), GET /products/<id> (found and not found), and PUT /products/<id> (valid update). By the end you will have a suite of 8 tests, all green, that would catch any regressions in the products API.",
+      "guidanceSteps": [
+        "Step 1: Add test_create_product_returns_201. POST with valid payload, assert 201 and check \"id\" in response",
+        "Step 2: Add test_create_product_missing_name_returns_400. POST without \"name\", assert 400",
+        "Step 3: Add test_create_product_negative_price_returns_400. POST with price=-10.0, assert 400",
+        "Step 4: Add test_get_product_by_id_returns_200. GET /products/1, assert 200 and correct name matches seed",
+        "Step 5: Add test_get_product_nonexistent_returns_404. GET /products/9999, assert 404",
+        "Step 6: Add test_update_product_returns_200. PUT /products/2 with new price, assert 200 and updated price in response",
+        "Step 7: Run pytest tests/test_products.py -v, read each PASSED line and confirm the test name describes the behaviour",
+        "Step 8: If any test fails, read the AssertionError output together and decide whether the test or the endpoint has the bug"
+      ],
+      "starterCode": "# tests/test_products.py\n# conftest.py already provides the 'client' fixture\n\n# ─── GET all products ────────────────────────────────────────────────\ndef test_get_all_products(client):\n    response = client.get('/products')\n    assert response.status_code == 200\n    data = response.get_json()\n    assert isinstance(data, list)\n    assert len(data) >= 1\n    assert 'id' in data[0]\n\n\n# ─── POST /products ──────────────────────────────────────────────────\ndef test_create_product_returns_201(client):\n    # TODO: POST a valid product payload\n    # Assert: status_code == 201, 'id' in data, data['name'] matches payload\n    pass\n\n\ndef test_create_product_missing_name_returns_400(client):\n    # TODO: POST without the 'name' field\n    # Assert: status_code == 400\n    pass\n\n\ndef test_create_product_negative_price_returns_400(client):\n    # TODO: POST with price = -10.0\n    # Assert: status_code == 400\n    pass\n\n\n# ─── GET /products/<id> ──────────────────────────────────────────────\ndef test_get_product_by_id_returns_200(client):\n    # TODO: GET /products/1 (seeded as 'Laptop' in conftest.py)\n    # Assert: status_code == 200, data['id'] == 1, data['name'] == 'Laptop'\n    pass\n\n\ndef test_get_product_nonexistent_returns_404(client):\n    # TODO: GET /products/9999\n    # Assert: status_code == 404\n    pass\n\n\n# ─── PUT /products/<id> ──────────────────────────────────────────────\ndef test_update_product_returns_200(client):\n    # TODO: PUT /products/2 with {'price': 19.99}\n    # Assert: status_code == 200, data['price'] == 19.99\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "For the POST tests, use client.post('/products', json={...}), remember the json= keyword",
+        "Seeded product IDs: ID 1 = Laptop (999.0), ID 2 = Mouse (25.0), as defined in conftest.py",
+        "After a PUT, call response.get_json() and check the price in the returned object",
+        "If a test returns 500 instead of 400, the endpoint is crashing rather than validating, fix the endpoint's error handling",
+        "Run pytest -v to see all test names; run pytest -x to stop at the first failure while debugging"
+      ],
+      "expectedOutput": "$ pytest tests/test_products.py -v\n\n========================= test session starts ==========================\ncollected 7 items\n\ntests/test_products.py::test_get_all_products                    PASSED\ntests/test_products.py::test_create_product_returns_201          PASSED\ntests/test_products.py::test_create_product_missing_name_returns_400   PASSED\ntests/test_products.py::test_create_product_negative_price_returns_400 PASSED\ntests/test_products.py::test_get_product_by_id_returns_200       PASSED\ntests/test_products.py::test_get_product_nonexistent_returns_404 PASSED\ntests/test_products.py::test_update_product_returns_200          PASSED\n\n========================== 7 passed in 0.21s ==========================="
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Flask Endpoint Testing Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Flask Endpoint Testing Mastery",
+      "description": "Tests understanding of writing and interpreting endpoint tests for all CRUD operations.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "This test is supposed to verify a product was created. What is the problem?",
+          "codeSnippet": {
+            "code": "def test_create_product(client):\n    response = client.post('/products', json={\n        'name': 'Headphones',\n        'price': 120.0,\n        'category_id': 1,\n    })\n    assert response.status_code == 200   # line 7",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "The test is correct. POST should return 200",
+            "Line 7 should assert status_code == 201 because POST creates a new resource",
+            "The json= parameter should be body= for POST requests",
+            "You need to call response.get_json() before the assert"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A successful POST that creates a new resource should return 201 Created, not 200 OK. 200 means \"OK, nothing special happened\", 201 signals that a new record was written. Asserting 200 lets a misconfigured endpoint slip through.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "A DELETE test deletes product with ID 1. What is the risk of this design?",
+          "codeSnippet": {
+            "code": "# tests/test_products.py\n\ndef test_get_product_by_id(client):\n    response = client.get('/products/1')\n    assert response.status_code == 200      # relies on ID 1 existing\n\ndef test_delete_product(client):\n    response = client.delete('/products/1') # deletes the seeded product\n    assert response.status_code == 200\n\ndef test_get_deleted_product(client):\n    response = client.get('/products/1')\n    assert response.status_code == 404",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "No risk, pytest runs tests in file order so this is safe",
+            "test_get_product_by_id will fail if it runs after test_delete_product",
+            "DELETE always returns 204, not 200, so the assert is always wrong",
+            "You cannot send GET and DELETE to the same path in the same test file"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Deleting seeded data (ID 1) in one test breaks any later test that reads from that ID. The fix: create a throwaway resource with POST inside the delete test and delete that instead.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "This test is meant to verify the 404 behaviour but it always passes incorrectly. Why?",
+          "codeSnippet": {
+            "code": "def test_product_not_found(client):\n    response = client.get('/products/9999')\n    data = response.get_json()\n    assert data is not None          # this assertion is the problem",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the weak assertion"
+          },
+          "options": [
+            "get_json() always returns None on a 404 response",
+            "The assertion only checks that the body is not None, it never checks the status code is 404",
+            "The URL /products/9999 is invalid syntax",
+            "data is not None is not valid Python, should be data != None"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A Flask endpoint that returns a 404 with an error JSON body will still pass this test, `data is not None` is trivially true. The test must assert `response.status_code == 404` to actually verify the 404 behaviour.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "After a PUT request, which additional assertion would give the strongest confidence that the update persisted?",
+          "codeSnippet": {
+            "code": "def test_update_product(client):\n    response = client.put('/products/2', json={'price': 19.99})\n    assert response.status_code == 200\n    assert response.get_json()['price'] == 19.99\n\n    # Which assertion below gives the STRONGEST extra confidence?\n    # Option A\n    assert response.status_code == 200  # repeat the status check\n\n    # Option B\n    follow_up = client.get('/products/2')\n    assert follow_up.get_json()['price'] == 19.99\n\n    # Option C\n    assert isinstance(response.get_json(), dict)\n\n    # Option D\n    assert response.get_json()['id'] == 2",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A follow-up GET request (Option B) confirms the change actually persisted in the database, not just that the PUT response reflected the new value. An endpoint could return the new value in the response without committing it to the database. The subsequent GET catches that bug.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "How many tests will pytest collect and run from this file?",
+          "codeSnippet": {
+            "code": "# tests/test_products.py\n\ndef test_get_all(client):\n    assert client.get('/products').status_code == 200\n\ndef check_create(client):               # no test_ prefix\n    assert client.post('/products', json={}).status_code == 400\n\ndef test_delete_nonexistent(client):\n    assert client.delete('/products/9999').status_code == 404\n\nclass TestProductUpdate:                # class but no Test prefix usage needed\n    def test_update_price(self, client):\n        assert client.put('/products/1', json={'price': 5.0}).status_code == 200",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "4 tests",
+            "3 tests",
+            "2 tests",
+            "1 test"
+          ],
+          "correctAnswer": 1,
+          "explanation": "pytest collects `test_get_all`, `test_delete_nonexistent`, and `TestProductUpdate::test_update_price`, 3 tests. `check_create` is skipped because it does not start with `test_`.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why does the conftest.py fixture use `sqlite:///:memory:` instead of the production PostgreSQL URL?",
+          "codeSnippet": {
+            "code": "# tests/conftest.py\n@pytest.fixture(scope='module')\ndef app():\n    flask_app = create_app({\n        'TESTING': True,\n        'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:', # why?\n    })\n    with flask_app.app_context():\n        _db.create_all()\n        yield flask_app\n        _db.drop_all()",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Flask test client only works with SQLite, not PostgreSQL",
+            "The in-memory database is created and destroyed per test run, keeping tests isolated from production data and from each other",
+            "SQLite is faster than PostgreSQL for all read operations",
+            "PostgreSQL requires a running server and SQLAlchemy cannot connect during tests"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An in-memory SQLite database starts empty, is controlled entirely by the test suite, and disappears when the process exits. This guarantees test isolation: no production data is polluted, and tests are not affected by data left over from previous runs.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise: Full Test Suite for Category Endpoints",
+    "order": 12,
+    "content": {
+      "problemStatement": "Your Flask API has a complete set of Category endpoints (GET all, GET by ID, POST, PUT, DELETE) alongside the Products endpoints you tested in the hands-on sessions.\n\nYour task is to write a full test suite for the Category resource in a new file `tests/test_categories.py`. The conftest.py fixtures (app and client) are already available, you do not need to modify them.\n\nFor each CRUD operation, write at least **two test cases**: one happy path (valid input, expected success response) and one error case (invalid or missing input, expected error response). After writing the tests, run the suite. If a test fails, read the pytest output carefully and decide whether the bug is in your test assertion or in the endpoint itself, fix whichever is wrong.\n\n**Use AI to help you structure your tests, understand error messages, and refine your assertions, but write the test logic yourself and verify each test makes sense before running it.**",
+      "requirements": [
+        "Create tests/test_categories.py using the existing conftest.py client fixture",
+        "Write test_get_all_categories, assert 200 and a list response",
+        "Write test_get_category_by_id, assert 200 and correct data for a seeded category ID",
+        "Write test_get_category_nonexistent_returns_404, assert 404 for a large non-existent ID",
+        "Write test_create_category_returns_201. POST valid name, assert 201 and \"id\" in response",
+        "Write test_create_category_missing_name_returns_400. POST without \"name\", assert 400",
+        "Write test_update_category_returns_200. PUT with new name, assert 200 and updated name in response body",
+        "Write test_update_category_nonexistent_returns_404. PUT to non-existent ID, assert 404",
+        "Write test_delete_category_removes_it, create a throwaway category, delete it, confirm 404 on follow-up GET",
+        "All 9+ tests must be green when you run pytest tests/test_categories.py -v"
+      ],
+      "starterCode": "# tests/test_categories.py\n# The 'client' fixture is available from tests/conftest.py automatically\n\n# ─── GET /categories ─────────────────────────────────────────────────\ndef test_get_all_categories(client):\n    # TODO: GET /categories assert 200 and list response\n    pass\n\n\ndef test_get_category_by_id(client):\n    # TODO: GET /categories/1 assert 200 and correct data\n    # Hint: category with ID 1 was seeded in conftest.py as 'Electronics'\n    pass\n\n\ndef test_get_category_nonexistent_returns_404(client):\n    # TODO: GET /categories/9999 assert 404\n    pass\n\n\n# ─── POST /categories ────────────────────────────────────────────────\ndef test_create_category_returns_201(client):\n    # TODO: POST {'name': 'Furniture'} assert 201 and 'id' in response\n    pass\n\n\ndef test_create_category_missing_name_returns_400(client):\n    # TODO: POST {} (empty body) assert 400\n    pass\n\n\n# ─── PUT /categories/<id> ────────────────────────────────────────────\ndef test_update_category_returns_200(client):\n    # TODO: PUT /categories/1 with {'name': 'Consumer Electronics'} assert 200\n    pass\n\n\ndef test_update_category_nonexistent_returns_404(client):\n    # TODO: PUT /categories/9999 assert 404\n    pass\n\n\n# ─── DELETE /categories/<id> ─────────────────────────────────────────\ndef test_delete_category_removes_it(client):\n    # TODO:\n    # 1. POST a new throwaway category\n    # 2. DELETE it using the ID from the create response\n    # 3. GET the deleted ID and assert 404\n    pass",
+      "language": "python",
+      "aiMode": "with-ai",
+      "hideEditor": true,
+      "hints": [
+        "All Category endpoints follow the same pattern as Product endpoints, just change the URL from /products to /categories",
+        "Category only needs a \"name\" field; the valid payload for POST is just {\"name\": \"Furniture\"}",
+        "For the DELETE test, capture the new category's ID from the POST response: new_id = create_resp.get_json()['id']",
+        "If an endpoint returns 500 instead of 400, there is a missing validation in the route, add a check for the missing field and return jsonify({\"error\": \"name is required\"}), 400",
+        "Ask AI to explain a specific failing test message if you are unsure whether the test or the endpoint is wrong"
+      ],
+      "expectedOutput": "$ pytest tests/test_categories.py -v\n\n========================= test session starts ==========================\ncollected 9 items\n\ntests/test_categories.py::test_get_all_categories                  PASSED\ntests/test_categories.py::test_get_category_by_id                  PASSED\ntests/test_categories.py::test_get_category_nonexistent_returns_404 PASSED\ntests/test_categories.py::test_create_category_returns_201         PASSED\ntests/test_categories.py::test_create_category_missing_name_returns_400 PASSED\ntests/test_categories.py::test_update_category_returns_200         PASSED\ntests/test_categories.py::test_update_category_nonexistent_returns_404 PASSED\ntests/test_categories.py::test_delete_category_removes_it          PASSED\n\n========================== 9 passed in 0.25s ==========================="
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You now have the two skills every backend developer needs to ship with confidence: you can write plain unit tests for utility functions (Day 1), and you can write endpoint tests that simulate real HTTP traffic against your Flask API without running a server (Day 2). Together, these form the test suite that protects your codebase as it grows.",
+      "reviewQuestions": [
+        "Why does calling a Flask view function directly in a test raise RuntimeError?",
+        "What does the Flask test client provide that a direct function call does not?",
+        "What two things should every conftest.py fixture for Flask testing set up?",
+        "What is the difference between scope=\"function\" and scope=\"module\" on a pytest fixture?",
+        "Why do we use sqlite:///:memory: instead of the production PostgreSQL URL in tests?",
+        "For a POST endpoint, what are the three test scenarios worth covering?",
+        "What HTTP status code should a successful POST return, and why is it different from 200?",
+        "Why should a DELETE test create its own throwaway resource rather than deleting seeded data?",
+        "What is the purpose of a follow-up GET after a PUT test?",
+        "If a test fails with AssertionError: assert 500 == 400, what does that tell you about the endpoint?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a conftest.py fixture with scope=\"function\" that resets the database between tests, then rewrite the CRUD tests to be fully independent of each other.",
+        "**Exercise 2:** Extend the products test suite to cover DELETE, create a throwaway product, delete it, and assert 404 on a follow-up GET.",
+        "**Exercise 3:** Add a test for GET /products?category_id=1 (filtered by category), assert the response only contains products belonging to that category.",
+        "**Exercise 4:** Write a test that posts a product with an empty string for the name (name=\"\") and verifies the endpoint returns 400 rather than silently creating a nameless product.",
+        "**Exercise 5:** Run the full test suite with pytest --tb=short and interpret each failure line, identify whether each failure is a test bug or an endpoint bug."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Refactor conftest.py to use a scope=\"function\" db fixture that wraps each test in a transaction and rolls it back after, so tests are completely isolated without recreating tables each time.",
+        "**Challenge 2:** Write a parameterized test using @pytest.mark.parametrize that tests POST /products with multiple invalid payloads (missing name, negative price, zero price, empty string name) in a single test function.",
+        "**Challenge 3:** Add a test for an endpoint that requires authentication (e.g., a JWT token in the Authorization header), mock the token in conftest.py and confirm protected routes return 401 when the header is missing.",
+        "**Challenge 4:** Integrate your test suite into a GitHub Actions workflow, write a .github/workflows/test.yml that runs pytest on every push to main and fails the CI check if any test fails."
+      ],
+      "explorationQuestions": [
+        "What would happen to your tests if you changed a column name in your SQLAlchemy model without updating the to_dict() method?",
+        "How would you test a Flask endpoint that calls an external payment API, would you want the test to actually call the payment API, or simulate it?",
+        "What is the difference between unit testing an endpoint and integration testing an endpoint, does our approach today qualify as one, both, or neither?",
+        "If your test suite takes 10 minutes to run, what strategies could you use to make it faster without sacrificing coverage?",
+        "What would a test coverage report tell you, and how would you generate one with pytest?"
+      ],
+      "keyPoints": [
+        "**Flask request context:** Flask view functions need an active application context and request context to run, calling them directly crashes with RuntimeError.",
+        "**Flask test client:** `app.test_client()` simulates HTTP requests, sets up all required contexts, and returns a response object, no real server needed.",
+        "**conftest.py:** A special pytest file where shared fixtures are defined; any test file in the same directory can use those fixtures without importing them.",
+        "**scope parameter:** Controls fixture lifetime, `\"function\"` recreates it for every test, `\"module\"` creates it once per file, `\"session\"` once per run.",
+        "**In-memory SQLite:** `sqlite:///:memory:` gives each test run a clean, isolated database that cannot pollute production data.",
+        "**status_code first:** Always assert the HTTP status code before inspecting the JSON body, a wrong status code means the body probably has an error message, not the expected data.",
+        "**201 vs 200:** POST that creates a resource should return 201 Created; 200 is for generic success responses.",
+        "**Three POST cases:** Valid input -> 201, missing required field -> 400, invalid value -> 400.",
+        "**GET by ID cases:** Existing ID -> 200, non-existent ID -> 404, use a large ID like 9999 to reliably target the not-found path.",
+        "**Test isolation for DELETE:** Create a throwaway resource in the test, delete that, never delete seeded data that other tests depend on.",
+        "**Follow-up GET after PUT:** Confirms the change was committed to the database, not just reflected in the response body.",
+        "**Test name as documentation:** `test_create_product_missing_name_returns_400` tells you exactly what it tests, good names make failures self-explanatory."
+      ]
+    }
+  }
+]

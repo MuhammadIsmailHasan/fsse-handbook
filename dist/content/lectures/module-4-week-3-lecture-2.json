@@ -1,0 +1,567 @@
+[
+  {
+    "id": "module-4-week-3-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Which Pages Are Still Missing?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 3 Hours; **Format:** Part 1A: What Exists vs What Is Left -> Part 1B: Server vs Client Components & Composing Shared UI -> Part 2A: Hooks, Optimistic Updates & Debounce -> Part 2B: Three Independent Builds\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------------------------------------------------|---------------------|\n| 25 min | Part 1A: Inventory the frontend + establish the build order | Theory + live demo |\n| 25 min | Part 1B: Server vs Client Components, composing BaseModal & BaseButton | Theory + demo |\n| 10 min | Break | — |\n| 20 min | Part 2A: Custom hooks, optimistic updates & revert, polling, debounce | Theory + walkthrough|\n| 30 min | Part 2B: Dashboard, Board Detail & CardDetailModal (Exercise 1) | Independent build |\n| 25 min | Part 2B: MyTasksPage & ProfilePage (Exercise 2) | Independent build |\n| 30 min | Part 2B: Drag-and-drop, Notifications & Advanced Search (Exercise 3) | Independent build |\n| 15 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): open the frontend and inventory what exists\n\nOpen the Next.js frontend from Week 2. The reusable pieces are already there, you generated them earlier:\n\n```text\nALREADY BUILT (Week 2)                       STILL MISSING (today)\n────────────────────────────────────         ────────────────────────────────────\nBoardCard.tsx        (card tile)             app/page.tsx              ← Dashboard\nColumnHeader.tsx     (column title)          app/boards/[id]/page.tsx  ← Board Detail\nAddCardForm.tsx      (new-card input)        CardDetailModal.tsx       ← card + comments\nCommentList.tsx      (renders comments)      app/my-tasks/page.tsx     ← my assigned cards\nAuthContext          (currentUser stub)      app/profile/page.tsx      ← user settings\nBaseModal.tsx        (shared modal shell)    hooks/useDragAndDrop.ts    ← advanced\nBaseButton.tsx       (shared button)         hooks/useNotifications.ts  ← advanced\n                                             SearchBar.tsx              ← advanced\n```\n\nNow open `design.md` and read the UI specs section. Every page above maps to a spec. The components on the left are *Lego bricks*, today you assemble them into pages, you do not rebuild them.\n\n**Discussion (5 min):** You could ask Kiro to \"build all the pages.\" Why is it better to build them in dependency order. Dashboard -> Board Detail -> Card Detail Modal -> My Tasks -> Profile, so each page reuses what the previous one proved?\n\n### The build order you will follow all lecture\n\n```text\nDashboard (list of boards)\n   → Board Detail (Kanban view: columns + cards)\n      → Card Detail Modal (the card + its comments)\n         → My Tasks (cards assigned to me)\n            → Profile (update name + email)\n               → Advanced: drag-and-drop, notifications, search\n```\n\n### Recap: connecting to your journey\n- Lecture 1: you finished the **backend**, every Blueprint generated, reviewed, and tested.\n- Today: you build the **frontend** that consumes those endpoints, then layer on the advanced features (drag-and-drop, polling notifications, debounced search).",
+      "learningObjectives": [
+        "Inventory the existing components and identify the five missing pages, then order them by dependency before generating any with Kiro",
+        "Generate Server Components that fetch from the Flask API and Client Components (\"use client\") for interactivity, composing BaseModal.tsx and BaseButton.tsx instead of rebuilding them",
+        "Generate a CardDetailModal that composes CommentList.tsx and posts to POST /api/cards/<id>/comments, plus a Profile form with controlled useState inputs, a success toast, and inline error handling",
+        "Generate hooks/useDragAndDrop.ts with optimistic local-state updates that revert on a Flask API error, verified by simulating an error",
+        "Generate hooks/useNotifications.ts (30s polling) and SearchBar.tsx (300ms debounce) that keep all logic in the custom hook and only rendering in the component"
+      ],
+      "context": "This is the day the app becomes usable. The backend works; now you wire a real interface to it. You are not learning a brand-new Kiro skill, you run the same generate -> review -> fix loop, but the review checklist changes: Server vs Client Component, composes shared UI, logic-in-hook. By the end you will have five pages and three advanced features generated, reviewed against guidelines/frontend.md, and rendering against mock data.",
+      "estimatedDuration": 180
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Assemble Pages From Bricks You Already Have",
+    "order": 2,
+    "content": {
+      "text": "## A page is composition, not creation\n\nWeek 2 left you with a box of bricks: `BoardCard.tsx`, `ColumnHeader.tsx`, `AddCardForm.tsx`, `CommentList.tsx`, the shared `BaseModal.tsx` and `BaseButton.tsx`, and an `AuthContext` holding the current user. Today's pages are **arrangements of those bricks**, plus the data to feed them.\n\nWhen you prompt Kiro for a page, your first job is to name the bricks it should compose. A good prompt says *\"render a grid of `BoardCard` components\"*, not *\"render some cards\"*. Naming the existing component stops Kiro from inventing a second, slightly-different card.\n\n## The five missing pages and what each composes\n\n| Page | File | Composes | Data source |\n| ---- | ---- | -------- | ----------- |\n| Dashboard | `app/page.tsx` | grid of `BoardCard` | `GET /api/boards` |\n| Board Detail | `app/boards/[id]/page.tsx` | `ColumnHeader` + `BoardCard` | `GET /api/boards/<id>` (columns + cards) |\n| Card Detail Modal | `CardDetailModal.tsx` | `BaseModal` + `CommentList` + `BaseButton` | `POST /api/cards/<id>/comments` |\n| My Tasks | `app/my-tasks/page.tsx` | flat list of `BoardCard`, grouped by board | `GET /api/cards?assignee=me` |\n| Profile | `app/profile/page.tsx` | form + `BaseButton` | `PATCH /api/users/me` |\n\n## Why dependency order matters\n\nYou build **Dashboard -> Board Detail -> Card Detail Modal -> My Tasks -> Profile** because each page leans on a pattern the previous one established:\n\n- **Dashboard** is the simplest fetch-and-map, it proves your data-fetching shape once.\n- **Board Detail** reuses that shape but nests it (columns containing cards), and it is where you *open* the modal.\n- **Card Detail Modal** depends on Board Detail existing (something has to open it) and is the richest interactive piece, comments.\n- **My Tasks** is Board Detail's fetch with a different query, almost free once Board Detail exists.\n- **Profile** is a standalone form; build it last so it does not block the core flow.\n\n**Build order is risk order.** Generate the page that *unblocks the most other work* first. If Board Detail is broken, the modal, My Tasks, and drag-and-drop are all blocked behind it.\n\n**Do not ask for \"all the pages\" in one prompt.** A five-page mega-generation hides which page introduced a bug and copies any bad pattern (a rebuilt card, a wrong fetch) into all five at once. One page, reviewed and committed, then the next.",
+      "codeSnippets": [
+        {
+          "code": "## UI Pages\n\n### Dashboard (app/page.tsx)\n- Server Component. Fetches GET /api/boards.\n- Renders a responsive grid of BoardCard components.\n- Each BoardCard links to /boards/<id>.\n\n### Board Detail (app/boards/[id]/page.tsx)\n- Server Component. Fetches the board with its columns and cards.\n- Renders ColumnHeader per column; BoardCard per card inside its column.\n- Clicking a card opens CardDetailModal.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "design.md. UI Pages section (read before prompting Kiro)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Server Components Fetch, Client Components Interact",
+    "order": 3,
+    "content": {
+      "text": "## The single most important frontend decision: who runs where\n\nNext.js App Router components are **Server Components by default**. They run on the server, can `await` a fetch directly, and ship zero JavaScript for that logic to the browser. The moment a component needs state, an event handler, or a browser API, it must opt into the client with the `\"use client\"` directive at the top of the file.\n\n| | Server Component (default) | Client Component (`\"use client\"`) |\n| --- | --- | --- |\n| Marker | *(none — it is the default)* | `\"use client\"` on line 1 |\n| Can `await fetch(...)` directly | yes yes | use `useEffect` / an event |\n| `useState` / `useEffect` | no no | yes yes |\n| `onClick` / `onChange` | no no | yes yes |\n| Good for | data fetching, layout, lists | modals, forms, drag-and-drop |\n\nMap this onto today's pages:\n\n| File | Type | Why |\n| ---- | ---- | --- |\n| `app/page.tsx` | Server Component | fetch boards, render grid |\n| `app/boards/[id]/page.tsx` | Server Component | fetch board, render columns |\n| `app/my-tasks/page.tsx` | Server Component | fetch my cards |\n| `CardDetailModal.tsx` | `\"use client\"` | open/close, comment input, submit |\n| `app/profile/page.tsx` | `\"use client\"` | controlled form inputs, toast |\n\n**The classic mistake:** putting `useState` in a Server Component. Next.js throws *\"useState is not a function\"* / *\"You're importing a component that needs useState...\"*. The fix is one line: add `\"use client\"`, but only on the leaf that truly needs interactivity, so the rest of the page stays server-rendered.\n\n## Compose the shared shell: never rebuild it\n\n`BaseModal.tsx` and `BaseButton.tsx` already exist in shared components. Every modal opens inside `BaseModal`; every primary action uses `BaseButton`. This is not a style preference, it is how the app stays consistent and how one fix (a focus trap, a disabled state) lands everywhere at once.\n\n`CardDetailModal` is built from shared pieces:\n\n- `<BaseModal>`: the shared shell (overlay, close, focus trap)\n  - the card title, description, assignee, and due date\n  - `<CommentList comments={comments} />`, which receives comments as props\n  - a comment input and `<BaseButton>Post</BaseButton>`, the shared button\n\n**Note:** When you prompt Kiro, say it explicitly: *\"Use `BaseModal` from shared components for the shell and `BaseButton` for the submit button. `CommentList` already exists, pass it the comments as a prop; do not re-implement comment rendering.\"* That one sentence is the difference between a clean compose and three duplicate components.",
+      "codeSnippets": [
+        {
+          "code": "// app/boards/[id]/page.tsx — Server Component (NO \"use client\")\n// Runs on the server; awaits the Flask API directly.\nexport default async function BoardDetailPage({ params }: { params: { id: string } }) {\n  const res = await fetch(`${process.env.API_URL}/api/boards/${params.id}`, {\n    cache: 'no-store',\n  });\n  const { data: board } = await res.json();\n\n  return (\n    <main className=\"flex gap-4 overflow-x-auto p-6\">\n      {board.columns.map((col) => (\n        <section key={col.id} className=\"w-72 shrink-0\">\n          <ColumnHeader title={col.title} count={col.cards.length} />\n          {col.cards.map((card) => (\n            <BoardCard key={card.id} card={card} />\n          ))}\n        </section>\n      ))}\n    </main>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "Server Component, fetch + compose existing components"
+        },
+        {
+          "code": "\"use client\"; // CardDetailModal is interactive Client Component\nimport { useState } from 'react';\n\nexport function CardDetailModal({ card, comments, onClose }) {\n  const [body, setBody] = useState('');\n\n  async function postComment() {\n    // POST the comment to /api/cards/<id>/comments, then clear the input\n    setBody('');\n  }\n\n  return (\n    <BaseModal onClose={onClose} title={card.title}>\n      <p>{card.description}</p>\n      <CommentList comments={comments} />\n      <textarea value={body} onChange={(e) => setBody(e.target.value)} />\n      <BaseButton onClick={postComment}>Post</BaseButton>\n    </BaseModal>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "CardDetailModal, \"use client\", composes BaseModal + CommentList + BaseButton"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Rule Kiro Must Follow: Logic in the Hook, Rendering in the Component",
+    "order": 4,
+    "content": {
+      "text": "## Your frontend steering guideline\n\n`guidelines/frontend.md` states one rule that the advanced features live or die by:\n\n> **All logic lives in a custom hook (`hooks/useXxx.ts`). The component only renders.**\n\nA component that fetches, polls, debounces, *and* draws JSX is untestable and unreusable. Split it:\n\n- **`hooks/useNotifications.ts`** owns the polling timer, the fetch, and the unread count. It returns `{ notifications, unreadCount }`.\n- **`NotificationBell.tsx`** calls the hook and renders a bell with a badge. It contains **no `setInterval`, no `fetch`**, only markup.\n\n| Logic in the hook (correct) | Logic in the component (wrong) |\n| --------------------------- | ------------------------------ |\n| `hooks/useNotifications.ts` holds `setInterval`, `fetch`, and state | `NotificationBell.tsx` holds `setInterval`, `fetch`, state, and JSX |\n| `NotificationBell.tsx` calls `const { unreadCount } = useNotifications()` and returns `<Bell badge={unreadCount} />` | Everything is tangled in one file, so you cannot test the polling without rendering the bell |\n\n## The three advanced features: all the same shape\n\n| Feature | Hook (logic) | Component (render) | Hard part |\n| ------- | ------------ | ------------------ | --------- |\n| Drag & drop | `hooks/useDragAndDrop.ts` | the board columns | **optimistic update + revert on error** |\n| Notifications | `hooks/useNotifications.ts` | `NotificationBell.tsx` | **poll every 30s, clean up the timer** |\n| Search | logic inside `SearchBar.tsx`'s hook | `SearchBar.tsx` | **debounce input 300ms** |\n\n**Two cleanup traps Kiro often misses:**\n1. A `setInterval` with no `clearInterval` in the `useEffect` cleanup -> the timer keeps firing after the component unmounts (a memory leak and duplicate requests).\n2. A debounce `setTimeout` with no `clearTimeout` on the next keystroke -> every keystroke fires its own delayed request instead of just the last one.\n\nWhen you review Kiro's output, the **`return () => clearInterval(...)`** / **`clearTimeout(...)`** lines are the first thing to look for.\n\n The review you write for Exercise 3 is literally: *\"Does the logic live in the hook? Does the component only render? Is the timer cleaned up?\"*, straight from `guidelines/frontend.md`.",
+      "codeSnippets": [
+        {
+          "code": "# guidelines/frontend.md (excerpt)\n\n## Hooks vs Components\n- All stateful logic (fetching, polling, debouncing, drag state) lives in a\n  custom hook under hooks/.\n- Components import the hook and render its return value. No setInterval,\n  setTimeout, or fetch directly in a component body.\n- Every timer (setInterval/setTimeout) must be cleared in the effect cleanup.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "guidelines/frontend.md, the rule you review against"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-5",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Components, Composition & the Hook Rule",
+    "order": 5,
+    "content": {
+      "title": "Mid-Lecture Quiz: Components, Composition & the Hook Rule",
+      "description": "Tests Server vs Client Components, composing shared UI, and the logic-in-the-hook frontend guideline.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "This Dashboard page fails to build. What is wrong?",
+          "codeSnippet": {
+            "code": "// app/page.tsx\nimport { useState } from 'react';\n\nexport default async function Dashboard() {\n  const [open, setOpen] = useState(false);\n  const res = await fetch(`${process.env.API_URL}/api/boards`);\n  const { data: boards } = await res.json();\n  return <div>{boards.map((b) => <BoardCard key={b.id} board={b} />)}</div>;\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "fetch cannot be awaited in a page component",
+            "It uses useState in a Server Component, either remove the state or add \"use client\" (but then it cannot be async)",
+            "BoardCard must be imported with \"use client\"",
+            "process.env.API_URL is not allowed on the server"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A Server Component (the App Router default) can await fetch but cannot use useState. Dashboard needs no state, drop the useState line and keep it a Server Component. Interactivity belongs in a leaf Client Component.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Which component should carry the \"use client\" directive?",
+          "codeSnippet": {
+            "code": "// A) app/boards/[id]/page.tsx — fetches the board, maps columns/cards\n// B) CardDetailModal.tsx     — open/close state, comment input, submit handler",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Which one is the Client Component?"
+          },
+          "options": [
+            "A only, pages are always client",
+            "B only, it has state and event handlers; A just fetches and renders",
+            "Both A and B",
+            "Neither, \"use client\" is never needed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Board Detail only fetches and renders, so it stays a Server Component. The modal has useState and onClick/onChange handlers, so it must opt into the client with \"use client\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "Your guideline says compose shared components. What did this CardDetailModal do wrong?",
+          "codeSnippet": {
+            "code": "export function CardDetailModal({ card, comments }) {\n  return (\n    <div className=\"fixed inset-0 bg-black/50\">\n      <div className=\"rounded bg-white p-6\">\n        {comments.map((c) => <p key={c.id}>{c.body}</p>)}\n        <button className=\"bg-blue-600 px-4 py-2\">Post</button>\n      </div>\n    </div>\n  );\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the problems"
+          },
+          "options": [
+            "Nothing, it works",
+            "It rebuilds the modal shell and the button by hand and re-implements comment rendering instead of using BaseModal, BaseButton, and CommentList",
+            "It is missing \"use client\"",
+            "comments should be fetched inside the modal"
+          ],
+          "correctAnswer": 1,
+          "explanation": "BaseModal.tsx, BaseButton.tsx, and CommentList.tsx already exist. Hand-rolling the overlay, the button, and the comment loop creates duplicate, drifting UI. Compose the shared components and pass comments as a prop to CommentList.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Against guidelines/frontend.md, what is wrong with putting this in NotificationBell.tsx?",
+          "codeSnippet": {
+            "code": "export function NotificationBell() {\n  const [items, setItems] = useState([]);\n  useEffect(() => {\n    setInterval(() => fetch('/api/notifications').then(/* ... */), 30000);\n  }, []);\n  return <Bell count={items.filter((n) => !n.read).length} />;\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Hook vs component"
+          },
+          "options": [
+            "Nothing is wrong",
+            "The polling/fetch logic belongs in hooks/useNotifications.ts, and the setInterval is never cleared",
+            "useEffect cannot call fetch",
+            "30000 should be 30"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The guideline requires logic in a custom hook; the component should only render. This also leaks: setInterval has no clearInterval in the effect cleanup, so the timer keeps firing after unmount.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "You are generating the page for cards assigned to the current user. Which endpoint and component type?",
+          "codeSnippet": {
+            "code": "// app/my-tasks/page.tsx\n// fetch: GET ___\n// component type: ___",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blanks"
+          },
+          "options": [
+            "GET /api/cards?assignee=me + Server Component",
+            "GET /api/my-tasks + Client Component",
+            "GET /api/cards + Client Component",
+            "GET /api/users/me/cards + Server Component"
+          ],
+          "correctAnswer": 0,
+          "explanation": "My Tasks just fetches and renders a list, so it is a Server Component, and the spec endpoint is GET /api/cards?assignee=me. No state or handlers means no \"use client\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Which prompt to Kiro best prevents a duplicate card component?",
+          "codeSnippet": {
+            "code": "// Goal: Dashboard shows a grid of board tiles.\n// Prompt A: \"Render the boards as cards in a grid.\"\n// Prompt B: \"Render a grid of existing BoardCard components, one per board.\"",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Which prompt?"
+          },
+          "options": [
+            "Prompt A, shorter is always better",
+            "Prompt B, naming the existing BoardCard tells Kiro to compose it, not invent a new card",
+            "Neither. Kiro ignores component names",
+            "Both are identical in effect"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Naming the existing component (BoardCard) is what makes Kiro compose your brick instead of generating a second, slightly different card. Vague prompts invite duplicates.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-6",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Drag-and-Drop: Optimistic Update, Then Revert on Error",
+    "order": 6,
+    "content": {
+      "text": "## Move the card now, confirm with the server after\n\nDragging a card between columns should feel instant. If you wait for `PATCH /api/cards/<id>/position` to return before moving the card, the UI lags behind the user's hand. The fix is the **optimistic update** pattern:\n\n1. **On drop:** immediately move the card in local React state, so the UI updates now.\n2. **Call the API:** `PATCH /api/cards/<id>/position` with the new column and position.\n3. **On success:** do nothing, because the optimistic state was already correct.\n4. **On error:** revert, and put the card back where it started.\n\nThe hard, easily-forgotten part is **3b**. If the Flask API rejects the move (permission, validation, network), the card must snap back to its original column and position, otherwise the UI claims a move that the database never accepted, and a refresh \"loses\" the card's move.\n\n## How to make revert correct\n\nBefore you mutate state, **capture the previous state**. On error, restore exactly that snapshot, as the hook below does.\n\n**You must prove the revert works.** A drag-and-drop hook that only ever sees a successful API call *looks* correct but may silently skip the revert branch. The way to verify is to **force the API to fail**, point the hook at an endpoint that returns 500, drag a card, and watch it snap back. If it stays in the new column, your `catch` branch is missing or wrong. Exercise 3 makes you simulate exactly this error.\n\n**Why the snapshot, not a manual \"undo\"?** Re-deriving the original position by hand (remember the column, remember the index, re-insert) is bug-prone. Capturing the whole previous `cards` array and restoring it is one line and always correct.\n\n## Keep it in the hook\n\nAll of this, the drag state, the optimistic mutation, the API call, the revert, lives in `hooks/useDragAndDrop.ts`. The board component just calls the hook and wires the returned handlers (`onDragStart`, `onDrop`) to the DOM. Logic in the hook, rendering in the component, the same rule as everything else today.",
+      "codeSnippets": [
+        {
+          "code": "// hooks/useDragAndDrop.ts — optimistic move with revert on error\nimport { useState } from 'react';\n\nexport function useDragAndDrop(initialCards) {\n  const [cards, setCards] = useState(initialCards);\n\n  async function onDrop(cardId, toColumnId, toPosition) {\n    const previous = cards; // snapshot BEFORE mutating\n\n    // 1. optimistic update — UI moves immediately\n    setCards((cur) =>\n      cur.map((c) => (c.id === cardId ? { ...c, columnId: toColumnId, position: toPosition } : c))\n    );\n\n    try {\n      // 2. confirm with the Flask API\n      const res = await fetch(`/api/cards/${cardId}/position`, {\n        method: 'PATCH',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ columnId: toColumnId, position: toPosition }),\n      });\n      if (!res.ok) throw new Error('rejected');\n    } catch {\n      setCards(previous); // 3b. REVERT to the snapshot\n    }\n  }\n\n  return { cards, onDrop };\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "hooks/useDragAndDrop.ts, capture, move, revert"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "⏱ Polling, Debounce & Controlled Forms",
+    "order": 7,
+    "content": {
+      "text": "## Notifications: poll on a timer, clean up the timer\n\n`hooks/useNotifications.ts` calls `GET /api/notifications` every 30 seconds and exposes the unread count. The whole feature is a `setInterval` inside a `useEffect`, and the make-or-break detail is the **cleanup return** that clears the interval on unmount:\n\n```javascript\nuseEffect(() => {\n  const id = setInterval(poll, 30000);   // poll every 30s\n  poll();                                // and once immediately\n  return () => clearInterval(id);        // cleanup: stop polling on unmount\n}, []);\n```\n\nWithout `clearInterval`, navigating away leaves the timer running forever, duplicate requests stack up every time the component remounts.\n\n## Search: debounce the input by 300ms\n\nA search box that fires `GET /api/cards?search=...` on **every keystroke** hammers the API, typing \"report\" sends six requests. **Debouncing** waits until the user pauses (300ms) before sending one request:\n\nOn each keystroke:\n\n1. Cancel the pending timeout with `clearTimeout(previous)`.\n2. Schedule a new one 300 ms out with `setTimeout`.\n3. When it fires, send the request: `fetch('/api/cards?search=' + q)`.\n\nThe `clearTimeout` on every keystroke is what collapses six requests into one. `SearchBar.tsx` also carries filters for **assignee**, **due-date range**, and **label**, all folded into the same debounced query.\n\n Both the polling timer and the debounce timer leak if you forget cleanup. Polling needs `clearInterval` in the effect cleanup; debounce needs `clearTimeout` before each new `setTimeout`.\n\n## Profile form: controlled inputs, success toast, inline error\n\n`app/profile/page.tsx` is a Client Component. Its inputs are **controlled**, each field's value comes from `useState`, and `onChange` writes back to state. On submit it calls `PATCH /api/users/me`:\n\n- **On success** -> show a success **toast** (\"Profile updated\").\n- **On failure** -> show an **inline error** next to the form (do not navigate away, do not lose what the user typed).\n\nThe form is **pre-populated** from `currentUser` in `AuthContext` so the user sees their existing name and email, not blank fields.\n\n**Controlled vs uncontrolled:** controlled inputs keep React state as the single source of truth, which is what lets you validate, disable the submit button while saving, and reset on cancel. Uncontrolled inputs (reading the DOM with a ref) fight all three.",
+      "codeSnippets": [
+        {
+          "code": "\"use client\";\nimport { useState } from 'react';\nimport { useAuth } from '@/context/AuthContext';\n\nexport default function ProfilePage() {\n  const { currentUser } = useAuth();\n  const [name, setName] = useState(currentUser.name);   // controlled + pre-populated\n  const [email, setEmail] = useState(currentUser.email);\n  const [toast, setToast] = useState('');\n  const [error, setError] = useState('');\n\n  async function save(e) {\n    e.preventDefault();\n    setError('');\n    try {\n      const res = await fetch('/api/users/me', {\n        method: 'PATCH',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ name, email }),\n      });\n      if (!res.ok) throw new Error('save failed');\n      setToast('Profile updated');            // success toast\n    } catch {\n      setError('Could not save. Try again.'); // inline error\n    }\n  }\n\n  return (\n    <form onSubmit={save} className=\"max-w-md space-y-4 p-6\">\n      <input value={name} onChange={(e) => setName(e.target.value)} />\n      <input value={email} onChange={(e) => setEmail(e.target.value)} />\n      {error && <p className=\"text-red-600\">{error}</p>}\n      <BaseButton type=\"submit\">Save</BaseButton>\n      {toast && <Toast message={toast} />}\n    </form>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "app/profile/page.tsx, controlled inputs, toast, inline error"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: From Empty Routes to a Working Kanban",
+    "order": 8,
+    "content": {
+      "text": "## The full frontend loop, one page at a time\n\nHere is the complete workflow you will run in Kiro, the same generate -> review -> fix loop, applied to the UI. The target you are building is the Kanban board view, with a card that opens a comments modal.\n\n### 1. Board Detail (Server Component)\n\nPrompt Kiro, in Supervised mode, with `design.md` and `#frontend.md` as context:\n\n> *\"Generate `app/boards/[id]/page.tsx` as a Server Component. Fetch the board with its columns and cards from `GET /api/boards/<id>`. Render a `ColumnHeader` per column and a `BoardCard` per card inside its column. Do not add `\"use client\"`, this only fetches and renders.\"*\n\nThe rendered board looks like this:\n\nThe rendered board \"Product Launch\" has a `BoardHeader` with a \"New Board\" button, then one `ColumnHeader` per column with `BoardCard`s under it:\n\n| To Do (3) | In Progress (2) | Done (4) |\n| --------- | --------------- | -------- |\n| Write copy, @ana, Jun 30 | Build hero, @ben, Jul 02 | Set up repo, @ana, Jun 20 |\n| Pick palette, @ben, Jul 01 | Wire API, @ana, Jul 03 | Init Next.js, @ben, Jun 19 |\n\n### 2. Card Detail Modal (Client Component)\n\n> *\"Generate `CardDetailModal.tsx` as a Client Component. Use `BaseModal` for the shell and `BaseButton` for submit. Show title, description, assignee, due date. Compose `CommentList` (pass comments as a prop). Add a comment textarea that POSTs to `/api/cards/<id>/comments` on submit.\"*\n\nThe card modal, top to bottom:\n\n- **Header** (`BaseModal`): the card title \"Write copy\" and a close button\n- **Details:** the description \"Draft the landing-page headline and subhead.\", assignee @ana, due Jun 30\n- **Comments** (`CommentList`, from props): @ben \"Keep it under 8 words\", @ana \"Draft 1 ready for review\"\n- **Footer:** a comment input and a `BaseButton` labelled Post\n\n### 3. Review against the checklist\n\nAfter each generation, hold the diff against the frontend checklist:\n\n- A Server Component has no `\"use client\"`, and a Client Component has it.\n- It composes existing components (`BoardCard`, `ColumnHeader`, `CommentList`).\n- The modal uses `BaseModal`, and submit uses `BaseButton`.\n- `CommentList` receives comments as a prop (it is not re-implemented).\n- Comment submit POSTs to `/api/cards/<id>/comments`.\n- No `fetch`, `setInterval`, or `setTimeout` lives in a component body.\n\n### 4. Fix, integrate, commit\n\nFor each failed check, write a one-line refinement prompt (*\"`CardDetailModal` rebuilds the modal, use `BaseModal` from shared components instead\"*), apply it, run the page against mock data, and commit. One page = one reviewed commit. Then move to the next page in the build order.",
+      "codeSnippets": [
+        {
+          "code": "// app/page.tsx — Dashboard (Server Component): the simplest page, built first\nexport default async function Dashboard() {\n  const res = await fetch(`${process.env.API_URL}/api/boards`, { cache: 'no-store' });\n  const { data: boards } = await res.json();\n\n  return (\n    <main className=\"p-6\">\n      <h1 className=\"mb-4 text-2xl font-semibold\">My Boards</h1>\n      <div className=\"grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3\">\n        {boards.map((board) => (\n          <BoardCard key={board.id} board={board} />\n        ))}\n      </div>\n    </main>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "app/page.tsx. Dashboard Server Component (the reference page)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-9",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Frontend Pages & Advanced Features Mastery",
+    "order": 9,
+    "content": {
+      "title": "End-of-Lecture Quiz: Frontend Pages & Advanced Features Mastery",
+      "description": "Tests optimistic updates and revert, polling/debounce cleanup, controlled forms, and composing shared components.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "This drag-and-drop hook moves the card but never handles failure. What is missing?",
+          "codeSnippet": {
+            "code": "async function onDrop(cardId, toColumnId, toPosition) {\n  setCards((cur) => moveCard(cur, cardId, toColumnId, toPosition));\n  await fetch(`/api/cards/${cardId}/position`, {\n    method: 'PATCH',\n    body: JSON.stringify({ columnId: toColumnId, position: toPosition }),\n  });\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "Nothing, optimistic updates do not need error handling",
+            "It never snapshots the previous state or reverts when the API errors, so a rejected move stays in the UI",
+            "fetch must run before setCards",
+            "It should use POST, not PATCH"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Optimistic updates require a revert path: capture previous state before mutating, wrap the fetch in try/catch (and check res.ok), and restore the snapshot on error. As written, a rejected move sticks in the UI.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "How do you VERIFY the revert behavior actually works?",
+          "codeSnippet": {
+            "code": "// useDragAndDrop has: setCards(previous) inside the catch block.\n// You want to prove that branch runs.",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Verifying revert"
+          },
+          "options": [
+            "Drag a card and hope it works",
+            "Force the API to return an error (e.g. a 500), drag a card, and confirm it snaps back to its original column",
+            "Read the code once, if the catch exists, it works",
+            "Remove the catch block and retest"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A success-only path never exercises the catch branch. Simulate an API error (mock a 500 / reject the fetch), perform a drag, and confirm the card returns to its original position. If it stays moved, the revert is broken.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "This notifications hook polls correctly but has a defect. What is it?",
+          "codeSnippet": {
+            "code": "export function useNotifications() {\n  const [items, setItems] = useState([]);\n  useEffect(() => {\n    const id = setInterval(() => {\n      fetch('/api/notifications').then((r) => r.json()).then((d) => setItems(d.data));\n    }, 30000);\n  }, []);\n  return { unreadCount: items.filter((n) => !n.read).length };\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "The interval is too long",
+            "The effect never returns a cleanup, so clearInterval is never called and the timer leaks on unmount",
+            "fetch cannot be used inside setInterval",
+            "unreadCount should be a piece of state"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The useEffect must return () => clearInterval(id). Without it, the timer keeps firing after the component unmounts, stacking duplicate requests on every remount.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "Why does this search input debounce work, and what does the clearTimeout do?",
+          "codeSnippet": {
+            "code": "function onChange(q) {\n  clearTimeout(timer.current);\n  timer.current = setTimeout(() => {\n    fetch('/api/cards?search=' + encodeURIComponent(q));\n  }, 300);\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Debounce logic"
+          },
+          "options": [
+            "clearTimeout cancels the previous pending request so only the last keystroke (after a 300ms pause) fires one fetch",
+            "clearTimeout sends the request immediately",
+            "It fires one request per keystroke",
+            "The 300 makes the request take 300ms"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Each keystroke clears the previously scheduled timeout and schedules a new one 300ms out. Only when the user pauses for 300ms does a single fetch fire, collapsing many keystrokes into one request.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "What is wrong with this profile field?",
+          "codeSnippet": {
+            "code": "export default function ProfilePage() {\n  const { currentUser } = useAuth();\n  return (\n    <form>\n      <input defaultValue={currentUser.name} id=\"name\" />\n      <BaseButton onClick={() => save(document.getElementById('name').value)}>\n        Save\n      </BaseButton>\n    </form>\n  );\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "Nothing, defaultValue is correct",
+            "The input is uncontrolled (read from the DOM); the guideline wants a controlled input bound to useState with onChange",
+            "BaseButton cannot have an onClick",
+            "useAuth cannot be called here"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Reading document.getElementById is an uncontrolled pattern. Use controlled inputs: value={name} with onChange={(e) => setName(e.target.value)}, pre-populated from currentUser. State becomes the single source of truth for validation and disabling submit.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "On a successful PATCH /api/users/me, the profile page should...",
+          "codeSnippet": {
+            "code": "async function save() {\n  const res = await fetch('/api/users/me', { method: 'PATCH', /* ... */ });\n  if (!res.ok) { /* ??? */ }\n  // on success: ???\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Success vs failure handling"
+          },
+          "options": [
+            "Reload the whole page on success and on failure",
+            "Show a success toast on success; show an inline error (keeping the typed values) on failure",
+            "Redirect to the dashboard on failure",
+            "Clear the form on both success and failure"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Success -> a success toast (\"Profile updated\"). Failure -> an inline error next to the form without navigating away or discarding what the user typed. This is the controlled-form UX the spec asks for.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Dashboard, Board Detail & CardDetailModal",
+    "order": 10,
+    "content": {
+      "instructions": "In Kiro's agentic chat (Supervised mode), generate the first three pages in build order, with `design.md` and `#frontend.md` as context. Generate `app/page.tsx` as a **Server Component** that fetches `GET /api/boards` and renders a grid of `BoardCard` components. Generate `app/boards/[id]/page.tsx` as a **Server Component** that fetches the board with its columns and cards and renders `ColumnHeader` components containing `BoardCard` cards. Generate `CardDetailModal.tsx` as a **Client Component** (`\"use client\"`), the most important piece for comments: compose `CommentList` inside `BaseModal`, add a comment input that POSTs to `/api/cards/<id>/comments` on submit, and show the card title, description, assignee, and due date.\n\nReview each generation before committing: does the modal use `BaseModal` from shared components? Does `CommentList` receive comments as a prop? Is the submit button `BaseButton`? The runnable mock below renders the Board Detail + modal so you can see the composition; the real multi-file generation happens in Kiro.",
+      "guidanceSteps": [
+        "Step 1: In Kiro's agentic chat (Supervised mode), generate app/page.tsx as a Server Component with #frontend.md and design.md as context, fetching GET /api/boards and rendering a grid of BoardCard.",
+        "Step 2: Generate app/boards/[id]/page.tsx as a Server Component that fetches the board with its columns and cards, rendering a ColumnHeader per column with BoardCard per card.",
+        "Step 3: Generate CardDetailModal.tsx as a Client Component (\"use client\"), composing BaseModal for the shell, BaseButton for submit, and CommentList (receiving comments as a prop, not re-implemented).",
+        "Step 4: Add a comment input to the modal that POSTs to /api/cards/<id>/comments on submit, and show the card title, description, assignee, and due date.",
+        "Step 5: Review each generation: confirm the two pages have NO \"use client\" (pure Server Components), and the modal has \"use client\" plus composes the shared BaseModal/BaseButton/CommentList rather than duplicating them.",
+        "Step 6: Try the runnable mock below to see the composition pattern in action before wiring the real multi-file generation in Kiro, then commit each page separately once reviewed."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Runnable mock of the Board Detail view + CardDetailModal.\n// In Kiro, the page is a Server Component fetching the Flask API;\n// here we render with mock data so you can verify the composition.\n\nconst MOCK_BOARD = {\n  title: 'Product Launch',\n  columns: [\n    { id: 1, title: 'To Do', cards: [{ id: 11, title: 'Write copy', assignee: '@ana', due: 'Jun 30', description: 'Draft the landing-page headline.' }] },\n    { id: 2, title: 'In Progress', cards: [{ id: 21, title: 'Build hero', assignee: '@ben', due: 'Jul 02', description: 'Implement the hero section.' }] },\n    { id: 3, title: 'Done', cards: [{ id: 31, title: 'Set up repo', assignee: '@ana', due: 'Jun 20', description: 'Initialise the Next.js project.' }] },\n  ],\n};\nconst MOCK_COMMENTS = [{ id: 1, author: '@ben', body: 'Keep it under 8 words' }];\n\n// stand-ins for the shared components you compose in Kiro\nfunction BaseButton({ children, ...p }) { return <button {...p} style={{ background: '#2563eb', color: '#fff', padding: '6px 12px', borderRadius: 6 }}>{children}</button>; }\nfunction CommentList({ comments }) { return <ul>{comments.map((c) => <li key={c.id}><b>{c.author}:</b> {c.body}</li>)}</ul>; }\n\nexport default function App() {\n  const [openCard, setOpenCard] = useState(null);\n  return (\n    <div style={{ padding: 16, fontFamily: 'sans-serif' }}>\n      <h1>{MOCK_BOARD.title}</h1>\n      <div style={{ display: 'flex', gap: 16 }}>\n        {MOCK_BOARD.columns.map((col) => (\n          <section key={col.id} style={{ width: 180 }}>\n            <h3>{col.title} ({col.cards.length})</h3>\n            {col.cards.map((card) => (\n              <div key={card.id} onClick={() => setOpenCard(card)}\n                   style={{ border: '1px solid #ccc', borderRadius: 6, padding: 8, marginBottom: 8, cursor: 'pointer' }}>\n                <div>{card.title}</div>\n                <small>{card.assignee} · {card.due}</small>\n              </div>\n            ))}\n          </section>\n        ))}\n      </div>\n\n      {/* CardDetailModal — in Kiro this composes BaseModal + CommentList + BaseButton */}\n      {openCard && (\n        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', display: 'grid', placeItems: 'center' }}>\n          <div style={{ background: '#fff', borderRadius: 8, padding: 16, width: 360 }}>\n            <h2>{openCard.title} <button onClick={() => setOpenCard(null)} style={{ float: 'right' }}>x</button></h2>\n            <p>{openCard.description}</p>\n            <small>Assignee: {openCard.assignee} · Due: {openCard.due}</small>\n            <h4>Comments</h4>\n            <CommentList comments={MOCK_COMMENTS} />\n            {/* TODO: controlled textarea + POST /api/cards/<id>/comments on submit */}\n            <textarea placeholder=\"Add a comment…\" style={{ width: '100%' }} />\n            <BaseButton onClick={() => alert('POST /api/cards/' + openCard.id + '/comments')}>Post</BaseButton>\n          </div>\n        </div>\n      )}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "aiMode": "with-ai",
+      "hints": [
+        "Tell Kiro explicitly which components to compose: \"render a grid of existing BoardCard components\" and \"use BaseModal and BaseButton from shared components.\" Naming the bricks prevents duplicate components.",
+        "The two pages are Server Components, they must NOT have \"use client\". If Kiro adds it, ask: \"Remove use client; this only fetches and renders.\"",
+        "The modal MUST be a Client Component (\"use client\") because it has open/close state, a controlled comment input, and an onClick submit handler.",
+        "CommentList already exists, pass it comments as a prop. If Kiro re-implements comment rendering inside the modal, refine: \"Use the existing CommentList; pass comments as a prop.\""
+      ],
+      "expectedOutput": "Board Detail view (Server Component) with a card that opens CardDetailModal (Client Component):\n\n┌──────────────────────────────────────────────────────────┐\n│  Product Launch                          [ + New Board ] │  < BoardHeader\n├──────────────────────────────────────────────────────────┤\n│  To Do  (1)        In Progress (1)      Done (1)         │  < ColumnHeader x3\n│  ┌──────────────┐  ┌──────────────┐    ┌──────────────┐  │\n│  │ Write copy   │  │ Build hero   │    │ Set up repo  │  │  < BoardCard\n│  │ @ana  Jun 30 │  │ @ben  Jul 02 │    │ @ana  Jun 20 │  │\n│  └──────────────┘  └──────────────┘    └──────────────┘  │\n└──────────────────────────────────────────────────────────┘\n\nClicking a card opens the modal:\n\n┌──────────────────────────────────────────────────────────┐\n│  Write copy                                        [ x ] │  < BaseModal header\n├──────────────────────────────────────────────────────────┤\n│  Draft the landing-page headline.                        │  < description\n│  Assignee: @ana          Due: Jun 30                     │\n├──────────────────────────────────────────────────────────┤\n│  Comments                                                │  < CommentList (props)\n│   @ben:  Keep it under 8 words                           │\n├──────────────────────────────────────────────────────────┤\n│  [ Add a comment...                        ] [  Post  ]  │  < input + BaseButton\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- app/page.tsx + app/boards/[id]/page.tsx are Server Components (no \"use client\")\n- CardDetailModal.tsx has \"use client\" and composes BaseModal + BaseButton\n- CommentList receives comments as a PROP\n- Post button submits to POST /api/cards/<id>/comments\n- One reviewed commit per page"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: MyTasksPage & ProfilePage",
+    "order": 11,
+    "content": {
+      "instructions": "Continue the build order. Generate `app/my-tasks/page.tsx` as a **Server Component** that fetches cards assigned to the current user from `GET /api/cards?assignee=me` and renders them in a flat list grouped by board name. Generate `app/profile/page.tsx` as a **Client Component** with a form for updating name and email (calling `PATCH /api/users/me` on submit) pre-populated with `currentUser` from `AuthContext`.\n\nReview both: does the profile form use **controlled inputs** with React `useState`? Does the profile page show a **success toast** on save and an **inline error** on failure? Are both pages using `BaseButton` and consistent Tailwind spacing throughout? The runnable mock below is the Profile form so you can verify the controlled-input + toast/error behaviour; the My Tasks page and the real multi-file generation happen in Kiro.",
+      "guidanceSteps": [
+        "Step 1: In Kiro's agentic chat (Supervised mode), generate app/my-tasks/page.tsx as a Server Component fetching GET /api/cards?assignee=me, rendering a flat list grouped by board name.",
+        "Step 2: Generate app/profile/page.tsx as a Client Component (\"use client\") with a name + email form that calls PATCH /api/users/me on submit, pre-populated with currentUser from AuthContext.",
+        "Step 3: Make the profile form's inputs controlled (value + onChange bound to useState), not just defaultValue.",
+        "Step 4: Add a success toast on save and an inline error on failure that keeps the typed values instead of clearing the form.",
+        "Step 5: Try the runnable mock below, flip SIMULATE_FAILURE to true and confirm the inline error appears (and the toast does not), proving both branches work.",
+        "Step 6: Review both pages for BaseButton usage and consistent Tailwind spacing, then commit once reviewed."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Runnable mock of the Profile form (Client Component pattern).\n// currentUser would come from AuthContext in Kiro; mocked here.\nconst currentUser = { name: 'Ana Rivera', email: 'ana@example.com' };\n\nfunction BaseButton({ children, ...p }) {\n  return <button {...p} style={{ background: '#2563eb', color: '#fff', padding: '6px 12px', borderRadius: 6 }}>{children}</button>;\n}\n\n// Toggle this to simulate the API failing, and confirm the inline error shows.\nconst SIMULATE_FAILURE = false;\nfunction patchUser() {\n  return new Promise((resolve, reject) =>\n    setTimeout(() => (SIMULATE_FAILURE ? reject(new Error('save failed')) : resolve({ ok: true })), 300)\n  );\n}\n\nexport default function App() {\n  // controlled inputs, pre-populated from currentUser\n  const [name, setName] = useState(currentUser.name);\n  const [email, setEmail] = useState(currentUser.email);\n  const [toast, setToast] = useState('');\n  const [error, setError] = useState('');\n\n  async function save(e) {\n    e.preventDefault();\n    setError(''); setToast('');\n    try {\n      await patchUser(); // in Kiro: PATCH /api/users/me with { name, email }\n      setToast('Profile updated');     // success toast\n    } catch {\n      setError('Could not save. Try again.'); // inline error, keeps typed values\n    }\n  }\n\n  return (\n    <form onSubmit={save} style={{ maxWidth: 360, padding: 16, fontFamily: 'sans-serif', display: 'grid', gap: 12 }}>\n      <h1>Profile</h1>\n      <label>Name\n        <input value={name} onChange={(e) => setName(e.target.value)} style={{ display: 'block', width: '100%' }} />\n      </label>\n      <label>Email\n        <input value={email} onChange={(e) => setEmail(e.target.value)} style={{ display: 'block', width: '100%' }} />\n      </label>\n      {error && <p style={{ color: '#dc2626' }}>{error}</p>}\n      <BaseButton type=\"submit\">Save</BaseButton>\n      {toast && <div style={{ background: '#16a34a', color: '#fff', padding: 8, borderRadius: 6 }}>{toast}</div>}\n    </form>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "aiMode": "with-ai",
+      "hints": [
+        "Controlled means: value={name} AND onChange={(e) => setName(e.target.value)}. If you only set defaultValue, the input is uncontrolled, refine the prompt.",
+        "Pre-populate from AuthContext: const { currentUser } = useAuth(); then useState(currentUser.name). The user should see their current values, not blank fields.",
+        "Flip SIMULATE_FAILURE to true and re-run to confirm the inline error appears and the toast does NOT, proving both branches work.",
+        "My Tasks is a Server Component: it only fetches GET /api/cards?assignee=me and renders a grouped list. No \"use client\", no state."
+      ],
+      "expectedOutput": "Profile form (Client Component) — controlled inputs pre-populated from AuthContext:\n\n┌──────────────────────────────────────────────────────────┐\n│  Profile                                                 │  < page heading\n├──────────────────────────────────────────────────────────┤\n│  Name   [ Ana Rivera                                 ]   │  < controlled input\n│  Email  [ ana@example.com                            ]   │  < controlled input\n│                                                          │\n│  [  Save  ]                                              │  < BaseButton\n│  ┌──────────────────────────────────────────────────┐    │\n│  │ Profile updated                                  │    │  < success toast\n│  └──────────────────────────────────────────────────┘    │\n└──────────────────────────────────────────────────────────┘\n\nMy Tasks (Server Component) — cards grouped by board:\n\n┌──────────────────────────────────────────────────────────┐\n│  My Tasks                                                │\n├──────────────────────────────────────────────────────────┤\n│  Product Launch                                          │  < board group\n│   - Write copy            @ana   Jun 30                  │\n│   - Wire API              @ana   Jul 03                  │\n│  Bug Tracker                                             │  < board group\n│   - Fix login redirect    @ana   Jun 29                  │\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- My Tasks is a Server Component fetching /api/cards?assignee=me, grouped by board\n- Profile uses controlled inputs (value + onChange) pre-populated from AuthContext\n- Success toast on save; inline error on failure (verified by simulating failure)\n- Both pages use BaseButton and consistent Tailwind spacing"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise 3: Drag-and-drop, Notifications & Advanced Search",
+    "order": 12,
+    "content": {
+      "problemStatement": "Layer on the three advanced features, keeping all logic in custom hooks per `guidelines/frontend.md`. Generate `hooks/useDragAndDrop.ts` using the native HTML5 Drag and Drop API: manage card dragging between columns, call `PATCH /api/cards/<id>/position` on drop, **optimistically update local React state before the API responds**, and **revert the card to its original position if the Flask API returns an error**. Generate `hooks/useNotifications.ts` that polls `GET /api/notifications` every 30 seconds and updates notification state, with `NotificationBell.tsx` showing the unread count in the header. Generate `SearchBar.tsx` with filters for assignee, due-date range, and label, **debouncing input by 300ms** before calling `GET /api/cards?search=...`.\n\nThe runnable mock below is the drag-and-drop board with a **forced API error** so you can verify the revert. After generating in Kiro, write a short review against `guidelines/frontend.md`: is all logic in the hook, with the component only rendering? Is every timer cleaned up?",
+      "requirements": [
+        "hooks/useDragAndDrop.ts calls PATCH /api/cards/<id>/position on drop",
+        "useDragAndDrop applies an optimistic update to local React state before the API responds",
+        "useDragAndDrop reverts to the original card position when the Flask API returns an error, verified by simulating an API error",
+        "hooks/useNotifications.ts polls GET /api/notifications every 30 seconds and clears the interval on cleanup",
+        "NotificationBell.tsx shows the unread count and contains only rendering (no fetch/setInterval in the component)",
+        "SearchBar.tsx debounces input by 300ms (clearing the previous timeout) before calling GET /api/cards?search=... with assignee, due-date, and label filters",
+        "A written review confirms logic-in-hook / render-in-component against guidelines/frontend.md"
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Runnable mock proving the OPTIMISTIC UPDATE + REVERT in useDragAndDrop.\n// The API is forced to fail so you can watch the card snap back.\nconst FORCE_API_ERROR = true; // flip to false to see a successful move stick\n\nfunction patchPosition() {\n  return new Promise((resolve, reject) =>\n    setTimeout(() => (FORCE_API_ERROR ? reject(new Error('500')) : resolve({ ok: true })), 400)\n  );\n}\n\n// hooks/useDragAndDrop.ts (logic lives here, not in the component)\nfunction useDragAndDrop(initial) {\n  const [cards, setCards] = useState(initial);\n  const [status, setStatus] = useState('drag a card to another column');\n\n  async function moveCard(cardId, toColumn) {\n    const previous = cards;                 // 1. snapshot BEFORE mutating\n    setCards((cur) => cur.map((c) => (c.id === cardId ? { ...c, column: toColumn } : c)));\n    setStatus('moving… (optimistic)');\n    try {\n      await patchPosition();                // 2. PATCH /api/cards/<id>/position\n      setStatus('move confirmed by API');\n    } catch {\n      setCards(previous);                   // 3. REVERT on error\n      setStatus('API error → reverted to original column');\n    }\n  }\n  return { cards, status, moveCard };\n}\n\nconst COLUMNS = ['To Do', 'In Progress', 'Done'];\n\nexport default function App() {\n  const { cards, status, moveCard } = useDragAndDrop([\n    { id: 1, title: 'Write copy', column: 'To Do' },\n    { id: 2, title: 'Build hero', column: 'In Progress' },\n  ]);\n\n  return (\n    <div style={{ padding: 16, fontFamily: 'sans-serif' }}>\n      <p><b>Status:</b> {status}</p>\n      <div style={{ display: 'flex', gap: 16 }}>\n        {COLUMNS.map((col) => (\n          <div key={col}\n               onDragOver={(e) => e.preventDefault()}\n               onDrop={(e) => moveCard(Number(e.dataTransfer.getData('id')), col)}\n               style={{ flex: 1, minHeight: 120, border: '1px dashed #999', borderRadius: 6, padding: 8 }}>\n            <h4>{col}</h4>\n            {cards.filter((c) => c.column === col).map((c) => (\n              <div key={c.id} draggable\n                   onDragStart={(e) => e.dataTransfer.setData('id', String(c.id))}\n                   style={{ border: '1px solid #ccc', borderRadius: 6, padding: 8, marginBottom: 8, cursor: 'grab' }}>\n                {c.title}\n              </div>\n            ))}\n          </div>\n        ))}\n      </div>\n      {/* With FORCE_API_ERROR = true, dropping a card moves it briefly then snaps back. */}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "aiMode": "with-ai",
+      "hints": [
+        "Revert is the point: snapshot the cards array BEFORE the optimistic move, and in the catch block call setCards(previous). The mock forces a 500 so you can watch it snap back.",
+        "To verify revert, keep FORCE_API_ERROR = true: drag a card and confirm it returns to its original column. Then flip it to false and confirm a successful move sticks.",
+        "useNotifications: const id = setInterval(poll, 30000) inside useEffect, and return () => clearInterval(id). Without the cleanup the timer leaks.",
+        "SearchBar debounce: on each keystroke clearTimeout(timer.current) then timer.current = setTimeout(() => fetch(...), 300). The clearTimeout is what collapses many keystrokes into one request.",
+        "Write the guideline review as three checks: (1) is the logic in the hook? (2) does the component only render? (3) is every timer cleaned up? Quote guidelines/frontend.md for each."
+      ],
+      "expectedOutput": "Drag-and-drop board proving optimistic update + revert (FORCE_API_ERROR = true):\n\n┌──────────────────────────────────────────────────────────┐\n│  Status: API error -> reverted to original column        │  < useDragAndDrop status\n├──────────────────────────────────────────────────────────┤\n│  To Do            In Progress        Done                │\n│  ┌──────────────┐ ┌──────────────┐  ┌──────────────┐     │\n│  │ Write copy   │ │ Build hero   │  │              │     │  < BoardCard (draggable)\n│  └──────────────┘ └──────────────┘  └──────────────┘     │\n│  (drop a card on Done: it moves, then snaps back)        │\n└──────────────────────────────────────────────────────────┘\n\nHeader with NotificationBell (30s polling) + debounced SearchBar:\n\n┌──────────────────────────────────────────────────────────┐\n│ [ Search... assignee(v) due(v) label(v)  ] (debounced)   │  < SearchBar (300ms)\n│                                          (3) unread      │  < NotificationBell\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- useDragAndDrop: PATCH /api/cards/<id>/position on drop\n- optimistic local-state update BEFORE the API responds\n- REVERT to original position on API error (verified by forcing a 500)\n- useNotifications polls every 30s and clears the interval on cleanup\n- SearchBar debounces 300ms (clearTimeout each keystroke) with assignee/due/label filters\n- Written review vs guidelines/frontend.md: logic in hook, component renders only"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You turned a working backend into a usable product: five pages and three advanced features, each generated with Kiro, reviewed against guidelines/frontend.md, and proven against mock data. Building in dependency order and composing the bricks you already had is exactly how real teams ship a frontend on top of an AI-generated API.",
+      "reviewQuestions": [
+        "Why are app/page.tsx and app/boards/[id]/page.tsx Server Components while CardDetailModal.tsx is a Client Component?",
+        "What breaks if you put useState in a Server Component, and what is the one-line fix?",
+        "Why compose BaseModal and BaseButton instead of building a modal and button by hand in CardDetailModal?",
+        "How should CommentList receive its data inside the modal, and why is re-implementing comment rendering a mistake?",
+        "Walk through the optimistic-update flow for drag-and-drop. Where exactly does the revert happen, and what state does it restore?",
+        "How do you VERIFY the revert works, rather than just assume it does?",
+        "What cleanup must useNotifications return, and what happens without it?",
+        "Why does a 300ms debounce need clearTimeout on every keystroke?",
+        "What makes a profile input \"controlled,\" and how is it pre-populated from AuthContext?",
+        "According to guidelines/frontend.md, what belongs in a custom hook and what belongs in the component?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Generate app/page.tsx (Dashboard) as a Server Component rendering a grid of BoardCard from GET /api/boards.",
+        "**Exercise 2:** Add an empty state to My Tasks (\"No tasks assigned to you\") rendered only when the fetched list is empty.",
+        "**Exercise 3:** Add a loading skeleton to CardDetailModal that shows while the comments are still fetching.",
+        "**Exercise 4:** Add a \"saving...\" disabled state to the Profile BaseButton while the PATCH is in flight, re-enabling on success or error.",
+        "**Exercise 5:** Extend SearchBar so clearing all filters resets the results to the unfiltered board."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Make drag-and-drop reorder cards WITHIN a column (not just between columns), keeping the optimistic-update + revert pattern intact.",
+        "**Challenge 2:** Replace 30-second polling in useNotifications with a smarter strategy (e.g. pause polling when the tab is hidden via the Page Visibility API) while keeping all logic in the hook.",
+        "**Challenge 3:** Add optimistic UI to posting a comment, show the new comment immediately, then revert if POST /api/cards/<id>/comments fails.",
+        "**Challenge 4:** Add URL-synced search filters so a shared link reproduces the same SearchBar state (assignee, due range, label)."
+      ],
+      "explorationQuestions": [
+        "When would you choose client-side fetching (useEffect) over a Server Component fetch, and what do you give up?",
+        "Optimistic UI improves perceived speed but can momentarily show a state the server later rejects. When is that trade-off worth it, and when is it dangerous?",
+        "Polling every 30 seconds is simple but wasteful. How would WebSockets or Server-Sent Events change the useNotifications design?",
+        "How small should a custom hook be? When does extracting logic into a hook stop helping and start fragmenting the code?",
+        "How would you write an automated test that proves the drag-and-drop revert fires on an API error?"
+      ],
+      "keyPoints": [
+        "**Build in dependency order:** Dashboard -> Board Detail -> Card Detail Modal -> My Tasks -> Profile, each page reuses what the previous one proved.",
+        "**Server Components fetch; Client Components interact.** App Router defaults to Server; add \"use client\" only on the leaf that needs state, events, or browser APIs.",
+        "**useState in a Server Component is the classic build error**, the fix is \"use client\", but keep it on the smallest interactive component.",
+        "**Compose, do not rebuild:** every modal uses BaseModal, every primary action uses BaseButton, and CommentList renders comments passed as a prop.",
+        "**Name the existing component in your prompt** (\"render a grid of BoardCard\") so Kiro composes your brick instead of inventing a duplicate.",
+        "**Optimistic update = move now, confirm after:** mutate local state immediately, then PATCH /api/cards/<id>/position.",
+        "**Revert is the part that is forgotten:** snapshot the previous state before mutating, and restore it in the catch block on an API error.",
+        "**Prove the revert by forcing an error**, a success-only test never exercises the catch branch.",
+        "**Every timer needs cleanup:** useNotifications clears its 30s interval on unmount; the 300ms search debounce clears its timeout on every keystroke.",
+        "**Controlled inputs bind value + onChange to useState**, pre-populated from AuthContext, with a success toast and an inline error on submit.",
+        "**Logic in the hook, rendering in the component**, the core guidelines/frontend.md rule for drag-and-drop, notifications, and search.",
+        "**One page = one reviewed commit:** generate, review against the frontend checklist, fix, integrate against mock data, commit, then the next page."
+      ]
+    }
+  }
+]

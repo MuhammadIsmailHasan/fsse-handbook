@@ -1,0 +1,608 @@
+[
+  {
+    "id": "module-3-week-2-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Two Tools, One UI, How TypeScript and Tailwind Fit Together",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Week recap -> Integration theory -> Hands-On (dynamic classes) -> Mid Quiz -> **Capstone Hands-On (60 min)** -> Wrap-up\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-----------------------------------------------|--------------------------------------------------|\n| 10 min | Warm-up: recap the week | Discussion — TS vs JS, Tailwind vs CSS |\n| 12 min | Part 1A: TS + Tailwind, no overlap | Lecture |\n| 13 min | Part 1B: The integration pattern | Lecture (typed data class strings) |\n| 20 min | Part 1C: Hands-On — dynamic Tailwind classes | Guided coding (live preview) |\n| 5 min | Mid-Lecture Quiz | — |\n| 60 min | Capstone Hands-On: interactive product catalog | Independent build (the capstone) |\n\n> ⏱ **This lecture is build-heavy on purpose.** The capstone hands-on runs a **full 60 minutes**, it is the Week 2 capstone where TypeScript and Tailwind finally meet in one interactive app. The theory and guided hands-on are deliberately tight so you have the whole second hour to build.\n\n---\n\nThis is the **last lecture of Week 2**, and it ties the whole week together. Over the past lectures you learned **two separate tools**:\n\n- **TypeScript**: types, interfaces, and unions that catch bugs in your **logic** *before* the code runs.\n- **Tailwind**: utility classes that style your **markup** without writing a custom CSS file.\n\nHere is the key insight for today: **they never overlap.** TypeScript has nothing to say about how a button *looks*; Tailwind has nothing to say about whether your data is *valid*. They live on two different axes, one is about **correctness of data and logic**, the other is about **appearance of markup**. A real frontend app needs *both* at once.\n\n```typescript\n// TypeScript governs the DATA & LOGIC...\ninterface Product { id: number; name: string; price: number; inStock: boolean; }\n\n// ...Tailwind governs the LOOK of the markup that data produces.\n// <article class=\"bg-white rounded-xl shadow-md p-4\">...</article>\n```\n\nToday you connect them with one simple, powerful pattern: **a typed function that returns a Tailwind class string.** That single idea (typed input in, utility classes out) is how every professional React/Next.js codebase keeps styling consistent and type-safe.\n\n**Discussion (5 min):** In the apps you use daily, an \"out of stock\" product card often looks faded or greyed-out. Which tool decides *that the product is out of stock* (the data), and which tool decides *how faded it looks* (the styling)? Why is it cleaner to keep those two decisions separate?\n\n**Recap questions to get warmed up:**\n- What does a TypeScript **union type** like `\"success\" | \"warning\" | \"error\"` allow, and what does it *forbid*?\n- What is the difference between a TypeScript `interface` and a plain JavaScript object?\n- In Tailwind, what does a class string like `bg-green-100 text-green-800 px-2 py-1 rounded-full` produce visually?\n- Last lecture you copy-pasted a card's classes by hand. What would let you compute those classes *from data* instead of typing them out each time?",
+      "learningObjectives": [
+        "Articulate how TypeScript and Tailwind complement each other without overlapping. TS adds compile-time type safety to logic, Tailwind adds utility-class styling to markup",
+        "Map typed data to Tailwind class strings: define type BadgeVariant = \"success\" | \"warning\" | \"error\" and implement getBadgeClasses(variant: BadgeVariant): string",
+        "Extend the pattern with conditional logic, getCardClasses(inStock: boolean): string using a ternary and template literals",
+        "Build a fully typed data layer with Product and Cart interfaces and render it into a Tailwind-styled responsive UI",
+        "Combine typed logic with utility styling into a complete interactive product catalog: live search, add-to-cart, and a cart summary showing item count and total price"
+      ],
+      "context": "This capstone lecture fuses the two halves of Week 2. Every production frontend codebase maps typed data to styling, a typed status becomes a coloured badge, a boolean becomes a faded card, a number becomes a formatted price. The getBadgeClasses pattern you learn here is exactly how teams keep a design system consistent, and the interactive catalog you build is a direct preview of the React components (typed props + className) you write next week.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Two Tools, Two Jobs: Why They Never Overlap",
+    "order": 2,
+    "content": {
+      "text": "## The Mental Model: Data Axis vs Appearance Axis\n\nThe single most useful way to think about Week 2 is that you learned tools on **two independent axes**:\n\n| Axis | Tool | Question it answers | Lives in |\n| ---- | ---- | ------------------- | -------- |\n| **Data & logic** | TypeScript | \"Is this value correct? What shape is this object?\" | your `.ts` logic |\n| **Appearance** | Tailwind | \"How does this element look?\" | your `class=\"...\"` markup |\n\nA button can be **perfectly typed and ugly**, or **beautiful and full of logic bugs**. The tools are blind to each other, and that is exactly why they combine so cleanly.\n\n## What TypeScript Adds Over JavaScript\n\nJavaScript will happily let you write `product.prce` (typo), pass a string where a number belongs, or use a status of `\"successs\"`. The bug shows up at *runtime*, often in front of a user. TypeScript catches all three **before the code runs**:\n\n```typescript\ntype BadgeVariant = \"success\" | \"warning\" | \"error\";\n\nfunction showBadge(variant: BadgeVariant) { /* ... */ }\n\nshowBadge(\"success\");   // ✅ fine\nshowBadge(\"successs\");  // ❌ compile error: not one of the three allowed strings\n```\n\nThe union type `\"success\" | \"warning\" | \"error\"` is a **closed set**: those three strings and *nothing else*. Your editor autocompletes them and rejects typos instantly.\n\n## What Tailwind Adds Over Plain CSS\n\nPlain CSS means inventing class names (`.badge-success`), switching to a separate file, and writing rules by hand. Tailwind replaces that with **utility classes applied directly in the markup**, no naming, no file-switching, no unused-CSS pile-up:\n\n```html\n<!-- Plain CSS: a name to invent + a rule to write elsewhere -->\n<span class=\"badge-success\">In stock</span>\n\n<!-- Tailwind: the styling IS the class list, right here -->\n<span class=\"bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full\">In stock</span>\n```\n\n{{snippet:1}}\n\n## They Meet at One Point: the `class` String\n\nHere is the join. Tailwind styling is **just a string** of class names. TypeScript is great at **producing strings from typed data**. So the natural bridge between them is a **typed function that returns a Tailwind class string**:\n\n```typescript\ntype BadgeVariant = \"success\" | \"warning\" | \"error\";\n\nfunction getBadgeClasses(variant: BadgeVariant): string {\n  // typed input  →  Tailwind class string output\n}\n```\n\nThat is the entire integration pattern, and the next two steps build it out.\n\n> **Separation of concerns, in one sentence:** let TypeScript decide *what is true about your data*, and let Tailwind decide *how that truth looks*. The function in the middle translates one into the other.\n\n**Common mistake:** trying to make TypeScript \"validate\" your Tailwind classes (it can't, `\"bg-blue-500\"` is just a string to TS) or expecting Tailwind to \"know\" your data (it can't, it only styles whatever markup it's given). Keep each tool on its own axis.",
+      "codeSnippets": [
+        {
+          "code": "// TypeScript axis: a closed set of valid states — typos are impossible\ntype BadgeVariant = \"success\" | \"warning\" | \"error\";\n\nconst valid: BadgeVariant = \"warning\";   // CORRECT\n// const broken: BadgeVariant = \"warn\"; // WRONG compile error",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - a union type is a closed set of states"
+        },
+        {
+          "code": "<!-- Tailwind axis: appearance lives entirely in the class list -->\n<span class=\"bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded-full\">In stock</span>\n<span class=\"bg-red-100 text-red-800 text-xs font-semibold px-2 py-1 rounded-full\">Sold out</span>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Tailwind - styling is a string of utility classes",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Integration Pattern: Typed Data Tailwind Class String",
+    "order": 3,
+    "content": {
+      "text": "## Mapping a Typed Variant to Classes\n\nSuppose a badge can be one of three states. You *could* write an `if/else` chain, but the cleanest pattern is a **lookup object** keyed by the union type, plus a **base string** of classes every variant shares:\n\n```typescript\ntype BadgeVariant = \"success\" | \"warning\" | \"error\";\n\nfunction getBadgeClasses(variant: BadgeVariant): string {\n  const base = \"text-xs font-semibold px-2 py-1 rounded-full\";\n\n  const variants: Record<BadgeVariant, string> = {\n    success: \"bg-green-100 text-green-800\",\n    warning: \"bg-yellow-100 text-yellow-800\",\n    error:   \"bg-red-100 text-red-800\",\n  };\n\n  return \\`\\${base} \\${variants[variant]}\\`;\n}\n```\n\nRead it as three parts:\n\n1. **`base`**, the classes shared by *every* badge (shape, size, font). Write them once.\n2. **`variants`**, a map from each typed state to *only the classes that differ* (the colours).\n3. **The return**, a template literal that **composes** base + variant into one final class string.\n\n```typescript\ngetBadgeClasses(\"success\");\n// → \"text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-800\"\n```\n\n## Why `Record<BadgeVariant, string>` Is the Magic\n\nTyping the lookup as `Record<BadgeVariant, string>` means TypeScript **forces you to provide a class string for every variant**. Forget one and it won't compile:\n\n```typescript\n// ❌ compile error: property 'error' is missing\nconst variants: Record<BadgeVariant, string> = {\n  success: \"bg-green-100 text-green-800\",\n  warning: \"bg-yellow-100 text-yellow-800\",\n};\n```\n\nThat is type safety doing real work: add a fourth variant to the union later, and TypeScript will point at every lookup that hasn't been updated.\n\n## Using It in Markup\n\nWherever you render a badge, you call the function instead of hand-writing classes:\n\n{{snippet:1}}\n\n> **One source of truth.** Every badge in the entire app now flows through one function. Want the success colour to be emerald instead of green? Change it in *one* place and every badge updates.\n\n**Common mistake:** forgetting the space between `base` and the variant in the template literal, `\\`\\${base}\\${variants[variant]}\\`` glues two classes together (`rounded-fullbg-green-100`) and silently breaks the styling. Always `\\`\\${base} \\${variants[variant]}\\`` with a space.",
+      "codeSnippets": [
+        {
+          "code": "type BadgeVariant = \"success\" | \"warning\" | \"error\";\n\nfunction getBadgeClasses(variant: BadgeVariant): string {\n  const base = \"text-xs font-semibold px-2 py-1 rounded-full\";\n  const variants: Record<BadgeVariant, string> = {\n    success: \"bg-green-100 text-green-800\",\n    warning: \"bg-yellow-100 text-yellow-800\",\n    error:   \"bg-red-100 text-red-800\",\n  };\n  return `${base} ${variants[variant]}`;\n}",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - getBadgeClasses (the core pattern)"
+        },
+        {
+          "code": "// The browser-runnable (plain-JS) version: same logic, types stripped\nfunction getBadgeClasses(variant) {\n  const base = \"text-xs font-semibold px-2 py-1 rounded-full\";\n  const variants = {\n    success: \"bg-green-100 text-green-800\",\n    warning: \"bg-yellow-100 text-yellow-800\",\n    error:   \"bg-red-100 text-red-800\",\n  };\n  return `${base} ${variants[variant]}`;\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - what runs in the browser (types are compile-time only)",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Conditional Classes: getCardClasses(inStock: boolean)",
+    "order": 4,
+    "content": {
+      "text": "## Not Every Input Is a Union: Sometimes It's a Boolean\n\nA badge has three states, so a lookup object fits. But plenty of styling decisions are **yes/no**: is the card in stock or not? Is the button disabled? For two-way choices, a **ternary** inside a template literal is the clean tool:\n\n```typescript\nfunction getCardClasses(inStock: boolean): string {\n  const base = \"bg-white rounded-xl shadow-md p-4 transition\";\n\n  return inStock\n    ? \\`\\${base} hover:shadow-xl\\`            // in stock: interactive, lifts on hover\n    : \\`\\${base} opacity-60 grayscale\\`;      // sold out: faded and desaturated\n}\n```\n\nThe shape is identical to `getBadgeClasses`: **a typed input, a shared base, and a composed class string out.** Only the branching style changes (ternary instead of a lookup) because the input is a boolean instead of a union.\n\n```typescript\ngetCardClasses(true);\n// → \"bg-white rounded-xl shadow-md p-4 transition hover:shadow-xl\"\n\ngetCardClasses(false);\n// → \"bg-white rounded-xl shadow-md p-4 transition opacity-60 grayscale\"\n```\n\n## The Same Three Building Blocks Every Time\n\nWhether the input is a union or a boolean, the recipe is constant:\n\n| Building block | Purpose | Example |\n| -------------- | ------- | ------- |\n| **base** | classes shared by every output | `\"bg-white rounded-xl shadow-md p-4\"` |\n| **variant logic** | lookup (union) or ternary (boolean) | `variants[variant]` / `inStock ? ... : ...` |\n| **template literal** | compose base + variant into one string | `\\`\\${base} \\${extra}\\`` |\n\n## Combining Several Inputs\n\nReal components often mix both. A function can take a union *and* a boolean and combine them, still returning one string:\n\n```typescript\nfunction getButtonClasses(variant: \"primary\" | \"ghost\", disabled: boolean): string {\n  const base = \"px-4 py-2 rounded font-semibold transition\";\n  const look = variant === \"primary\"\n    ? \"bg-blue-600 text-white hover:bg-blue-700\"\n    : \"bg-gray-100 text-gray-700 hover:bg-gray-200\";\n  const state = disabled ? \"opacity-50 cursor-not-allowed\" : \"cursor-pointer\";\n  return \\`\\${base} \\${look} \\${state}\\`;\n}\n```\n\n> **This is exactly how React components style themselves.** Next week your `<ProductCard inStock={false} />` will call the same kind of helper and drop the result into `className`. You are learning the styling engine of React a week early.\n\n**Common mistake:** putting the *whole* class list inside both ternary branches (`inStock ? \"bg-white rounded-xl ... hover:shadow-xl\" : \"bg-white rounded-xl ... opacity-60\"`). It works but you've duplicated the base, change a shared class and you must edit both branches. Keep shared classes in `base` and branch on *only the difference*.",
+      "codeSnippets": [
+        {
+          "code": "function getCardClasses(inStock: boolean): string {\n  const base = \"bg-white rounded-xl shadow-md p-4 transition\";\n  return inStock\n    ? `${base} hover:shadow-xl`\n    : `${base} opacity-60 grayscale`;\n}",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - getCardClasses with a boolean + ternary"
+        },
+        {
+          "code": "// Combining a union AND a boolean — still returns one class string\nfunction getButtonClasses(variant: \"primary\" | \"ghost\", disabled: boolean): string {\n  const base = \"px-4 py-2 rounded font-semibold transition\";\n  const look = variant === \"primary\"\n    ? \"bg-blue-600 text-white hover:bg-blue-700\"\n    : \"bg-gray-100 text-gray-700 hover:bg-gray-200\";\n  const state = disabled ? \"opacity-50 cursor-not-allowed\" : \"cursor-pointer\";\n  return `${base} ${look} ${state}`;\n}",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - composing multiple typed inputs"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Dynamic Tailwind Classes With TypeScript",
+    "order": 5,
+    "content": {
+      "instructions": "Build the integration pattern end to end. In the **JavaScript tab** you'll implement two functions (`getBadgeClasses(variant)` and `getCardClasses(inStock)`) and use them to style elements that render in the live preview. The HTML tab has empty placeholder cards; your JS computes their classes from data. Keep the CSS tab empty (Tailwind does all the styling). Click **Run Code** and watch three coloured badges and two cards (one bright, one faded) render, all styled by typed functions, not hand-written class lists.\n\n> ℹ The runnable code in the JS tab is **plain JavaScript** because the browser preview runs JS, not TypeScript. The TypeScript signatures (`variant: BadgeVariant`, `: string`) live in the comments and the theory snippets, same logic, types stripped for the runtime.",
+      "guidanceSteps": [
+        "Step 1: In the JS tab, write `getBadgeClasses(variant)`, a `base` string of shared classes plus a `variants` lookup object mapping success/warning/error to their colour classes; return `` `${base} ${variants[variant]}` `` (mind the space).",
+        "Step 2: Write `getCardClasses(inStock)`, a `base` string and a ternary: in stock gets `hover:shadow-xl`, sold out gets `opacity-60 grayscale`.",
+        "Step 3: Render three badges by setting each `.className = getBadgeClasses(...)` for \"success\", \"warning\", and \"error\", with matching text.",
+        "Step 4: Render the two product cards by setting `.className = getCardClasses(true)` and `getCardClasses(false)` so one looks active and one looks faded.",
+        "Step 5: Inside the sold-out card, add a badge using `getBadgeClasses(\"error\")` reading \"Sold out\"; inside the in-stock card use `getBadgeClasses(\"success\")` reading \"In stock\".",
+        "Step 6: Click **Run Code**, confirm green/yellow/red pills appear and the second card is visibly greyed-out compared to the first."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n Hands-On: typed functions compute every class string.\n Do NOT hand-write Tailwind classes on these elements\n your JS sets className from getBadgeClasses / getCardClasses.\n Leave the CSS tab empty.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100 p-8 space-y-8\">\n\n <!-- A) Three badges. JS will set each className -->\n <section class=\"space-x-2\">\n <span id=\"badge-success\"></span>\n <span id=\"badge-warning\"></span>\n <span id=\"badge-error\"></span>\n </section>\n\n <!-- B) Two product cards. JS sets card + badge classes from data -->\n <section class=\"grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl\">\n\n <article id=\"card-instock\">\n <span id=\"card-instock-badge\"></span>\n <h2 class=\"text-lg font-bold text-gray-900 mt-2\">Wireless Mouse</h2>\n <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 250.000</p>\n </article>\n\n <article id=\"card-soldout\">\n <span id=\"card-soldout-badge\"></span>\n <h2 class=\"text-lg font-bold text-gray-900 mt-2\">Mechanical Keyboard</h2>\n <p class=\"text-xl font-bold text-blue-600 mt-1\">Rp 500.000</p>\n </article>\n\n </section>\n</div>",
+        "css": "/* Leave EMPTY, every class string is produced by the TypeScript-style functions. */",
+        "javascript": "// ============================================================\n// TypeScript signatures (compile-time):\n// type BadgeVariant = \"success\" | \"warning\" | \"error\";\n// function getBadgeClasses(variant: BadgeVariant): string\n// function getCardClasses(inStock: boolean): string\n// Below is the plain-JS version that runs in the browser.\n// ============================================================\n\n// TODO 1: implement getBadgeClasses\nfunction getBadgeClasses(variant) {\n const base = \"text-xs font-semibold px-2 py-1 rounded-full\";\n const variants = {\n // TODO: success -> green, warning -> yellow, error -> red\n };\n return base + \" \" + variants[variant];\n}\n\n// TODO 2: implement getCardClasses\nfunction getCardClasses(inStock) {\n const base = \"bg-white rounded-xl shadow-md p-4 transition\";\n // TODO: return base + \" hover:shadow-xl\" when inStock,\n // otherwise base + \" opacity-60 grayscale\"\n return base;\n}\n\n// --- Render the badges (TODO: set className + textContent) ---\nconst sEl = document.getElementById(\"badge-success\");\nsEl.className = getBadgeClasses(\"success\");\nsEl.textContent = \"Success\";\n\n// TODO 3: do the same for warning and error\nconst wEl = document.getElementById(\"badge-warning\");\nconst eEl = document.getElementById(\"badge-error\");\n\n// --- Render the cards (TODO: set className from getCardClasses) ---\ndocument.getElementById(\"card-instock\").className = getCardClasses(true);\ndocument.getElementById(\"card-soldout\").className = getCardClasses(false);\n\n// --- Render the in-card badges (TODO) ---\nconst inB = document.getElementById(\"card-instock-badge\");\nconst outB = document.getElementById(\"card-soldout-badge\");\n// inB.className = getBadgeClasses(\"success\"); inB.textContent = \"In stock\";\n// outB.className = getBadgeClasses(\"error\"); outB.textContent = \"Sold out\";"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Fill the variants lookup: `success: \"bg-green-100 text-green-800\", warning: \"bg-yellow-100 text-yellow-800\", error: \"bg-red-100 text-red-800\"`.",
+        "getCardClasses: `return inStock ? base + \" hover:shadow-xl\" : base + \" opacity-60 grayscale\";`",
+        "For each badge: set `el.className = getBadgeClasses(\"warning\")` then `el.textContent = \"Warning\"` (and likewise for error).",
+        "The in-card badges: `inB.className = getBadgeClasses(\"success\"); inB.textContent = \"In stock\";` and the sold-out one uses `\"error\"` / `\"Sold out\"`.",
+        "If a badge shows no colour, check the space in your return, `base + \" \" + variants[variant]` (a missing space glues two classes together).",
+        "If the sold-out card looks identical to the in-stock one, your ternary returned `base` for both, make the `false` branch add `opacity-60 grayscale`."
+      ],
+      "expectedOutput": "A live preview on a light-gray background. At the top, three pill badges in a row: a green \"Success\", a yellow \"Warning\", and a red \"Error\" — each rounded-full with dark same-hue text. Below, two product cards side by side: the left \"Wireless Mouse\" card is bright white with a green \"In stock\" pill and lifts its shadow on hover; the right \"Mechanical Keyboard\" card is visibly faded (lower opacity, greyscale) with a red \"Sold out\" pill. Crucially, none of these classes were typed onto the elements in HTML — every className was computed by getBadgeClasses and getCardClasses from typed data."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Typed Data Tailwind Classes",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Typed Data Tailwind Classes",
+      "description": "Check your understanding of how TypeScript and Tailwind combine through typed functions that return class strings.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What string does getBadgeClasses(\"warning\") return?",
+          "codeSnippet": {
+            "code": "function getBadgeClasses(variant) {\n  const base = \"text-xs px-2 py-1 rounded-full\";\n  const variants = {\n    success: \"bg-green-100 text-green-800\",\n    warning: \"bg-yellow-100 text-yellow-800\",\n    error:   \"bg-red-100 text-red-800\",\n  };\n  return `${base} ${variants[variant]}`;\n}\nconsole.log(getBadgeClasses(\"warning\"));",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-800",
+            "bg-yellow-100 text-yellow-800",
+            "text-xs px-2 py-1 rounded-full",
+            "undefined"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The template literal joins base + a space + variants[\"warning\"], producing the shared classes followed by the yellow variant classes.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This badge renders with broken styling. What is the bug?",
+          "codeSnippet": {
+            "code": "function getBadgeClasses(variant) {\n  const base = \"text-xs px-2 py-1 rounded-full\";\n  const variants = { success: \"bg-green-100 text-green-800\" };\n  return `${base}${variants[variant]}`;\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "variants needs the Record type",
+            "There is no space between base and the variant, so the last and first classes glue together (e.g. rounded-fullbg-green-100)",
+            "base must come after the variant",
+            "Template literals cannot hold class names"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without a space in `${base} ${variants[variant]}`, \"rounded-full\" and \"bg-green-100\" merge into one invalid class and the styling breaks. Always include the space.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Why does typing the lookup as Record<BadgeVariant, string> improve safety?",
+          "codeSnippet": {
+            "code": "type BadgeVariant = \"success\" | \"warning\" | \"error\";\nconst variants: Record<BadgeVariant, string> = {\n  success: \"bg-green-100 text-green-800\",\n  warning: \"bg-yellow-100 text-yellow-800\",\n};",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "It makes the classes load faster",
+            "It forces every variant in the union to have a class string, this code fails to compile because \"error\" is missing",
+            "It converts the strings to Tailwind automatically",
+            "It allows any string key"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Record<BadgeVariant, string> requires a key for each member of the union. Omitting \"error\" is a compile error, so you can never forget a variant.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so a sold-out card looks faded and an in-stock card does not.",
+          "codeSnippet": {
+            "code": "function getCardClasses(inStock) {\n  const base = \"bg-white rounded-xl shadow-md p-4\";\n  return inStock ? base : `${base} ___`;\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "opacity-60 grayscale",
+            "hover:shadow-xl",
+            "bg-white",
+            "rounded-full"
+          ],
+          "correctAnswer": 0,
+          "explanation": "opacity-60 grayscale fades and desaturates the card for the sold-out (false) branch; the in-stock branch keeps the base look.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "In the data-axis vs appearance-axis model, which tool owns each responsibility?",
+          "codeSnippet": {
+            "code": "interface Product { name: string; inStock: boolean; }\n// <article class=\"bg-white rounded-xl shadow-md\">...</article>",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "TypeScript owns the look; Tailwind owns the data shape",
+            "TypeScript owns the data shape & logic; Tailwind owns the appearance of the markup",
+            "Both own styling equally",
+            "Both own data validation equally"
+          ],
+          "correctAnswer": 1,
+          "explanation": "TypeScript governs whether data is correct (the interface), Tailwind governs how the markup looks (the class list). They never overlap.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "What is the benefit of routing every badge through one getBadgeClasses function?",
+          "codeSnippet": {
+            "code": "el1.className = getBadgeClasses(\"success\");\nel2.className = getBadgeClasses(\"error\");\nel3.className = getBadgeClasses(\"success\");",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "It is the only way to set className",
+            "One source of truth, change the success colour once and every badge updates, with no hand-edited class lists",
+            "It makes Tailwind optional",
+            "It removes the need for a base string"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Centralising the class logic gives a single source of truth: styling changes happen in one function instead of being copy-pasted across every element.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Typed Data Layer: Product & Cart Interfaces",
+    "order": 7,
+    "content": {
+      "text": "## Start With the Shape of Your Data\n\nBefore any UI, a professional defines **what the data looks like**. For a catalog you need two shapes: a single **Product** and a **Cart** that holds chosen products. TypeScript `interface`s describe them precisely:\n\n```typescript\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  category: string;\n  inStock: boolean;\n}\n\ninterface CartItem {\n  product: Product;\n  quantity: number;\n}\n\ninterface Cart {\n  items: CartItem[];\n  totalItems: number;\n  totalPrice: number;\n}\n```\n\nThese interfaces are a **contract**. Anywhere you touch a product, the editor knows it has `name`, `price`, `inStock`, and so on, and will reject `product.prce` or `product.price = \"free\"`.\n\n## A Typed Product List\n\nThe catalog's data is just an array that satisfies the interface:\n\n```typescript\nconst products: Product[] = [\n  { id: 1, name: \"Wireless Mouse\",      price: 250000,   category: \"Accessories\", inStock: true  },\n  { id: 2, name: \"Mechanical Keyboard\", price: 500000,   category: \"Accessories\", inStock: false },\n  { id: 3, name: \"Laptop Pro 14\",       price: 15000000, category: \"Computers\",   inStock: true  },\n];\n```\n\nType one object wrong (a missing `inStock`, a string `price`) and TypeScript flags it immediately. Your data is correct *before* it ever reaches the screen.\n\n## Deriving the Cart, Not Storing It Twice\n\nA common beginner bug is storing `totalPrice` separately and forgetting to update it. Instead, **derive** the totals from the items so they can never disagree:\n\n{{snippet:1}}\n\n## Formatting Money\n\nPrices are stored as plain numbers (`250000`) and *formatted* only when displayed, never store the formatted string:\n\n```typescript\nfunction formatRupiah(n: number): string {\n  return \"Rp \" + n.toLocaleString(\"id-ID\");   // 250000 → \"Rp 250.000\"\n}\n```\n\n> **Data in, view out.** Keep raw numbers and booleans in your data layer; turn them into formatted strings and Tailwind classes only at the moment of rendering. This is the same discipline React enforces with props and derived values.\n\n**Common mistake:** mixing presentation into the data, e.g. storing `price: \"Rp 250.000\"` (a string). You then can't do math on it (totals break). Store `price: 250000` (a number) and format on display.",
+      "codeSnippets": [
+        {
+          "code": "interface Product {\n  id: number;\n  name: string;\n  price: number;\n  category: string;\n  inStock: boolean;\n}\n\ninterface CartItem { product: Product; quantity: number; }\n\ninterface Cart {\n  items: CartItem[];\n  totalItems: number;\n  totalPrice: number;\n}",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "TypeScript - the Product and Cart interfaces"
+        },
+        {
+          "code": "// Derive cart totals from items so they can never drift out of sync\nfunction buildCart(items) {\n  const totalItems = items.reduce((s, it) => s + it.quantity, 0);\n  const totalPrice = items.reduce((s, it) => s + it.product.price * it.quantity, 0);\n  return { items, totalItems, totalPrice };\n}\n\nfunction formatRupiah(n) {\n  return \"Rp \" + n.toLocaleString(\"id-ID\");\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - derived cart totals + price formatting",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Rendering Typed Data: Grid + Live Search",
+    "order": 8,
+    "content": {
+      "text": "## From Data Array to a Grid of Cards\n\nRendering is a loop: for each typed `Product`, build a card's HTML and drop the whole lot into a Tailwind grid container. The card markup reuses the typed helpers from Part 1 (`getCardClasses`, `getBadgeClasses`) plus `formatRupiah`:\n\n```javascript\nfunction renderProducts(list) {\n  const grid = document.getElementById(\"grid\");\n  grid.innerHTML = list.map((p) => \\`\n    <article class=\"\\${getCardClasses(p.inStock)}\">\n      <span class=\"\\${getBadgeClasses(p.inStock ? 'success' : 'error')}\">\n        \\${p.inStock ? 'In stock' : 'Sold out'}\n      </span>\n      <h2 class=\"text-lg font-bold text-gray-900 truncate mt-2\">\\${p.name}</h2>\n      <p class=\"text-xl font-bold text-blue-600 mt-1\">\\${formatRupiah(p.price)}</p>\n      <span class=\"text-sm text-gray-500\">\\${p.category}</span>\n      <button data-id=\"\\${p.id}\" class=\"add-btn w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700\">\n        Add to Cart\n      </button>\n    </article>\\`).join(\"\");\n}\n```\n\nThe grid **container** holds the responsive classes you learned last lecture:\n\n{{snippet:0}}\n\n## Live Search = Filter Then Re-render\n\nA search box filters the *data* and re-renders. Listen for `input`, filter the typed array by name (case-insensitive), and call `renderProducts` with the result:\n\n```javascript\nconst searchEl = document.getElementById(\"search\");\n\nsearchEl.addEventListener(\"input\", () => {\n const term = searchEl.value.toLowerCase();\n const filtered = products.filter((p) => p.name.toLowerCase().includes(term));\n renderProducts(filtered);\n{{snippet:1}}\n\nNotice the pattern: **state (the `products` array) -> derive (filter) -> render**. The UI is always a function of the current data. Type something and the grid updates on every keystroke.\n\n> **Re-render from data, don't hand-patch the DOM.** Rebuilding the grid from the filtered array on each keystroke is simpler and less bug-prone than trying to hide/show individual cards. This \"UI = f(state)\" idea is the core mental model of React.\n\n**Common mistake:** filtering with a case-sensitive `includes` (`p.name.includes(term)`) so \"mouse\" fails to match \"Wireless Mouse\". Lower-case *both* sides: `p.name.toLowerCase().includes(term.toLowerCase())`.",
+      "codeSnippets": [
+        {
+          "code": "function renderProducts(list) {\n  const grid = document.getElementById(\"grid\");\n  grid.innerHTML = list.map((p) => `\n    <article class=\"${getCardClasses(p.inStock)}\">\n      <span class=\"${getBadgeClasses(p.inStock ? 'success' : 'error')}\">\n        ${p.inStock ? 'In stock' : 'Sold out'}\n      </span>\n      <h2 class=\"text-lg font-bold text-gray-900 truncate mt-2\">${p.name}</h2>\n      <p class=\"text-xl font-bold text-blue-600 mt-1\">${formatRupiah(p.price)}</p>\n      <span class=\"text-sm text-gray-500\">${p.category}</span>\n      <button data-id=\"${p.id}\" class=\"add-btn w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700\">\n        Add to Cart\n      </button>\n    </article>`).join(\"\");\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - render a typed Product[] into a Tailwind grid",
+          "executable": true
+        },
+        {
+          "code": "// Live search: filter the data, then re-render\nsearchEl.addEventListener(\"input\", () => {\n  const term = searchEl.value.toLowerCase();\n  const filtered = products.filter((p) => p.name.toLowerCase().includes(term));\n  renderProducts(filtered);\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - live search by product name",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Cart Logic: Add to Cart, Count & Total",
+    "order": 9,
+    "content": {
+      "text": "## The Cart Is Also Just State Render\n\nThe cart follows the same loop as search: keep a `cartItems` array, mutate it on \"Add to Cart\", then re-render a summary panel from it. Start with the typed state:\n\n```javascript\nlet cartItems = [];   // CartItem[]: { product, quantity }\n```\n\n## Adding an Item\n\nWhen a card's \"Add to Cart\" button is clicked, find the product by id. If it's already in the cart, bump its quantity; otherwise push a new item:\n\n```javascript\nfunction addToCart(productId) {\n  const product = products.find((p) => p.id === productId);\n  if (!product || !product.inStock) return;        // guard: ignore sold-out\n\n  const existing = cartItems.find((it) => it.product.id === productId);\n  if (existing) {\n    existing.quantity += 1;\n  } else {\n    cartItems.push({ product, quantity: 1 });\n  }\n  renderCart();\n}\n```\n\nBecause the grid is rebuilt with `innerHTML`, attach one click listener to the grid and read the button's `data-id` (event delegation) instead of binding each button:\n\n```javascript\n{{snippet:0}}\n\n## Rendering the Summary\n\nThe summary panel shows the **item count** and **total price**, both derived from `cartItems`:\n\n```javascript\nfunction renderCart() {\n const totalItems = cartItems.reduce((s, it) => s + it.quantity, 0);\n const totalPrice = cartItems.reduce((s, it) => s + it.product.price * it.quantity, 0);\n\n document.getElementById(\"cart-count\").textContent = totalItems + \" items\";\n document.getElementById(\"cart-total\").textContent = formatRupiah(totalPrice);\n}\n```\n\n| Derived value | Formula |\n| ------------- | ------- |\n| item count | `reduce` summing every `quantity` |\n| total price | `reduce` summing `price × quantity` |\n\n{{snippet:1}}\n\n> **Never store what you can derive.** The count and total are *computed* from `cartItems` on every render, so they are always correct, there is no separate counter to forget to update.\n\n**Common mistake:** pushing the same product as a *new* line every click instead of incrementing the existing item's quantity. Always `find` first; only `push` when the product isn't already in the cart.",
+      "codeSnippets": [
+        {
+          "code": "let cartItems = [];   // CartItem[]\n\nfunction addToCart(productId) {\n  const product = products.find((p) => p.id === productId);\n  if (!product || !product.inStock) return;\n  const existing = cartItems.find((it) => it.product.id === productId);\n  if (existing) existing.quantity += 1;\n  else cartItems.push({ product, quantity: 1 });\n  renderCart();\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - add-to-cart with quantity merge",
+          "executable": true
+        },
+        {
+          "code": "function renderCart() {\n  const totalItems = cartItems.reduce((s, it) => s + it.quantity, 0);\n  const totalPrice = cartItems.reduce((s, it) => s + it.product.price * it.quantity, 0);\n  document.getElementById(\"cart-count\").textContent = totalItems + \" items\";\n  document.getElementById(\"cart-total\").textContent = formatRupiah(totalPrice);\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - derive count + total for the summary panel",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Complete Interactive Product Catalog",
+    "order": 10,
+    "content": {
+      "text": "## Everything From the Week, In One App\n\nThe example below is the reference for your exercise: a complete, interactive product catalog with **zero custom CSS**. It combines all of Week 2, a typed data layer (`Product`/`Cart` interfaces), the typed class helpers (`getBadgeClasses`/`getCardClasses`), Tailwind typography and a responsive grid, a live search filter, an add-to-cart flow, and a cart summary that derives count and total from state.\n\nRead it as the three layers stacked: **types** describe the data, **functions** turn data into class strings and HTML, and **event listeners** keep the view in sync as the user types and clicks. Next week this exact app becomes a handful of React components (`<ProductCard product={p} onAdd={...} />`, `<CartSummary cart={cart} />`) but the logic and Tailwind classes you see here carry over unchanged.",
+      "codeSnippets": [
+        {
+          "code": "// ===== TYPES (compile-time contract) =====\n// interface Product { id: number; name: string; price: number; category: string; inStock: boolean; }\n// interface CartItem { product: Product; quantity: number; }\n// interface Cart { items: CartItem[]; totalItems: number; totalPrice: number; }\n\n// ===== DATA LAYER =====\nconst products = [\n  { id: 1, name: \"Wireless Mouse\",      price: 250000,   category: \"Accessories\", inStock: true  },\n  { id: 2, name: \"Mechanical Keyboard\", price: 500000,   category: \"Accessories\", inStock: false },\n  { id: 3, name: \"Laptop Pro 14\",       price: 15000000, category: \"Computers\",   inStock: true  },\n  { id: 4, name: \"USB-C Hub\",           price: 350000,   category: \"Accessories\", inStock: true  },\n];\nlet cartItems = [];\n\n// ===== TYPED CLASS HELPERS =====\nfunction getBadgeClasses(variant) {\n  const base = \"text-xs font-semibold px-2 py-1 rounded-full\";\n  const variants = {\n    success: \"bg-green-100 text-green-800\",\n    warning: \"bg-yellow-100 text-yellow-800\",\n    error:   \"bg-red-100 text-red-800\",\n  };\n  return `${base} ${variants[variant]}`;\n}\nfunction getCardClasses(inStock) {\n  const base = \"bg-white rounded-xl shadow-md p-4 transition flex flex-col\";\n  return inStock ? `${base} hover:shadow-xl` : `${base} opacity-60 grayscale`;\n}\nfunction formatRupiah(n) { return \"Rp \" + n.toLocaleString(\"id-ID\"); }\n\n// ===== RENDER =====\nfunction renderProducts(list) {\n  document.getElementById(\"grid\").innerHTML = list.map((p) => `\n    <article class=\"${getCardClasses(p.inStock)}\">\n      <span class=\"${getBadgeClasses(p.inStock ? 'success' : 'error')} self-start\">\n        ${p.inStock ? 'In stock' : 'Sold out'}\n      </span>\n      <h2 class=\"text-lg font-bold text-gray-900 truncate mt-2\">${p.name}</h2>\n      <p class=\"text-xl font-bold text-blue-600 mt-1\">${formatRupiah(p.price)}</p>\n      <span class=\"text-sm text-gray-500\">${p.category}</span>\n      <button data-id=\"${p.id}\" ${p.inStock ? \"\" : \"disabled\"}\n        class=\"add-btn w-full mt-3 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50\">\n        Add to Cart\n      </button>\n    </article>`).join(\"\");\n}\nfunction renderCart() {\n  const totalItems = cartItems.reduce((s, it) => s + it.quantity, 0);\n  const totalPrice = cartItems.reduce((s, it) => s + it.product.price * it.quantity, 0);\n  document.getElementById(\"cart-count\").textContent = totalItems + \" items\";\n  document.getElementById(\"cart-total\").textContent = formatRupiah(totalPrice);\n}\n\n// ===== EVENTS =====\nfunction addToCart(id) {\n  const product = products.find((p) => p.id === id);\n  if (!product || !product.inStock) return;\n  const existing = cartItems.find((it) => it.product.id === id);\n  if (existing) existing.quantity += 1;\n  else cartItems.push({ product, quantity: 1 });\n  renderCart();\n}\ndocument.getElementById(\"grid\").addEventListener(\"click\", (e) => {\n  const btn = e.target.closest(\".add-btn\");\n  if (btn) addToCart(Number(btn.dataset.id));\n});\ndocument.getElementById(\"search\").addEventListener(\"input\", (e) => {\n  const term = e.target.value.toLowerCase();\n  renderProducts(products.filter((p) => p.name.toLowerCase().includes(term)));\n});\n\n// ===== INITIAL RENDER =====\nrenderProducts(products);\nrenderCart();",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JavaScript - the full catalog logic (types stripped for the browser)"
+        },
+        {
+          "code": "<!-- The markup the JS renders into — Tailwind layout only -->\n<div class=\"min-h-screen bg-gray-100 p-4 md:p-8\">\n  <header class=\"max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6\">\n    <h1 class=\"text-2xl md:text-4xl font-bold text-gray-900\">TokoTS Catalog</h1>\n    <input id=\"search\" type=\"text\" placeholder=\"Search products...\"\n      class=\"w-full md:w-72 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none\" />\n  </header>\n\n  <div class=\"max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6\">\n    <!-- product grid -->\n    <div id=\"grid\" class=\"lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6\"></div>\n\n    <!-- cart summary panel -->\n    <aside class=\"bg-white rounded-xl shadow-md p-4 h-fit sticky top-4\">\n      <h2 class=\"text-lg font-bold text-gray-900 border-b pb-2\">Cart Summary</h2>\n      <p class=\"mt-3 text-gray-600\">Items: <span id=\"cart-count\" class=\"font-semibold text-gray-900\">0 items</span></p>\n      <p class=\"mt-1 text-gray-600\">Total: <span id=\"cart-total\" class=\"font-bold text-blue-600\">Rp 0</span></p>\n    </aside>\n  </div>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML - catalog layout with search + cart summary"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: TypeScript + Tailwind Integration Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: TypeScript + Tailwind Integration Mastery",
+      "description": "Test your mastery of typed data layers, mapping typed data to Tailwind classes, live search, and cart logic.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "Why will totals break in this product data?",
+          "codeSnippet": {
+            "code": "const products = [\n  { id: 1, name: \"Mouse\", price: \"Rp 250.000\", inStock: true },\n];",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "inStock should be a string",
+            "price is a formatted string, not a number, you cannot sum it for cart totals",
+            "id must be a string",
+            "name cannot contain spaces"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Store price as a number (250000) and format it on display. A string \"Rp 250.000\" cannot be used in arithmetic, so cart totals fail.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "A user types \"key\" into the search box. Which products remain?",
+          "codeSnippet": {
+            "code": "const products = [\n  { name: \"Wireless Mouse\" },\n  { name: \"Mechanical Keyboard\" },\n  { name: \"USB Key Reader\" },\n];\nconst term = \"key\";\nconst result = products.filter((p) => p.name.toLowerCase().includes(term));\nconsole.log(result.map((p) => p.name));",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "[\"Mechanical Keyboard\", \"USB Key Reader\"]",
+            "[\"Wireless Mouse\"]",
+            "[\"USB Key Reader\"]",
+            "[] (nothing matches)"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Lower-casing each name, both \"mechanical keyboard\" and \"usb key reader\" contain \"key\", so both match. \"Wireless Mouse\" does not.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Why should totalItems and totalPrice be derived with reduce rather than stored separately?",
+          "codeSnippet": {
+            "code": "const totalItems = cartItems.reduce((s, it) => s + it.quantity, 0);\nconst totalPrice = cartItems.reduce((s, it) => s + it.product.price * it.quantity, 0);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "reduce is faster than addition",
+            "Deriving from cartItems means the totals are always in sync, there is no separate value to forget to update",
+            "You cannot store numbers in variables",
+            "It avoids using Tailwind"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Computing totals from the source array on each render guarantees they match the cart. A stored copy can drift out of sync if you forget to update it.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "Clicking \"Add to Cart\" twice on the same product creates two separate lines. What is missing?",
+          "codeSnippet": {
+            "code": "function addToCart(id) {\n  const product = products.find((p) => p.id === id);\n  cartItems.push({ product, quantity: 1 });\n  renderCart();\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "It should use map instead of push",
+            "It never checks for an existing item, find it first and increment quantity, only push when new",
+            "renderCart should come before push",
+            "product should be a string"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without finding an existing CartItem, every click pushes a duplicate. Check cartItems.find first; bump quantity if found, otherwise push a new item.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so each card is styled from the product's stock status.",
+          "codeSnippet": {
+            "code": "grid.innerHTML = list.map((p) => `\n  <article class=\"___\">\n    ...\n  </article>`).join(\"\");",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "${getCardClasses(p.inStock)}",
+            "bg-white",
+            "${p.inStock}",
+            "getCardClasses"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Interpolating ${getCardClasses(p.inStock)} computes the right class string per product, bright for in-stock, faded for sold-out.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "The grid is rebuilt with innerHTML on every search. Why attach the click listener to the grid container instead of each button?",
+          "codeSnippet": {
+            "code": "document.getElementById(\"grid\").addEventListener(\"click\", (e) => {\n  const btn = e.target.closest(\".add-btn\");\n  if (btn) addToCart(Number(btn.dataset.id));\n});",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Buttons cannot have listeners",
+            "Event delegation, rebuilding innerHTML destroys per-button listeners, but one listener on the stable container keeps working",
+            "It makes Tailwind classes apply",
+            "closest() is required for all events"
+          ],
+          "correctAnswer": 1,
+          "explanation": "innerHTML replaces the buttons (and any listeners on them) on every render. A single listener on the container that survives re-renders uses event delegation to handle all current and future buttons.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Capstone Hands-On (60 min): Build an Interactive Product Catalog",
+    "order": 12,
+    "content": {
+      "instructions": "This is the **Week 2 capstone**, you have a full **60 minutes**. Build a complete interactive product catalog that fuses everything from the week: a **fully typed data layer**, **Tailwind-styled cards in a responsive grid**, a **live search** that filters by name, an **\"Add to Cart\" button** on each card, and a **cart summary panel** showing item count and total price. All styling must be Tailwind utilities in the class lists, **zero custom CSS**. All logic lives in the JavaScript tab (write it as if TypeScript: the comment header declares the types you are implementing). Build incrementally and click **Run Code** often: data -> render grid -> search -> add to cart -> cart totals.",
+      "guidanceSteps": [
+        "Step 1: In the JS tab, define the data layer matching these TypeScript shapes (declared in the comment header): `interface Product { id: number; name: string; price: number; category: string; inStock: boolean }` and a `Cart` concept (items + totalItems + totalPrice). Seed at least 6 products.",
+        "Step 2: Define `type BadgeVariant = \"success\" | \"warning\" | \"error\"` (in the comment header) and implement `getBadgeClasses(variant)` returning a base string + the matching colour classes, used for the In-stock / Sold-out pills.",
+        "Step 3: Implement `getCardClasses(inStock)` so in-stock cards look bright/interactive and sold-out cards are faded (`opacity-60 grayscale`).",
+        "Step 4: Render the products into a responsive Tailwind grid (`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6`); each card shows a status badge, a bold truncated name, a formatted Rupiah price, the category, and an \"Add to Cart\" button.",
+        "Step 5: Add a live search input: on every keystroke, filter products by name (case-insensitive) and re-render the grid with the matches.",
+        "Step 6: Wire \"Add to Cart\" using event delegation on the grid; ignore sold-out products and merge quantity when the same product is added again.",
+        "Step 7: Build a cart summary panel that shows the live **item count** and **total price**, both derived from the cart items with `reduce` and formatted (e.g. \"Rp 1.250.000\").",
+        "Step 8: Keep the CSS tab completely empty, every visual style is a Tailwind utility class, and confirm the layout adapts from phone to desktop in DevTools."
+      ],
+      "starterCode": {
+        "html": "<!-- ============================================================\n CAPSTONE: Interactive Product Catalog. TAILWIND ONLY in markup,\n ALL logic in the JS tab. The CSS tab must stay EMPTY.\n The JS tab fills #grid, #cart-count and #cart-total.\n ============================================================ -->\n<div class=\"min-h-screen bg-gray-100 p-4 md:p-8\">\n\n <!-- Header: title + live search input -->\n <header class=\"max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6\">\n <h1 class=\"text-2xl md:text-4xl font-bold text-gray-900\">TokoTS Catalog</h1>\n <input id=\"search\" type=\"text\" placeholder=\"Search products...\"\n class=\"w-full md:w-72 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none\" />\n </header>\n\n <div class=\"max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6\">\n\n <!-- Product grid. JS injects cards here -->\n <div id=\"grid\" class=\"lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6\"></div>\n\n <!-- Cart summary panel. JS updates the spans -->\n <aside class=\"bg-white rounded-xl shadow-md p-4 h-fit lg:sticky lg:top-4\">\n <h2 class=\"text-lg font-bold text-gray-900 border-b pb-2\">Cart Summary</h2>\n <p class=\"mt-3 text-gray-600\">Items: <span id=\"cart-count\" class=\"font-semibold text-gray-900\">0 items</span></p>\n <p class=\"mt-1 text-gray-600\">Total: <span id=\"cart-total\" class=\"font-bold text-blue-600\">Rp 0</span></p>\n </aside>\n\n </div>\n</div>",
+        "css": "/* Leave EMPTY. The entire catalog is styled with Tailwind utilities only. */",
+        "javascript": "// ============================================================\n// CAPSTONE LOGIC, implement everything below.\n// TypeScript contract (compile-time shapes you are building):\n// interface Product { id: number; name: string; price: number; category: string; inStock: boolean; }\n// interface CartItem { product: Product; quantity: number; }\n// interface Cart { items: CartItem[]; totalItems: number; totalPrice: number; }\n// type BadgeVariant = \"success\" | \"warning\" | \"error\";\n// function getBadgeClasses(variant: BadgeVariant): string\n// function getCardClasses(inStock: boolean): string\n// ============================================================\n\n// --- 1) DATA LAYER: at least 6 products (Product[]) ---\nconst products = [\n { id: 1, name: \"Wireless Mouse\", price: 250000, category: \"Accessories\", inStock: true },\n { id: 2, name: \"Mechanical Keyboard\", price: 500000, category: \"Accessories\", inStock: false },\n { id: 3, name: \"Laptop Pro 14\", price: 15000000, category: \"Computers\", inStock: true },\n // TODO: add 3+ more products (USB-C Hub, Monitor, Webcam, ...)\n];\nlet cartItems = []; // CartItem[]\n\n// --- 2) TYPED CLASS HELPERS ---\nfunction getBadgeClasses(variant) {\n const base = \"text-xs font-semibold px-2 py-1 rounded-full\";\n const variants = {\n // TODO: success -> green, warning -> yellow, error -> red\n };\n return base + \" \" + variants[variant];\n}\n\nfunction getCardClasses(inStock) {\n const base = \"bg-white rounded-xl shadow-md p-4 transition flex flex-col\";\n // TODO: in stock -> base + \" hover:shadow-xl\"; sold out -> base + \" opacity-60 grayscale\"\n return base;\n}\n\nfunction formatRupiah(n) {\n return \"Rp \" + n.toLocaleString(\"id-ID\");\n}\n\n// --- 3) RENDER THE GRID ---\nfunction renderProducts(list) {\n const grid = document.getElementById(\"grid\");\n // TODO: grid.innerHTML = list.map((p) => `<article ...>...</article>`).join(\"\");\n // Each card: status badge (getBadgeClasses), truncated name, formatRupiah(price),\n // category, and a button with class \"add-btn\" and data-id=\"${p.id}\".\n}\n\n// --- 4) RENDER THE CART SUMMARY ---\nfunction renderCart() {\n // TODO: derive totalItems and totalPrice from cartItems with reduce,\n // then update #cart-count and #cart-total textContent.\n}\n\n// --- 5) ADD TO CART ---\nfunction addToCart(id) {\n // TODO: find product by id; ignore if missing or !inStock.\n // if already in cartItems, quantity += 1; else push { product, quantity: 1 }.\n // then renderCart().\n}\n\n// --- 6) EVENTS ---\n// TODO: delegate clicks on #grid -> e.target.closest(\".add-btn\") -> addToCart(Number(dataset.id))\n// TODO: on #search \"input\" -> filter products by name (toLowerCase includes) -> renderProducts(filtered)\n\n// --- 7) INITIAL RENDER ---\nrenderProducts(products);\nrenderCart();"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Badge variants: `{ success: \"bg-green-100 text-green-800\", warning: \"bg-yellow-100 text-yellow-800\", error: \"bg-red-100 text-red-800\" }`.",
+        "Card classes: `return inStock ? base + \" hover:shadow-xl\" : base + \" opacity-60 grayscale\";`",
+        "Build cards with a template literal and `.map(...).join(\"\")`; give each button `class=\"add-btn ...\"` and `data-id=\"${p.id}\"`, and add `disabled` when `!p.inStock`.",
+        "Status badge: `getBadgeClasses(p.inStock ? \"success\" : \"error\")` with text `p.inStock ? \"In stock\" : \"Sold out\"`.",
+        "Cart totals with reduce: `cartItems.reduce((s, it) => s + it.quantity, 0)` for count and `s + it.product.price * it.quantity` for total; show with `formatRupiah`.",
+        "Search: `products.filter((p) => p.name.toLowerCase().includes(e.target.value.toLowerCase()))` then `renderProducts(filtered)`.",
+        "Use event delegation: one listener on `#grid` that reads `e.target.closest(\".add-btn\").dataset.id`, re-rendering the grid would wipe per-button listeners.",
+        "If totals never change, you forgot to call `renderCart()` at the end of `addToCart`; if duplicate lines appear, add the `cartItems.find(...)` check before pushing."
+      ],
+      "expectedOutput": "A live, fully interactive product catalog with zero custom CSS. A header shows the \"TokoTS Catalog\" title with a search box on the right (stacked on mobile, inline on desktop). The main area is a responsive grid of at least six product cards beside a cart summary panel; each card has a coloured status pill (green \"In stock\" or red \"Sold out\"), a bold truncated name, a blue Rupiah price, a category tag, and an \"Add to Cart\" button — sold-out cards appear faded/greyscale with a disabled button. Typing in the search box instantly filters the visible cards by name. Clicking \"Add to Cart\" on an in-stock product updates the cart summary panel, which shows a live item count and a formatted total price (e.g. \"3 items\" / \"Rp 1.250.000\"), incrementing quantity when the same product is added again. The whole layout reflows cleanly from a 375px phone to a 1280px desktop."
+    }
+  },
+  {
+    "id": "module-3-week-2-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "This capstone closed Week 2 by joining its two halves. TypeScript and Tailwind never overlap, one keeps your data and logic correct, the other keeps your markup styled, and the bridge between them is a single elegant pattern: a typed function that returns a Tailwind class string. You built getBadgeClasses and getCardClasses, defined Product and Cart interfaces, and assembled a full interactive catalog with live search, add-to-cart, and derived totals. Every piece, typed props, computed className, \"UI = f(state)\" rendering, is exactly the mindset of the React components you start writing next week; you have already learned the engine, React just gives it a cleaner home.",
+      "reviewQuestions": [
+        "In one sentence each, what does TypeScript add over JavaScript, and what does Tailwind add over plain CSS?",
+        "Why is it accurate to say TypeScript and Tailwind \"never overlap\"? Which axis does each one own?",
+        "Write the definition of `type BadgeVariant` and the signature of `getBadgeClasses`.",
+        "What are the three building blocks (base, variant logic, template literal) of a class-returning function?",
+        "Why type the lookup as `Record<BadgeVariant, string>` instead of a plain object?",
+        "When do you reach for a lookup object vs a ternary inside the class-returning function?",
+        "Why store `price` as a number and only format it (Rupiah) at render time?",
+        "How does a live search work as \"filter the data, then re-render\"?",
+        "Why are cart count and total derived with `reduce` instead of stored as separate variables?",
+        "Why attach the \"Add to Cart\" click listener to the grid container rather than each button?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a \"Remove\" button per cart line and a cart items list inside the summary panel, re-deriving totals on removal.",
+        "**Exercise 2:** Add a category filter (a `<select>`) that combines with the search term to filter products.",
+        "**Exercise 3:** Add a `getStockBadge(stockCount: number)` that returns \"success\" when > 5, \"warning\" when 1–5, and \"error\" when 0, then style with `getBadgeClasses`.",
+        "**Exercise 4:** Show a \"Your cart is empty\" message (a muted Tailwind paragraph) when `cartItems.length === 0`.",
+        "**Exercise 5:** Sort the grid by price with two buttons (low->high / high->low) that re-render from a sorted copy of the data."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Persist the cart to `localStorage` (serialize on change, hydrate on load) so it survives a refresh.",
+        "**Challenge 2:** Add quantity +/- controls in the cart and clamp quantity at 1; remove the line when it hits 0.",
+        "**Challenge 3:** Extract every class-returning helper into one file and list, for each, the React prop it would become next week.",
+        "**Challenge 4:** Add a debounced search (250ms) so filtering does not run on every single keystroke for large product lists."
+      ],
+      "explorationQuestions": [
+        "Where is the line between \"data\" and \"presentation\", and why does keeping prices as numbers and formatting at render reinforce it?",
+        "When does a class-returning function become complex enough that a library like `clsx` or `tailwind-variants` is worth adopting?",
+        "How does \"UI = f(state)\" in your render functions map onto how React re-renders from props and state?",
+        "What parts of this vanilla catalog would become props, and what would become state, in a React version?",
+        "How would the typed Product[] connect to a real backend (Module 2), what would change in the data layer vs the rendering?"
+      ],
+      "keyPoints": [
+        "**Two tools, two axes:** TypeScript governs data & logic correctness; Tailwind governs markup appearance. They are independent and combine cleanly.",
+        "**The integration pattern:** a typed function that returns a Tailwind class string is the bridge, typed input in, utility classes out.",
+        "**getBadgeClasses:** `type BadgeVariant = \"success\" | \"warning\" | \"error\"` + a `base` string + a `Record<BadgeVariant, string>` lookup composed with a template literal.",
+        "**Record<Union, string> enforces completeness:** TypeScript refuses to compile if any variant lacks a class string, add a variant later and it points at every gap.",
+        "**getCardClasses:** a boolean input uses a ternary, shared `base` plus only the differing classes (`hover:shadow-xl` vs `opacity-60 grayscale`).",
+        "**Mind the space:** `` `${base} ${variant}` ``, a missing space glues two classes into one invalid token and silently breaks styling.",
+        "**Typed data layer:** `Product` and `Cart` interfaces are a contract; the editor catches typos and wrong types before runtime.",
+        "**Store raw, format on display:** keep `price` as a number and produce \"Rp 250.000\" only at render with `toLocaleString`.",
+        "**Derive, never duplicate:** compute cart count and total from items with `reduce` so they can never drift out of sync.",
+        "**UI = f(state):** live search and the cart both follow state -> derive -> re-render; rebuild from data rather than hand-patching the DOM.",
+        "**Event delegation:** one listener on the stable grid container survives `innerHTML` re-renders; per-button listeners would be wiped.",
+        "**Straight to React:** typed props, computed className, and state-driven rendering are exactly next week's React component model, you learned the engine first."
+      ]
+    }
+  }
+]

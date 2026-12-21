@@ -1,0 +1,474 @@
+[
+  {
+    "id": "module-2-week-6-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Happens When 500 Users Hit Your API at Once?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: What is Load Testing?] -> [Part 1B: Hands-on. First locustfile.py] -> [Part 2A: Realistic User Journeys] -> [Part 2B: Exercise with AI]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------------------|---------------------------------|\n| 20 min | Part 1A: Load testing concepts & Locust intro | Theory + discussion |\n| 30 min | Part 1B: Hands-on — first locustfile.py | Guided coding |\n| 10 min | Break | — |\n| 20 min | Part 2A: Realistic user journeys & ramp-up | Theory + live demo |\n| 30 min | Part 2B: Exercise with AI — full journey test | Independent practice |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Scenario\n\nYou've spent the past two lectures writing unit tests and endpoint tests. Your test suite passes. Postman shows 200s across the board. You're confident your API works.\n\n**Now imagine this:** your company launches a flash sale. The marketing team sends an email to 50,000 subscribers at 10:00 AM. By 10:02 AM, 500 users simultaneously hit your `GET /products` endpoint.\n\n**Discussion (5 min):** What do you think happens to your API? Does it respond in 50ms like it does in Postman, or does something else occur?\n\n> Take a guess: it might slow down, it might crash, it might depend on the server.\n>\n> Here is a real-world parallel: in 2021, Ticketmaster's site crashed during a Taylor Swift concert ticket presale. Thousands of users saw error pages instead of tickets. The site had been tested for correctness, it worked fine for one user. But it had never been tested under the load of millions of fans refreshing simultaneously.\n>\n> The key insight: **functional tests (pytest, Postman) answer \"does it work?\", performance tests answer \"does it hold up?\"** These are completely different questions. You need both.\n\n---\n\n## Recap from Day 2\n\nBefore we shift from correctness testing to performance testing, confirm your Day 2 foundations:\n\n1. What file do you put shared pytest fixtures in, and why doesn't it need to be imported by test files?\n2. What is the difference between `scope='function'` and `scope='module'` on a pytest fixture?\n3. If a POST endpoint returns 500 instead of 400 on invalid input, what does that tell you about the endpoint?",
+      "learningObjectives": [
+        "Explain the difference between functional testing and performance testing and why both are needed",
+        "Define the three key load-testing metrics: response time, requests per second, and failure rate",
+        "Install Locust and navigate the Locust web UI to configure and monitor a load test",
+        "Write a locustfile.py with an HttpUser class, wait_time, and weighted @task methods",
+        "Run a realistic multi-step user journey simulation and identify the point at which the API degrades"
+      ],
+      "context": "Every production API will eventually face real traffic, and \"real traffic\" means many users at once, not one at a time. Performance testing with Locust lets you find your API's breaking point before your users do, giving you time to fix it rather than scramble during an incident.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Load Testing? Functional vs. Performance Testing",
+    "order": 2,
+    "content": {
+      "text": "## The Gap Functional Tests Leave Open\n\nWhen you run pytest or click through Postman, you are checking one thing: **correctness**, does the endpoint do what it is supposed to do for one request at a time?\n\nBut correctness is not the same as reliability under stress. A Flask route can:\n- Return the correct JSON for 1 user\n- Respond in 5 seconds (instead of 50ms) for 100 users simultaneously\n- Return 500 errors for some users when 500 hit it at once\n- Crash the entire server when the database runs out of connections\n\nNone of these failures show up in a pytest test. They only appear when you simulate real traffic.\n\n## Types of Testing: Side by Side\n\n| Type | Tool | What it checks | When to run |\n|------|------|----------------|-------------|\n| Unit testing | pytest | Logic correctness for one isolated function | Every code change |\n| Endpoint testing | pytest + Flask test client | HTTP correctness for one request | Every code change |\n| Load testing | Locust | Behaviour under concurrent users | Before major releases, after architecture changes |\n| Stress testing | Locust (high VU count) | The breaking point of the system | Periodically in staging |\n\n## The Three Metrics You Will Observe\n\nWhen Locust runs a load test, it collects three numbers in real time. These are the metrics that matter:\n\n### 1. Response Time (ms)\nHow long does the server take to respond to a single request?\n\n| Threshold | Meaning |\n|-----------|---------|\n| < 200 ms | Excellent — users do not notice latency |\n| 200–500 ms | Acceptable — small perceptible delay |\n| 500 ms – 2 s | Poor — users notice, may abandon |\n| > 2 s | Bad — frustration, potential timeout |\n\n### 2. Requests Per Second (RPS)\nHow many requests can your API process in one second? This measures **throughput**, the raw capacity of your server.\n\nA single Flask development server typically handles 20–60 RPS. A production deployment with multiple workers can handle thousands.\n\n### 3. Failure Rate (%)\nWhat percentage of requests result in an error (status 4xx / 5xx, or a connection timeout)?\n\nA healthy API under moderate load should have **0% failures**. If failures appear as you ramp up users, that is the signal that your API is reaching its limit.\n\n> The relationship between these three: as you add more virtual users, RPS increases at first (good), then response time rises (warning), and eventually failures appear (the breaking point)."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Locust: Architecture, Installation, and the Web UI",
+    "order": 3,
+    "content": {
+      "text": "## What is Locust?\n\nLocust is an open-source Python load testing tool. You write your test scenarios in plain Python, and Locust spawns hundreds (or thousands) of lightweight virtual users (VUs) that execute those scenarios concurrently.\n\nKey advantages for backend developers:\n- **Python-native**: no YAML or XML config files; test logic is just Python code\n- **Real HTTP**: virtual users make actual HTTP requests to your running Flask server\n- **Live web UI**: watch response times and failure rates update in real time\n- **Lightweight**: a single laptop can simulate hundreds of concurrent users\n\n## Installation\n\n```bash\npip install locust\n```\n\nVerify the install:\n\n```bash\nlocust --version\n# Locust 2.x.x\n```\n\n## How Locust Works\n\n```\nlocustfile.py          Locust master           Your Flask API\n─────────────       ────────────────        ──────────────────\nYou define     →    Locust spawns N    →    Each VU sends real\nuser behaviour      virtual users           HTTP requests\n(what to do,        each running your\nhow often,          task functions\nhow fast)           concurrently\n```\n\n## The Locust Web UI\n\nStart Locust from the terminal:\n\n```bash\nlocust -f locustfile.py --host http://localhost:5000\n```\n\nThen open `http://localhost:8089` in your browser. The UI has three inputs:\n\n| Field | What it means |\n|-------|--------------|\n| Number of users | Total virtual users that will be running at peak |\n| Spawn rate | How many new users are added per second until peak is reached |\n| Host | The base URL of your Flask app |\n\n### Key Dashboard Panels\n\n| Panel | What to watch |\n|-------|--------------|\n| Statistics | RPS, average response time, failure count per endpoint |\n| Charts | Response time and RPS over time — shows the trend as VUs ramp up |\n| Failures | Full list of failed requests with status codes and error messages |\n| Workers | If running distributed, shows load per machine |\n\n> Always make sure your Flask app is running **before** you start Locust. Locust connects to a live server, it does not start one for you.\n\n## Virtual Users vs. Spawn Rate\n\nThese two numbers control the load profile:\n\n- **Number of users = 50, Spawn rate = 5** -> Locust adds 5 users per second for 10 seconds until it reaches 50 users all running concurrently\n- **Number of users = 50, Spawn rate = 50** -> All 50 users start simultaneously, a sudden spike instead of a gradual ramp\n\nFor finding the breaking point, a gradual spawn rate is more informative because you can see *exactly when* the response time starts climbing."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Writing a locustfile.py: HttpUser, wait_time, and @task",
+    "order": 4,
+    "content": {
+      "text": "## The Anatomy of a locustfile.py\n\nA Locust test file is a plain Python file named `locustfile.py`. It defines one or more **user classes** that describe what a virtual user does.\n\nEvery user class:\n1. Inherits from `HttpUser`\n2. Sets a `wait_time`, how long each VU waits between tasks\n3. Defines one or more task methods decorated with `@task`\n\n```python\nfrom locust import HttpUser, task, between\n\nclass FlaskAPIUser(HttpUser):\n    wait_time = between(1, 3)   # each VU waits 1–3 seconds between tasks\n\n    @task\n    def get_all_products(self):\n        self.client.get('/products')\n```\n\n## `wait_time`: Simulating Realistic Behaviour\n\nReal users do not hammer endpoints as fast as possible. They read a page, click something, wait, then act again. The `wait_time` attribute models this think time.\n\n| Value | What it means |\n|-------|--------------|\n| `between(1, 3)` | Random wait between 1 and 3 seconds — most realistic |\n| `constant(1)` | Fixed 1-second wait — useful for reproducible tests |\n| `constant_pacing(5)` | Each task cycle takes exactly 5 seconds — targets a specific RPS |\n\n## `@task`: Defining What Users Do\n\nEach `@task` method is one action a virtual user can take. Locust randomly picks a task to execute after each wait period.\n\n### Weighted Tasks\n\nYou can assign weights to control how often each task runs relative to others:\n\n```python\n@task(3)           # runs 3× as often as @task(1)\ndef get_all_products(self):\n    self.client.get('/products')\n\n@task(1)           # runs 1× as often as @task(3)\ndef get_single_product(self):\n    self.client.get('/products/1')\n```\n\nThis reflects real traffic patterns: users browse the full list more often than they look up a specific item.\n\n## `self.client`: The HTTP Client\n\nInside a task, `self.client` is an HTTP session pre-configured with the `host` you passed to Locust. It works like the `requests` library:\n\n| Action | Code |\n|--------|------|\n| GET | `self.client.get('/products')` |\n| POST with JSON | `self.client.post('/orders', json={'product_id': 1, 'qty': 2})` |\n| Named request (for grouping in UI) | `self.client.get('/products/1', name='/products/<id>')` |\n\n> Use `name='/products/<id>'` whenever you request a dynamic URL like `/products/1`, `/products/2`, etc. Without a name, Locust treats each distinct URL as a separate row in the statistics table, making the report hard to read.\n\n## Checking Responses (Optional)\n\nBy default, Locust marks any non-2xx response as a failure automatically. You can add explicit checks for more control:\n\n```python\n@task\ndef get_products(self):\n    with self.client.get('/products', catch_response=True) as response:\n        if response.status_code != 200:\n            response.failure(f'Expected 200, got {response.status_code}')\n        elif len(response.json()) == 0:\n            response.failure('Products list is empty — possible data loss')\n        else:\n            response.success()\n```",
+      "codeSnippets": [
+        {
+          "code": "# locustfile.py — minimal complete example\n\nfrom locust import HttpUser, task, between\n\nclass FlaskAPIUser(HttpUser):\n    wait_time = between(1, 3)   # simulate realistic think time\n\n    @task(3)\n    def browse_all_products(self):\n        \"\"\"Most frequent action — users browse the product list.\"\"\"\n        self.client.get('/products')\n\n    @task(1)\n    def view_single_product(self):\n        \"\"\"Less frequent — users click into a specific product.\"\"\"\n        # Use name= so all /products/<id> requests group into one row in the UI\n        self.client.get('/products/1', name='/products/<id>')",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "locustfile.py, minimal working example with weights"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Write Your First locustfile.py and Read the Dashboard",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor you will write a locustfile.py from scratch, start a load test against your local Flask API with 10 virtual users, and read the Locust dashboard together. By the end of this hands-on you will be able to identify which endpoint is slowest and what the RPS is for your API running on a development server.",
+      "guidanceSteps": [
+        "Step 1: Make sure your Flask app is running, open a terminal and run `flask run` or `python app.py`; confirm `http://localhost:5000/products` returns 200 in the browser",
+        "Step 2: Create `locustfile.py` in the project root, import HttpUser, task, and between from locust",
+        "Step 3: Define `FlaskAPIUser(HttpUser)` with `wait_time = between(1, 2)`",
+        "Step 4: Add `@task(3)` method `browse_products` that calls `self.client.get(\"/products\")`",
+        "Step 5: Add `@task(1)` method `view_product` that calls `self.client.get(\"/products/1\", name=\"/products/<id>\")`, explain the name= parameter",
+        "Step 6: Open a second terminal and run `locust -f locustfile.py --host http://localhost:5000`; navigate to `http://localhost:8089`",
+        "Step 7: Set Number of users = 10, Spawn rate = 2, click Start; watch the Statistics table update in real time",
+        "Step 8: Read the dashboard together, find the average response time column, the RPS, and the failure count; stop the test after 1 minute"
+      ],
+      "starterCode": "# locustfile.py — starter (fill in the TODOs together)\n\nfrom locust import HttpUser, task, between\n\nclass FlaskAPIUser(HttpUser):\n    # TODO 1: set wait_time to a random between 1 and 2 seconds\n\n    @task(3)\n    def browse_products(self):\n        # TODO 2: send a GET request to /products\n        pass\n\n    @task(1)\n    def view_product(self):\n        # TODO 3: send a GET request to /products/1\n        # Remember: use name='/products/<id>' to group dynamic URLs in the UI\n        pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "wait_time is a class attribute, not inside a method: `wait_time = between(1, 2)`",
+        "Inside a task method, use `self.client.get(...)`, `self.client` is the pre-configured HTTP session",
+        "If Locust shows \"Connection refused\", your Flask app is not running, check the other terminal",
+        "The name= parameter in get() controls the label shown in the Statistics table, not the actual URL",
+        "Keep Number of users low (10) for the first run, this is a dev server, not a production machine"
+      ],
+      "expectedOutput": "# Locust web UI — Statistics table (10 users, ~1 minute)\n\n Type    Name                     # Reqs   # Fails   Avg(ms)   RPS\n GET     /products                  148         0        42      2.5\n GET     /products/<id>              49         0        38      0.8\n─────────────────────────────────────────────────────────────────\n Total                              197         0        41      3.3\n\n# Key observations:\n# - 0 failures — the API is healthy under 10 concurrent users\n# - ~42ms average response time — well under the 200ms \"excellent\" threshold\n# - browse_products runs ~3x more than view_product (matches the @task weights)"
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Locust Fundamentals",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Locust Fundamentals",
+      "description": "Tests understanding of load testing concepts, Locust configuration, and the locustfile.py structure.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "A Flask endpoint passes all pytest tests but returns 503 errors when 200 users hit it simultaneously. What does this reveal?",
+          "codeSnippet": {
+            "code": "# pytest endpoint test — always passes\ndef test_get_products(client):\n    response = client.get('/products')\n    assert response.status_code == 200   # CORRECT passes\n\n# Locust load test — 200 VUs\n# Result: 18% failure rate, avg response 3400ms, many 503 errors",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "The pytest test has a bug, it should assert status code 503",
+            "Functional tests and load tests check different things; the endpoint is correct but not scalable",
+            "Flask cannot handle more than 10 concurrent users by design",
+            "The 503 errors are expected and the API is working correctly"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Functional tests verify correctness for a single request. Load tests reveal scalability limits, the endpoint logic is correct, but the server runs out of resources (threads, DB connections) under concurrent load. Both tests serve different purposes.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Which locustfile.py will make `view_product` run approximately twice as often as `checkout`?",
+          "codeSnippet": {
+            "code": "# Option A\nclass UserA(HttpUser):\n    @task(2)\n    def view_product(self): self.client.get('/products/1')\n    @task(1)\n    def checkout(self): self.client.post('/orders', json={})\n\n# Option B\nclass UserB(HttpUser):\n    @task(1)\n    def view_product(self): self.client.get('/products/1')\n    @task(2)\n    def checkout(self): self.client.post('/orders', json={})\n\n# Option C\nclass UserC(HttpUser):\n    @task\n    def view_product(self): self.client.get('/products/1')\n    @task\n    def checkout(self): self.client.post('/orders', json={})\n\n# Option D\nclass UserD(HttpUser):\n    @task(0.5)\n    def view_product(self): self.client.get('/products/1')\n    @task(1)\n    def checkout(self): self.client.post('/orders', json={})",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which option makes view_product 2× more frequent?"
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 0,
+          "explanation": "`@task(2)` on view_product and `@task(1)` on checkout means Locust picks view_product twice as often. Option B reverses the weights. Option C gives both equal weight (1 each). Option D uses a float which Locust accepts but is unconventional.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "This locustfile.py will produce a messy Statistics table in the Locust UI. What is the problem?",
+          "codeSnippet": {
+            "code": "from locust import HttpUser, task, between\nimport random\n\nclass ShopUser(HttpUser):\n    wait_time = between(1, 3)\n\n    @task\n    def view_random_product(self):\n        product_id = random.randint(1, 50)\n        self.client.get(f'/products/{product_id}')  # no name= parameter",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "random.randint is not available inside Locust task methods",
+            "The f-string URL creates up to 50 separate rows in the Statistics table instead of one grouped row",
+            "wait_time = between(1, 3) is too slow and will prevent the test from reaching high RPS",
+            "HttpUser does not support f-string URLs, only plain strings are allowed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without `name=`, Locust treats each unique URL (/products/1, /products/2, ... /products/50) as a separate entry in the Statistics table. The fix: add `name=\"/products/<id>\"` so all 50 variants are grouped into one readable row.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "You start a Locust test with Number of users = 20 and Spawn rate = 4. How long does it take for all 20 users to be active?",
+          "codeSnippet": {
+            "code": "# Locust web UI settings:\n# Number of users:  20\n# Spawn rate:        4   (users added per second)\n# Host:             http://localhost:5000\n\n# The ramp-up:\n# t=0s 0 users running\n# t=1s 4 users running\n# t=2s 8 users running\n# t=3s 12 users running\n# t=4s 16 users running\n# t=5s 20 users running all active",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "4 seconds",
+            "5 seconds",
+            "20 seconds",
+            "80 seconds"
+          ],
+          "correctAnswer": 1,
+          "explanation": "20 users ÷ 4 users/second = 5 seconds to reach peak load. The gradual ramp-up lets you observe how response time changes as concurrency increases, if you used Spawn rate = 20, all users would start simultaneously and the ramp effect would be invisible.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What does the Locust Statistics table show after this test runs for one minute with 10 users?",
+          "codeSnippet": {
+            "code": "from locust import HttpUser, task, between\n\nclass APIUser(HttpUser):\n    wait_time = between(1, 2)   # ~1.5s avg wait between tasks\n\n    @task(4)\n    def list_products(self):\n        self.client.get('/products')\n\n    @task(1)\n    def get_single(self):\n        self.client.get('/products/1', name='/products/<id>')",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Two rows: /products and /products/<id>, with /products having roughly 4× more requests",
+            "One row: all requests grouped under /products because they share the same base path",
+            "Ten rows: one per virtual user",
+            "Two rows with equal request counts because both tasks run the same number of times"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Locust creates one row per unique endpoint name. `/products` and `/products/<id>` are two distinct names, so two rows appear. The `@task(4)` weight means `list_products` runs approximately 4× more often, so `/products` will show roughly 4× the request count.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Simulating Realistic User Journeys",
+    "order": 7,
+    "content": {
+      "text": "## Why Single-Endpoint Tests Miss the Real Problem\n\nA task that only calls `GET /products` tests that endpoint in isolation. Real users do not hit a single endpoint, they follow a **journey**:\n\n1. Browse all products\n2. Click into one product\n3. Add it to cart (POST /orders)\n4. View their order confirmation (GET /orders/<id>)\n\nEach step in that journey creates a different kind of load. Browsing generates many GET reads; checkout generates POST writes. A realistic load test simulates the full journey, not just individual endpoints.\n\n## Sequential Steps Inside a Single @task Method\n\nPut the entire journey inside one task method. Each call to `self.client` happens sequentially, the VU waits for each response before moving on:\n\n```python\n@task\ndef user_shopping_journey(self):\n    # Step 1: browse the product list\n    self.client.get('/products')\n\n    # Step 2: view a specific product\n    self.client.get('/products/1', name='/products/<id>')\n\n    # Step 3: create an order\n    response = self.client.post('/orders', json={\n        'product_id': 1,\n        'quantity': 1,\n    })\n\n    # Step 4: fetch the order just created\n    if response.status_code == 201:\n        order_id = response.json()['id']\n        self.client.get(f'/orders/{order_id}', name='/orders/<id>')\n```\n\n> The `if response.status_code == 201` guard is important. If the POST fails, `response.json()` may not contain an `id`, and the follow-up GET would fail with a Python error, not a useful Locust failure.\n\n## Using on_start for Setup\n\nIf every virtual user needs to do something once before running tasks (log in, create a user account), use the `on_start` hook:\n\n```python\nclass AuthenticatedUser(HttpUser):\n    def on_start(self):\n        \"\"\"Called once when a VU starts — before any tasks run.\"\"\"\n        response = self.client.post('/auth/login', json={\n            'email': 'user@example.com',\n            'password': 'secret',\n        })\n        token = response.json().get('token')\n        # Store token for use in tasks\n        self.client.headers['Authorization'] = f'Bearer {token}'\n\n    @task\n    def get_orders(self):\n        self.client.get('/orders')    # now includes the auth header\n```\n\n## Reading the Ramp-Up Chart\n\nThe Locust Charts panel shows response time and RPS over time. A healthy ramp-up looks like:\n\n```\nResponse Time (ms)\n │\n │                              ╭──── breaking point: response time spikes\n │                         ╭───╯\n │                    ╭────╯\n │___________________╯\n └────────────────────────────── Time →\n  ↑ 10 VUs  ↑ 50 VUs  ↑ 100 VUs  ↑ 200 VUs\n```\n\nThe goal of the exercise is to find where on this curve your Flask API lives."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading Locust Results and Finding Your API's Breaking Point",
+    "order": 8,
+    "content": {
+      "text": "## What to Record During a Ramp-Up Test\n\nWhen you gradually increase virtual users during a test, record three numbers at each checkpoint:\n\n| VU Count | Avg Response Time (ms) | RPS | Failure Rate (%) |\n|----------|-----------------------|-----|-----------------|\n| 10 | 45 | 2.1 | 0% |\n| 50 | 87 | 9.8 | 0% |\n| 100 | 310 | 18 | 0% |\n| 150 | 890 | 21 | 3% |\n| 200 | 2400 | 22 | 18% |\n\nFrom this table you can read: the API handles up to ~100 users well (< 500ms, 0% failures). At 150 users, response time rises sharply and failures begin, this is the **degradation threshold**. At 200 users, the API is effectively broken for most users.\n\n## The Three Warning Signs\n\n### Sign 1: Response Time Climbs Without More RPS\n\nIf you double the users but RPS stays the same while response time doubles, the server is at capacity, extra requests are queuing, not being processed faster.\n\n### Sign 2: Failures Appear\n\nAny failure rate above 0% under a load test is a red flag. Common causes:\n- **503 Service Unavailable**: server threads exhausted\n- **504 Gateway Timeout**: request waited too long in queue\n- **500 Internal Server Error**: database connection pool depleted, Python exception under concurrent writes\n\n### Sign 3: Response Time Standard Deviation is Very High\n\nIf the average is 200ms but some requests take 5000ms, that means some users are having a terrible experience even when most are fine. Look at the 95th percentile response time, not just the average.\n\n## What to Do With the Results\n\nPerformance test results are not just a pass/fail verdict, they give you a **budget** and a **target**:\n\n| Finding | Action |\n|---------|--------|\n| Breaking point at 50 users, expected 500 | Investigate DB queries, add indexes, add connection pooling |\n| 0% failures at target load, response time < 200ms | Deploy with confidence |\n| Failures only on POST endpoints | Check for missing transactions or locking issues under concurrent writes |\n\n> The Flask development server (single-threaded by default) is not representative of production. Always run load tests against a configuration that matches production as closely as possible (multiple workers, same DB). Results from `flask run` give you a baseline, not a final answer.",
+      "codeSnippets": [
+        {
+          "code": "# Reading the Locust Statistics table output\n\n# After running with 50 users for 2 minutes:\n#\n# Type  Name                    Reqs  Fails  Avg(ms)  95%(ms)  RPS\n# GET   /products                432      0       52      81    3.6\n# GET   /products/<id>           143      0       48      74    1.2\n# POST  /orders                  143      0      110     187    1.2\n# GET   /orders/<id>             138      2      143     231    1.1\n# ──────────────────────────────────────────────────────────────────\n# Total                          856      2       73     130    7.1\n#\n# Observations:\n# - 2 failures on GET /orders/<id> — investigate why (race condition? missing record?)\n# - POST /orders is the slowest (110ms avg) — it writes to the DB\n# - 95th percentile (130ms) is close to average (73ms) — good; no extreme outliers\n# - Total RPS: 7.1 — this is the dev server single-threaded capacity",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Annotated Statistics table output, what each column means"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Locust Best Practices: Dynamic Data, on_start, and catch_response",
+    "order": 9,
+    "content": {
+      "text": "## Avoiding Hardcoded IDs\n\nHardcoding `/products/1` in every task means all virtual users always request the same record. This is unrealistic and may cause the server to cache or optimise for that one record.\n\nA better approach: pick a random ID from a realistic range.\n\n```python\nimport random\n\n@task\ndef view_random_product(self):\n    product_id = random.randint(1, 10)    # assumes IDs 1–10 exist\n    self.client.get(f'/products/{product_id}', name='/products/<id>')\n```\n\n## Using on_start to Seed User State\n\nIf your test involves authenticated routes or per-user data, `on_start` runs once per VU before any tasks:\n\n```python\nclass UserWithAuth(HttpUser):\n    wait_time = between(1, 3)\n\n    def on_start(self):\n        \"\"\"Each VU logs in and stores its auth token.\"\"\"\n        resp = self.client.post('/auth/login', json={\n            'email': 'test@example.com',\n            'password': 'password123',\n        })\n        if resp.status_code == 200:\n            token = resp.json()['token']\n            self.client.headers.update({'Authorization': f'Bearer {token}'})\n```\n\n## catch_response for Custom Pass/Fail Logic\n\nLocust marks any 4xx or 5xx response as a failure automatically. But sometimes a 200 response with wrong data is also a failure. Use `catch_response=True` for custom checks:\n\n```python\n@task\ndef get_products(self):\n    with self.client.get('/products', catch_response=True) as resp:\n        if resp.status_code != 200:\n            resp.failure(f'Expected 200, got {resp.status_code}')\n        elif len(resp.json()) == 0:\n            resp.failure('Empty product list — unexpected')\n        else:\n            resp.success()\n```\n\n## Common Mistakes to Avoid\n\n| Mistake | Fix |\n|---------|-----|\n| Running Locust before Flask app is up | Start Flask first; confirm the URL returns 200 in a browser |\n| Using dynamic URLs without `name=` | Add `name='/resource/<id>'` for all parameterised paths |\n| Starting with 500 users immediately | Ramp slowly (spawn rate = 5–10) to see the degradation curve |\n| Running on dev server for production insights | Use gunicorn with multiple workers to get realistic results |\n| Not recording numbers at each checkpoint | Write down avg response time + failure rate at each VU milestone |",
+      "codeSnippets": [
+        {
+          "code": "# Best-practice locustfile.py — dynamic IDs, on_start, and catch_response\n\nfrom locust import HttpUser, task, between\nimport random\n\nclass RealisticShopUser(HttpUser):\n    wait_time = between(1, 3)\n\n    def on_start(self):\n        \"\"\"Runs once per VU before tasks begin.\"\"\"\n        # Example: POST to create a test user session\n        self.product_ids = list(range(1, 11))   # IDs 1–10 assumed to exist\n\n    @task(3)\n    def browse_products(self):\n        with self.client.get('/products', catch_response=True) as resp:\n            if resp.status_code == 200 and len(resp.json()) > 0:\n                resp.success()\n            else:\n                resp.failure(f'Unexpected: {resp.status_code}')\n\n    @task(1)\n    def view_product(self):\n        pid = random.choice(self.product_ids)\n        self.client.get(f'/products/{pid}', name='/products/<id>')",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Best-practice locustfile.py"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Load Testing a Flask E-Commerce API",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: Flash Sale Load Test\n\nAn e-commerce startup is planning a flash sale for 12:00 PM. Their marketing email goes to 10,000 subscribers. Based on past campaigns, they expect 500 concurrent users hitting the site within the first minute.\n\nThey have a Flask API with three key endpoints:\n- `GET /products`, product catalogue\n- `GET /products/<id>`, individual product detail\n- `POST /orders`, place an order\n\nTheir goal: run a load test the day before the sale to confirm the API can handle 500 concurrent users with < 500ms average response time and < 1% failure rate.\n\n### The locustfile.py\n\n```python\n# flash_sale_locustfile.py\nfrom locust import HttpUser, task, between\nimport random\n\nPRODUCT_IDS = list(range(1, 21))   # 20 products in the catalogue\n\nclass FlashSaleUser(HttpUser):\n    \"\"\"Simulates a user who browses, picks a product, and orders it.\"\"\"\n    wait_time = between(1, 4)\n\n    @task(5)\n    def browse_catalogue(self):\n        with self.client.get('/products', catch_response=True) as resp:\n            if resp.status_code == 200:\n                resp.success()\n            else:\n                resp.failure(f'Catalogue failed: {resp.status_code}')\n\n    @task(3)\n    def view_product_detail(self):\n        pid = random.choice(PRODUCT_IDS)\n        self.client.get(f'/products/{pid}', name='/products/<id>')\n\n    @task(1)\n    def purchase(self):\n        pid = random.choice(PRODUCT_IDS)\n\n        # View product first (realistic pacing)\n        self.client.get(f'/products/{pid}', name='/products/<id>')\n\n        # Place order\n        order_resp = self.client.post('/orders', json={\n            'product_id': pid,\n            'quantity': 1,\n        })\n\n        # Confirm order\n        if order_resp.status_code == 201:\n            order_id = order_resp.json().get('id')\n            if order_id:\n                self.client.get(f'/orders/{order_id}', name='/orders/<id>')\n```\n\n### The Ramp-Up Results\n\nThey ran the test with spawn rate = 20 (reaching 500 users in 25 seconds):\n\n| VU Count | Avg Response (ms) | RPS | Failure Rate |\n|----------|--------------------|-----|--------------|\n| 50 | 68 | 24 | 0% |\n| 100 | 89 | 45 | 0% |\n| 200 | 240 | 78 | 0% |\n| 350 | 920 | 82 | 4% |\n| 500 | 3100 | 83 | 23% |\n\n### The Finding\n\nThe API degrades sharply at 350 users. The RPS plateaus at ~82 (the server is saturated) while response time and failures spike. The root cause: Flask's development server runs single-threaded. With gunicorn and 4 worker processes, the same test shows stable 0% failures at 500 users.\n\n**Action taken:** Deploy with `gunicorn --workers 4`. Re-run the test. Flash sale completes without incident."
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Load Testing Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Load Testing Mastery",
+      "description": "Tests understanding of Locust configuration, user journey simulation, and interpreting load test results.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "This locustfile.py will create hundreds of separate rows in the Locust Statistics table. What is the problem and how do you fix it?",
+          "codeSnippet": {
+            "code": "from locust import HttpUser, task, between\nimport random\n\nclass ShopUser(HttpUser):\n    wait_time = between(1, 3)\n\n    @task\n    def view_product(self):\n        pid = random.randint(1, 100)\n        self.client.get(f'/products/{pid}')   # problem here",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "random.randint should be random.choice, randint is not available in Python",
+            "The f-string URL creates a unique Statistics row for each distinct URL; fix: add `name=\"/products/<id>\"`",
+            "The task has no weight, all tasks must have an explicit @task(N) weight",
+            "wait_time = between(1, 3) is invalid, the minimum must be 0"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without `name=`, each unique URL (/products/1, /products/2 ... /products/100) becomes its own row. Adding `name=\"/products/<id>\"` groups all 100 variants into one readable row. Fix: `self.client.get(f\"/products/{pid}\", name=\"/products/<id>\")`.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "A load test produces these results at 150 users. What is the correct interpretation?",
+          "codeSnippet": {
+            "code": "# Locust Statistics — 150 virtual users, 3 minutes\n\n# Type  Name               Reqs  Fails  Avg(ms)  95%(ms)   RPS\n# GET   /products           890      0       61      95      4.9\n# GET   /products/<id>      297      0       57      90      1.6\n# POST  /orders             297     12      840    2400      1.6\n# GET   /orders/<id>        285      0       72     110      1.5\n# ────────────────────────────────────────────────────────────\n# Total                    1769     12      190     480      9.6\n\n# Failure details:\n# POST /orders 12× \"ConnectionError: Max retries exceeded\"",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "The API is healthy, 12 failures out of 1769 requests is an acceptable rate",
+            "All endpoints are degrading, the 95th percentile of 480ms means the API is near its limit",
+            "POST /orders is the bottleneck, it has failures and a much higher avg response time than GET endpoints; the connection pool is likely exhausted",
+            "The test was run incorrectly. GET and POST should not be mixed in the same locustfile"
+          ],
+          "correctAnswer": 2,
+          "explanation": "GET endpoints are healthy (< 100ms, 0 failures). POST /orders shows 4% failure rate and 840ms average, a clear bottleneck. \"Max retries exceeded\" on POST typically means the database connection pool ran out under concurrent writes. The fix: increase the pool size or add database connection pooling.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Which implementation correctly stores the created order's ID and uses it in the follow-up GET request?",
+          "codeSnippet": {
+            "code": "# Option A\n@task\ndef order_journey(self):\n    self.client.post('/orders', json={'product_id': 1})\n    self.client.get('/orders/1', name='/orders/<id>')   # hardcoded ID\n\n# Option B\n@task\ndef order_journey(self):\n    resp = self.client.post('/orders', json={'product_id': 1})\n    order_id = resp.json()['id']\n    self.client.get(f'/orders/{order_id}', name='/orders/<id>')\n\n# Option C\n@task\ndef order_journey(self):\n    resp = self.client.post('/orders', json={'product_id': 1})\n    if resp.status_code == 201:\n        order_id = resp.json().get('id')\n        if order_id:\n            self.client.get(f'/orders/{order_id}', name='/orders/<id>')\n\n# Option D\n@task\ndef order_journey(self):\n    resp = self.client.post('/orders', json={'product_id': 1})\n    self.client.get(f'/orders/{resp.id}', name='/orders/<id>')",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which option is safest and most correct?"
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Option C is the safest: it checks the status code before trying to parse the JSON, and uses `.get(\"id\")` with a None guard before making the follow-up GET. Option B crashes with KeyError if the POST fails and the response has no \"id\". Option A hardcodes ID 1. Option D is invalid Python, `resp.id` does not exist on a Response object.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "You run a ramp-up test: 10 users -> 50 users -> 100 users -> 200 users. At 100 users, RPS is 45 and avg response is 280ms with 0% failures. At 200 users, RPS is 46 and avg response is 2800ms with 15% failures. What does this tell you?",
+          "codeSnippet": {
+            "code": "# Ramp-up results:\n#\n# VUs   RPS     Avg(ms)   Failures\n#  10    10        48         0%\n#  50    43        72         0%\n# 100 45 280 0% healthy plateau\n# 200 46 2800 15% breaking point\n#\n# Note: RPS barely changed between 100 and 200 users,\n# but response time and failures spiked dramatically.",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "The API is healthy, 46 RPS is a good throughput for a Flask server",
+            "The server reached its capacity between 100–200 users: extra requests queue instead of being processed, causing timeouts and failures",
+            "The problem is in the Locust configuration, spawn rate was too fast",
+            "Response time of 2800ms is acceptable for a POST-heavy workload"
+          ],
+          "correctAnswer": 1,
+          "explanation": "RPS plateauing at 46 while users double to 200 means the server is processing as fast as it can. The extra requests pile up in a queue, response time explodes, and some connections time out (failures). The breaking point is somewhere between 100 and 200 users, the next step is to binary search for the exact threshold.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What happens when this locustfile.py runs with 50 virtual users?",
+          "codeSnippet": {
+            "code": "from locust import HttpUser, task, between\n\nclass APIUser(HttpUser):\n    wait_time = between(1, 2)\n\n    def on_start(self):\n        self.user_data = {'created_orders': []}\n\n    @task(2)\n    def browse(self):\n        self.client.get('/products')\n\n    @task(1)\n    def purchase(self):\n        resp = self.client.post('/orders', json={'product_id': 1, 'quantity': 1})\n        if resp.status_code == 201:\n            self.user_data['created_orders'].append(resp.json()['id'])",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Error, on_start cannot assign instance attributes like self.user_data",
+            "50 VUs each independently maintain their own created_orders list; browse runs 2× more than purchase; successfully created orders are tracked per VU",
+            "All 50 VUs share the same user_data dict, they overwrite each other's data",
+            "The test fails because @task(2) and @task(1) cannot be mixed in the same class"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Each virtual user (VU) is a separate instance of the class, so `self.user_data` is independent per VU, they do not share state. `on_start` runs once per VU before tasks begin. The browse task runs approximately twice as often as purchase. This is a valid pattern for tracking per-VU state during a test.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise: Simulate a Realistic User Journey and Find the Breaking Point",
+    "order": 12,
+    "content": {
+      "problemStatement": "Your Flask API from Week 5 has products and orders endpoints. In the hands-on session you wrote a basic locustfile.py that tests individual endpoints. Now you will extend it to simulate a realistic user journey and discover at what load your API starts to degrade.\n\nA realistic user does four things in sequence:\n1. Fetches the product list (`GET /products`)\n2. Picks a specific product by ID (`GET /products/<id>`)\n3. Creates an order for that product (`POST /orders`)\n4. Fetches the order they just created (`GET /orders/<id>`)\n\nWrite this full journey as a single `@task` method. Then run the simulation in stages:\n- Start with **50 users** and record the avg response time, RPS, and failure rate\n- Increase to **100 users**, record the same metrics\n- Increase to **200 users**, record the same metrics\n- Identify at which stage your API first shows a failure rate above 0% or a response time above 500ms, this is your breaking point\n\n**Use AI to help you structure the user journey, interpret Locust output, and debug any errors in your locustfile.py, but write the task logic yourself and verify the output makes sense before recording your results.**",
+      "requirements": [
+        "Correctly extends the Locust file to simulate a sequential user journey: GET all products, GET a single product by ID, POST a new order, and GET the created order",
+        "Successfully runs the simulation starting with 50 users and gradually increases to 200 users without configuration errors",
+        "Uses `name=` parameter for all dynamic URL requests so the Statistics table is readable",
+        "Guards the follow-up GET /orders/<id> behind a status_code == 201 check to prevent crashes on failed POSTs",
+        "Records avg response time, RPS, and failure rate at each of the three VU checkpoints (50, 100, 200)",
+        "Identifies the VU count at which the API first shows degradation (failure rate > 0% or avg response > 500ms)"
+      ],
+      "starterCode": "# locustfile.py — extend this from the hands-on session\n\nfrom locust import HttpUser, task, between\nimport random\n\nPRODUCT_IDS = list(range(1, 11))   # assume products with IDs 1–10 exist\n\nclass ShoppingUser(HttpUser):\n    wait_time = between(1, 3)\n\n    @task\n    def shopping_journey(self):\n        # Step 1: GET all products\n        # TODO: self.client.get(...)\n\n        # Step 2: GET a random product by ID\n        # TODO: pick a random ID from PRODUCT_IDS\n        #       self.client.get(..., name='/products/<id>')\n\n        # Step 3: POST a new order for that product\n        # TODO: order_resp = self.client.post('/orders', json={...})\n\n        # Step 4: GET the order that was just created\n        # TODO: guard with if order_resp.status_code == 201:\n        #           order_id = order_resp.json().get('id')\n        #           if order_id:\n        #               self.client.get(..., name='/orders/<id>')\n        pass",
+      "language": "python",
+      "aiMode": "with-ai",
+      "hideEditor": true,
+      "hints": [
+        "Use `random.choice(PRODUCT_IDS)` to pick a different product ID on each task execution, store it in a local variable so you can reuse it in the POST body",
+        "The POST body needs at minimum `product_id` and `quantity`, check your Week 5 API for the exact field names",
+        "If the POST returns 500 instead of 201, your Flask API may not have an /orders endpoint, build a minimal one or ask AI to help you add it",
+        "Start Locust with spawn rate = 5 for the 50-user run (10 seconds to ramp up) so you can watch the metrics stabilise before recording them",
+        "In the Locust UI, let each stage run for at least 60 seconds before recording, early numbers fluctuate as users are still spawning"
+      ],
+      "expectedOutput": "# Expected results table (your actual numbers will vary based on your machine and API):\n\n| VU Count | Avg Response (ms) | RPS  | Failure Rate |\n|----------|--------------------|------|--------------|\n| 50       | ~90                | ~8   | 0%           |\n| 100      | ~200               | ~14  | 0%           |\n| 200      | ~800+              | ~15  | 5%+          |\n\n# The breaking point is around 150–200 users on a single-threaded Flask dev server.\n# Your submission should include:\n# 1. The completed locustfile.py with the full shopping journey\n# 2. Your recorded metrics table (screenshot or copy-paste from the Locust UI)\n# 3. One sentence identifying your API's degradation threshold"
+    }
+  },
+  {
+    "id": "module-2-week-6-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Performance testing closes the final gap between \"my API works\" and \"my API is ready for production.\" You now have the skills to simulate realistic load, read the metrics that matter, and identify your API's breaking point before your users discover it for you.",
+      "reviewQuestions": [
+        "What is the fundamental difference between what pytest tests and what Locust tests?",
+        "Name the three key metrics Locust measures and what each one tells you.",
+        "What is a virtual user (VU) in Locust, and how is it different from a real user?",
+        "What does `wait_time = between(1, 3)` simulate, and why is it important for realistic tests?",
+        "If you use `@task(4)` and `@task(1)` on two methods, what is the ratio of their execution frequency?",
+        "Why should you use `name=\"/products/<id>\"` when making requests to dynamic URLs?",
+        "What does it mean when RPS stays flat but response time keeps climbing as you add more VUs?",
+        "At what failure rate should you consider your API as having reached its breaking point?",
+        "Why is testing against `flask run` (dev server) not representative of production performance?",
+        "What does `on_start` do in a Locust user class, and when would you use it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a second HttpUser class to your locustfile.py called `BrowseOnlyUser` that only reads products, then use `weight` on both classes to make 80% of VUs browse-only and 20% go through the full shopping journey.",
+        "**Exercise 2:** Add `catch_response=True` to your `GET /products` task and write custom logic that marks the response as a failure if the product list is empty.",
+        "**Exercise 3:** Run the same load test twice: once with `flask run` (single-threaded) and once with `gunicorn --workers 2 app:app`, compare the results at 100 users.",
+        "**Exercise 4:** Add `on_start` to your user class that GETs the product list once and stores the IDs, then use those real IDs in subsequent tasks instead of `range(1, 11)`.",
+        "**Exercise 5:** Use Locust's `--headless` flag to run a test from the command line without the web UI and output results to a CSV file."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a locustfile.py that tests a paginated endpoint (`GET /products?page=1&per_page=10` through page 5) and measures whether response time stays consistent across pages.",
+        "**Challenge 2:** Add a `UserBehavior` that simulates a user who abandons their cart: they POST /orders but do not GET the confirmation, and measure how many incomplete orders accumulate in the database after a 200-user test.",
+        "**Challenge 3:** Configure Locust to run in distributed mode, one master process and two worker processes on the same machine, and compare the total RPS you can achieve against a single-process run.",
+        "**Challenge 4:** Integrate a Locust test into a GitHub Actions workflow that runs automatically on every PR, fail the CI check if the average response time exceeds 300ms at 50 users."
+      ],
+      "explorationQuestions": [
+        "If your API handles 200 users fine on your laptop but crashes at 50 users on the production server, what are three possible explanations?",
+        "What is the difference between load testing and stress testing, and when would you choose one over the other?",
+        "How would you load test an endpoint that requires authentication without hardcoding credentials into the locustfile?",
+        "If your database is the bottleneck, what are three database-level changes you could make to improve performance under load?",
+        "Why might a 95th percentile response time matter more to users than the average response time?"
+      ],
+      "keyPoints": [
+        "**Functional vs. performance:** pytest checks correctness (one request); Locust checks scalability (many concurrent requests). Both are necessary, neither replaces the other.",
+        "**Three key metrics:** response time (how fast), requests per second (throughput), failure rate (reliability). Watch all three together. RPS alone is misleading.",
+        "**HttpUser class:** every Locust test defines a class extending HttpUser with a wait_time attribute and @task methods.",
+        "**wait_time:** simulates the think time between user actions, `between(1, 3)` is the most realistic choice for web API tests.",
+        "**@task weights:** `@task(3)` runs 3× as often as `@task(1)`, use weights to match your real traffic distribution.",
+        "**name= parameter:** always add `name=\"/resource/<id>\"` for dynamic URLs, without it, every distinct URL becomes a separate row in the Statistics table.",
+        "**Sequential journeys:** put multi-step user flows inside a single @task method, each `self.client` call waits for the response before the next one.",
+        "**Guard dynamic IDs:** always check `status_code == 201` before extracting an ID from a POST response, failures return error JSON, not a resource object.",
+        "**Breaking point:** when RPS plateaus while response time climbs and failures appear, the server is saturated, extra requests are queuing, not being processed.",
+        "**Dev server caveat:** `flask run` is single-threaded and underrepresents production capacity, always test with gunicorn or the actual deployment configuration for meaningful results.",
+        "**Gradual ramp-up:** use a low spawn rate (5–10/s) to see the degradation curve, a sudden spike hides the exact threshold.",
+        "**Record as you go:** write down avg response time, RPS, and failure rate at each VU milestone, this is the deliverable that proves your API is ready (or not)."
+      ]
+    }
+  }
+]

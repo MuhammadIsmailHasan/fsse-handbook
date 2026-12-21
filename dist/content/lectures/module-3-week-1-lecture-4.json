@@ -1,0 +1,634 @@
+[
+  {
+    "id": "module-3-week-1-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Make the Page Change Live",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Selection & Manipulation -> Hands-On 1 -> Creating Elements -> Hands-On 2 -> Events -> Hands-On 3 (3 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|---------------------------------------|\n| 10 min | Warm-up: Change the page live | Console demo + discussion |\n| 12 min | Part 1A: The DOM & Selection | Lecture |\n| 18 min | Part 1B: Hands-On 1 | Update the profile page from JS |\n| 12 min | Part 1C: Creating Elements | Lecture |\n| 18 min | Part 1D: Hands-On 2 | Generate product cards from an array |\n| 10 min | Break + Mid Quiz | — |\n| 14 min | Part 2A: Event Handling | Lecture |\n| 22 min | Part 2B: Hands-On 3 | Add 3 interactions (click/input/form) |\n| 10 min | Part 2C: The Event Object | Lecture + real-world example |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen the **profile page** you have been building in this week's earlier lectures in the live preview. Now open the **browser console** (or just follow along in the editor) and type this single line:\n\n```js\ndocument.querySelector('h1').textContent = 'Hello from JavaScript';\n```\n\nPress Enter and **watch the heading change on the page instantly**, no reload, no editing the HTML file. You just reached into the live page and rewrote it from code. **Now you try it on your own page.**\n\n**What just happened?** Your HTML file was loaded once, but the browser turned it into a living, in-memory model of the page called the **DOM** (Document Object Model). JavaScript can read and rewrite that model at any time, and the browser instantly re-renders whatever you change. The DOM is the **bridge** between your JavaScript and the HTML the browser shows.\n\n**Discussion (5 min):** Last lecture you wrote variables and pure functions that calculated values, but those values only ever appeared in the *console*. Today you connect that logic to the *screen*. Every interactive feature you have ever used, a like button, a live search filter, a \"load more\" button, is JavaScript selecting elements, changing them, creating new ones, and responding to clicks. By the end of today your static page becomes a page that *reacts*.\n\n**Recap questions to get warmed up:**\n- In Lecture 3, where did the result of a function like `calculateDiscount()` show up? How could we make it show up *on the page* instead?\n- Your HTML `<button>` still does nothing when clicked. What do you think we need to attach to it to make it respond?\n- If you wanted to add 10 product cards to a page, would you rather copy-paste HTML 10 times, or write a loop that builds them? Why?",
+      "learningObjectives": [
+        "Select elements with querySelector, querySelectorAll, and getElementById, and update them with textContent, innerHTML, setAttribute, classList, and style",
+        "Toggle CSS classes (e.g. dark mode) with classList.add/remove/toggle to change the page's appearance from JavaScript",
+        "Create elements with createElement, set their content, and insert them with appendChild and prepend; remove elements with remove()",
+        "Generate UI from data by looping over an array of objects and building a DOM element for each item",
+        "Respond to user input with addEventListener for click, input, and submit events, including event.preventDefault() and reading form values"
+      ],
+      "context": "The DOM is where your JavaScript logic finally meets the screen. Selecting elements, updating them, generating them from data, and responding to events are the four skills behind every interactive interface on the web. These exact patterns become React's job in Week 3. React is, at its core, an automated, declarative way of doing the DOM manipulation you do by hand today, so understanding the manual version makes React click.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The DOM: Selecting & Updating Elements",
+    "order": 2,
+    "content": {
+      "text": "## The DOM Is a Live Tree of Your HTML\n\nWhen the browser loads your HTML, it builds an in-memory **tree** of objects (one object per element) called the **DOM** (Document Object Model). Your `<body>`, each `<h1>`, every `<div>` becomes a node you can reach from JavaScript through the global `document`. Change a node and the browser **re-renders that part of the page immediately**.\n\n## Step 1: Selecting Elements\n\nBefore you can change something, you have to *grab* it. Three selectors cover almost everything:\n\n| Method | Returns | Use it when… |\n| ------ | ------- | ------------ |\n| `document.getElementById('price')` | the **one** element with that id | You know the exact id |\n| `document.querySelector('.card')` | the **first** match of a CSS selector | The everyday default |\n| `document.querySelectorAll('.card')` | a **list** of *all* matches | You need every matching element |\n\n`querySelector` takes any **CSS selector** (`'h1'`, `'.product-price'`, `'#price'`, `'nav a'`) exactly like you'd write in CSS. That makes it the one to reach for by default.\n\n```js\nconst heading = document.querySelector('h1');        // by tag\nconst price   = document.getElementById('price');     // by id (no #)\nconst allCards = document.querySelectorAll('.card');  // a list of every .card\n```\n\n{{snippet:0}}\n\n**Common mistake:** `getElementById('price')` takes the id **without** the `#`, but `querySelector('#price')` **needs** the `#`. Mixing these up returns `null`.\n\n## Step 2: Updating What You Selected\n\nOnce you hold an element, you can read and rewrite it:\n\n| Property / method | What it changes |\n| ----------------- | --------------- |\n| `.textContent` | The **text** inside (safe — treats everything as plain text) |\n| `.innerHTML` | The **HTML** inside (parses tags — powerful but riskier) |\n| `.setAttribute('src', '...')` | Any **attribute** (`src`, `href`, `alt`, `disabled`) |\n| `.classList.add / remove / toggle` | The element's **CSS classes** |\n| `.style.color = 'red'` | An **inline CSS** property |\n\n```js\nheading.textContent = 'Welcome back, Jane';     // change the text\nprice.textContent = 'Rp 13.500.000';            // update the displayed price\ndocument.body.classList.toggle('dark');         // flip a class on/off\nheading.style.color = 'tomato';                 // inline style\n```\n\n### textContent vs innerHTML\n\n```js\nel.textContent = '<b>Hi</b>';  // shows the literal text: <b>Hi</b>\nel.innerHTML  = '<b>Hi</b>';   // renders BOLD: Hi\n```\n\n**Rule:** prefer `textContent` for plain text. Only use `innerHTML` when you intentionally need to insert HTML, and never with untrusted user input (it can inject malicious markup).\n\n## classList: Styling by Toggling Classes\n\nThe cleanest way to change appearance is to flip a CSS class rather than set dozens of inline styles. Define the look in CSS, then add/remove the class from JS:\n\n```css\nbody.dark { background: #111; color: #eee; }\n```\n```js\ndocument.body.classList.add('dark');     // force on\ndocument.body.classList.remove('dark');  // force off\ndocument.body.classList.toggle('dark');  // on if off, off if on\n```\n\nThis \"toggle a class\" pattern is exactly how dark mode, accordions, modals, and active nav links work.\n\n{{snippet:1}}",
+      "codeSnippets": [
+        {
+          "code": "<h1>My Profile</h1>\n<p class=\"bio\">Frontend developer in training.</p>\n<span class=\"product-price\" id=\"price\">Rp 15.000.000</span>\n<button id=\"dark-toggle\">Toggle dark mode</button>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML - the markup we will manipulate",
+          "executable": true
+        },
+        {
+          "code": "// Select, then update\nconst heading = document.querySelector('h1');\nheading.textContent = 'Welcome back, Jane';\n\nconst price = document.getElementById('price'); // no # with getElementById\nprice.textContent = 'Rp 13.500.000';\n\n// Toggle a CSS class to restyle the whole page\ndocument.body.classList.toggle('dark');\n\n// Change an attribute\ndocument.querySelector('img')?.setAttribute('alt', 'Profile photo');",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - select and update the DOM",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Update Your Profile Page from JavaScript",
+    "order": 3,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Time to reach into a live page and rewrite it from code. The HTML and CSS for a small profile page are already provided, your job is the **JavaScript** tab. You'll **select** elements and **change them** so that when you click **Run Code**, the page renders differently than the static HTML alone would.\n\nYou will do three things, all from JavaScript:\n1. **Change the heading text** with `querySelector` + `textContent`.\n2. **Toggle a dark-mode class** on `<body>` with `classList.toggle('dark')`.\n3. **Update the product price** display, and set an attribute with `setAttribute`.\n\nThis is a **visual** step, watch the preview re-render after Run Code.",
+      "guidanceSteps": [
+        "Step 1: Select the <h1> with document.querySelector(\"h1\") and set its .textContent to a new greeting.",
+        "Step 2: Select the price element by id (document.getElementById(\"price\")) and change its .textContent to a new Rupiah value.",
+        "Step 3: Toggle dark mode by calling document.body.classList.toggle(\"dark\"), the .dark CSS rule is already written for you.",
+        "Step 4: Use setAttribute to set the alt text on the avatar image (document.querySelector(\"img\").setAttribute(\"alt\", \"...\")).",
+        "Step 5: Bonus, set one inline style, e.g. change the bio paragraph colour with .style.color.",
+        "Step 6: Click Run Code and confirm the heading, price, and background colour all changed in the preview."
+      ],
+      "starterCode": {
+        "html": "<body>\n <header class=\"profile\">\n <img src=\"https://placehold.co/80x80\" />\n <div>\n <h1>My Profile</h1>\n <p class=\"bio\">Frontend developer in training.</p>\n </div>\n </header>\n\n <section class=\"product\">\n <span class=\"product-name\">Laptop</span>\n <span class=\"product-price\" id=\"price\">Rp 15.000.000</span>\n </section>\n</body>",
+        "css": "body {\n font-family: system-ui, sans-serif;\n padding: 1.5rem;\n transition: background 0.2s, color 0.2s;\n}\n.profile { display: flex; align-items: center; gap: 1rem; }\n.profile img { border-radius: 50%; }\n.product {\n margin-top: 1.5rem;\n padding: 1rem;\n border: 1px solid #ddd;\n border-radius: 8px;\n display: flex;\n justify-content: space-between;\n}\n.product-price { font-weight: bold; color: #2563eb; }\n\n/* Dark mode, applied when <body> has the \"dark\" class */\nbody.dark { background: #111827; color: #f9fafb; }\nbody.dark .product { border-color: #374151; }",
+        "javascript": "// HANDS-ON 1. Update the profile page from JavaScript.\n// Fill in each TODO, then click Run Code and watch the preview change.\n\n// TODO 1: Select the <h1> and change its text\nconst heading = document.querySelector('h1');\n// heading.textContent = 'Welcome back, Jane';\n\n// TODO 2: Select the price by id and change its displayed value\n// const price = document.getElementById('price');\n// price.textContent = 'Rp 13.500.000';\n\n// TODO 3: Toggle dark mode by adding the \"dark\" class to <body>\n// document.body.classList.toggle('dark');\n\n// TODO 4: Set the alt attribute on the avatar image\n// document.querySelector('img').setAttribute('alt', 'Profile photo of Jane');\n\n// TODO 5 (bonus): Change the bio paragraph colour with an inline style\n// document.querySelector('.bio').style.color = '#10b981';"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "querySelector(\"h1\") returns the element; assign to its .textContent to change the text you see.",
+        "getElementById takes the id WITHOUT the #, getElementById(\"price\"), not getElementById(\"#price\").",
+        "classList.toggle(\"dark\") adds the class if missing and removes it if present, the body.dark CSS rule does the rest.",
+        "setAttribute(name, value) sets any attribute: element.setAttribute(\"alt\", \"Profile photo\").",
+        "For inline styles, .style uses camelCase: element.style.color, element.style.backgroundColor."
+      ],
+      "expectedOutput": "After clicking Run Code the preview shows the profile page with the heading rewritten to your new greeting, the product price updated to the new Rupiah value, and — because the \"dark\" class was toggled onto <body> — a dark background with light text. The avatar image now has descriptive alt text, and (with the bonus) the bio text appears in your chosen colour. Every change came from JavaScript, not from editing the HTML."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Creating & Inserting Elements",
+    "order": 4,
+    "content": {
+      "text": "## Building New Elements from Scratch\n\nSo far you changed elements that already existed. But the real power of the DOM is **creating brand-new elements from data**, so a page with an *empty* container can fill itself with cards, list items, or rows generated entirely by JavaScript.\n\nThe pattern has three moves: **create -> fill -> insert.**\n\n### 1. Create: `document.createElement`\n\n```js\nconst card = document.createElement('div'); // makes a <div> in memory (not on the page yet)\n```\n\n### 2. Fill: set its content and classes\n\n```js\ncard.className = 'card';\ncard.textContent = 'Laptop';\n// or build richer markup:\ncard.innerHTML = '<h3>Laptop</h3><p>Rp 15.000.000</p>';\n```\n\n### 3. Insert: put it into the page\n\n| Method | Where it puts the new element |\n| ------ | ----------------------------- |\n| `parent.appendChild(child)` | At the **end** of the parent's children |\n| `parent.prepend(child)` | At the **start** (becomes the first child) |\n| `child.remove()` | **Deletes** the element from the page |\n\n```js\nconst grid = document.getElementById('product-grid');\ngrid.appendChild(card);   // add to the end\ngrid.prepend(card);       // add to the front\ncard.remove();            // remove it entirely\n```\n\n{{snippet:0}}\n\n**A created element does nothing until you insert it.** `createElement` alone builds it in memory; it only appears on the page after `appendChild` (or `prepend`).\n\n## Generating UI from an Array: the Key Pattern\n\nThis is the single most important pattern in frontend development: **data in, DOM out.** Keep your data as an array of objects, then **loop** over it and build one element per item.\n\n```js\nconst products = [\n  { name: 'Laptop', price: 'Rp 15.000.000' },\n  { name: 'Mouse',  price: 'Rp 250.000' },\n  { name: 'Keyboard', price: 'Rp 750.000' }\n];\n\nconst grid = document.getElementById('product-grid');\n\nproducts.forEach((product) => {\n  const card = document.createElement('div');\n  card.className = 'card';\n  card.innerHTML = `\n    <h3>${product.name}</h3>\n    <p>${product.price}</p>\n  `;\n  grid.appendChild(card);\n});\n```\n\nThe HTML file holds an **empty** `<div id=\"product-grid\"></div>`, *every* card is built by JavaScript. Change the array and the UI changes; this is exactly the mindset React formalises in Week 3.\n\n{{snippet:1}}\n\n**Why this matters:** ten products, a hundred products, or data fetched from an API later, the loop is the same. You never copy-paste markup; you describe one card and let the loop repeat it.",
+      "codeSnippets": [
+        {
+          "code": "// create fill insert\nconst grid = document.getElementById('product-grid');\n\nconst card = document.createElement('article');\ncard.className = 'card';\ncard.innerHTML = '<h3>Laptop</h3><p>Rp 15.000.000</p>';\n\ngrid.appendChild(card);   // now it appears on the page",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - create, fill, insert one element",
+          "executable": true
+        },
+        {
+          "code": "// Generate many cards from an array of objects\nconst products = [\n  { name: 'Laptop',   price: 'Rp 15.000.000' },\n  { name: 'Mouse',    price: 'Rp 250.000' },\n  { name: 'Keyboard', price: 'Rp 750.000' }\n];\n\nconst grid = document.getElementById('product-grid'); // starts EMPTY\nproducts.forEach((p) => {\n  const card = document.createElement('div');\n  card.className = 'card';\n  card.innerHTML = `<h3>${p.name}</h3><p>${p.price}</p>`;\n  grid.appendChild(card);\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - data in, DOM out",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Build Product Cards Entirely from JavaScript",
+    "order": 5,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Now you'll replace hardcoded HTML cards with **JavaScript-generated** ones. The HTML container is **completely empty** (`<div id=\"product-grid\"></div>`) and your JavaScript fills it.\n\nThe plan:\n1. Define a `products` **array of objects** (name + price each).\n2. **Loop** over the array.\n3. For each product, **create** a card element, **fill** it with the product's data, and **append** it to the grid.\n\nWhen you click **Run Code** the grid should render one card per product, all built by code. This is the \"data in, DOM out\" pattern that drives every product list, feed, and table on the web.",
+      "guidanceSteps": [
+        "Step 1: Define a products array with at least 3 objects, each having a name and price property.",
+        "Step 2: Select the empty container with document.getElementById(\"product-grid\").",
+        "Step 3: Loop with products.forEach((product) => { ... }).",
+        "Step 4: Inside the loop, create a card with document.createElement(\"div\") and give it className = \"card\".",
+        "Step 5: Fill the card using innerHTML with a template literal that inserts product.name and product.price.",
+        "Step 6: appendChild the card to the grid, then click Run Code, confirm one card renders per array item and that adding a 4th object to the array adds a 4th card."
+      ],
+      "starterCode": {
+        "html": "<body>\n <h1>Our Products</h1>\n\n <!-- This container is EMPTY on purpose.\n Every card below it is built by JavaScript. -->\n <div id=\"product-grid\"></div>\n</body>",
+        "css": "body { font-family: system-ui, sans-serif; padding: 1.5rem; }\nh1 { margin-bottom: 1rem; }\n#product-grid {\n display: grid;\n grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));\n gap: 1rem;\n}\n.card {\n border: 1px solid #e5e7eb;\n border-radius: 10px;\n padding: 1rem;\n background: #fff;\n box-shadow: 0 1px 3px rgba(0,0,0,0.08);\n}\n.card h3 { margin: 0 0 0.5rem; font-size: 1rem; }\n.card .price { color: #2563eb; font-weight: bold; }",
+        "javascript": "// HANDS-ON 2. Generate all product cards from an array.\n// The #product-grid container is empty; JavaScript fills it.\n\n// TODO 1: Define the products array (add a 4th to test the loop!)\nconst products = [\n { name: 'Laptop', price: 'Rp 15.000.000' },\n { name: 'Mouse', price: 'Rp 250.000' },\n { name: 'Keyboard', price: 'Rp 750.000' }\n];\n\n// TODO 2: Select the empty grid container\nconst grid = document.getElementById('product-grid');\n\n// TODO 3: Loop over the array and build a card for each product\nproducts.forEach((product) => {\n // TODO 4: create the card element + add the \"card\" class\n // const card = document.createElement('div');\n // card.className = 'card';\n\n // TODO 5: fill the card with the product's name and price\n // card.innerHTML = `<h3>${product.name}</h3><p class=\"price\">${product.price}</p>`;\n\n // TODO 6: append the card to the grid\n // grid.appendChild(card);\n});"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "document.createElement(\"div\") builds a <div> in memory, it appears only after grid.appendChild(card).",
+        "Use a template literal (backticks) so you can drop ${product.name} and ${product.price} straight into the HTML string.",
+        "className = \"card\" applies the .card CSS rule that is already written for you.",
+        "Everything that builds a card goes INSIDE the forEach callback so it runs once per product.",
+        "Test the pattern: add a 4th object to the products array and re-run, a 4th card should appear with no other changes."
+      ],
+      "expectedOutput": "Clicking Run Code renders a responsive grid of product cards — one card per object in the products array — even though the HTML container started completely empty. Each card shows the product's name and a blue, bold price. Adding another object to the products array and re-running adds another card automatically, proving the UI is generated entirely from the data by the loop."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Selecting, Updating & Creating Elements",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Selecting, Updating & Creating Elements",
+      "description": "Check your grasp of DOM selection, updating elements, and generating elements from data before we move on to events.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "This line returns null instead of the element. What is wrong?",
+          "codeSnippet": {
+            "code": "const price = document.getElementById('#price');\nprice.textContent = 'Rp 100.000';",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "getElementById is not a real method",
+            "getElementById takes the id WITHOUT the #, use getElementById(\"price\")",
+            "textContent should be innerText",
+            "You must use let, not const"
+          ],
+          "correctAnswer": 1,
+          "explanation": "getElementById expects the bare id (\"price\"). The # prefix is only for CSS selectors used with querySelector(\"#price\"). Passing \"#price\" to getElementById matches nothing and returns null.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "What appears on the page after this runs?",
+          "codeSnippet": {
+            "code": "const el = document.querySelector('p');\nel.textContent = '<b>Hi</b>';",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "The bold word: Hi",
+            "The literal text: <b>Hi</b>",
+            "Nothing, it errors",
+            "An empty paragraph"
+          ],
+          "correctAnswer": 1,
+          "explanation": "textContent treats its value as plain text, so the tags are shown literally as <b>Hi</b>. To actually render bold HTML you would use innerHTML instead.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which method flips a CSS class on if it is off and off if it is on?",
+          "codeSnippet": {
+            "code": "const btn = document.getElementById('dark-toggle');\nbtn.addEventListener('click', () => {\n  document.body.classList.___('dark');\n});",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "add",
+            "remove",
+            "toggle",
+            "contains"
+          ],
+          "correctAnswer": 2,
+          "explanation": "classList.toggle(\"dark\") adds the class when it is absent and removes it when present, perfect for a dark-mode switch. add/remove only force one direction; contains just checks.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "The card is created but never shows up on the page. What is missing?",
+          "codeSnippet": {
+            "code": "const grid = document.getElementById('product-grid');\nconst card = document.createElement('div');\ncard.textContent = 'Laptop';\n// nothing else happens",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "createElement needs a # prefix",
+            "The element must be inserted with grid.appendChild(card)",
+            "textContent should be value",
+            "You must call document.render()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "createElement builds the element in memory only. It appears on the page after you insert it, e.g. grid.appendChild(card) or grid.prepend(card).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "How many cards are added to the grid?",
+          "codeSnippet": {
+            "code": "const products = [\n  { name: 'A' }, { name: 'B' }, { name: 'C' }\n];\nconst grid = document.getElementById('product-grid');\nproducts.forEach((p) => {\n  const card = document.createElement('div');\n  card.textContent = p.name;\n  grid.appendChild(card);\n});",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "3",
+            "0",
+            "It errors"
+          ],
+          "correctAnswer": 1,
+          "explanation": "forEach runs the callback once per array item. With three objects, three cards are created and appended, one per product. This is the \"data in, DOM out\" pattern.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Which selector returns a LIST of every matching element rather than just the first?",
+          "codeSnippet": {
+            "code": "const a = document.querySelector('.card');\nconst b = document.querySelectorAll('.card');",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "a, querySelector returns all matches",
+            "b, querySelectorAll returns a list of all matches",
+            "Both return a list",
+            "Neither, you must use getElementById"
+          ],
+          "correctAnswer": 1,
+          "explanation": "querySelector returns only the first match; querySelectorAll returns a NodeList of every matching element, which you can loop over with forEach.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Event Handling: Responding to the User",
+    "order": 7,
+    "content": {
+      "text": "## Making the Page React\n\nSelecting and creating elements lets you change the page *once*. **Events** let the page change **in response to the user**, every click, keystroke, and form submission. The tool is one method: `addEventListener`.\n\n```js\nelement.addEventListener('event-name', callbackFunction);\n```\n\nRead it as: *\"when this **event** happens on this **element**, run this **function**.\"* The function is called the **event handler** and runs every time the event fires.\n\n## The Three Events You Need Today\n\n| Event | Fires when… | Common element |\n| ----- | ----------- | -------------- |\n| `'click'` | The user clicks | buttons |\n| `'input'` | The value changes on **every keystroke** | text inputs |\n| `'submit'` | A form is submitted | forms |\n\n### click: run code on a button press\n\n{{snippet:0}}\n\n```js\nconst btn = document.getElementById('add-btn');\nbtn.addEventListener('click', () => {\n  console.log('Button clicked!');\n  // ...create a card, toggle a class, etc.\n});\n```\n\n### input: react live as the user types\n\n{{snippet:1}}\n\nThe `input` event fires on **every keystroke**, and `event.target.value` is the current text. This is how live search/filter boxes work:\n\n```js\nconst search = document.getElementById('filter');\nsearch.addEventListener('input', (event) => {\n  const term = event.target.value.toLowerCase();\n  console.log('User is searching for:', term);\n});\n```\n\n### submit: handle a form, and STOP the reload\n\n{{snippet:2}}\n\nBy default, submitting a form **reloads the page**, which wipes out everything your JavaScript did. `event.preventDefault()` stops that so you can handle the data yourself:\n\n```js\nconst form = document.getElementById('product-form');\nform.addEventListener('submit', (event) => {\n  event.preventDefault();          // ⛔ stop the page reload\n  const name = form.name.value;    // read a field by its name attribute\n  const price = form.price.value;\n  console.log('Submitted:', name, price);\n});\n```\n\n**The #1 form bug:** forgetting `event.preventDefault()`. Without it the page reloads on submit and it *looks* like your handler did nothing, your code ran, then the reload threw the result away.\n\n## The Event Object\n\nEvery handler receives an **event object** (commonly named `event` or `e`) describing what happened:\n\n- `event.target`, the element the event happened on.\n- `event.target.value`, the current value of an input.\n- `event.preventDefault()`, cancel the browser's default behaviour (reload, link navigation).\n\n**Tip:** keep handlers small. A click handler should call a well-named function (`addProductCard()`), not contain fifty lines. This keeps your event wiring readable and your logic reusable, the same separation React encourages later.",
+      "codeSnippets": [
+        {
+          "code": "// click: add a new card when the button is pressed\nconst addBtn = document.getElementById('add-btn');\nconst grid = document.getElementById('product-grid');\n\naddBtn.addEventListener('click', () => {\n  const card = document.createElement('div');\n  card.className = 'card';\n  card.textContent = 'New product';\n  grid.appendChild(card);\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - click handler",
+          "executable": true
+        },
+        {
+          "code": "// input: filter cards live as the user types\nconst search = document.getElementById('filter');\nsearch.addEventListener('input', (event) => {\n  const term = event.target.value.toLowerCase();\n  document.querySelectorAll('.card').forEach((card) => {\n    const name = card.textContent.toLowerCase();\n    card.style.display = name.includes(term) ? '' : 'none';\n  });\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - live filter with the input event",
+          "executable": true
+        },
+        {
+          "code": "// submit: stop the reload, then read the form values\nconst form = document.getElementById('product-form');\nform.addEventListener('submit', (event) => {\n  event.preventDefault();              // crucial!\n  console.log('Name:', form.name.value);\n  console.log('Price:', form.price.value);\n  form.reset();\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - submit handler with preventDefault",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Add Three Interactions (Click, Input, Submit)",
+    "order": 8,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "This is where your page comes alive. Starting from the card grid you built in Hands-On 2, you'll wire up **three** real interactions with `addEventListener`:\n\n1. **A click handler**, an \"Add Product\" button that creates and appends a new card on each click.\n2. **An input handler**, a search box that **filters the visible cards by name live** as the user types.\n3. **A submit handler**, a form that calls `event.preventDefault()`, reads its field values, and logs them (and adds the product as a card).\n\nAfter **Run Code**, type in the filter box and watch cards hide/show, click the button to add cards, and submit the form to see values in the console. All three patterns power real apps.",
+      "guidanceSteps": [
+        "Step 1: Render the initial cards from the products array (reuse the loop from Hands-On 2) into #product-grid.",
+        "Step 2: CLICK, select #add-btn and addEventListener(\"click\", ...) so each click creates a card and appendChilds it to the grid.",
+        "Step 3: INPUT, select #filter and addEventListener(\"input\", (e) => ...); read e.target.value, lowercase it, then loop querySelectorAll(\".card\") and set card.style.display based on whether the name includes the term.",
+        "Step 4: SUBMIT, select #product-form and addEventListener(\"submit\", (e) => ...).",
+        "Step 5: Inside the submit handler call e.preventDefault() FIRST, then read form.name.value and form.price.value, console.log them, and add a card for the new product.",
+        "Step 6: Run Code, type to filter, click to add, and submit the form; confirm the console logs the form values and the page never reloads."
+      ],
+      "starterCode": {
+        "html": "<body>\n <h1>Our Products</h1>\n\n <input id=\"filter\" type=\"text\" placeholder=\"Filter products by name...\" />\n\n <div id=\"product-grid\"></div>\n\n <button id=\"add-btn\">+ Add a sample product</button>\n\n <form id=\"product-form\">\n <h2>Add your own</h2>\n <input name=\"name\" type=\"text\" placeholder=\"Product name\" required />\n <input name=\"price\" type=\"text\" placeholder=\"Rp ...\" required />\n <button type=\"submit\">Add product</button>\n </form>\n</body>",
+        "css": "body { font-family: system-ui, sans-serif; padding: 1.5rem; max-width: 640px; }\nh1 { margin-bottom: 1rem; }\n#filter, form input {\n padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px;\n}\n#filter { width: 100%; margin-bottom: 1rem; }\n#product-grid {\n display: grid;\n grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));\n gap: 1rem;\n}\n.card {\n border: 1px solid #e5e7eb; border-radius: 10px; padding: 1rem;\n background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.08);\n}\n.card h3 { margin: 0 0 0.5rem; font-size: 1rem; }\n.card .price { color: #2563eb; font-weight: bold; }\nbutton { margin-top: 1rem; padding: 0.5rem 1rem; cursor: pointer; border-radius: 6px; border: 1px solid #2563eb; background: #2563eb; color: #fff; }\nform { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }",
+        "javascript": "// HANDS-ON 3. Wire up click, input, and submit events.\n\nconst products = [\n { name: 'Laptop', price: 'Rp 15.000.000' },\n { name: 'Mouse', price: 'Rp 250.000' },\n { name: 'Keyboard', price: 'Rp 750.000' }\n];\n\nconst grid = document.getElementById('product-grid');\n\n// Reusable helper: build one card and append it\nfunction addCard(product) {\n const card = document.createElement('div');\n card.className = 'card';\n card.innerHTML = `<h3>${product.name}</h3><p class=\"price\">${product.price}</p>`;\n grid.appendChild(card);\n}\n\n// Render the initial cards\nproducts.forEach(addCard);\n\n// TODO 1: CLICK, add a sample card each time #add-btn is clicked\nconst addBtn = document.getElementById('add-btn');\n// addBtn.addEventListener('click', () => {\n// addCard({ name: 'Sample', price: 'Rp 99.000' });\n// });\n\n// TODO 2: INPUT, filter visible cards live as the user types in #filter\nconst filter = document.getElementById('filter');\n// filter.addEventListener('input', (event) => {\n// const term = event.target.value.toLowerCase();\n// document.querySelectorAll('.card').forEach((card) => {\n// const name = card.querySelector('h3').textContent.toLowerCase();\n// card.style.display = name.includes(term) ? '' : 'none';\n// });\n// });\n\n// TODO 3: SUBMIT, preventDefault, read values, log them, add a card\nconst form = document.getElementById('product-form');\n// form.addEventListener('submit', (event) => {\n// event.preventDefault();\n// const name = form.name.value;\n// const price = form.price.value;\n// console.log('Submitted:', name, price);\n// addCard({ name, price });\n// form.reset();\n// });"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "addEventListener(\"click\", callback) runs the callback on every click, reuse the addCard() helper inside it.",
+        "The input event fires on every keystroke; event.target.value is the current text. Lowercase both sides before comparing.",
+        "To filter, set card.style.display = \"none\" to hide and \"\" (empty string) to show it again.",
+        "In the submit handler, call event.preventDefault() BEFORE anything else or the page reloads and discards your work.",
+        "Read form fields by their name attribute: form.name.value and form.price.value. form.reset() clears the inputs after."
+      ],
+      "expectedOutput": "After Run Code the grid shows the initial cards. Clicking \"+ Add a sample product\" appends a new card each time. Typing in the filter box hides every card whose name does not contain the typed text and shows them again as you delete — updating live on each keystroke. Submitting the form logs the entered name and price to the console, adds a matching card to the grid, clears the inputs, and — thanks to event.preventDefault() — the page never reloads."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Event Object & Handler Best Practices",
+    "order": 9,
+    "content": {
+      "text": "## Reading What Happened: the Event Object\n\nEvery event handler is handed an **event object** packed with details about what occurred. You don't have to use it, but it unlocks the most useful patterns.\n\n| Property / method | What it gives you |\n| ----------------- | ----------------- |\n| `event.target` | The exact element the event happened on |\n| `event.target.value` | The current value of an input/select |\n| `event.preventDefault()` | Cancels the browser default (form reload, link navigation) |\n| `event.key` | Which key was pressed (on `keydown`/`keyup`) |\n\n```js\ninput.addEventListener('keydown', (event) => {\n  if (event.key === 'Enter') console.log('Enter pressed!');\n});\n```\n\n{{snippet:1}}\n\n## One Handler for Many Elements: Event Delegation\n\nWhen you generate cards dynamically, attaching a listener to *each* card is wasteful, and brand-new cards added later won't have one. Instead, attach **one** listener to the **parent** and use `event.target` to figure out what was clicked. This is **event delegation**:\n\n```js\ngrid.addEventListener('click', (event) => {\n  // did the click land on a remove button inside a card?\n  if (event.target.matches('.remove-btn')) {\n    event.target.closest('.card').remove();\n  }\n});\n```\n\nOne listener covers every current *and future* card. `closest('.card')` walks up from the clicked button to its containing card, and `.remove()` deletes it.\n\n## Handler Best Practices\n\n- **Keep handlers small.** Call a named function (`addProductCard()`) rather than cramming logic inline, easier to read and reuse.\n- **preventDefault on forms and link-buttons.** The most common \"my JS doesn't work\" bug is a missing `preventDefault()` letting the page reload.\n- **Read values from `event.target`**: not from a stale variable, so the handler always reflects the current state.\n- **Don't rebuild the whole page on every event** when you can update just the part that changed, this is the performance idea React automates.\n\n{{snippet:0}}\n\n**Common mistake:** calling the function instead of passing it. `addEventListener('click', addCard())` runs `addCard` *immediately* and passes its return value (often `undefined`) as the handler. Pass the function itself: `addEventListener('click', addCard)` or wrap it in an arrow: `() => addCard(product)`.",
+      "codeSnippets": [
+        {
+          "code": "// WRONG WRONG: addCard runs immediately; its result becomes the handler\nbutton.addEventListener('click', addCard());\n\n// CORRECT RIGHT: pass the function reference\nbutton.addEventListener('click', addCard);\n\n// CORRECT RIGHT: wrap in an arrow when you need to pass arguments\nbutton.addEventListener('click', () => addCard(product));",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - pass the handler, do not call it",
+          "executable": true
+        },
+        {
+          "code": "// Event delegation: one listener on the parent handles every card\nconst grid = document.getElementById('product-grid');\ngrid.addEventListener('click', (event) => {\n  if (event.target.matches('.remove-btn')) {\n    event.target.closest('.card').remove(); // delete the card that owns the button\n  }\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - event delegation + remove()",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Mini Interactive Product Catalogue",
+    "order": 10,
+    "content": {
+      "text": "## Everything Together: a Catalogue You Can Search and Edit\n\nEvery product page, dashboard, and admin panel you've used combines exactly the four skills from today: **select**, **update**, **generate from data**, and **respond to events**. Here is a reference-quality version that ties them all together, an interactive product catalogue with a live filter, an add-via-form flow, dark mode, and delete-by-delegation.\n\nStudy how the pieces fit:\n\n- **Single source of truth**: a `products` array holds the data; `render()` rebuilds the grid from it. Change the data, call `render()`, and the UI follows. (This \"data drives UI\" loop is precisely what React makes automatic.)\n- **Generate from data**: `render()` clears the grid (`innerHTML = ''`) and loops the array, creating one card per product with `createElement`/`innerHTML`.\n- **Events wired once**: the filter `input`, the dark-mode `click`, the form `submit` (with `preventDefault`), and a single delegated `click` on the grid for deletes.\n- **Update, don't reload**: the form pushes a new object into `products` and re-renders; nothing ever reloads the page.\n\nNotice the discipline: **the array is the truth, the DOM is just its picture.** Events change the data and then ask the page to redraw. That separation (data vs. view) is the most important idea you'll carry into React, where the framework does the redrawing for you the moment the data changes.",
+      "codeSnippets": [
+        {
+          "code": "<header>\n  <h1>Catalogue</h1>\n  <button id=\"theme\">🌙 Dark mode</button>\n</header>\n<input id=\"filter\" placeholder=\"Search products...\" />\n<div id=\"grid\"></div>\n<form id=\"add-form\">\n  <input name=\"name\" placeholder=\"Name\" required />\n  <input name=\"price\" placeholder=\"Rp ...\" required />\n  <button type=\"submit\">Add</button>\n</form>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML - empty grid + controls"
+        },
+        {
+          "code": "// Single source of truth\nlet products = [\n  { name: 'Laptop',   price: 'Rp 15.000.000' },\n  { name: 'Mouse',    price: 'Rp 250.000' },\n  { name: 'Keyboard', price: 'Rp 750.000' }\n];\n\nconst grid = document.getElementById('grid');\n\n// Generate the whole grid from the data\nfunction render(list = products) {\n  grid.innerHTML = '';\n  list.forEach((p) => {\n    const card = document.createElement('div');\n    card.className = 'card';\n    card.innerHTML = `\n      <h3>${p.name}</h3>\n      <p class=\"price\">${p.price}</p>\n      <button class=\"remove-btn\">Remove</button>`;\n    grid.appendChild(card);\n  });\n}\nrender();\n\n// Live filter (input)\ndocument.getElementById('filter').addEventListener('input', (e) => {\n  const term = e.target.value.toLowerCase();\n  render(products.filter((p) => p.name.toLowerCase().includes(term)));\n});\n\n// Dark mode (click + classList.toggle)\ndocument.getElementById('theme').addEventListener('click', () => {\n  document.body.classList.toggle('dark');\n});\n\n// Add via form (submit + preventDefault), then re-render\ndocument.getElementById('add-form').addEventListener('submit', (e) => {\n  e.preventDefault();\n  products.push({ name: e.target.name.value, price: e.target.price.value });\n  e.target.reset();\n  render();\n});\n\n// Delete via event delegation (one listener for all cards)\ngrid.addEventListener('click', (e) => {\n  if (e.target.matches('.remove-btn')) {\n    const name = e.target.closest('.card').querySelector('h3').textContent;\n    products = products.filter((p) => p.name !== name);\n    render();\n  }\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - data-driven interactive catalogue"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: DOM & Events Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: DOM & Events Mastery",
+      "description": "Confirm you can wire up events, read the event object, prevent form reloads, and reason about data-driven DOM updates.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "The form handler runs, but the page reloads and the logged values vanish. What is missing?",
+          "codeSnippet": {
+            "code": "form.addEventListener('submit', (event) => {\n  const name = form.name.value;\n  console.log('Submitted:', name);\n});",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "form.name.value should be form.value",
+            "It needs event.preventDefault() to stop the default reload",
+            "submit is not a valid event",
+            "console.log cannot be used in a handler"
+          ],
+          "correctAnswer": 1,
+          "explanation": "By default a submit reloads the page, discarding everything JavaScript did. Call event.preventDefault() first so your handler keeps control and the page stays put.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This button \"fires\" once on load and never again on click. Why?",
+          "codeSnippet": {
+            "code": "function addCard() { /* ... */ }\nbutton.addEventListener('click', addCard());",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "addCard must return true",
+            "addCard() CALLS the function immediately; pass the reference addCard (no parentheses)",
+            "click should be onclick",
+            "The button needs an id"
+          ],
+          "correctAnswer": 1,
+          "explanation": "addCard() invokes the function right away and passes its return value as the handler. Pass the function itself (addEventListener(\"click\", addCard)) or wrap it: () => addCard().",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "In a live filter, how do you read what the user has currently typed?",
+          "codeSnippet": {
+            "code": "filter.addEventListener('input', (event) => {\n  const term = ___;\n});",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "event.value",
+            "event.target.value",
+            "filter.text",
+            "event.input"
+          ],
+          "correctAnswer": 1,
+          "explanation": "event.target is the element the event fired on (the input), and its .value is the current text. event.target.value is the standard way to read live input.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "What does clicking the button do to the card?",
+          "codeSnippet": {
+            "code": "grid.addEventListener('click', (e) => {\n  if (e.target.matches('.remove-btn')) {\n    e.target.closest('.card').remove();\n  }\n});",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Removes the whole grid",
+            "Removes the .card that contains the clicked remove button",
+            "Hides the button only",
+            "Nothing, remove() is not real"
+          ],
+          "correctAnswer": 1,
+          "explanation": "closest(\".card\") walks up from the clicked button to its containing card, and .remove() deletes that card. One delegated listener handles every card, even ones added later.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "After this runs, what is on the page inside #grid?",
+          "codeSnippet": {
+            "code": "const grid = document.getElementById('grid');\ngrid.innerHTML = '';\n['A', 'B'].forEach((label) => {\n  const div = document.createElement('div');\n  div.textContent = label;\n  grid.appendChild(div);\n});",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "One div with \"AB\"",
+            "Two divs: \"A\" then \"B\"",
+            "An empty grid",
+            "Two divs: \"B\" then \"A\""
+          ],
+          "correctAnswer": 1,
+          "explanation": "innerHTML = \"\" clears the grid, then the loop creates and appends one div per item in order, producing \"A\" then \"B\". appendChild adds to the end each time.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why does the catalogue example keep a products array and call render() after every change?",
+          "codeSnippet": {
+            "code": "products.push({ name: 'New', price: 'Rp 1' });\nrender(); // rebuild the grid from the array",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Because innerHTML is faster than appendChild",
+            "Because the array is the single source of truth and the DOM is just its picture, change data, then redraw",
+            "Because render() prevents page reloads",
+            "Because arrays cannot hold objects"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Keeping data and view separate (the array is the truth, the DOM is its rendering) keeps the UI consistent: every event changes the data, then redraws. This is exactly the model React automates.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build an Interactive Task List",
+    "order": 12,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "On your own, build an interactive **task list** that uses every skill from today, selection, updating, generating elements from data, and the three event types. The HTML container for tasks starts **empty**; JavaScript builds and manages everything. This extends the patterns from Hands-On 2 and 3 and the catalogue in Step 10 into your own end-to-end build.",
+      "guidanceSteps": [
+        "Start with a tasks array of objects (each with a text property) and a render() function that builds one card/row per task into an empty container",
+        "Generate all task elements from the array with createElement (or innerHTML) and appendChild, no hardcoded task markup in the HTML",
+        "Add a form with a text input: on submit, call event.preventDefault(), read the input value, push a new task into the array, and re-render",
+        "Add a filter input that hides tasks not matching the typed text live on every input event",
+        "Add a \"Toggle dark mode\" button that uses classList.toggle to switch a dark class on <body>",
+        "Give each task a Remove button and delete it using event delegation (one click listener on the container) with closest() and remove() (or by filtering the array and re-rendering)",
+        "Keep the array as the single source of truth, every change updates the array, then redraws",
+        "Show a \"No tasks yet\" message when the array is empty"
+      ],
+      "starterCode": {
+        "html": "<body>\n <header>\n <h1>My Tasks</h1>\n <button id=\"theme-btn\"> Toggle dark mode</button>\n </header>\n\n <input id=\"filter\" type=\"text\" placeholder=\"Filter tasks...\" />\n\n <!-- EMPTY on purpose. JavaScript builds every task -->\n <ul id=\"task-list\"></ul>\n\n <form id=\"task-form\">\n <input name=\"text\" type=\"text\" placeholder=\"New task...\" required />\n <button type=\"submit\">Add task</button>\n </form>\n</body>",
+        "css": "body { font-family: system-ui, sans-serif; padding: 1.5rem; max-width: 560px; transition: background .2s, color .2s; }\nheader { display: flex; justify-content: space-between; align-items: center; }\n#filter { width: 100%; padding: .5rem; margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: 6px; }\n#task-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .5rem; }\n.task { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1rem; border: 1px solid #e5e7eb; border-radius: 8px; }\n.task button { border: none; background: #ef4444; color: #fff; border-radius: 6px; padding: .25rem .5rem; cursor: pointer; }\nform { margin-top: 1rem; display: flex; gap: .5rem; }\nform input { flex: 1; padding: .5rem; border: 1px solid #cbd5e1; border-radius: 6px; }\nform button { padding: .5rem 1rem; border: none; background: #2563eb; color: #fff; border-radius: 6px; cursor: pointer; }\n.empty { color: #9ca3af; font-style: italic; }\nbody.dark { background: #111827; color: #f9fafb; }\nbody.dark .task { border-color: #374151; }",
+        "javascript": "// EXERCISE. Interactive task list. Array is the single source of truth.\n\n// 1) Data: start with a couple of tasks\nlet tasks = [\n { text: 'Learn the DOM' },\n { text: 'Practice events' }\n];\n\nconst list = document.getElementById('task-list');\n\n// 2) render(), clear the list, then build one <li class=\"task\"> per task.\n// Show a \"No tasks yet\" message when the array is empty.\nfunction render(items = tasks) {\n // list.innerHTML = '';\n // if (items.length === 0) { ... show .empty message ... return; }\n // items.forEach((task) => { create <li>, set innerHTML with task.text + a Remove button, appendChild });\n}\nrender();\n\n// 3) SUBMIT, add a task\nconst form = document.getElementById('task-form');\n// form.addEventListener('submit', (e) => {\n// e.preventDefault();\n// tasks.push({ text: e.target.text.value });\n// e.target.reset();\n// render();\n// });\n\n// 4) INPUT, filter tasks live\nconst filter = document.getElementById('filter');\n// filter.addEventListener('input', (e) => {\n// const term = e.target.value.toLowerCase();\n// render(tasks.filter((t) => t.text.toLowerCase().includes(term)));\n// });\n\n// 5) CLICK, toggle dark mode\n// document.getElementById('theme-btn').addEventListener('click', () => {\n// document.body.classList.toggle('dark');\n// });\n\n// 6) DELEGATION, remove a task when its Remove button is clicked\n// list.addEventListener('click', (e) => {\n// if (e.target.matches('.remove')) {\n// const text = e.target.closest('.task').querySelector('span').textContent;\n// tasks = tasks.filter((t) => t.text !== text);\n// render();\n// }\n// });"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "Build render() first and call it once so you can see tasks before wiring any events. Clear with list.innerHTML = \"\" each call.",
+        "For each task create an <li class=\"task\"> whose innerHTML is `<span>${task.text}</span><button class=\"remove\">x</button>` so the span holds the text and the button triggers delete.",
+        "In the submit handler, call e.preventDefault() before reading e.target.text.value, then push and render.",
+        "For the live filter, pass a filtered copy into render(tasks.filter(...)), keep the original tasks array untouched.",
+        "Use event delegation: one click listener on #task-list, check e.target.matches(\".remove\"), then closest(\".task\") to find which task.",
+        "Empty state: if the items array length is 0, set list.innerHTML to a <li class=\"empty\">No tasks yet</li> and return early."
+      ],
+      "expectedOutput": "A working task list rendered entirely from the tasks array into an initially empty <ul>. Submitting the form adds a task (no page reload), typing in the filter hides non-matching tasks live, the toggle button switches the whole page between light and dark, and each task's Remove button deletes just that task via event delegation. When all tasks are removed, a \"No tasks yet\" message appears. Every interaction updates the array first, then redraws the list."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today your pages stopped being pictures and started being applications. You learned to select elements, update them, generate whole interfaces from data, and respond to clicks, typing, and form submissions, the complete toolkit behind every interactive website. Most importantly you met the idea that the data is the truth and the DOM is just its picture: change the data, redraw the view. Hold onto that, because in Week 3 React takes over the redrawing for you, and everything you did by hand today is exactly what it automates.",
+      "reviewQuestions": [
+        "What is the DOM, and how is it related to your HTML file?",
+        "When would you use querySelector versus getElementById versus querySelectorAll?",
+        "What is the difference between textContent and innerHTML, and when is innerHTML risky?",
+        "How do you toggle dark mode with classList, and why is toggling a class cleaner than setting many inline styles?",
+        "Describe the create -> fill -> insert pattern for building a new element.",
+        "How do you generate a list of cards from an array of objects?",
+        "What does event.preventDefault() do, and on which event is forgetting it the most common bug?",
+        "How do click, input, and submit events differ in when they fire?",
+        "What is event delegation, and why is it useful for dynamically created elements?",
+        "Why do we keep an array as the single source of truth and re-render from it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a counter element that shows how many product cards are currently on the page and updates whenever one is added or removed.",
+        "**Exercise 2:** Add a \"Clear all\" button that removes every card with a single click.",
+        "**Exercise 3:** Make the filter case-insensitive and also match on price, not just name.",
+        "**Exercise 4:** Persist the dark-mode choice by adding the class on load if a variable says it was on.",
+        "**Exercise 5:** Validate the form so submitting an empty price shows an inline error message instead of adding a card."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add an \"Edit\" button to each card that turns the title into an input, then saves the new value back into the data array and re-renders.",
+        "**Challenge 2:** Sort the cards by price using a dropdown (a change event) without losing the active filter.",
+        "**Challenge 3:** Refactor the whole catalogue so a single render(state) function is the ONLY place that touches the DOM, and every event just updates state then calls render, mimicking how React works."
+      ],
+      "explorationQuestions": [
+        "React replaces manual DOM updates with a \"virtual DOM\" it diffs for you. Based on today, what manual work is it saving you?",
+        "Why might rebuilding the entire grid on every keystroke be a performance problem for thousands of items, and how could you mitigate it?",
+        "When is innerHTML genuinely dangerous, and what does \"cross-site scripting\" have to do with untrusted user input?",
+        "Event delegation relies on events \"bubbling\" up to parents, what is event bubbling, and when might you want to stop it?"
+      ],
+      "keyPoints": [
+        "**The DOM:** the browser turns your HTML into a live tree of objects under document; changing a node re-renders the page instantly.",
+        "**Selecting:** querySelector (first CSS match), querySelectorAll (all matches), getElementById (by bare id, no #).",
+        "**Updating:** textContent for safe text, innerHTML for HTML (risky with user input), setAttribute for attributes.",
+        "**classList:** add/remove/toggle CSS classes, toggle(\"dark\") is the clean way to switch themes and states.",
+        "**Inline style:** element.style.color uses camelCase properties for one-off styling.",
+        "**Create -> fill -> insert:** createElement builds an element in memory; appendChild/prepend put it on the page; remove() deletes it.",
+        "**Data in, DOM out:** loop an array of objects and build one element per item, the core pattern of all dynamic UIs.",
+        "**addEventListener:** wire a callback to an event, pass the function reference, never call it with ().",
+        "**Three events:** click (buttons), input (every keystroke, read event.target.value), submit (forms).",
+        "**preventDefault:** stops a form from reloading the page, the single most common form bug when omitted.",
+        "**Event delegation:** one listener on a parent + event.target handles many children, including ones added later.",
+        "**Data is the truth, DOM is its picture:** update the array, then re-render, the exact model React automates in Week 3."
+      ]
+    }
+  }
+]

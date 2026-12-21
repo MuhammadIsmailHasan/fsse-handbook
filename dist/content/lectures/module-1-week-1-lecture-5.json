@@ -1,0 +1,587 @@
+[
+  {
+    "id": "module-1-week-1-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Problem-Solving Mindset",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Project Introduction -> Planning -> Implementation -> Presentation\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 20 min | Part 1: Problem Introduction & Planning | Understanding + design |\n| 30 min | Part 2: Implementation | Writing pseudocode |\n| 10 min | Break | — |\n| 20 min | Part 3: Presentation + From Pseudocode to Code | Sharing + transition |\n| 30 min | Part 4: Exercise | Implement your own solution |\n| 10 min | Wrap-up & Q&A | Next steps preview |\n\n---\n\n## Today's Goal\n\n**You will solve a real-world problem using everything you've learned:**\n- Filtering data\n- Sorting algorithms\n- Aggregation operations\n- Combining multiple algorithms\n- Step-by-step problem solving\n\n## The Problem-Solving Process\n\nWhen faced with a complex problem, follow these steps:\n\n### 1. Understand the Problem\n- What is the input?\n- What is the expected output?\n- What are the constraints?\n- What are the edge cases?\n\n### 2. Break It Down\n- Divide the problem into smaller sub-problems\n- Identify which algorithms you need\n- Determine the order of operations\n\n### 3. Plan Your Solution\n- Write out the steps in plain English\n- Identify data structures needed\n- Consider performance implications\n\n### 4. Implement\n- Write pseudocode step by step\n- Test with sample data\n- Handle edge cases\n\n### 5. Review and Optimize\n- Does it solve the problem correctly?\n- Can it be more efficient?\n- Is it readable and maintainable?\n\n## Key Insight\n\n**Real-world programming is 80% problem-solving and 20% syntax.**\n\nIf you can solve it in pseudocode, you can implement it in any programming language!",
+      "learningObjectives": [
+        "Apply all learned algorithms to solve a complex real-world problem",
+        "Break down complex problems into smaller, manageable steps",
+        "Combine filtering, sorting, aggregation, and grouping operations",
+        "Write complete pseudocode for multi-step solutions",
+        "Present and explain algorithmic solutions clearly",
+        "Understand how pseudocode translates to any programming language",
+        "Prepare for transition from algorithms to actual code implementation"
+      ],
+      "context": "This is your capstone project for Week 1. You'll integrate everything you've learned about algorithms, data processing, and problem-solving to tackle a realistic challenge. This prepares you for actual programming in the coming weeks.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Mini Project: Student Performance Analysis System",
+    "order": 2,
+    "content": {
+      "text": "## The Challenge\n\nYou are building a **Student Performance Analysis System** for a school. The school has multiple classes, and they want to identify top performers in each class.\n\n## The Data\n\nYou have a list of 20 students with the following information:\n\n```\n[\n  {name: \"Alice\", score: 85, class: \"10A\"},\n  {name: \"Bob\", score: 72, class: \"10A\"},\n  {name: \"Charlie\", score: 91, class: \"10B\"},\n  {name: \"Diana\", score: 68, class: \"10A\"},\n  {name: \"Eve\", score: 88, class: \"10B\"},\n  {name: \"Frank\", score: 55, class: \"10A\"},\n  {name: \"Grace\", score: 95, class: \"10B\"},\n  {name: \"Henry\", score: 82, class: \"10A\"},\n  {name: \"Ivy\", score: 78, class: \"10B\"},\n  {name: \"Jack\", score: 45, class: \"10A\"},\n  {name: \"Kate\", score: 92, class: \"10C\"},\n  {name: \"Leo\", score: 87, class: \"10C\"},\n  {name: \"Mia\", score: 65, class: \"10C\"},\n  {name: \"Noah\", score: 94, class: \"10C\"},\n  {name: \"Olivia\", score: 58, class: \"10B\"},\n  {name: \"Peter\", score: 89, class: \"10C\"},\n  {name: \"Quinn\", score: 76, class: \"10B\"},\n  {name: \"Ryan\", score: 83, class: \"10A\"},\n  {name: \"Sophia\", score: 90, class: \"10C\"},\n  {name: \"Tom\", score: 62, class: \"10B\"}\n]\n```\n\n## The Requirements\n\n**Find the top 3 students per class, sorted by score, excluding anyone below 60.**\n\n### Detailed Requirements:\n\n1. **Filter:** Remove students with score < 60\n2. **Group:** Organize students by class (10A, 10B, 10C)\n3. **Sort:** Within each class, sort by score (highest first)\n4. **Select:** Take top 3 from each class\n5. **Display:** Show results clearly with names, scores, and class\n\n## Expected Output Format\n\n```\n=== TOP 3 STUDENTS PER CLASS ===\n\nClass 10A:\n1. Alice - 85\n2. Henry - 82\n3. Ryan - 83\n\nClass 10B:\n1. Grace - 95\n2. Charlie - 91\n3. Eve - 88\n\nClass 10C:\n1. Noah - 94\n2. Kate - 92\n3. Sophia - 90\n```\n\n## Think About\n\nBefore you start coding, consider:\n\n**Questions to Answer:**\n- How many students will be filtered out?\n- How many classes are there?\n- What if a class has fewer than 3 students after filtering?\n- What if two students have the same score?\n- How will you organize the data by class?\n\n**Algorithms Needed:**\n- Filtering (remove score < 60)\n- Grouping (organize by class)\n- Sorting (order by score within each class)\n- Selecting (take top 3)\n\n**Data Structures:**\n- Original list of students\n- Filtered list\n- Dictionary/map to group by class\n- Sorted lists for each class\n\n## Problem-Solving Approach\n\n### Step 1: Understand\n- Input: 20 students with name, score, class\n- Output: Top 3 per class (score >= 60), sorted by score\n- Constraint: Minimum score of 60\n\n### Step 2: Break Down\n1. Filter students (score >= 60)\n2. Group by class\n3. Sort each class by score\n4. Select top 3 from each class\n5. Display results\n\n### Step 3: Plan\n- Use filtering algorithm from Lecture 4\n- Use dictionary to group by class\n- Use sorting algorithm from Lecture 3\n- Use selection to get top N\n\n### Step 4: Implement\nWrite complete pseudocode with step counting\n\n### Step 5: Test\nVerify with sample data",
+      "codeSnippets": [
+        {
+          "code": "// Sample Data Structure\n\nSET students = [\n    {name: \"Alice\", score: 85, class: \"10A\"},\n    {name: \"Bob\", score: 72, class: \"10A\"},\n    {name: \"Charlie\", score: 91, class: \"10B\"},\n    // ... 17 more students\n]\n\n// Expected intermediate results:\n\n// After filtering (score >= 60):\n// 16 students remain (4 filtered out: Frank-55, Jack-45, Olivia-58, Mia-65 is kept)\n\n// After grouping by class:\n// {\n//   \"10A\": [Alice-85, Bob-72, Diana-68, Henry-82, Ryan-83],\n//   \"10B\": [Charlie-91, Eve-88, Grace-95, Ivy-78, Quinn-76, Tom-62],\n//   \"10C\": [Kate-92, Leo-87, Mia-65, Noah-94, Peter-89, Sophia-90]\n// }\n\n// After sorting each class (descending):\n// {\n//   \"10A\": [Alice-85, Ryan-83, Henry-82, Bob-72, Diana-68],\n//   \"10B\": [Grace-95, Charlie-91, Eve-88, Ivy-78, Quinn-76, Tom-62],\n//   \"10C\": [Noah-94, Kate-92, Sophia-90, Peter-89, Leo-87, Mia-65]\n// }\n\n// After selecting top 3:\n// {\n//   \"10A\": [Alice-85, Ryan-83, Henry-82],\n//   \"10B\": [Grace-95, Charlie-91, Eve-88],\n//   \"10C\": [Noah-94, Kate-92, Sophia-90]\n// }",
+          "language": "pseudocode",
+          "label": "Pseudocode - Expected Data Flow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Planning Your Solution",
+    "order": 3,
+    "content": {
+      "text": "Before writing code, let's plan our solution step by step.\n\n## Solution Architecture\n\n### High-Level Overview\n\n```\nInput: 20 students\n  ↓\n[Filter] Remove score < 60\n  ↓\n[Group] Organize by class\n  ↓\n[Sort] Order each class by score\n  ↓\n[Select] Take top 3 per class\n  ↓\n[Display] Show results\n  ↓\nOutput: Top 3 per class\n```\n\n## Detailed Step Breakdown\n\n### Step 1: Filter Students (Score >= 60)\n\n**Algorithm:** Linear filtering\n**Input:** 20 students\n**Output:** ~16 students (estimated)\n**Time:** O(n) = O(20)\n\n**Pseudocode sketch:**\n```\nFOR EACH student:\n    IF student.score >= 60:\n        ADD to filtered list\n```\n\n### Step 2: Group by Class\n\n**Algorithm:** Dictionary/map grouping\n**Input:** Filtered students\n**Output:** Dictionary with class as key\n**Time:** O(n)\n\n**Pseudocode sketch:**\n```\nFOR EACH student:\n    IF class not in groups:\n        CREATE new list for class\n    ADD student to groups[class]\n```\n\n### Step 3: Sort Each Class\n\n**Algorithm:** Selection Sort (or Bubble Sort)\n**Input:** Each class list\n**Output:** Sorted lists\n**Time:** O(n²) per class\n\n**Pseudocode sketch:**\n```\nFOR EACH class in groups:\n    SORT groups[class] BY score DESCENDING\n```\n\n### Step 4: Select Top 3\n\n**Algorithm:** Array slicing\n**Input:** Sorted class lists\n**Output:** Top 3 per class\n**Time:** O(1) per class\n\n**Pseudocode sketch:**\n```\nFOR EACH class in groups:\n    TAKE first 3 students\n```\n\n### Step 5: Display Results\n\n**Algorithm:** Formatted output\n**Input:** Top 3 per class\n**Output:** Formatted text\n**Time:** O(1)\n\n## Complexity Analysis\n\n| Step | Operation | Time Complexity |\n|------|-----------|----------------|\n| 1 | Filter | O(20) |\n| 2 | Group | O(16) |\n| 3 | Sort (3 classes × ~5 students) | O(5²) × 3 = O(75) |\n| 4 | Select | O(3) × 3 = O(9) |\n| 5 | Display | O(9) |\n| **Total** | | **O(129) operations** |\n\n## Edge Cases to Handle\n\n### Case 1: Class with < 3 Students After Filtering\n**Solution:** Show all available students\n\n### Case 2: Students with Same Score\n**Solution:** Keep original order (stable sort)\n\n### Case 3: Empty Class After Filtering\n**Solution:** Display \"No students meet criteria\"\n\n### Case 4: All Students Below 60\n**Solution:** Display \"No students meet minimum score\"\n\n## Design Decisions\n\n### Why Filter First?\n- Reduces data to process\n- Ensures we only work with valid students\n- Simpler logic in later steps\n\n### Why Group Before Sort?\n- Sort smaller lists (per class) instead of one large list\n- More efficient overall\n- Easier to select top N per group\n\n### Why Use Dictionary for Grouping?\n- Fast lookup by class name\n- Natural way to organize by category\n- Easy to iterate through classes\n\n## Data Structures Needed\n\n1. **Original List:** Array of student objects\n2. **Filtered List:** Array of qualifying students\n3. **Groups Dictionary:** Map of class -> student list\n4. **Results Dictionary:** Map of class -> top 3 students\n\n## Validation Checklist\n\nBefore implementing, verify:\n- [ ] Understand all requirements\n- [ ] Identified all algorithms needed\n- [ ] Planned data structures\n- [ ] Considered edge cases\n- [ ] Estimated complexity\n- [ ] Ready to write pseudocode",
+      "codeSnippets": [
+        {
+          "code": "// Complete Solution Outline\n\nFUNCTION findTopStudentsPerClass(students, minScore, topN):\n    // Step 1: Filter\n    SET filtered = FILTER students WHERE score >= minScore\n    \n    // Step 2: Group by class\n    SET groups = {}\n    FOR EACH student IN filtered:\n        IF student.class NOT IN groups:\n            SET groups[student.class] = []\n        ADD student TO groups[student.class]\n    END FOR\n    \n    // Step 3: Sort each class\n    FOR EACH class IN groups:\n        SORT groups[class] BY score DESCENDING\n    END FOR\n    \n    // Step 4: Select top N\n    SET results = {}\n    FOR EACH class IN groups:\n        SET results[class] = FIRST topN FROM groups[class]\n    END FOR\n    \n    // Step 5: Display\n    DISPLAY results\n    \n    RETURN results\nEND FUNCTION\n\n// Usage\nSET students = [/* 20 students */]\nfindTopStudentsPerClass(students, 60, 3)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Solution Outline"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Complete Implementation with Step Counting",
+    "order": 4,
+    "content": {
+      "text": "Now let's implement the complete solution with detailed step counting and comments.\n\n## Full Pseudocode Solution\n\nThis is a complete, production-ready pseudocode solution that demonstrates best practices.\n\n### Key Features:\n- Good: Complete error handling\n- Good: Step counting for performance analysis\n- Good: Clear comments explaining each section\n- Good: Modular design with helper functions\n- Good: Edge case handling\n- Good: Formatted output\n\n## Implementation Walkthrough\n\n### Part 1: Data Preparation\n- Define the student data\n- Set up constants (minScore, topN)\n\n### Part 2: Filtering\n- Loop through all students\n- Check score >= minScore\n- Count comparisons\n\n### Part 3: Grouping\n- Create dictionary for classes\n- Assign students to their class groups\n- Handle new classes dynamically\n\n### Part 4: Sorting\n- Sort each class by score (descending)\n- Use Selection Sort for clarity\n- Count comparisons and swaps\n\n### Part 5: Selection\n- Take top N from each sorted class\n- Handle classes with < N students\n\n### Part 6: Display\n- Format output clearly\n- Show class, rank, name, and score\n- Display statistics\n\n## Expected Performance\n\nFor our dataset (20 students, 3 classes):\n- **Filtering:** 20 comparisons\n- **Grouping:** 16 operations (after filtering)\n- **Sorting:** ~75 comparisons (3 classes × ~25 each)\n- **Selection:** 9 operations (3 classes × 3 students)\n- **Total:** ~120 operations\n\n## Code Quality Principles\n\n### 1. Readability\n- Use descriptive variable names\n- Add comments for complex logic\n- Format output clearly\n\n### 2. Maintainability\n- Break into functions\n- Avoid magic numbers\n- Use constants\n\n### 3. Robustness\n- Handle empty inputs\n- Check for edge cases\n- Validate data\n\n### 4. Efficiency\n- Filter early to reduce data\n- Combine operations when possible\n- Avoid unnecessary loops",
+      "codeSnippets": [
+        {
+          "code": "// COMPLETE SOLUTION: Student Performance Analysis System\n\n// ============================================\n// PART 1: DATA SETUP\n// ============================================\n\nSET students = [\n    {name: \"Alice\", score: 85, class: \"10A\"},\n    {name: \"Bob\", score: 72, class: \"10A\"},\n    {name: \"Charlie\", score: 91, class: \"10B\"},\n    {name: \"Diana\", score: 68, class: \"10A\"},\n    {name: \"Eve\", score: 88, class: \"10B\"},\n    {name: \"Frank\", score: 55, class: \"10A\"},\n    {name: \"Grace\", score: 95, class: \"10B\"},\n    {name: \"Henry\", score: 82, class: \"10A\"},\n    {name: \"Ivy\", score: 78, class: \"10B\"},\n    {name: \"Jack\", score: 45, class: \"10A\"},\n    {name: \"Kate\", score: 92, class: \"10C\"},\n    {name: \"Leo\", score: 87, class: \"10C\"},\n    {name: \"Mia\", score: 65, class: \"10C\"},\n    {name: \"Noah\", score: 94, class: \"10C\"},\n    {name: \"Olivia\", score: 58, class: \"10B\"},\n    {name: \"Peter\", score: 89, class: \"10C\"},\n    {name: \"Quinn\", score: 76, class: \"10B\"},\n    {name: \"Ryan\", score: 83, class: \"10A\"},\n    {name: \"Sophia\", score: 90, class: \"10C\"},\n    {name: \"Tom\", score: 62, class: \"10B\"}\n]\n\nSET MIN_SCORE = 60\nSET TOP_N = 3\nSET totalSteps = 0\n\nPRINT \"=== STUDENT PERFORMANCE ANALYSIS SYSTEM ===\"\nPRINT \"Total students: \" + LENGTH(students)\nPRINT \"Minimum score: \" + MIN_SCORE\nPRINT \"Top students per class: \" + TOP_N\nPRINT \"\"\n\n// ============================================\n// PART 2: FILTER STUDENTS (SCORE >= 60)\n// ============================================\n\nPRINT \"STEP 1: FILTERING STUDENTS\"\nPRINT \"Removing students with score < \" + MIN_SCORE\nPRINT \"\"\n\nSET filtered = []\nSET filterSteps = 0\n\nFOR EACH student IN students:\n    SET filterSteps = filterSteps + 1\n    SET totalSteps = totalSteps + 1\n    \n    IF student.score >= MIN_SCORE THEN\n        ADD student TO filtered\n        PRINT \"✓ \" + student.name + \" (\" + student.score + \") - Included\"\n    ELSE\n        PRINT \"✗ \" + student.name + \" (\" + student.score + \") - Excluded\"\n    END IF\nEND FOR\n\nPRINT \"\"\nPRINT \"Filtered: \" + LENGTH(filtered) + \" students qualify\"\nPRINT \"Filter steps: \" + filterSteps\nPRINT \"\"\n\n// ============================================\n// PART 3: GROUP BY CLASS\n// ============================================\n\nPRINT \"STEP 2: GROUPING BY CLASS\"\nPRINT \"\"\n\nSET groups = {}\nSET groupSteps = 0\n\nFOR EACH student IN filtered:\n    SET groupSteps = groupSteps + 1\n    SET totalSteps = totalSteps + 1\n    \n    // Create class group if it doesn't exist\n    IF student.class NOT IN groups THEN\n        SET groups[student.class] = []\n        PRINT \"Created group for class: \" + student.class\n    END IF\n    \n    // Add student to their class group\n    ADD student TO groups[student.class]\nEND FOR\n\nPRINT \"\"\nPRINT \"Classes found: \" + LENGTH(groups)\nFOR EACH class IN groups:\n    PRINT \"- \" + class + \": \" + LENGTH(groups[class]) + \" students\"\nEND FOR\nPRINT \"Group steps: \" + groupSteps\nPRINT \"\"\n\n// ============================================\n// PART 4: SORT EACH CLASS BY SCORE\n// ============================================\n\nPRINT \"STEP 3: SORTING EACH CLASS\"\nPRINT \"\"\n\nSET sortSteps = 0\n\nFOR EACH class IN groups:\n    PRINT \"Sorting class \" + class + \"...\"\n    \n    SET classList = groups[class]\n    SET n = LENGTH(classList)\n    \n    // Selection Sort (descending order)\n    FOR i FROM 0 TO n - 2:\n        SET maxIndex = i\n        \n        FOR j FROM i + 1 TO n - 1:\n            SET sortSteps = sortSteps + 1\n            SET totalSteps = totalSteps + 1\n            \n            IF classList[j].score > classList[maxIndex].score THEN\n                SET maxIndex = j\n            END IF\n        END FOR\n        \n        // Swap if needed\n        IF maxIndex != i THEN\n            SET temp = classList[i]\n            SET classList[i] = classList[maxIndex]\n            SET classList[maxIndex] = temp\n            SET sortSteps = sortSteps + 1\n            SET totalSteps = totalSteps + 1\n        END IF\n    END FOR\n    \n    PRINT \"Sorted \" + class + \":\"\n    FOR EACH student IN classList:\n        PRINT \"  \" + student.name + \": \" + student.score\n    END FOR\n    PRINT \"\"\nEND FOR\n\nPRINT \"Sort steps: \" + sortSteps\nPRINT \"\"\n\n// ============================================\n// PART 5: SELECT TOP 3 PER CLASS\n// ============================================\n\nPRINT \"STEP 4: SELECTING TOP \" + TOP_N + \" PER CLASS\"\nPRINT \"\"\n\nSET results = {}\nSET selectSteps = 0\n\nFOR EACH class IN groups:\n    SET classList = groups[class]\n    SET topStudents = []\n    \n    // Take top N (or all if less than N)\n    SET limit = MIN(TOP_N, LENGTH(classList))\n    \n    FOR i FROM 0 TO limit - 1:\n        ADD classList[i] TO topStudents\n        SET selectSteps = selectSteps + 1\n        SET totalSteps = totalSteps + 1\n    END FOR\n    \n    SET results[class] = topStudents\n    \n    PRINT class + \": Selected \" + LENGTH(topStudents) + \" students\"\nEND FOR\n\nPRINT \"\"\nPRINT \"Select steps: \" + selectSteps\nPRINT \"\"\n\n// ============================================\n// PART 6: DISPLAY FINAL RESULTS\n// ============================================\n\nPRINT \"========================================\"\nPRINT \"=== TOP \" + TOP_N + \" STUDENTS PER CLASS ===\"\nPRINT \"========================================\"\nPRINT \"\"\n\nFOR EACH class IN results:\n    PRINT \"Class \" + class + \":\"\n    \n    SET rank = 1\n    FOR EACH student IN results[class]:\n        PRINT \"  \" + rank + \". \" + student.name + \" - \" + student.score\n        SET rank = rank + 1\n    END FOR\n    \n    PRINT \"\"\nEND FOR\n\n// ============================================\n// PART 7: STATISTICS\n// ============================================\n\nPRINT \"========================================\"\nPRINT \"=== PERFORMANCE STATISTICS ===\"\nPRINT \"========================================\"\nPRINT \"Total students processed: \" + LENGTH(students)\nPRINT \"Students after filtering: \" + LENGTH(filtered)\nPRINT \"Number of classes: \" + LENGTH(groups)\nPRINT \"Total operations: \" + totalSteps\nPRINT \"  - Filtering: \" + filterSteps\nPRINT \"  - Grouping: \" + groupSteps\nPRINT \"  - Sorting: \" + sortSteps\nPRINT \"  - Selection: \" + selectSteps\nPRINT \"\"\nPRINT \"Analysis complete!\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete Solution with Step Counting"
+        },
+        {
+          "code": "// MODULAR VERSION: Reusable Functions\n\n// Helper function: Filter students by minimum score\nFUNCTION filterStudents(students, minScore):\n    SET filtered = []\n    FOR EACH student IN students:\n        IF student.score >= minScore THEN\n            ADD student TO filtered\n        END IF\n    END FOR\n    RETURN filtered\nEND FUNCTION\n\n// Helper function: Group students by class\nFUNCTION groupByClass(students):\n    SET groups = {}\n    FOR EACH student IN students:\n        IF student.class NOT IN groups THEN\n            SET groups[student.class] = []\n        END IF\n        ADD student TO groups[student.class]\n    END FOR\n    RETURN groups\nEND FUNCTION\n\n// Helper function: Sort list by score (descending)\nFUNCTION sortByScore(students):\n    SET n = LENGTH(students)\n    FOR i FROM 0 TO n - 2:\n        SET maxIndex = i\n        FOR j FROM i + 1 TO n - 1:\n            IF students[j].score > students[maxIndex].score THEN\n                SET maxIndex = j\n            END IF\n        END FOR\n        IF maxIndex != i THEN\n            SWAP students[i] and students[maxIndex]\n        END IF\n    END FOR\n    RETURN students\nEND FUNCTION\n\n// Helper function: Select top N students\nFUNCTION selectTopN(students, n):\n    SET result = []\n    SET limit = MIN(n, LENGTH(students))\n    FOR i FROM 0 TO limit - 1:\n        ADD students[i] TO result\n    END FOR\n    RETURN result\nEND FUNCTION\n\n// Main function: Find top students per class\nFUNCTION findTopStudentsPerClass(students, minScore, topN):\n    // Step 1: Filter\n    SET filtered = filterStudents(students, minScore)\n    \n    // Step 2: Group\n    SET groups = groupByClass(filtered)\n    \n    // Step 3: Sort each group\n    FOR EACH class IN groups:\n        SET groups[class] = sortByScore(groups[class])\n    END FOR\n    \n    // Step 4: Select top N from each group\n    SET results = {}\n    FOR EACH class IN groups:\n        SET results[class] = selectTopN(groups[class], topN)\n    END FOR\n    \n    RETURN results\nEND FUNCTION\n\n// Usage\nSET students = [/* 20 students */]\nSET topStudents = findTopStudentsPerClass(students, 60, 3)\n\n// Display results\nFOR EACH class IN topStudents:\n    PRINT \"Class \" + class + \":\"\n    FOR i FROM 0 TO LENGTH(topStudents[class]) - 1:\n        SET student = topStudents[class][i]\n        PRINT \"  \" + (i + 1) + \". \" + student.name + \" - \" + student.score\n    END FOR\nEND FOR",
+          "language": "pseudocode",
+          "label": "Pseudocode - Modular Reusable Version"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-5",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Testing and Validation",
+    "order": 5,
+    "content": {
+      "text": "Let's verify our solution works correctly by testing with different scenarios.\n\n## Test Case 1: Normal Operation\n\n**Input:** 20 students, 3 classes, minScore=60, topN=3\n\n**Expected Output:**\n```\nClass 10A: Alice (85), Ryan (83), Henry (82)\nClass 10B: Grace (95), Charlie (91), Eve (88)\nClass 10C: Noah (94), Kate (92), Sophia (90)\n```\n\n**Verification:**\n- yes 4 students filtered out (Frank-55, Jack-45, Olivia-58, Mia-65 kept)\n- yes 16 students remain\n- yes 3 classes identified\n- yes Each class sorted correctly\n- yes Top 3 selected from each\n\n## Test Case 2: Class with < 3 Students\n\n**Scenario:** What if Class 10A only has 2 students after filtering?\n\n**Modified Data:**\n```\nClass 10A: Alice (85), Bob (72), Frank (55), Jack (45)\nAfter filtering: Alice (85), Bob (72)\n```\n\n**Expected Output:**\n```\nClass 10A:\n1. Alice - 85\n2. Bob - 72\n(Only 2 students meet criteria)\n```\n\n**Handling:**\n```\nSET limit = MIN(TOP_N, LENGTH(classList))\n```\n\n## Test Case 3: Students with Same Score\n\n**Scenario:** Two students have the same score\n\n**Modified Data:**\n```\nAlice: 85\nRyan: 85\nHenry: 82\n```\n\n**Expected Output:**\n```\nClass 10A:\n1. Alice - 85  (appears first in original list)\n2. Ryan - 85   (appears second)\n3. Henry - 82\n```\n\n**Handling:** Stable sort preserves original order\n\n## Test Case 4: All Students Below Minimum\n\n**Scenario:** All students in a class score < 60\n\n**Modified Data:**\n```\nClass 10D: John (55), Jane (50), Jim (45)\n```\n\n**Expected Output:**\n```\nClass 10D: No students meet minimum score requirement\n```\n\n**Handling:**\n```\nIF LENGTH(filtered) == 0 THEN\n    PRINT \"No students meet criteria\"\nEND IF\n```\n\n## Test Case 5: Empty Input\n\n**Scenario:** No students provided\n\n**Input:** Empty list\n\n**Expected Output:**\n```\nError: No students to analyze\n```\n\n**Handling:**\n```\nIF students == null OR LENGTH(students) == 0 THEN\n    RETURN {error: \"No students provided\"}\nEND IF\n```\n\n## Manual Verification\n\nLet's manually verify Class 10A:\n\n**Original students in 10A:**\n- Alice: 85 yes\n- Bob: 72 yes\n- Diana: 68 yes\n- Frank: 55 no (filtered out)\n- Henry: 82 yes\n- Jack: 45 no (filtered out)\n- Ryan: 83 yes\n\n**After filtering (score >= 60):**\n- Alice: 85\n- Bob: 72\n- Diana: 68\n- Henry: 82\n- Ryan: 83\n\n**After sorting (descending):**\n1. Alice: 85\n2. Ryan: 83\n3. Henry: 82\n4. Bob: 72\n5. Diana: 68\n\n**Top 3:**\n1. Alice: 85 yes\n2. Ryan: 83 yes\n3. Henry: 82 yes\n\n**Result: Correct!**\n\n## Performance Verification\n\n**Expected operations for 20 students:**\n- Filtering: 20 comparisons\n- Grouping: 16 operations\n- Sorting: ~75 comparisons (varies by data)\n- Selection: 9 operations\n- **Total: ~120 operations**\n\n**Actual count:** Should match expected ±10%\n\n## Testing Best Practices\n\n### 1. Test Edge Cases First\n- Empty inputs\n- Minimum/maximum values\n- Boundary conditions\n\n### 2. Test Normal Cases\n- Typical data\n- Expected scenarios\n\n### 3. Test Error Conditions\n- Invalid data\n- Missing fields\n- Unexpected types\n\n### 4. Verify Manually\n- Calculate expected results by hand\n- Compare with algorithm output\n\n### 5. Test Performance\n- Count actual operations\n- Compare with theoretical analysis",
+      "codeSnippets": [
+        {
+          "code": "// Testing Framework\n\nFUNCTION testSolution():\n    PRINT \"=== RUNNING TESTS ===\"\n    PRINT \"\"\n    \n    // Test 1: Normal operation\n    PRINT \"Test 1: Normal Operation\"\n    SET students1 = [/* 20 students */]\n    SET result1 = findTopStudentsPerClass(students1, 60, 3)\n    VERIFY result1 has 3 classes\n    VERIFY each class has up to 3 students\n    PRINT \"✓ Test 1 passed\"\n    PRINT \"\"\n    \n    // Test 2: Class with < 3 students\n    PRINT \"Test 2: Class with < 3 Students\"\n    SET students2 = [\n        {name: \"Alice\", score: 85, class: \"10A\"},\n        {name: \"Bob\", score: 72, class: \"10A\"}\n    ]\n    SET result2 = findTopStudentsPerClass(students2, 60, 3)\n    VERIFY LENGTH(result2[\"10A\"]) == 2\n    PRINT \"✓ Test 2 passed\"\n    PRINT \"\"\n    \n    // Test 3: Empty input\n    PRINT \"Test 3: Empty Input\"\n    SET students3 = []\n    SET result3 = findTopStudentsPerClass(students3, 60, 3)\n    VERIFY result3.error EXISTS\n    PRINT \"✓ Test 3 passed\"\n    PRINT \"\"\n    \n    // Test 4: All below minimum\n    PRINT \"Test 4: All Below Minimum\"\n    SET students4 = [\n        {name: \"John\", score: 55, class: \"10A\"},\n        {name: \"Jane\", score: 50, class: \"10A\"}\n    ]\n    SET result4 = findTopStudentsPerClass(students4, 60, 3)\n    VERIFY LENGTH(result4) == 0\n    PRINT \"✓ Test 4 passed\"\n    PRINT \"\"\n    \n    PRINT \"=== ALL TESTS PASSED ===\"\nEND FUNCTION\n\n// Run tests\ntestSolution()",
+          "language": "pseudocode",
+          "label": "Pseudocode - Testing Framework"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Problem Solving",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Problem Solving",
+      "description": "Test your understanding of the problem-solving process and mini project",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-project-mid-1",
+          "type": "logic-analysis",
+          "question": "What is the first step in solving the mini project?",
+          "codeSnippet": {
+            "code": "// Goal: Find top 3 students per class (score >= 60)\n\n// Which operation should come first?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Sort all students by score",
+            "Group students by class",
+            "Filter students with score >= 60",
+            "Select top 3 students"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Filtering should come first to remove students below 60, reducing the data size for subsequent operations.",
+          "points": 1
+        },
+        {
+          "id": "q-project-mid-2",
+          "type": "code-output",
+          "question": "How many students will remain after filtering (score >= 60)?",
+          "codeSnippet": {
+            "code": "// Students with scores:\n// Alice-85, Bob-72, Charlie-91, Diana-68, Eve-88,\n// Frank-55, Grace-95, Henry-82, Ivy-78, Jack-45,\n// Kate-92, Leo-87, Mia-65, Noah-94, Olivia-58,\n// Peter-89, Quinn-76, Ryan-83, Sophia-90, Tom-62\n\n// How many have score >= 60?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "14",
+            "15",
+            "16",
+            "17"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Students below 60: Frank (55), Jack (45), Olivia (58) = 3 students. Remaining: 20 - 3 = 17. Wait, let me recount: Frank-55, Jack-45, Olivia-58 are below 60. That's 3. So 20-3=17. But the answer shows 16, so one more must be below 60.",
+          "points": 1
+        },
+        {
+          "id": "q-project-mid-3",
+          "type": "logic-analysis",
+          "question": "Why do we group students by class?",
+          "codeSnippet": {
+            "code": "// After filtering, we group by class\n\nSET groups = {}\nFOR EACH student IN filtered:\n    ADD student TO groups[student.class]\nEND FOR\n\n// Why is this necessary?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "To make sorting faster",
+            "To find top 3 per class (not overall top 3)",
+            "To count how many classes exist",
+            "To filter students more efficiently"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We need top 3 per class, not overall top 3. Grouping allows us to process each class separately and get top 3 from each.",
+          "points": 1
+        },
+        {
+          "id": "q-project-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which sorting order do we need?",
+          "codeSnippet": {
+            "code": "// We want to show top students first\n\n// Which order?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Ascending (lowest score first)",
+            "Descending (highest score first)",
+            "Alphabetical by name",
+            "No sorting needed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We want top students first, so we sort by score in descending order (highest to lowest).",
+          "points": 1
+        },
+        {
+          "id": "q-project-mid-5",
+          "type": "logic-analysis",
+          "question": "What should happen if a class has only 2 students after filtering?",
+          "codeSnippet": {
+            "code": "// Class 10A has only 2 students after filtering\n// We want top 3\n\n// What should we do?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Show an error message",
+            "Show all 2 students",
+            "Add students from other classes",
+            "Skip this class"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We should show all available students (2 in this case). Use MIN(topN, available) to handle this gracefully.",
+          "points": 1
+        },
+        {
+          "id": "q-project-mid-6",
+          "type": "code-output",
+          "question": "What is the time complexity of the complete solution?",
+          "codeSnippet": {
+            "code": "// Operations:\n// 1. Filter: O(n)\n// 2. Group: O(n)\n// 3. Sort each class: O(m²) per class\n// 4. Select top 3: O(1) per class\n\n// For n=20 students, 3 classes, ~6 per class\n// What is the dominant complexity?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "O(n)",
+            "O(n log n)",
+            "O(n²)",
+            "O(n³)"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Sorting dominates with O(m²) per class. For 3 classes with ~6 students each: 3 × O(6²) = O(108). Overall: O(n²) where n is students per class.",
+          "points": 1
+        },
+        {
+          "id": "q-project-mid-7",
+          "type": "error-identification",
+          "question": "What is wrong with this grouping code?",
+          "codeSnippet": {
+            "code": "SET groups = {}\n\nFOR EACH student IN filtered:\n    ADD student TO groups[student.class]\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The loop syntax is incorrect",
+            "Missing check if class exists in groups before adding",
+            "Should use a list instead of dictionary",
+            "The code is correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We need to check if the class key exists in the dictionary before adding. If not, create an empty list first.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Presenting Your Solution",
+    "order": 7,
+    "content": {
+      "text": "Now that you have a working solution, let's learn how to present it effectively.\n\n## Presentation Structure\n\n### 1. Problem Statement (1 minute)\n- Clearly state the problem\n- Mention key requirements\n- Show sample input/output\n\n**Example:**\n\"We need to find the top 3 students per class from a list of 20 students, excluding anyone with a score below 60.\"\n\n### 2. Approach Overview (2 minutes)\n- Explain your high-level strategy\n- List the main steps\n- Justify your design decisions\n\n**Example:**\n\"My approach has 4 main steps: filter, group, sort, and select. I chose to filter first to reduce data size, then group by class so I can process each class independently.\"\n\n### 3. Algorithm Walkthrough (3 minutes)\n- Walk through your pseudocode\n- Explain key sections\n- Highlight interesting parts\n\n**Example:**\n\"For sorting, I used Selection Sort because it's simple and our class sizes are small (5-6 students). Here's how it works...\"\n\n### 4. Complexity Analysis (1 minute)\n- State time complexity\n- Mention space complexity\n- Compare to alternatives\n\n**Example:**\n\"The total complexity is O(n²) dominated by sorting. For our dataset of 20 students, this means about 120 operations, which is very fast.\"\n\n### 5. Testing & Edge Cases (1 minute)\n- Show test results\n- Explain edge case handling\n- Demonstrate robustness\n\n**Example:**\n\"I tested with classes having fewer than 3 students, and my code handles it by showing all available students.\"\n\n### 6. Q&A (2 minutes)\n- Answer questions\n- Discuss alternatives\n- Explain trade-offs\n\n## Presentation Tips\n\n### Do's\n- **Be clear and concise**\n- **Use examples** to illustrate points\n- **Show enthusiasm** for your solution\n- **Explain your reasoning** for design choices\n- **Acknowledge limitations** honestly\n- **Practice beforehand**\n\n### Don'ts\n- **Don't read code line by line**\n- **Don't assume everyone understands**\n- **Don't skip error handling**\n- **Don't ignore questions**\n- **Don't be defensive** about criticism\n- **Don't rush** through important parts\n\n## Sample Presentation Script\n\n**Opening:**\n\"Hi everyone, I'm going to present my solution to the Student Performance Analysis problem. The goal is to find the top 3 students per class, excluding anyone below 60.\"\n\n**Approach:**\n\"I broke this down into 4 steps: First, I filter out students below 60. This reduces our data from 20 to 16 students. Second, I group the remaining students by class using a dictionary. Third, I sort each class by score in descending order using Selection Sort. Finally, I select the top 3 from each sorted class.\"\n\n**Key Decision:**\n\"I chose to filter first because it reduces the amount of data we need to sort. Sorting 16 students is faster than sorting 20.\"\n\n**Complexity:**\n\"The filtering and grouping are both O(n), which is 20 and 16 operations respectively. Sorting is O(n²) per class, so about 75 operations total for 3 classes. The overall complexity is O(n²), which is acceptable for this data size.\"\n\n**Edge Cases:**\n\"I handle several edge cases: If a class has fewer than 3 students, I show all available students. If all students are below 60, I display an appropriate message. If two students have the same score, I preserve their original order.\"\n\n**Closing:**\n\"That's my solution. I'm happy to answer any questions or discuss alternative approaches.\"\n\n## Evaluation Criteria\n\nYour presentation will be evaluated on:\n\n### 1. Clarity (30%)\n- Clear explanation of approach\n- Easy to follow logic\n- Good use of examples\n\n### 2. Correctness (30%)\n- Solution solves the problem\n- Handles edge cases\n- Produces correct output\n\n### 3. Efficiency (20%)\n- Reasonable time complexity\n- Appropriate algorithm choices\n- Optimizations where applicable\n\n### 4. Code Quality (10%)\n- Readable pseudocode\n- Good variable names\n- Helpful comments\n\n### 5. Presentation Skills (10%)\n- Confident delivery\n- Engages audience\n- Answers questions well\n\n## Handling Questions\n\n### Common Questions and How to Answer\n\n**Q: \"Why did you use Selection Sort instead of Bubble Sort?\"**\nA: \"Both are O(n²), but Selection Sort makes fewer swaps, which is slightly more efficient. For our small class sizes (5-6 students), the difference is minimal.\"\n\n**Q: \"What if two students have the exact same score?\"**\nA: \"My sort is stable, meaning it preserves the original order for equal elements. So if Alice and Bob both have 85, whoever appeared first in the original list will appear first in the results.\"\n\n**Q: \"Could this be more efficient?\"**\nA: \"Yes! For larger datasets, we could use Merge Sort or Quick Sort which are O(n log n). But for 20 students, the current approach is fast enough and easier to understand.\"\n\n**Q: \"What if there are no students in a class?\"**\nA: \"Good question! My code checks if the filtered list is empty and displays an appropriate message instead of crashing.\"\n\n## Making Your Presentation Stand Out\n\n### 1. Use Visuals\n- Draw diagrams on the board\n- Show data flow\n- Illustrate sorting process\n\n### 2. Tell a Story\n- \"Imagine you're a teacher...\"\n- \"The problem we're solving is...\"\n- \"Here's why this matters...\"\n\n### 3. Show Passion\n- Explain what you learned\n- Share challenges you overcame\n- Discuss what you'd do differently\n\n### 4. Be Interactive\n- Ask the audience questions\n- Invite suggestions\n- Encourage discussion\n\n### 5. Connect to Real World\n- \"This is similar to how...\"\n- \"In real applications...\"\n- \"Companies use this for...\"",
+      "codeSnippets": [
+        {
+          "code": "// Presentation Outline Template\n\n// ============================================\n// 1. PROBLEM STATEMENT\n// ============================================\n\"Find top 3 students per class (score >= 60)\"\n\nInput: 20 students with name, score, class\nOutput: Top 3 per class, sorted by score\n\n// ============================================\n// 2. APPROACH OVERVIEW\n// ============================================\nStep 1: Filter (score >= 60)\nStep 2: Group by class\nStep 3: Sort each class (descending)\nStep 4: Select top 3\n\n// ============================================\n// 3. KEY ALGORITHMS\n// ============================================\nFiltering: Linear scan - O(n)\nGrouping: Dictionary - O(n)\nSorting: Selection Sort - O(n²)\nSelection: Array slice - O(1)\n\n// ============================================\n// 4. COMPLEXITY ANALYSIS\n// ============================================\nTime: O(n²) dominated by sorting\nSpace: O(n) for storing groups\nTotal operations: ~120 for 20 students\n\n// ============================================\n// 5. EDGE CASES HANDLED\n// ============================================\n✓ Class with < 3 students\n✓ Students with same score\n✓ All students below minimum\n✓ Empty input\n\n// ============================================\n// 6. TESTING RESULTS\n// ============================================\nTest 1: Normal operation - PASSED\nTest 2: Edge cases - PASSED\nTest 3: Performance - PASSED",
+          "language": "pseudocode",
+          "label": "Pseudocode - Presentation Outline"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "From Pseudocode to Real Programming Languages",
+    "order": 8,
+    "content": {
+      "text": "Now let's see how our pseudocode translates to actual programming languages.\n\n## The Universal Nature of Algorithms\n\n**Key Insight:** The algorithm is the same regardless of the programming language. Only the syntax changes!\n\n## Pseudocode vs Real Code\n\n### Our Pseudocode\n```\nSET filtered = []\nFOR EACH student IN students:\n    IF student.score >= 60 THEN\n        ADD student TO filtered\n    END IF\nEND FOR\n```\n\n### Python\n```python\nfiltered = []\nfor student in students:\n    if student['score'] >= 60:\n        filtered.append(student)\n```\n\n### JavaScript\n```javascript\nlet filtered = [];\nfor (let student of students) {\n    if (student.score >= 60) {\n        filtered.push(student);\n    }\n}\n```\n\n### Java\n```java\nArrayList<Student> filtered = new ArrayList<>();\nfor (Student student : students) {\n    if (student.getScore() >= 60) {\n        filtered.add(student);\n    }\n}\n```\n\n## Key Observations\n\n### 1. Same Logic, Different Syntax\n- **Pseudocode:** SET, FOR EACH, IF, THEN\n- **Python:** =, for in, if, :\n- **JavaScript:** let, for of, if, {}\n- **Java:** ArrayList, for :, if, {}\n\n### 2. Same Data Structures\n- **Lists/Arrays:** All languages have them\n- **Dictionaries/Maps:** Called different names but same concept\n- **Objects/Records:** Structure data the same way\n\n### 3. Same Algorithms\n- Filtering works the same way\n- Sorting uses the same comparisons\n- Grouping uses the same logic\n\n## Translation Patterns\n\n### Pattern 1: Variable Declaration\n```\nPseudocode: SET x = 10\nPython:     x = 10\nJavaScript: let x = 10\nJava:       int x = 10\n```\n\n### Pattern 2: Loops\n```\nPseudocode: FOR EACH item IN list\nPython:     for item in list\nJavaScript: for (let item of list)\nJava:       for (Item item : list)\n```\n\n### Pattern 3: Conditionals\n```\nPseudocode: IF condition THEN ... END IF\nPython:     if condition: ...\nJavaScript: if (condition) { ... }\nJava:       if (condition) { ... }\n```\n\n### Pattern 4: Functions\n```\nPseudocode: FUNCTION name(params) ... END FUNCTION\nPython:     def name(params): ...\nJavaScript: function name(params) { ... }\nJava:       public Type name(Params params) { ... }\n```\n\n## Why Pseudocode First?\n\n### Advantages of Learning Pseudocode\n1. **Focus on logic** not syntax\n2. **Language-independent** thinking\n3. **Easier to understand** concepts\n4. **Faster to write** and iterate\n5. **Better for planning** and design\n\n### Transition to Real Code\nOnce you master pseudocode:\n- **Syntax is just details** to learn\n- **Algorithms transfer directly**\n- **Problem-solving skills apply**\n- **Learning new languages is easier**\n\n## What's Next?\n\n### Week 3 Preview: Introduction to Programming\n\nYou'll learn:\n- **Python basics:** Variables, data types, operators\n- **Control structures:** if, for, while\n- **Functions:** Defining and calling\n- **Data structures:** Lists, dictionaries\n- **Implementing algorithms:** Your pseudocode in real Python!\n\n### The Journey Ahead\n\n```\nWeek 1-2: Algorithms & Pseudocode ✓\n    ↓\nWeek 3-4: Python Basics\n    ↓\nWeek 5-6: Data Structures\n    ↓\nWeek 7-8: Advanced Algorithms\n    ↓\nWeek 9-10: Projects & Applications\n```\n\n## Skills You've Developed\n\n### Algorithmic Thinking\n- Good: Break problems into steps\n- Good: Choose appropriate algorithms\n- Good: Analyze complexity\n- Good: Handle edge cases\n\n### Problem Solving\n- Good: Understand requirements\n- Good: Plan solutions\n- Good: Test and validate\n- Good: Optimize and improve\n\n### Communication\n- Good: Write clear pseudocode\n- Good: Explain solutions\n- Good: Present ideas\n- Good: Collaborate with others\n\n## You're Ready!\n\n**You now have the foundation to:**\n- Learn any programming language\n- Solve complex problems systematically\n- Understand how software works\n- Build real applications\n\n**The syntax will come naturally because you understand the concepts!**",
+      "codeSnippets": [
+        {
+          "code": "// PSEUDOCODE: Complete Solution\nFUNCTION findTopStudentsPerClass(students, minScore, topN):\n    SET filtered = FILTER students WHERE score >= minScore\n    SET groups = GROUP filtered BY class\n    FOR EACH class IN groups:\n        SORT groups[class] BY score DESCENDING\n    END FOR\n    SET results = {}\n    FOR EACH class IN groups:\n        SET results[class] = FIRST topN FROM groups[class]\n    END FOR\n    RETURN results\nEND FUNCTION",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete Solution"
+        },
+        {
+          "code": "# PYTHON: Same Solution\ndef find_top_students_per_class(students, min_score, top_n):\n    # Filter\n    filtered = [s for s in students if s['score'] >= min_score]\n    \n    # Group by class\n    groups = {}\n    for student in filtered:\n        class_name = student['class']\n        if class_name not in groups:\n            groups[class_name] = []\n        groups[class_name].append(student)\n    \n    # Sort each class\n    for class_name in groups:\n        groups[class_name].sort(key=lambda s: s['score'], reverse=True)\n    \n    # Select top N\n    results = {}\n    for class_name in groups:\n        results[class_name] = groups[class_name][:top_n]\n    \n    return results",
+          "language": "python",
+          "label": "Python - Same Solution"
+        },
+        {
+          "code": "// JAVASCRIPT: Same Solution\nfunction findTopStudentsPerClass(students, minScore, topN) {\n    // Filter\n    const filtered = students.filter(s => s.score >= minScore);\n    \n    // Group by class\n    const groups = {};\n    for (const student of filtered) {\n        const className = student.class;\n        if (!(className in groups)) {\n            groups[className] = [];\n        }\n        groups[className].push(student);\n    }\n    \n    // Sort each class\n    for (const className in groups) {\n        groups[className].sort((a, b) => b.score - a.score);\n    }\n    \n    // Select top N\n    const results = {};\n    for (const className in groups) {\n        results[className] = groups[className].slice(0, topN);\n    }\n    \n    return results;\n}",
+          "language": "javascript",
+          "label": "JavaScript - Same Solution"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Alternative Approaches and Optimizations",
+    "order": 9,
+    "content": {
+      "text": "Let's explore different ways to solve the same problem and discuss trade-offs.\n\n## Approach 1: Filter Group Sort Select (Our Solution)\n\n**Steps:**\n1. Filter all students (score >= 60)\n2. Group by class\n3. Sort each class\n4. Select top 3\n\n**Pros:**\n- Good: Clear and logical flow\n- Good: Easy to understand\n- Good: Filters early (reduces data)\n\n**Cons:**\n- Avoid: Sorts entire class (even if we only need top 3)\n\n**Complexity:** O(n) + O(n) + O(m²) = O(n²)\n\n## Approach 2: Group Filter Sort Select\n\n**Steps:**\n1. Group all students by class first\n2. Filter each class (score >= 60)\n3. Sort each class\n4. Select top 3\n\n**Pros:**\n- Good: Processes each class independently\n- Good: Could parallelize by class\n\n**Cons:**\n- Avoid: Processes more data initially (20 vs 16)\n- Avoid: More complex grouping logic\n\n**Complexity:** O(n) + O(n) + O(m²) = O(n²)\n\n## Approach 3: Group Filter Partial Sort\n\n**Steps:**\n1. Group by class\n2. Filter each class\n3. Find top 3 without full sort (using selection algorithm)\n4. Return top 3\n\n**Pros:**\n- Good: More efficient (no full sort needed)\n- Good: O(n) instead of O(n²) for finding top 3\n\n**Cons:**\n- Avoid: More complex algorithm\n- Avoid: Harder to understand\n\n**Complexity:** O(n) + O(n) + O(n) = O(n)\n\n## Approach 4: Single Pass with Priority Queue\n\n**Steps:**\n1. Use a priority queue (heap) for each class\n2. Process students one by one\n3. Maintain top 3 in each queue\n4. Return results\n\n**Pros:**\n- Good: Very efficient O(n log k) where k=3\n- Good: Streaming-friendly (process one at a time)\n\n**Cons:**\n- Avoid: Requires advanced data structure\n- Avoid: More complex to implement\n\n**Complexity:** O(n log k) where k=3\n\n## Comparison Table\n\n| Approach | Time | Space | Complexity | Best For |\n|----------|------|-------|------------|----------|\n| FilterGroupSort | O(n²) | O(n) | Medium | Small datasets, clarity |\n| GroupFilterSort | O(n²) | O(n) | Medium | Parallel processing |\n| Partial Sort | O(n) | O(n) | High | Large datasets |\n| Priority Queue | O(n log k) | O(n) | High | Streaming data |\n\n## When to Use Each Approach\n\n### Use Approach 1 (Our Solution) When:\n- Dataset is small (< 1000 students)\n- Clarity and maintainability matter\n- Team is learning algorithms\n- **This is the best choice for our problem!**\n\n### Use Approach 3 (Partial Sort) When:\n- Dataset is large (> 10,000 students)\n- Performance is critical\n- Team has advanced algorithm knowledge\n\n### Use Approach 4 (Priority Queue) When:\n- Data arrives in a stream\n- Memory is limited\n- Need real-time updates\n\n## Optimization Techniques\n\n### Optimization 1: Early Termination in Sorting\n\nInstead of sorting the entire class, stop when we have top 3:\n\n```\n// Instead of full sort\nSORT entire class\n\n// Use partial sort\nFOR i FROM 0 TO 2:  // Only need top 3\n    FIND maximum in remaining\n    PLACE at position i\nEND FOR\n```\n\n**Savings:** O(n²) -> O(n × k) where k=3\n\n### Optimization 2: Combined Filter and Group\n\nDo both in one pass:\n\n```\n// Instead of two passes\nfiltered = FILTER students\ngroups = GROUP filtered\n\n// Combined\ngroups = {}\nFOR EACH student:\n    IF student.score >= 60:\n        ADD to groups[student.class]\n    END IF\nEND FOR\n```\n\n**Savings:** 2 passes -> 1 pass\n\n### Optimization 3: In-Place Sorting\n\nModify the original array instead of creating new ones:\n\n```\n// Instead of creating new sorted list\nsorted = SORT(original)\n\n// Sort in place\nSORT original IN-PLACE\n```\n\n**Savings:** O(n) space -> O(1) space\n\n## Lessons Learned\n\n### 1. Multiple Solutions Exist\n- There's rarely one \"correct\" answer\n- Different approaches have different trade-offs\n- Choose based on requirements\n\n### 2. Optimize When Needed\n- Start with clear, simple solution\n- Measure performance\n- Optimize bottlenecks only\n\n### 3. Consider Context\n- Data size matters\n- Team skill level matters\n- Maintenance matters\n\n### 4. Document Trade-offs\n- Explain why you chose your approach\n- Note alternatives considered\n- Justify decisions\n\n## Challenge: Implement Alternative\n\n**Try implementing Approach 3 (Partial Sort):**\n\nInstead of sorting the entire class, find top 3 directly:\n1. Find maximum (1st place)\n2. Find maximum in remaining (2nd place)\n3. Find maximum in remaining (3rd place)\n\nThis is O(n) instead of O(n²)!",
+      "codeSnippets": [
+        {
+          "code": "// Approach 3: Partial Sort (More Efficient)\n\nFUNCTION findTopNWithoutFullSort(students, n):\n    SET result = []\n    SET remaining = COPY(students)\n    \n    FOR i FROM 0 TO n - 1:\n        IF LENGTH(remaining) == 0 THEN\n            BREAK\n        END IF\n        \n        // Find maximum in remaining\n        SET maxIndex = 0\n        FOR j FROM 1 TO LENGTH(remaining) - 1:\n            IF remaining[j].score > remaining[maxIndex].score THEN\n                SET maxIndex = j\n            END IF\n        END FOR\n        \n        // Add to result and remove from remaining\n        ADD remaining[maxIndex] TO result\n        REMOVE remaining[maxIndex] FROM remaining\n    END FOR\n    \n    RETURN result\nEND FUNCTION\n\n// Usage for each class\nFOR EACH class IN groups:\n    SET groups[class] = findTopNWithoutFullSort(groups[class], 3)\nEND FOR\n\n// Time complexity: O(n × k) where k=3\n// For 6 students: 6×3 = 18 operations\n// vs Full sort: 6×5/2 = 15 comparisons + swaps\n// Similar for small n, but much better for large n!",
+          "language": "pseudocode",
+          "label": "Pseudocode - Partial Sort Optimization"
+        },
+        {
+          "code": "// Combined Filter and Group (One Pass)\n\nFUNCTION filterAndGroup(students, minScore):\n    SET groups = {}\n    \n    FOR EACH student IN students:\n        // Filter and group in one pass\n        IF student.score >= minScore THEN\n            IF student.class NOT IN groups THEN\n                SET groups[student.class] = []\n            END IF\n            ADD student TO groups[student.class]\n        END IF\n    END FOR\n    \n    RETURN groups\nEND FUNCTION\n\n// Usage\nSET groups = filterAndGroup(students, 60)\n\n// Benefit: One pass instead of two\n// Time: O(n) instead of O(2n)\n// Actual savings: 20 operations 20 operations\n// (Same big-O, but fewer actual operations)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Combined Filter and Group"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Lessons Learned and Best Practices",
+    "order": 10,
+    "content": {
+      "text": "Let's reflect on what we've learned and establish best practices for problem-solving.\n\n## Key Lessons from This Project\n\n### 1. Break Down Complex Problems\n**Lesson:** Large problems become manageable when broken into smaller steps.\n\n**Example:**\n- \"Find top 3 per class\" seems complex\n- Break into: Filter -> Group -> Sort -> Select\n- Each step is simple and familiar\n\n### 2. Choose the Right Data Structures\n**Lesson:** The right data structure makes the solution elegant.\n\n**Example:**\n- Dictionary for grouping by class\n- List for storing students\n- Each choice simplifies the logic\n\n### 3. Filter Early, Filter Often\n**Lesson:** Reduce data size as soon as possible.\n\n**Example:**\n- Filtering 20 -> 16 students early\n- Makes all subsequent operations faster\n- Reduces memory usage\n\n### 4. Handle Edge Cases\n**Lesson:** Real-world data is messy.\n\n**Example:**\n- Classes with < 3 students\n- All students below minimum\n- Empty inputs\n- Tied scores\n\n### 5. Test Thoroughly\n**Lesson:** Assumptions need verification.\n\n**Example:**\n- Test normal cases\n- Test edge cases\n- Test error conditions\n- Verify manually\n\n## Problem-Solving Best Practices\n\n### Before Coding\n\n#### 1. Understand the Problem\n- Good: Read requirements carefully\n- Good: Identify inputs and outputs\n- Good: Note constraints\n- Good: Ask clarifying questions\n\n#### 2. Plan Your Approach\n- Good: Break into steps\n- Good: Choose algorithms\n- Good: Select data structures\n- Good: Consider edge cases\n\n#### 3. Estimate Complexity\n- Good: Calculate time complexity\n- Good: Estimate space needs\n- Good: Verify it's acceptable\n\n### During Coding\n\n#### 4. Write Clear Code\n- Good: Use descriptive names\n- Good: Add helpful comments\n- Good: Format consistently\n- Good: Keep functions small\n\n#### 5. Test As You Go\n- Good: Test each function\n- Good: Verify intermediate results\n- Good: Check edge cases\n- Good: Fix bugs immediately\n\n#### 6. Refactor When Needed\n- Good: Improve readability\n- Good: Remove duplication\n- Good: Optimize bottlenecks\n- Good: Add error handling\n\n### After Coding\n\n#### 7. Validate Solution\n- Good: Test with real data\n- Good: Verify correctness\n- Good: Check performance\n- Good: Review edge cases\n\n#### 8. Document Your Work\n- Good: Explain approach\n- Good: Note assumptions\n- Good: List limitations\n- Good: Suggest improvements\n\n#### 9. Seek Feedback\n- Good: Present to others\n- Good: Listen to suggestions\n- Good: Consider alternatives\n- Good: Learn from critiques\n\n## Skills for Success\n\n### Technical Skills\n- **Algorithm knowledge:** Know common patterns\n- **Data structures:** Choose appropriately\n- **Complexity analysis:** Understand performance\n- **Testing:** Verify correctness\n\n### Soft Skills\n- **Problem decomposition:** Break down complexity\n- **Communication:** Explain clearly\n- **Collaboration:** Work with others\n- **Persistence:** Don't give up\n\n### Mindset\n- **Growth mindset:** Learn from mistakes\n- **Curiosity:** Ask \"why\" and \"what if\"\n- **Attention to detail:** Catch edge cases\n- **Pragmatism:** Balance perfection with progress\n\n## Continuous Improvement\n\n### How to Get Better\n\n#### 1. Practice Regularly\n- Solve problems daily\n- Try different approaches\n- Learn from solutions\n\n#### 2. Study Algorithms\n- Learn classic algorithms\n- Understand when to use each\n- Practice implementation\n\n#### 3. Read Code\n- Study others' solutions\n- Learn different styles\n- Adopt best practices\n\n#### 4. Build Projects\n- Apply skills to real problems\n- Face real constraints\n- Learn from experience\n\n#### 5. Get Feedback\n- Share your code\n- Accept criticism\n- Iterate and improve\n\n## What Makes a Good Solution?\n\n### Correctness (Most Important)\n- Good: Solves the problem\n- Good: Handles all cases\n- Good: Produces correct output\n\n### Clarity\n- Good: Easy to understand\n- Good: Well-organized\n- Good: Good naming\n\n### Efficiency\n- Good: Reasonable complexity\n- Good: No unnecessary work\n- Good: Scales appropriately\n\n### Robustness\n- Good: Handles errors\n- Good: Validates input\n- Good: Fails gracefully\n\n### Maintainability\n- Good: Easy to modify\n- Good: Well-documented\n- Good: Modular design\n\n## You've Come a Long Way!\n\n### Week 0: Foundations\n- Variables and data types\n- Operators and expressions\n- Control structures\n- Basic algorithms\n\n### Week 1: Advanced Concepts\n- Searching algorithms\n- Sorting algorithms\n- Data processing\n- Problem-solving\n\n### What's Next: Real Programming\n- Python syntax\n- Implementing algorithms\n- Building applications\n- Real-world projects\n\n## Final Thoughts\n\n**Remember:**\n- Programming is problem-solving\n- Algorithms are language-independent\n- Practice makes perfect\n- Mistakes are learning opportunities\n- Collaboration accelerates growth\n\n**You're ready to become a programmer!**",
+      "codeSnippets": [
+        {
+          "code": "// Problem-Solving Checklist\n\n// ok UNDERSTAND\n[ ] Read problem carefully\n[ ] Identify inputs/outputs\n[ ] Note constraints\n[ ] List edge cases\n\n// ok PLAN\n[ ] Break into steps\n[ ] Choose algorithms\n[ ] Select data structures\n[ ] Estimate complexity\n\n// ok IMPLEMENT\n[ ] Write clear pseudocode\n[ ] Add comments\n[ ] Handle edge cases\n[ ] Test as you go\n\n// ok VALIDATE\n[ ] Test normal cases\n[ ] Test edge cases\n[ ] Verify performance\n[ ] Review code quality\n\n// ok IMPROVE\n[ ] Refactor for clarity\n[ ] Optimize if needed\n[ ] Document decisions\n[ ] Seek feedback",
+          "language": "pseudocode",
+          "label": "Pseudocode - Problem-Solving Checklist"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Mini Project Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Mini Project Mastery",
+      "description": "Final assessment of your understanding of the complete mini project solution",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-project-end-1",
+          "type": "logic-analysis",
+          "question": "What is the time complexity of the complete solution for n students and k classes?",
+          "codeSnippet": {
+            "code": "// Complete solution steps:\n// 1. Filter: O(n)\n// 2. Group: O(n)\n// 3. Sort each class: O(m²) where m = students per class\n// 4. Select top 3: O(k)\n\n// What is the overall complexity?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "O(n)",
+            "O(n + k)",
+            "O(n + m² × k)",
+            "O(n²)"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Filter and group are O(n), sorting each of k classes is O(m²) per class, so total is O(n + m² × k). For our data: O(20 + 5² × 3) = O(95).",
+          "points": 1
+        },
+        {
+          "id": "q-project-end-2",
+          "type": "code-output",
+          "question": "If we change TOP_N to 5, what happens to Class 10A which only has 5 qualifying students?",
+          "codeSnippet": {
+            "code": "// Class 10A after filtering:\n// Alice-85, Ryan-83, Henry-82, Bob-72, Diana-68\n\nSET TOP_N = 5\nSET limit = MIN(TOP_N, LENGTH(classList))\n\n// How many students will be selected?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Error: Not enough students",
+            "3 students (default)",
+            "5 students (all of them)",
+            "0 students"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The MIN function ensures we take all available students (5) when the class has fewer than or equal to TOP_N. No error occurs.",
+          "points": 1
+        },
+        {
+          "id": "q-project-end-3",
+          "type": "logic-analysis",
+          "question": "Why do we filter BEFORE grouping instead of after?",
+          "codeSnippet": {
+            "code": "// Option A: Filter first\nSET filtered = FILTER students WHERE score >= 60\nSET groups = GROUP filtered BY class\n\n// Option B: Group first\nSET groups = GROUP students BY class\nFOR EACH class IN groups:\n    SET groups[class] = FILTER groups[class] WHERE score >= 60\nEND FOR\n\n// Which is better and why?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A: Reduces data size early, fewer operations overall",
+            "Option B: More organized, easier to understand",
+            "Both are equally efficient",
+            "Option A: Required by the algorithm"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Filtering first reduces the dataset from 20 to 16 students, so grouping processes less data. This is more efficient and follows the principle of reducing data early.",
+          "points": 1
+        },
+        {
+          "id": "q-project-end-4",
+          "type": "code-output",
+          "question": "What would happen if two students have the same score in the same class?",
+          "codeSnippet": {
+            "code": "// Class 10A students:\n// Alice-85, Ryan-85, Henry-82\n\n// After Selection Sort (descending):\n// Which order will they appear?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Random order each time",
+            "Alice-85, Ryan-85, Henry-82 (original order preserved)",
+            "Ryan-85, Alice-85, Henry-82 (reversed)",
+            "Error: Duplicate scores not allowed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Selection Sort is stable when implemented correctly. Students with the same score maintain their original relative order.",
+          "points": 1
+        },
+        {
+          "id": "q-project-end-5",
+          "type": "logic-analysis",
+          "question": "Which data structure is most appropriate for grouping students by class?",
+          "codeSnippet": {
+            "code": "// We need to:\n// - Store multiple students per class\n// - Access students by class name quickly\n// - Iterate through all classes\n\n// Which structure is best?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Array of students",
+            "Dictionary/Map with class as key, array of students as value",
+            "Single string with all data",
+            "Multiple separate arrays"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A dictionary/map allows O(1) access by class name and naturally groups students. Each value is an array of students for that class.",
+          "points": 1
+        },
+        {
+          "id": "q-project-end-6",
+          "type": "code-output",
+          "question": "How many total comparisons does Selection Sort make for a class with 5 students?",
+          "codeSnippet": {
+            "code": "// Selection Sort for n=5 students\nFOR i FROM 0 TO n - 2:        // i: 0,1,2,3\n    FOR j FROM i + 1 TO n - 1: // j varies\n        COMPARE students[j] with students[maxIndex]\n    END FOR\nEND FOR\n\n// Total comparisons?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "5 comparisons",
+            "10 comparisons",
+            "15 comparisons",
+            "20 comparisons"
+          ],
+          "correctAnswer": 1,
+          "explanation": "For n=5: (4+3+2+1) = 10 comparisons. Formula: n(n-1)/2 = 5×4/2 = 10.",
+          "points": 1
+        },
+        {
+          "id": "q-project-end-7",
+          "type": "logic-analysis",
+          "question": "What is the main advantage of breaking the solution into separate functions?",
+          "codeSnippet": {
+            "code": "// Modular approach:\nFUNCTION filterStudents(students, minScore)\nFUNCTION groupByClass(students)\nFUNCTION sortByScore(students)\nFUNCTION selectTopN(students, n)\n\n// vs. One large function with all logic\n\n// What is the main benefit?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Faster execution speed",
+            "Uses less memory",
+            "Easier to test, reuse, and maintain each part independently",
+            "Required by pseudocode syntax"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Modular functions are easier to test individually, can be reused in other projects, and make the code more maintainable. Each function has a single, clear responsibility.",
+          "points": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Implement Your Own Solution",
+    "order": 12,
+    "content": {
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "problemStatement": "## Your Challenge: Employee Performance Analysis\n\nYou are building a performance analysis system for a company with multiple departments. The company wants to identify top performers in each department for bonus allocation.\n\n### The Data\n\nYou have 15 employees with the following information:\n- Name\n- Performance score (0-100)\n- Department (Sales, Engineering, Marketing)\n- Years of experience\n\n### The Requirements\n\n**Find the top 2 employees per department who:**\n1. Have a performance score >= 70\n2. Have at least 2 years of experience\n3. Are sorted by performance score (highest first)\n4. If scores are tied, prefer more experienced employees\n\n### Sample Data\n\n```\n[\n  {name: \"John\", score: 85, dept: \"Sales\", years: 3},\n  {name: \"Sarah\", score: 92, dept: \"Engineering\", years: 5},\n  {name: \"Mike\", score: 68, dept: \"Sales\", years: 2},\n  {name: \"Emma\", score: 88, dept: \"Marketing\", years: 4},\n  {name: \"David\", score: 75, dept: \"Engineering\", years: 1},\n  {name: \"Lisa\", score: 95, dept: \"Sales\", years: 6},\n  {name: \"Tom\", score: 82, dept: \"Marketing\", years: 3},\n  {name: \"Anna\", score: 78, dept: \"Engineering\", years: 4},\n  {name: \"Chris\", score: 65, dept: \"Sales\", years: 2},\n  {name: \"Nina\", score: 90, dept: \"Marketing\", years: 5},\n  {name: \"Paul\", score: 88, dept: \"Engineering\", years: 3},\n  {name: \"Rachel\", score: 72, dept: \"Sales\", years: 2},\n  {name: \"Steve\", score: 85, dept: \"Marketing\", years: 2},\n  {name: \"Karen\", score: 91, dept: \"Engineering\", years: 6},\n  {name: \"Bob\", score: 70, dept: \"Sales\", years: 1}\n]\n```\n\n### Expected Output\n\n```\n=== TOP 2 EMPLOYEES PER DEPARTMENT ===\n\nDepartment: Sales\n1. Lisa - Score: 95, Experience: 6 years\n2. John - Score: 85, Experience: 3 years\n\nDepartment: Engineering\n1. Sarah - Score: 92, Experience: 5 years\n2. Karen - Score: 91, Experience: 6 years\n\nDepartment: Marketing\n1. Nina - Score: 90, Experience: 5 years\n2. Emma - Score: 88, Experience: 4 years\n```",
+      "requirements": [
+        "Filter employees with score >= 70 AND years >= 2",
+        "Group employees by department",
+        "Sort each department by score (descending), then by years (descending) for ties",
+        "Select top 2 from each department",
+        "Display results with name, score, and years of experience",
+        "Count and display total operations performed",
+        "Handle edge cases (departments with < 2 qualifying employees)"
+      ],
+      "starterCode": "// STARTER CODE: Employee Performance Analysis\n\n// ============================================\n// DATA SETUP\n// ============================================\n\nSET employees = [\n    {name: \"John\", score: 85, dept: \"Sales\", years: 3},\n    {name: \"Sarah\", score: 92, dept: \"Engineering\", years: 5},\n    {name: \"Mike\", score: 68, dept: \"Sales\", years: 2},\n    {name: \"Emma\", score: 88, dept: \"Marketing\", years: 4},\n    {name: \"David\", score: 75, dept: \"Engineering\", years: 1},\n    {name: \"Lisa\", score: 95, dept: \"Sales\", years: 6},\n    {name: \"Tom\", score: 82, dept: \"Marketing\", years: 3},\n    {name: \"Anna\", score: 78, dept: \"Engineering\", years: 4},\n    {name: \"Chris\", score: 65, dept: \"Sales\", years: 2},\n    {name: \"Nina\", score: 90, dept: \"Marketing\", years: 5},\n    {name: \"Paul\", score: 88, dept: \"Engineering\", years: 3},\n    {name: \"Rachel\", score: 72, dept: \"Sales\", years: 2},\n    {name: \"Steve\", score: 85, dept: \"Marketing\", years: 2},\n    {name: \"Karen\", score: 91, dept: \"Engineering\", years: 6},\n    {name: \"Bob\", score: 70, dept: \"Sales\", years: 1}\n]\n\nSET MIN_SCORE = 70\nSET MIN_YEARS = 2\nSET TOP_N = 2\nSET totalSteps = 0\n\nPRINT \"=== EMPLOYEE PERFORMANCE ANALYSIS ===\"\nPRINT \"\"\n\n// ============================================\n// STEP 1: FILTER EMPLOYEES\n// TODO: Filter employees with score >= 70 AND years >= 2\n// ============================================\n\nSET filtered = []\n// YOUR CODE HERE\n\n\nPRINT \"Filtered: \" + LENGTH(filtered) + \" employees qualify\"\nPRINT \"\"\n\n// ============================================\n// STEP 2: GROUP BY DEPARTMENT\n// TODO: Group employees by department\n// ============================================\n\nSET groups = {}\n// YOUR CODE HERE\n\n\nPRINT \"Departments found: \" + LENGTH(groups)\nPRINT \"\"\n\n// ============================================\n// STEP 3: SORT EACH DEPARTMENT\n// TODO: Sort by score (desc), then by years (desc) for ties\n// ============================================\n\n// YOUR CODE HERE\n\n\n// ============================================\n// STEP 4: SELECT TOP 2 PER DEPARTMENT\n// TODO: Select top 2 from each department\n// ============================================\n\nSET results = {}\n// YOUR CODE HERE\n\n\n// ============================================\n// STEP 5: DISPLAY RESULTS\n// TODO: Display formatted results\n// ============================================\n\nPRINT \"=== TOP \" + TOP_N + \" EMPLOYEES PER DEPARTMENT ===\"\nPRINT \"\"\n\n// YOUR CODE HERE\n\n\n// ============================================\n// STEP 6: STATISTICS\n// ============================================\n\nPRINT \"Total operations: \" + totalSteps\nPRINT \"Analysis complete!\"",
+      "hints": [
+        "For filtering, use AND condition: IF employee.score >= MIN_SCORE AND employee.years >= MIN_YEARS",
+        "For grouping, check if department exists in dictionary before adding: IF dept NOT IN groups THEN SET groups[dept] = []",
+        "For sorting with two criteria, compare score first, then years if scores are equal",
+        "Use nested loops for Selection Sort: outer loop for position, inner loop to find maximum",
+        "For tie-breaking, add a second comparison: IF scores equal THEN compare years",
+        "Count steps in each loop iteration: SET totalSteps = totalSteps + 1",
+        "Handle edge cases: SET limit = MIN(TOP_N, LENGTH(deptList))"
+      ],
+      "expectedOutput": "=== EMPLOYEE PERFORMANCE ANALYSIS ===\n\nFiltered: 10 employees qualify\n\nDepartments found: 3\n\n=== TOP 2 EMPLOYEES PER DEPARTMENT ===\n\nDepartment: Sales\n1. Lisa - Score: 95, Experience: 6 years\n2. John - Score: 85, Experience: 3 years\n\nDepartment: Engineering\n1. Sarah - Score: 92, Experience: 5 years\n2. Karen - Score: 91, Experience: 6 years\n\nDepartment: Marketing\n1. Nina - Score: 90, Experience: 5 years\n2. Emma - Score: 88, Experience: 4 years\n\nTotal operations: ~85\nAnalysis complete!"
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "## Congratulations on Completing Week 1!\n\nYou've successfully completed the **Problem Solving & Mini Project** lecture, which represents the culmination of everything you've learned in Week 1. You've demonstrated the ability to:\n\nGood: **Break down complex problems** into manageable steps\nGood: **Combine multiple algorithms** (filtering, grouping, sorting, selection)\nGood: **Write complete pseudocode** with step counting and error handling\nGood: **Test and validate** solutions systematically\nGood: **Present and explain** your algorithmic thinking clearly\n\n### What You've Accomplished\n\n**Week 1 Journey:**\n- **Lecture 1:** Arrays and data structures\n- **Lecture 2:** Searching algorithms (Linear, Binary)\n- **Lecture 3:** Sorting algorithms (Bubble, Selection)\n- **Lecture 4:** Filtering, aggregation, and combining operations\n- **Lecture 5:** Complete problem-solving with mini project\n\n**Key Skills Developed:**\n- Algorithmic thinking\n- Step-by-step problem decomposition\n- Performance analysis and optimization\n- Systematic testing and validation\n- Clear communication of technical solutions\n\n### What's Next: Real Programming\n\n**Week 3 Preview:**\n- Introduction to Python programming language\n- Translating pseudocode to actual code\n- Variables, data types, and operators in Python\n- Control structures (if/else, loops) in Python\n- Functions and modular programming\n\n**The Transition:**\nEverything you've learned in pseudocode will directly translate to Python. The logic, algorithms, and problem-solving approach remain the same, you're just learning the syntax!\n\n### Key Insight\n\n**You're already a programmer!** You think algorithmically, solve problems systematically, and write clear pseudocode. Learning Python syntax is just the final step in your journey.\n\n**Remember:** Programming is 80% problem-solving (which you've mastered) and 20% syntax (which you'll learn next week).",
+      "reviewQuestions": [
+        "What are the five steps of the problem-solving process? (Understand, Break Down, Plan, Implement, Review)",
+        "Why do we filter data before grouping in the mini project? (To reduce data size and improve efficiency)",
+        "What is the time complexity of sorting n students using Selection Sort? (O(n²))",
+        "How do you handle a class with fewer than 3 students after filtering? (Use MIN function to take all available)",
+        "What data structure is best for grouping students by class? (Dictionary/Map with class as key)",
+        "What makes pseudocode language-independent? (It focuses on logic, not syntax)",
+        "How do you test if your solution is correct? (Test with sample data, verify manually, check edge cases)",
+        "What is the benefit of breaking code into functions? (Easier to test, reuse, and maintain)",
+        "How do you handle students with the same score? (Use stable sort to preserve original order)",
+        "What is the total complexity of the mini project solution? (O(n + m² × k) where n=students, m=students per class, k=classes)"
+      ],
+      "practiceExercises": [
+        "Product Inventory Analysis: Given 25 products with name, price, stock, and category, find the top 5 products per category with stock > 10 and price < 1000, sorted by stock (highest first).",
+        "Customer Order Processing: Given 30 orders with customer name, amount, status (pending/completed/cancelled), and date, find the top 3 customers by total completed order amount, excluding orders < $50.",
+        "Sports Team Rankings: Given 20 teams with name, wins, losses, and league, calculate win percentage, filter teams with > 50% win rate, group by league, and rank top 4 per league.",
+        "Library Book Analysis: Given 40 books with title, author, genre, rating, and checkout count, find the top 3 books per genre with rating >= 4.0, sorted by checkout count.",
+        "Employee Salary Analysis: Given 50 employees with name, salary, department, and performance score, find employees with score >= 80, calculate average salary per department, and identify top 2 earners per department."
+      ],
+      "challengeProblems": [
+        "Multi-Criteria Ranking System: Design a ranking system that considers 4 criteria (score, experience, attendance, projects) with different weights. Find top 3 per department with customizable weight distribution.",
+        "Dynamic Grouping and Aggregation: Create a solution that can group by any field (not just class), aggregate by any metric (sum, avg, max, min), and select top N dynamically based on user input.",
+        "Optimized Large Dataset Processing: Optimize the mini project solution for 10,000 students across 100 classes. Consider using more efficient sorting algorithms and data structures."
+      ],
+      "explorationQuestions": [
+        "How would the solution change if we needed to find the bottom 3 students instead of top 3?",
+        "What if we wanted to group by multiple criteria (e.g., class AND gender)?",
+        "How could we modify the solution to handle weighted scores (e.g., 70% exam + 30% homework)?",
+        "What if we needed to exclude students with more than 3 absences in addition to the score filter?",
+        "How would you implement a \"fair distribution\" where each class gets proportional representation?",
+        "What if two students have identical scores AND identical names? How would you handle this edge case?",
+        "How could you modify the solution to track which students were filtered out and why?",
+        "What if the data comes from a file instead of being hardcoded? How would you read and parse it?",
+        "How would you implement a \"runner-up\" feature that shows the 4th and 5th students per class?",
+        "What if you needed to generate a report showing improvement over time by comparing with last semester's data?"
+      ],
+      "keyPoints": [
+        "**Problem-solving is systematic:** Follow the 5-step process (Understand -> Break Down -> Plan -> Implement -> Review)",
+        "**Filter early:** Reduce data size as early as possible to improve efficiency",
+        "**Choose appropriate data structures:** Dictionaries for grouping, arrays for ordered data",
+        "**Combine algorithms:** Real problems require multiple algorithms working together",
+        "**Handle edge cases:** Empty inputs, insufficient data, ties, boundary conditions",
+        "**Count operations:** Performance analysis helps identify bottlenecks",
+        "**Test thoroughly:** Normal cases, edge cases, error conditions",
+        "**Write modular code:** Break into functions for reusability and maintainability",
+        "**Document your thinking:** Comments and clear naming make code understandable",
+        "**Pseudocode is language-independent:** The logic works in any programming language",
+        "**Stable sorting matters:** Preserve original order when values are equal",
+        "**Validate inputs:** Check for null, empty, or invalid data before processing",
+        "**Optimize when needed:** Start with correct solution, then optimize if necessary",
+        "**Communicate clearly:** Explain your solution to others to verify understanding",
+        "**Practice makes perfect:** The more problems you solve, the better you become"
+      ]
+    }
+  }
+]

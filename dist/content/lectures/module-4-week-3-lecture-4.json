@@ -1,0 +1,570 @@
+[
+  {
+    "id": "module-4-week-3-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: How Long to Find a Broken Drag?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 3 Hours; **Format:** Part 1A: Why E2E + Playwright config -> Part 1B: Locators & assertions that never flake -> Part 2A: The Kanban journey + environment config -> Part 2B: Three independent builds\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------------------------------------|---------------------|\n| 25 min | Part 1A: Why E2E is the safety net + playwright.config.ts | Theory + live demo |\n| 25 min | Part 1B: Locators (getByRole / getByTestId), no waitForTimeout | Theory + walkthrough|\n| 10 min | Break | — |\n| 25 min | Part 2A: The 7-step Kanban journey + environment configuration | Theory + walkthrough|\n| 25 min | Part 2B: Playwright setup + auth flow tests (Exercise 1) | Independent build |\n| 25 min | Part 2B: Kanban board journey + comment tests (Exercise 2) | Independent build |\n| 25 min | Part 2B: Environment configuration (Exercise 3) | Independent build |\n| 15 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): a question with a number attached\n\nThe task management app is now fully integrated, the **Next.js** frontend talks to the **Flask** backend with **PostgreSQL** behind it. Now imagine this: you pushed to production, and a user reports that **dragging a card broke after your last commit**.\n\n**How long would it take you to find the problem?**\n\n```text\nWithout E2E tests                        With Playwright\n─────────────────                        ───────────────\nmanually open every board                npx playwright test\nclick into every column                  → 1 failing test, red in the list\ndrag every card by hand                  open the trace file\nguess which commit did it                → see the exact failing line\n⏱  potentially HOURS                     ⏱  potentially MINUTES\n```\n\n**Discussion (5 min):** For an app as complex as a Kanban board (boards, columns, drag-and-drop, a card modal, comments) what user journeys would you most want a robot to re-check on *every* commit? List them.\n\n### The answer: E2E tests are the safety net\n\nA unit test proves one function works. An integration test proves two layers agree. An **E2E test** drives the *real app in a real browser* the way a user does (login, navigate, click, drag, type) and fails loudly when a real journey breaks. For a Kanban board, that safety net is the difference between \"hours of manual clicking\" and \"one red line in a trace.\"\n\n### Recap: connecting to your journey\n- Lecture 1: you finished the **Flask backend**, every Blueprint generated, reviewed, tested.\n- Lecture 2: you built the **Next.js frontend** pages.\n- Lecture 3: you wired them together with a typed `apiClient` and a full-stack error chain.\n- Today: you prove the whole thing works end to end with **Playwright**, and you lock down configuration with proper **.env** files so secrets never reach Git.",
+      "learningObjectives": [
+        "Explain why E2E tests are the safety net for a full-stack Kanban app and where Playwright sits relative to unit and integration tests",
+        "Configure playwright.config.ts with baseURL for the local Next.js dev server and storageState for a reusable authenticated session",
+        "Write tests that use getByRole / getByTestId locators and web-first expect() assertions only (never waitForTimeout) and add missing data-testid attributes",
+        "Generate, with Kiro CLI, the four auth-flow tests and the seven-step Kanban journey (board, columns, card, modal, comment add/edit/delete with updated_at, card delete with confirmation), plus the optional dragTo() persistence step",
+        "Create all environment files for Next.js and Flask with correct variable names, ignore every real .env* in .gitignore, and commit only .env.example"
+      ],
+      "context": "This lecture turns your finished app into a app you can change with confidence. You will not learn a brand-new Kiro skill (you run the same generate -> review -> fix loop you know) but the deliverable is a Playwright suite that re-checks the critical Kanban journeys on every commit, plus a clean environment-variable setup. Get these right and you can refactor, redeploy, and rotate secrets without fear.",
+      "estimatedDuration": 180
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why E2E Tests Are the Safety Net",
+    "order": 2,
+    "content": {
+      "text": "## Three layers of tests, three different jobs\n\n| Layer | How many | What it does |\n| ----- | -------- | ------------ |\n| **E2E** | few, slow, highest confidence | drives the real app in a real browser |\n| **Integration** | some, medium | checks that two layers agree (apiClient and Flask) |\n| **Unit** | many, fast | tests one function in isolation |\n\nYou already wrote unit-style checks against mocked data in earlier lectures. **E2E sits at the top of the pyramid**: there are fewer of them and they are slower, but each one exercises the *entire* stack the way a user does, browser -> Next.js -> `apiClient` -> Flask -> PostgreSQL -> back to the screen. When an E2E test goes green, a real journey works.\n\n## What is Playwright?\n\n[Playwright](https://playwright.dev) is a browser-automation framework that opens a real Chromium/Firefox/WebKit browser, performs user actions (click, type, drag), and asserts on what the user sees. Three features make it the right tool for your Kanban app:\n\n| Feature | Why it matters for a Kanban board |\n| ------- | --------------------------------- |\n| **Auto-waiting** | Locators automatically wait for an element to be visible/enabled before acting — no manual sleeps for a modal to open |\n| **Web-first assertions** | `expect(locator).toBeVisible()` retries until it passes or times out — no flaky \"the comment was not there yet\" failures |\n| **Trace viewer** | On a failure it records a step-by-step trace (DOM, network, screenshots) so you find the exact broken line in minutes |\n\n## The trace viewer is the payoff\n\nRemember the warm-up? When a drag breaks, you do **not** click through every board. You run the suite, see the one red test, and open its trace:\n\nRun the suite and one test fails:\n\n- The test run reports `auth.spec.ts` with 4 passed, and `kanban-journey.spec.ts` failing at \"drag card to second column\" on `expect(card).toHaveAttribute('data-column-id', '2')`.\n- Opening the trace (`show-trace`) gives a timeline of every action, with the failing assertion highlighted and the DOM and network at that exact moment.\n\n**Note:** This is why E2E tests pay off most on the **most complex** flows. The harder a feature is to test by hand (drag-and-drop, a modal, persistence after reload), the more a robot that re-checks it on every commit is worth.\n\n## A first Playwright test\n\nA spec file is just `test()` blocks. Each one navigates and asserts:",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\ntest('dashboard loads after login', async ({ page }) => {\n  await page.goto('/');                       // baseURL is set in config\n  await expect(page).toHaveURL('/');          // web-first: auto-retries\n  await expect(\n    page.getByRole('heading', { name: 'My Boards' })\n  ).toBeVisible();                            // waits for the heading\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "tests/smoke.spec.ts, a first E2E test"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "playwright.config.ts: baseURL & storageState",
+    "order": 3,
+    "content": {
+      "text": "## One config file drives the whole suite\n\n`npm init playwright@latest` scaffolds `playwright.config.ts` and a `tests/` folder. Two settings matter most for your app: **baseURL** and **storageState**.\n\n## baseURL: stop repeating the host\n\nSet `baseURL` to your local Next.js dev server so every `page.goto('/boards/1')` is relative. Change one line to point at a staging URL and the entire suite re-targets:\n\nWith `use: { baseURL: 'http://localhost:3000' }`:\n\n- `page.goto('/')` hits `http://localhost:3000/`\n- `page.goto('/login')` hits `http://localhost:3000/login`\n\n## storageState: log in once, reuse the session\n\nLogging in inside every test is slow and repetitive. Instead you log in **once** in a setup project, save the resulting cookies/localStorage to a file, and tell the other tests to start already-authenticated via `storageState`:\n\n- `auth.setup.ts` logs in once and saves `playwright/.auth/user.json`.\n- The boards tests set `storageState: 'playwright/.auth/user.json'`, so they start already logged in, with no login step.\n\n**Careful:** `playwright/.auth/` holds a real session token, **add it to .gitignore**. Never commit a saved auth state.\n\n## webServer: boot the app for the suite\n\nThe `webServer` block lets Playwright start your Next.js dev server before the tests and reuse it if it is already running, so `npx playwright test` is a single command.\n\nThe config ties it all together: a setup project that authenticates, then the real test project that depends on it and reuses the saved state.",
+      "codeSnippets": [
+        {
+          "code": "import { defineConfig, devices } from '@playwright/test';\nimport dotenv from 'dotenv';\n\ndotenv.config({ path: '.env.test' });   // load test env vars\n\nexport default defineConfig({\n  testDir: './tests',\n  use: {\n    baseURL: 'http://localhost:3000',   // local Next.js dev server\n    trace: 'on-first-retry',            // record a trace when a test retries\n  },\n  webServer: {\n    command: 'npm run dev',\n    url: 'http://localhost:3000',\n    reuseExistingServer: true,\n  },\n  projects: [\n    { name: 'setup', testMatch: /.*\\.setup\\.ts/ },\n    {\n      name: 'chromium',\n      use: {\n        ...devices['Desktop Chrome'],\n        storageState: 'playwright/.auth/user.json', // reuse the login\n      },\n      dependencies: ['setup'],          // run the login first\n    },\n  ],\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "playwright.config.ts, baseURL, storageState, webServer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Locators & Assertions That Never Flake",
+    "order": 4,
+    "content": {
+      "text": "## The #1 rule: never waitForTimeout\n\nThe fastest way to write a *flaky* test is `await page.waitForTimeout(2000)`, \"wait two seconds and hope the modal opened.\" On a fast machine it wastes time; on a slow CI runner it still fails. **Playwright already waits.** Web-first assertions and locator actions auto-retry until the condition is met or the timeout expires.\n\n**Wrong:** a guessed wait and a snapshot with no retry.\n\n```javascript\nawait page.click('.add-card');\nawait page.waitForTimeout(1000);            // guess\nexpect(await page.$('.card')).toBeTruthy(); // snapshot, no retry\n```\n\n**Correct:** a stable locator (`getByTestId`, `getByRole`) and a web-first assertion (`await expect(...).toBeVisible()`) that retries, as in the `auth.spec.ts` example below.\n\n## Choose locators the way a user (or a screen reader) sees the page\n\nPrefer **role-based** locators; fall back to **test IDs** for things without a clear role.\n\n| Locator | Use it for | Example |\n| ------- | ---------- | ------- |\n| `getByRole` | buttons, headings, links, textboxes — anything with an accessible role | `getByRole('button', { name: 'Add column' })` |\n| `getByTestId` | app-specific elements with no semantic role (a card, a column, a board tile) | `getByTestId('card-42')` |\n\n Avoid brittle CSS/XPath like `.css-1x2y3z > div:nth-child(2)`, it breaks the moment a class name or layout changes. `getByRole` and `getByTestId` survive refactors.\n\n## Add data-testid where there is no role\n\nWhen a component has no natural role, give it a stable hook in the Next.js JSX so tests can find it:\n\n```jsx\n<div data-testid=\"column-1\">...</div>\n<article data-testid=\"card-42\">...</article>\n```\n\nThis is part of the work: while writing tests you will find components missing a `data-testid`, add it, then the locator is stable forever.\n\n## Assert on what the user can verify\n\nUse web-first assertions that retry:\n- `await expect(page).toHaveURL('/')`, after a redirect\n- `await expect(locator).toBeVisible()` / `.toHaveText('…')`\n- `await expect(locator).toHaveCount(2)`, e.g. two columns exist\n\n Every `expect(...)` on a locator/page **auto-waits**. That is what lets you delete every `waitForTimeout` and still have a stable suite.",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\ntest('invalid credentials shows an error', async ({ page }) => {\n  await page.goto('/login');\n  await page.getByRole('textbox', { name: 'Email' }).fill('wrong@user.com');\n  await page.getByRole('textbox', { name: 'Password' }).fill('badpass');\n  await page.getByRole('button', { name: 'Log in' }).click();\n\n  // web-first assertion: retries until the error appears (no waitForTimeout)\n  await expect(page.getByTestId('login-error')).toBeVisible();\n  await expect(page).toHaveURL('/login');     // stayed on the login page\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "auth.spec.ts, role + testId locators, no sleeps"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-5",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Config, Locators & Assertions",
+    "order": 5,
+    "content": {
+      "title": "Mid-Lecture Quiz: Config, Locators & Assertions",
+      "description": "Tests playwright.config.ts (baseURL, storageState), locator choice (getByRole / getByTestId), and why waitForTimeout is banned.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "This test is flaky on CI. What is the root cause?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('add-card').click();\nawait page.waitForTimeout(1500);\nawait expect(page.getByText('New task')).toBeVisible();",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "getByTestId is not a valid locator",
+            "The fixed waitForTimeout(1500) guesses how long the card takes, drop it; toBeVisible() already auto-retries",
+            "toBeVisible must be awaited differently",
+            "getByText cannot follow a click"
+          ],
+          "correctAnswer": 1,
+          "explanation": "waitForTimeout hardcodes a guess that is too long on fast machines and too short on slow ones. Web-first assertions like toBeVisible() retry automatically, so the sleep is both unnecessary and the source of the flake.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Given this config, what state is a test in the chromium project in when it starts?",
+          "codeSnippet": {
+            "code": "projects: [\n  { name: 'setup', testMatch: /.*\\.setup\\.ts/ },\n  { name: 'chromium',\n    use: { storageState: 'playwright/.auth/user.json' },\n    dependencies: ['setup'] },\n]",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "What does dependencies + storageState do?"
+          },
+          "options": [
+            "Logged out, each test must log in itself",
+            "Already authenticated, setup runs first and saves the session, which chromium reuses via storageState",
+            "It throws because storageState cannot be a file path",
+            "The setup project replaces the chromium project"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The setup project logs in once and writes the session to user.json; chromium depends on setup and loads that storageState, so every test starts already logged in.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "A \"Log in\" button has a clear accessible role. Which locator should you prefer?",
+          "codeSnippet": {
+            "code": "// pick the locator for the submit button\nawait page.________({ name: 'Log in' }).click();",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the locator"
+          },
+          "options": [
+            "getByRole('button',",
+            "locator('.btn-primary-css-1a2b3c'",
+            "locator('div:nth-child(3) > button'",
+            "getByTestId('the-button'"
+          ],
+          "correctAnswer": 0,
+          "explanation": "A button with visible text \"Log in\" has the button role and an accessible name, so getByRole('button', { name: 'Log in' }) is the most robust choice. Reserve getByTestId for elements with no clear role.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Why is baseURL set in playwright.config.ts instead of in every test?",
+          "codeSnippet": {
+            "code": "// playwright.config.ts\nuse: { baseURL: 'http://localhost:3000' }\n\n// a test\nawait page.goto('/boards/7');",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "How does goto resolve?"
+          },
+          "options": [
+            "It does nothing, goto needs the full URL anyway",
+            "goto resolves the relative path against baseURL, so one config line re-targets the whole suite (e.g. to staging)",
+            "baseURL only affects screenshots",
+            "Each test must still repeat the host"
+          ],
+          "correctAnswer": 1,
+          "explanation": "With baseURL set, page.goto('/boards/7') hits http://localhost:3000/boards/7. Changing baseURL once points every relative goto at a new environment.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "error-identification",
+          "question": "What should be added to .gitignore based on this config, and why?",
+          "codeSnippet": {
+            "code": "use: { storageState: 'playwright/.auth/user.json' }",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "A security follow-up"
+          },
+          "options": [
+            "Nothing, user.json is safe to commit",
+            "playwright/.auth/, user.json holds a real session token and must never be committed",
+            "playwright.config.ts itself",
+            "The entire tests/ folder"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The saved storageState contains a live authentication token. Committing it would leak a real session, so playwright/.auth/ belongs in .gitignore.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "A card element has no semantic role. Which line correctly targets it?",
+          "codeSnippet": {
+            "code": "// JSX in the Next.js app:\n// <article data-testid=\"card-42\">Design the logo</article>\n\nconst card = page.________;",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the locator"
+          },
+          "options": [
+            "getByRole('card', { name: 'card-42' })",
+            "getByTestId('card-42')",
+            "waitForTimeout(500)",
+            "locator('article').first()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An <article> card has no obvious interactive role, so the stable hook is its data-testid: getByTestId('card-42').",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-6",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The 7-Step Kanban Journey Test",
+    "order": 6,
+    "content": {
+      "text": "## One test that walks the whole product\n\nThe mandatory journey test drives a user through the core of the app in a single `test()`. Each step uses `getByRole` / `getByTestId` and a web-first `expect()`, no `waitForTimeout` anywhere.\n\nThe 7 mandatory steps:\n\n1. Create a new board.\n2. Add two columns.\n3. Add a card to the first column.\n4. Open the `CardDetailModal`.\n5. Add a comment and verify it appears in `CommentList`.\n6. Edit the comment and verify the `updated_at` timestamp changes.\n7. Delete the comment (it is gone), and delete the card (a confirmation dialog appears).\n\n## Two parts deserve special attention\n\n### Verifying updated_at changes (step 6)\n\nEditing a comment should bump its `updated_at`. Capture the timestamp before the edit, then assert it is **different** after, that proves the backend actually wrote the change, not just the UI:\n\n1. Read the `data-updated-at` attribute.\n2. Edit the comment text and save.\n3. Read the `data-updated-at` attribute again.\n4. Assert the value changed: `expect(after).not.toBe(before)`.\n\n### Handling the confirmation dialog (step 7)\n\nDeleting a card pops a native confirm dialog. Register a `page.on('dialog')` handler **before** you click delete, so Playwright accepts it:\n\n```javascript\npage.on('dialog', d => d.accept());   // register first\nawait page.getByTestId('delete-card').click();\nawait expect(page.getByTestId('card-42')).toHaveCount(0);\n```\n\n## Optional challenge: drag-and-drop persistence (step 8)\n\nThe hardest thing to test by hand is also the most valuable to automate. Use Playwright's `dragTo()` to move the card from column one to column two, then **reload the page** and assert the new position survived, that proves the `PATCH /api/cards/<id>/position` actually persisted to PostgreSQL:\n\n```javascript\nawait card.dragTo(secondColumn);\nawait page.reload();                  // round-trip through the database\nawait expect(secondColumn.getByTestId('card-42')).toBeVisible();\n```\n\n**Note:** A drag test that does **not** reload proves nothing about persistence, it only proves the DOM moved. The `page.reload()` is the assertion that matters.",
+      "codeSnippets": [
+        {
+          "code": "test('comment add, edit (updated_at), delete', async ({ page }) => {\n  await page.getByTestId('card-42').click();          // open CardDetailModal\n  await expect(page.getByTestId('card-detail-modal')).toBeVisible();\n\n  // add a comment\n  await page.getByRole('textbox', { name: 'Comment' }).fill('First note');\n  await page.getByRole('button', { name: 'Post' }).click();\n  const comment = page.getByTestId('comment-1');\n  await expect(comment).toContainText('First note');\n\n  // edit updated_at must change\n  const before = await comment.getAttribute('data-updated-at');\n  await comment.getByRole('button', { name: 'Edit' }).click();\n  await page.getByRole('textbox', { name: 'Comment' }).fill('Edited note');\n  await page.getByRole('button', { name: 'Save' }).click();\n  await expect(comment).toContainText('Edited note');\n  const after = await comment.getAttribute('data-updated-at');\n  expect(after).not.toBe(before);\n\n  // delete gone from CommentList\n  await comment.getByRole('button', { name: 'Delete' }).click();\n  await expect(comment).toHaveCount(0);\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "kanban-journey.spec.ts, comment add/edit/delete"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Environment Configuration & Secrets",
+    "order": 7,
+    "content": {
+      "text": "## One value, many environments: never hardcoded\n\nThe base URL of Flask, the database connection string, the JWT secret: all of these differ between development, test, and production. They live in **.env files**, and the real ones never touch Git.\n\n## Next.js: three files, one prefix rule\n\n| File | Loaded when | Holds |\n| ---- | ----------- | ----- |\n| `.env.local` | local dev | `NEXT_PUBLIC_API_BASE_URL=http://localhost:5000` (browser) + `API_BASE_URL=http://localhost:5000` (Server Components) |\n| `.env.production` | production build | `NEXT_PUBLIC_API_BASE_URL=https://api.taskapp.com` + `API_BASE_URL=https://api.taskapp.com` |\n| `.env.test` | Playwright runs | the URLs the test suite targets (loaded in playwright.config.ts) |\n\n Only `NEXT_PUBLIC_`-prefixed vars are shipped to the browser bundle. A server-only secret must **never** carry that prefix, it would bake the value into client code where anyone can read it.\n\n## Flask: two files\n\n| File | Holds |\n| ---- | ----- |\n| `.env` (development) | local PostgreSQL connection string, `JWT_SECRET_KEY`, `FLASK_ENV=development` |\n| `.env.production` | cloud PostgreSQL string **with SSL**, a strong `JWT_SECRET_KEY`, `FLASK_ENV=production` |\n\n## The golden rule: ignore the real files, commit the example\n\nTwo things must be true at once:\n1. **Every real `.env*` is git-ignored**, secrets never enter history.\n2. **`.env.example` IS committed**, it lists every variable *name* with a placeholder value, so a new teammate knows exactly what to create.\n\n| File | Status |\n| ---- | ------ |\n| `.env.local` | ignored (real secret) |\n| `.env.production` | ignored (real secret) |\n| `.env.test` | ignored |\n| `.env` (Flask) | ignored |\n| `.env.example` | **committed** (names and placeholders only) |\n\n**Careful:** \"Ignored\" is not enough if it was committed once. Run `git log --all -- .env.local`, if it returns commits, the secret is in history and the key must be rotated. The grading bar is: real `.env*` files are **absent from the repository**, confirmed via git log.\n\n Treat `.env.example` as living documentation: every time you add a variable to a real `.env`, add its name (with a placeholder) to `.env.example` in the same commit.",
+      "codeSnippets": [
+        {
+          "code": "# .gitignore — ignore every real env file, keep the example\n.env\n.env.*\n!.env.example\n\n# Playwright auth state (holds a real session token)\nplaywright/.auth/",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": ".gitignore, ignore real .env*, allow .env.example"
+        },
+        {
+          "code": "# .env.example — committed. Names + placeholders ONLY, no real values.\n\n# --- Next.js ---\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_BASE_URL=http://localhost:5000\n\n# --- Flask ---\nDATABASE_URL=postgresql://user:password@localhost:5432/taskapp\nJWT_SECRET_KEY=replace-with-a-strong-random-secret\nFLASK_ENV=development",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": ".env.example, the one file you DO commit"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: From Zero to a Green Suite",
+    "order": 8,
+    "content": {
+      "text": "## The full loop: scaffold generate review run trace\n\nHere is the complete workflow a team runs to put a Kanban app under E2E protection, using **Kiro CLI** (`kiro-cli chat`) to generate the tests and you reviewing every line.\n\n### 1. Scaffold Playwright in the Next.js project\n\n```bash\nnpm init playwright@latest\n```\n\nThis creates `playwright.config.ts`, `tests/`, and a sample spec.\n\n### 2. The target test layout\n\nThe project root is `my-task-app/`:\n\n- `playwright.config.ts`: baseURL, storageState, and webServer\n- `.env.test`: the URLs the suite targets (git-ignored)\n- `playwright/.auth/user.json`: the saved login (git-ignored)\n- `tests/auth.setup.ts`: logs in once and saves storageState\n- `tests/auth.spec.ts`: 4 auth-flow tests\n- `tests/kanban-journey.spec.ts`: the 7-step journey, plus the optional drag\n\n### 3. Prompt Kiro CLI, then review\n\nYou ask Kiro CLI (`kiro-cli chat`, which asks your approval before writing files or running commands) to generate the auth tests and the journey test from the app's components. Then you **review** the diff against a hard checklist before approving:\n\nReview checklist (reject the diff if any item fails):\n\n- Only `getByRole` or `getByTestId` locators, no CSS or XPath.\n- Zero `waitForTimeout` calls anywhere.\n- Every step ends in a web-first `expect(...)`.\n- `toHaveURL` is used for redirect assertions.\n- `data-testid` is added to any component that lacked one.\n\n### 4. Run and read the trace\n\nA green run shows `auth.spec.ts` (4 passed) and `kanban-journey.spec.ts` (1 passed). If a test is red, open the trace with `npx playwright show-trace` to find the exact failing line in minutes.\n\n### The four auth-flow tests\n\nThe snippet below is the complete `auth.spec.ts`, the four required scenarios, all with role/testId locators, `toHaveURL` assertions, and no sleeps. This is the reference quality bar for what you build in the exercises.",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\n// 1. successful login redirects to the Dashboard (/)\ntest('valid login redirects to dashboard', async ({ page }) => {\n  await page.goto('/login');\n  await page.getByRole('textbox', { name: 'Email' }).fill('ana@taskapp.com');\n  await page.getByRole('textbox', { name: 'Password' }).fill('correct-pass');\n  await page.getByRole('button', { name: 'Log in' }).click();\n  await expect(page).toHaveURL('/');\n  await expect(page.getByRole('heading', { name: 'My Boards' })).toBeVisible();\n});\n\n// 2. invalid credentials show an error message\ntest('invalid credentials show an error', async ({ page }) => {\n  await page.goto('/login');\n  await page.getByRole('textbox', { name: 'Email' }).fill('ana@taskapp.com');\n  await page.getByRole('textbox', { name: 'Password' }).fill('wrong-pass');\n  await page.getByRole('button', { name: 'Log in' }).click();\n  await expect(page.getByTestId('login-error')).toBeVisible();\n  await expect(page).toHaveURL('/login');\n});\n\n// 3. unauthenticated access to a board redirects to /login\ntest('unauthenticated board access redirects to login', async ({ browser }) => {\n  const page = await browser.newPage();      // fresh context, no storageState\n  await page.goto('/boards/1');\n  await expect(page).toHaveURL('/login');\n});\n\n// 4. after logout, navigating back to / redirects to /login\ntest('after logout, dashboard redirects to login', async ({ page }) => {\n  await page.goto('/');\n  await page.getByRole('button', { name: 'Log out' }).click();\n  await expect(page).toHaveURL('/login');\n  await page.goto('/');\n  await expect(page).toHaveURL('/login');\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "tests/auth.spec.ts, the four required auth-flow tests"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-9",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: E2E & Environment Mastery",
+    "order": 9,
+    "content": {
+      "title": "End-of-Lecture Quiz: E2E & Environment Mastery",
+      "description": "Tests the Kanban journey (dialogs, updated_at, drag persistence), auth-flow assertions, and environment-file / .gitignore correctness.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "The card-delete test fails because the confirmation dialog is never handled. What is missing?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('delete-card').click();\nawait expect(page.getByTestId('card-42')).toHaveCount(0);",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "toHaveCount must be toBeHidden",
+            "A page.on('dialog', d => d.accept()) handler must be registered BEFORE the click that triggers the confirm",
+            "getByTestId cannot target a card",
+            "The click needs a waitForTimeout after it"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A native confirm() blocks until handled. You register page.on('dialog', d => d.accept()) before clicking delete so Playwright auto-accepts the dialog and the deletion proceeds.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "Why does the drag test reload the page before asserting the new column?",
+          "codeSnippet": {
+            "code": "await card.dragTo(secondColumn);\nawait page.reload();\nawait expect(secondColumn.getByTestId('card-42')).toBeVisible();",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "What does reload prove?"
+          },
+          "options": [
+            "Reload is decorative, the DOM move already proves everything",
+            "Reload round-trips through the backend, proving PATCH /api/cards/<id>/position actually persisted to PostgreSQL, not just moved the DOM",
+            "Reload is required for dragTo to work",
+            "It resets storageState"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without reload the test only proves the DOM changed in memory. Reloading re-fetches from the backend, so a passing assertion proves the new position was saved to the database.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "This .gitignore is supposed to protect secrets but commit the example. What is wrong?",
+          "codeSnippet": {
+            "code": ".env.local\n.env.production\n.env.example",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "Nothing, this is correct",
+            ".env.example is being ignored, so the documented variable list never reaches the repo; it must be committed (e.g. .env.* plus !.env.example)",
+            ".env.local should not be ignored",
+            "You cannot list multiple env files"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Listing .env.example in .gitignore hides the one file you want to commit. Use a negation (!.env.example) or simply do not ignore it, so teammates get the variable names with placeholders.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which assertion correctly proves an edit changed the comment timestamp?",
+          "codeSnippet": {
+            "code": "const before = await comment.getAttribute('data-updated-at');\n// ...edit and save...\nconst after = await comment.getAttribute('data-updated-at');\n________;",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the assertion"
+          },
+          "options": [
+            "expect(after).toBe(before)",
+            "expect(after).not.toBe(before)",
+            "await page.waitForTimeout(1000)",
+            "expect(before).toBeVisible()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Editing should bump updated_at, so the new value must differ from the old one: expect(after).not.toBe(before). Equality would mean the backend never recorded the change.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "A Server Component needs the Flask base URL. Which variable, given these env files, and why?",
+          "codeSnippet": {
+            "code": "# .env.local\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_BASE_URL=http://localhost:5000",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Which var on the server?"
+          },
+          "options": [
+            "NEXT_PUBLIC_API_BASE_URL, it works everywhere",
+            "API_BASE_URL, a Server Component runs in Node and can read non-public vars; keeping it un-prefixed avoids shipping it to the browser",
+            "Neither, servers cannot read env files",
+            "Both are required on every request"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Server Components run on Node and can read API_BASE_URL. Reserving the NEXT_PUBLIC_ prefix for values that truly need to reach the browser keeps server-only config out of the client bundle.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "How do you confirm a real .env.local was never committed to the repo?",
+          "codeSnippet": {
+            "code": "# run in the project root\ngit log --all -- .env.local",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "What does an empty result mean?"
+          },
+          "options": [
+            "An empty result (no commits) means .env.local is absent from history, good",
+            "Empty means the file does not exist on disk",
+            "It always prints the secret values",
+            "git log cannot inspect ignored files"
+          ],
+          "correctAnswer": 0,
+          "explanation": "git log --all -- .env.local lists every commit that ever touched that path. No output means the secret never entered history. Any output means it was committed and the key should be rotated.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Playwright Setup & Auth Flow Tests",
+    "order": 10,
+    "content": {
+      "instructions": "In your Next.js project, install Playwright and generate the auth-flow suite with Kiro CLI (`kiro-cli chat`, approving each change), reviewing every line before you approve it.\n\n**Set up:** run `npm init playwright@latest`. Configure `playwright.config.ts` with `baseURL` pointing at your local Next.js dev server (`http://localhost:3000`) and a `setup` project that logs in once and saves `storageState` to `playwright/.auth/user.json`, which the test project reuses.\n\n**Generate the four auth tests** with Kiro CLI:\n1. successful login redirects to the Dashboard (`/`),\n2. invalid credentials show an error message,\n3. unauthenticated access to `/boards/[id]` redirects to `/login`,\n4. after logout, navigating back to `/` redirects to `/login`.\n\n**Review (this is the bar):** `getByRole` / `getByTestId` locators only, **no `waitForTimeout`**, proper `expect(page).toHaveURL()` assertions. Add a `data-testid` to any Next.js component the tests need that is missing one (e.g. the login error message). The pseudocode scaffold below is what you draft in Kiro before pasting/generating the real `.spec.ts`; the real call runs as `npx playwright test` in your project.",
+      "guidanceSteps": [
+        "Step 1: Run npm init playwright@latest in your Next.js project and configure playwright.config.ts with baseURL http://localhost:3000.",
+        "Step 2: Add a setup project that logs in once and saves storageState to playwright/.auth/user.json, which the test project reuses.",
+        "Step 3: With Kiro CLI (`kiro-cli chat`, approving each change), generate the four auth tests: valid login redirects to /, invalid credentials show an error, unauthenticated /boards/[id] redirects to /login, and post-logout / redirects to /login.",
+        "Step 4: Review the generated test: locators must be getByRole or getByTestId only, zero waitForTimeout calls, and redirect checks use expect(page).toHaveURL(...).",
+        "Step 5: Add a data-testid to any component the tests need that is missing one (e.g. the login error message).",
+        "Step 6: Add playwright/.auth/ to .gitignore before running the suite so the saved session token is never committed, then run npx playwright test and confirm all four pass."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Prompt Kiro CLI with the component names and accessible labels it should target: \"the email field has label Email, the submit button reads Log in.\" Concrete names produce getByRole locators instead of brittle CSS.",
+        "For test 3, do NOT reuse the authenticated context, use browser.newPage() (no storageState) so the user is genuinely logged out, otherwise the redirect never fires.",
+        "If a test needs the login error element, open the component and add data-testid=\"login-error\" to the error <p>; then getByTestId is stable forever.",
+        "Search the generated file for \"waitForTimeout\" and delete every hit, replace each with a web-first expect(...) that auto-retries.",
+        "Add playwright/.auth/ to .gitignore BEFORE you run the suite, so the saved session token is never staged."
+      ],
+      "expectedOutput": "Target test layout:\n\nmy-task-app/\n├── playwright.config.ts        < baseURL + setup/chromium projects + storageState\n├── playwright/.auth/user.json  < saved login (git-ignored)\n└── tests/\n    ├── auth.setup.ts           < logs in once\n    └── auth.spec.ts            < the 4 auth-flow tests\n\nRunning the suite:\n\n  npx playwright test auth.spec.ts\n  Running 4 tests using 1 worker\n    ✓ valid login redirects to dashboard\n    ✓ invalid credentials show an error\n    ✓ unauthenticated board access redirects to login\n    ✓ after logout, dashboard redirects to login\n  4 passed\n\nChecklist:\n- baseURL set; setup project saves storageState, chromium reuses it\n- all 4 scenarios covered, each ending in expect(page).toHaveURL(...)\n- getByRole / getByTestId only — grep for waitForTimeout returns NOTHING\n- data-testid added where a locator needed one\n- playwright/.auth/ is git-ignored",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Kanban Board Journey & Comment Tests",
+    "order": 11,
+    "content": {
+      "instructions": "In your Next.js project, generate the mandatory **Kanban journey test** with Kiro CLI (`kiro-cli chat`, approving each change) and review every line. The single test must cover all **7 steps** in order:\n\n1. create a new board,\n2. add two columns,\n3. add a card to the first column,\n4. open the CardDetailModal,\n5. add a comment and verify it appears in CommentList,\n6. edit the comment and verify the `updated_at` timestamp **changes**,\n7. delete the comment (it disappears) and delete the card with a **confirmation dialog**.\n\n**Review (the bar):** are `getByRole` / `getByTestId` locators used throughout, **no `waitForTimeout`**, a proper `expect()` on every step? Register the `page.on('dialog', ...)` handler before the card-delete click.\n\n**Additional Challenge (optional, not required to pass):** add an **8th step** that drags the card from the first column to the second using Playwright's `dragTo()` API, then calls `page.reload()` and asserts the new column position persisted. Draft the plan in Kiro, generate the real `kanban-journey.spec.ts`, and run it with `npx playwright test`.",
+      "guidanceSteps": [
+        "Step 1: With Kiro CLI (`kiro-cli chat`, approving each change), generate a single Kanban journey test covering the 7 mandatory steps in sequence: create a board, add two columns, add a card, open CardDetailModal, add a comment, edit the comment, and delete the comment + card.",
+        "Step 2: For step 5-6, assert the new comment appears in CommentList, then capture data-updated-at before and after editing and confirm expect(after).not.toBe(before).",
+        "Step 3: For step 7, register page.on('dialog', d => d.accept()) BEFORE clicking delete-card, then assert the comment and card both reach toHaveCount(0).",
+        "Step 4: Review the test: locators must be getByRole/getByTestId throughout, zero waitForTimeout calls, and every step ends in a web-first expect(...).",
+        "Step 5: Optionally add an 8th step that drags the card to the second column with dragTo(), reloads the page, and asserts the new position persisted.",
+        "Step 6: Run npx playwright test and confirm all 7 (or 8) steps pass; use npx playwright show-trace on any failure to see exactly where it broke."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Generate it as ONE test() with the 7 steps in sequence, the journey depends on state built by earlier steps (the card must exist before you open its modal).",
+        "For step 6, the app must expose the timestamp to the DOM. If there is no data-updated-at on the comment, add it in the CommentList component so the test can read it.",
+        "Register page.on(\"dialog\", d => d.accept()) BEFORE the delete-card click. Register it after, and the confirm blocks and the test times out.",
+        "For the optional drag step, dragTo only proves the DOM moved, the page.reload() is the real assertion that the PATCH persisted to PostgreSQL.",
+        "Run npx playwright show-trace on any failure to see the exact step that broke instead of guessing."
+      ],
+      "expectedOutput": "Running the journey:\n\n  npx playwright test kanban-journey.spec.ts\n    ✓ kanban board journey\n        1. create board            ✓\n        2. add two columns         ✓\n        3. add card                ✓\n        4. open CardDetailModal    ✓\n        5. add comment             ✓\n        6. edit comment (updated_at changed)  ✓\n        7. delete comment + delete card (dialog accepted)  ✓\n        8. (optional) drag + reload persists  ✓\n  1 passed\n\nChecklist:\n- One test, all 7 mandatory steps in order\n- getByRole / getByTestId throughout — grep waitForTimeout returns NOTHING\n- step 6 asserts expect(after).not.toBe(before) on data-updated-at\n- step 7 registers page.on(\"dialog\") before the delete click\n- optional step 8: dragTo() + page.reload() + position assertion",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise 3: Environment Configuration",
+    "order": 12,
+    "content": {
+      "problemStatement": "Create the full set of environment files for both halves of the app, keep every real one out of Git, and commit only `.env.example`.\n\n**Next.js files:**\n- `.env.local`, `NEXT_PUBLIC_API_BASE_URL=http://localhost:5000` and `API_BASE_URL=http://localhost:5000` (for Server Components),\n- `.env.production`, `NEXT_PUBLIC_API_BASE_URL=https://api.taskapp.com` and `API_BASE_URL=https://api.taskapp.com`,\n- `.env.test`, the URLs the Playwright suite targets (and update `playwright.config.ts` to load it).\n\n**Flask files:**\n- `.env` (development), local PostgreSQL connection string, `JWT_SECRET_KEY`, `FLASK_ENV=development`,\n- `.env.production`, cloud PostgreSQL connection string **with SSL**, a strong `JWT_SECRET_KEY`, `FLASK_ENV=production`.\n\n**Lock it down:** add every `.env*` except `.env.example` to `.gitignore`. Create `.env.example` with all variable **names** and placeholder values, and commit it. Then **prove** no real `.env*` is in the repo via `git log`. The bash block below is not executed here, it is the command/file set you run in your own project.",
+      "requirements": [
+        "Next.js .env.local has NEXT_PUBLIC_API_BASE_URL and API_BASE_URL both pointing at http://localhost:5000",
+        "Next.js .env.production points both vars at https://api.taskapp.com",
+        ".env.test exists and playwright.config.ts loads it (e.g. dotenv.config({ path: \".env.test\" }))",
+        "Flask .env has a local PostgreSQL connection string, JWT_SECRET_KEY, and FLASK_ENV=development",
+        "Flask .env.production has a cloud PostgreSQL string WITH SSL, a strong JWT_SECRET_KEY, and FLASK_ENV=production",
+        ".gitignore ignores every .env* except .env.example (e.g. .env.* plus !.env.example)",
+        ".env.example is committed with every variable name and a placeholder value",
+        "git log --all -- .env.local (and the other real files) returns NOTHING, confirming no secret entered history"
+      ],
+      "starterCode": "# Environment configuration — run these in your project (not executed here)\n\n# 1) Next.js .env.local  (git-ignored)\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_BASE_URL=http://localhost:5000\n\n# 2) Next.js .env.production  (git-ignored)\nNEXT_PUBLIC_API_BASE_URL=https://api.taskapp.com\nAPI_BASE_URL=https://api.taskapp.com\n\n# 3) Next.js .env.test  (git-ignored; loaded by playwright.config.ts)\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_BASE_URL=http://localhost:5000\n\n# 4) Flask .env  (development, git-ignored)\nDATABASE_URL=postgresql://postgres:password@localhost:5432/taskapp\nJWT_SECRET_KEY=dev-secret-change-me\nFLASK_ENV=development\n\n# 5) Flask .env.production  (git-ignored)\n# TODO: cloud Postgres WITH SSL + a strong secret\nDATABASE_URL=postgresql://user:pass@db.cloud.com:5432/taskapp?sslmode=require\nJWT_SECRET_KEY=__GENERATE_A_LONG_RANDOM_SECRET__\nFLASK_ENV=production\n\n# 6) .gitignore — ignore real env files, keep the example\n#   .env\n#   .env.*\n#   !.env.example\n\n# 7) .env.example — COMMIT this one (names + placeholders only)\n\n# 8) Prove no secret is in history:\n#   git log --all -- .env.local       # expect: no output\n#   git log --all -- .env             # expect: no output\n",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Order matters: add the .gitignore rules and commit them BEFORE you create the real .env files, so the secrets are never stageable in the first place.",
+        "If git log --all -- .env.local returns a commit, the secret is already in history, you must rotate that key and scrub the file from history (git rm --cached + a history rewrite), not just delete it.",
+        "Generate a strong JWT_SECRET_KEY with: python -c \"import secrets; print(secrets.token_urlsafe(48))\", never reuse the dev secret in production.",
+        "The cloud Postgres URL needs ?sslmode=require (or the provider equivalent) so production connections are encrypted.",
+        "Keep .env.example in lockstep: every variable you add to a real .env gets its NAME (with a placeholder) added to .env.example in the same commit."
+      ],
+      "expectedOutput": "Target file set (git status after committing):\n\n  Committed:\n    .env.example          < names + placeholders ONLY\n    .gitignore            < ignores .env.* , allows !.env.example\n\n  Present on disk but IGNORED (never staged):\n    .env.local  .env.production  .env.test   (Next.js)\n    .env  .env.production                     (Flask)\n\nVerification:\n\n  $ git check-ignore .env.local\n  .env.local                      # confirmed ignored\n\n  $ git log --all -- .env.local\n  (no output)                     # never committed — good\n\n  $ git log --all -- .env\n  (no output)                     # never committed — good\n\nChecklist:\n- Next.js .env.local / .env.production / .env.test created with correct var names\n- Flask .env (dev) and .env.production (cloud + SSL, strong secret) created\n- playwright.config.ts loads .env.test\n- .env.example committed; every real .env* git-ignored\n- git log confirms NO real .env* ever entered the repository",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You turned a finished full-stack app into one you can change without fear: a Playwright suite that re-checks the auth flows and the full Kanban journey on every commit, and a clean environment-variable setup where real secrets never reach Git. When a future commit breaks a drag, you will not click through every board, you will run the suite, read the trace, and find the line in minutes. That is exactly how production teams ship changes to a complex app with confidence.",
+      "reviewQuestions": [
+        "Where does an E2E test sit relative to unit and integration tests, and what unique confidence does it give you for a Kanban board?",
+        "What two settings in playwright.config.ts matter most, and what does each do (baseURL, storageState)?",
+        "How does the setup project + storageState let the rest of the suite skip the login step?",
+        "Why is waitForTimeout banned, and what mechanism replaces it?",
+        "When do you reach for getByRole versus getByTestId, and why avoid CSS/XPath?",
+        "List the 7 mandatory steps of the Kanban journey test in order.",
+        "How do you verify a comment edit actually changed updated_at rather than just the UI text?",
+        "Why must page.on(\"dialog\") be registered BEFORE the delete click, and what happens if it is not?",
+        "For the optional drag test, why is page.reload() the assertion that actually matters?",
+        "Which Next.js env file holds the browser var versus the server var, and why does the prefix matter?",
+        "What two things must be simultaneously true about your .env files and Git, and how do you prove it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a fifth auth test: an expired/blank token on /boards/[id] also redirects to /login.",
+        "**Exercise 2:** Parameterize the journey test to run for two different boards using a Playwright data-driven loop.",
+        "**Exercise 3:** Add a test that creates three columns and asserts the column order with toHaveText on each header.",
+        "**Exercise 4:** Add a trace-on-failure screenshot to the report and open it with npx playwright show-report.",
+        "**Exercise 5:** Add a .env.staging for Next.js and a config switch so the suite can target staging by changing one variable."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Make the journey test resilient to running twice by cleaning up the board it creates in an afterEach hook (or a fresh DB per run).",
+        "**Challenge 2:** Add an accessibility check to the dashboard test using @axe-core/playwright and fail on serious violations.",
+        "**Challenge 3:** Wire the Playwright suite into CI (GitHub Actions) so every PR runs the auth + journey tests headless and uploads the trace on failure.",
+        "**Challenge 4:** Add a secret-scanning step (e.g. gitleaks) that fails the build if any real .env value is ever committed."
+      ],
+      "explorationQuestions": [
+        "When is an E2E test the wrong tool, and what would you write instead (unit/integration)?",
+        "storageState speeds up the suite but reuses one user. When would you need a fresh login per test, and what does it cost?",
+        "Drag-and-drop is notoriously flaky to test. What makes Playwright dragTo more reliable than firing raw mouse events?",
+        "Secrets in .env files protect against committing them, but how do production platforms (Vercel, a cloud host) inject env vars without a file at all?",
+        "How would you keep the test database isolated from development data so the journey test never corrupts real boards?"
+      ],
+      "keyPoints": [
+        "**E2E is the top of the pyramid:** fewer, slower tests that drive the real app in a real browser, each green test means a real user journey works.",
+        "**baseURL re-targets the whole suite:** set it once in playwright.config.ts and every relative page.goto follows; change one line to point at staging.",
+        "**storageState = log in once:** a setup project authenticates and saves the session; the test project reuses it via storageState and dependencies.",
+        "**Never waitForTimeout:** web-first assertions (toBeVisible, toHaveURL, toHaveText) auto-retry until they pass or time out, that is what kills flakiness.",
+        "**Locators that survive refactors:** prefer getByRole; use getByTestId for elements with no role; avoid brittle CSS/XPath. Add data-testid where a component lacks one.",
+        "**Four auth flows are mandatory:** valid login -> /, invalid credentials -> error, unauthenticated /boards/[id] -> /login, post-logout / -> /login, each ending in toHaveURL.",
+        "**The 7-step journey:** board -> two columns -> card -> modal -> comment -> edit (updated_at changes) -> delete comment + delete card (confirm dialog).",
+        "**Verify, do not assume:** assert expect(after).not.toBe(before) for updated_at, and register page.on(\"dialog\") before the delete click.",
+        "**Drag persistence needs a reload:** dragTo proves the DOM moved; page.reload() proves the PATCH actually persisted to PostgreSQL.",
+        "**Env var per context:** Client Components read NEXT_PUBLIC_API_BASE_URL; Server Components read API_BASE_URL. Never give a secret the NEXT_PUBLIC_ prefix.",
+        "**Five real env files, one committed example:** Next.js .env.local/.env.production/.env.test + Flask .env/.env.production are git-ignored; only .env.example is committed.",
+        "**Prove secrets never shipped:** git log --all -- .env.local must return nothing; any output means the key leaked and must be rotated."
+      ]
+    }
+  }
+]

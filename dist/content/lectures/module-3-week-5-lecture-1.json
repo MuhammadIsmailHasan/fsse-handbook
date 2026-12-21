@@ -1,0 +1,598 @@
+[
+  {
+    "id": "module-3-week-5-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Where Should Validation Happen?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** POST + Response Theory -> Hands-On 1 (form submit) -> Hands-On 2 (cart) -> Hands-On 3 (checkout) -> Exercise (category form)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------|---------------------------------|\n| 20 min | Part 1A: fetch POST + response handling | Theory + live demo |\n| 40 min | Part 1B: Hands-On (form, cart, checkout) | Guided coding (live preview) |\n| 10 min | Break | — |\n| 20 min | Part 2A: useCart() + ProtectedRoute | Theory + patterns |\n| 20 min | Part 2B: Exercise (CreateCategoryForm) | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nTwo demos, same form. **Demo A:** the \"New product\" form sends whatever is typed straight to the API the moment you click *Add product*. Leave every field blank and hit submit, the request goes out, the Flask server answers `400 { \"error\": \"All fields are required\" }`, and... nothing visible happens. The user stares at an empty form with no idea what went wrong. **Demo B:** the same form checks the fields *first*. Blank name? It shows \"Name is required\" in red and **never makes the network request**. The good data sails through; the bad data is caught instantly with no round-trip.\n\n**Discussion (5 min):** Where should validation happen, **client side**, **server side**, or **both**? Argue it out. (Client side gives instant feedback and saves a wasted request; but the client can be bypassed, anyone can POST to your API with curl. The server is the only thing that actually protects the database.) The right answer is **both**: the client validates for *speed and UX*, the server validates for *safety*. Today you wire a form that does the client half and then gracefully handles whatever the server half sends back.\n\n**Recap from Week 4:** Last week you fetched data *out* of the backend, `GET /products` inside an async Server Component, `res.ok` checks, and `error.tsx` / `loading.tsx`. This week the data flows the *other* direction: forms that **POST** new products, categories, and orders *into* the backend, from interactive Client Components.",
+      "learningObjectives": [
+        "Wire a controlled form onSubmit to POST with fetch (method \"POST\", Content-Type: application/json header, JSON.stringify body)",
+        "Handle the response by status: reset on 201, parse the { error } body and show a form-level message on 400, show a generic toast on 500",
+        "Build app/cart/page.tsx as a \"use client\" page wrapped in ProtectedRoute: table, per-row remove, total, empty state, disabled checkout button",
+        "Build app/checkout/page.tsx as a \"use client\" page wrapped in ProtectedRoute that shows an order summary and POSTs to /orders",
+        "Reuse the same fetch pattern to build CreateCategoryForm with a validated controlled input and a POST /categories submission"
+      ],
+      "context": "Sending data to a backend and reacting to the server's answer is the heartbeat of every real app, signups, checkouts, comments, uploads. This lecture connects the RevoShop UI to the Module 2 Flask backend the other way around: writing data, not just reading it.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Sending Data: The Async onSubmit",
+    "order": 2,
+    "content": {
+      "text": "A controlled form already keeps its values in state (`name`, `price`, ...). The missing piece is the **submit handler** that turns that state into an HTTP request.\n\n## Stop the browser, then send\n\nA `<form>` element reloads the page on submit by default. The first line of every React submit handler kills that:\n\n```\nasync function handleSubmit(e) {\n  e.preventDefault();   // stop the full-page reload\n  // ...now send with fetch\n}\n```\n\nBecause we will `await` a network call, the handler is **`async`**.\n\n## fetch with method POST\n\nReading data was `fetch(url)`. *Writing* data needs a second argument, an options object that says **how** to send it:\n\n| Option | Value | Why |\n| ------ | ----- | --- |\n| `method` | `'POST'` | create a new resource (vs the default `'GET'`) |\n| `headers` | `{ 'Content-Type': 'application/json' }` | tells Flask the body is JSON so `request.get_json()` works |\n| `body` | `JSON.stringify({ ... })` | the JS object serialized into a JSON **string** |\n\n```\nconst res = await fetch(base + '/products', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ name, price, stock, category }),\n});\n```\n\n## Three things people forget\n\n{{snippet:0}}\n\n**`JSON.stringify` is mandatory.** `body` must be a *string*. Passing the raw object sends `[object Object]` and Flask sees nothing.\n\n**The Content-Type header must match.** Without `'application/json'`, Flask's `request.get_json()` returns `None` and your route 400s even on perfect data.\n\n**Numbers vs strings.** Inputs are always strings. If the API expects a number, convert it: `price: Number(price)`. Otherwise you POST `\"250000\"` (a string) where the backend wants `250000`.\n\n{{snippet:1}}\n\n The POST shape is identical for every form, products, categories, orders. Learn it once, reuse it everywhere.",
+      "codeSnippets": [
+        {
+          "code": "// The reusable POST shape every form in this lecture uses\nasync function handleSubmit(e) {\n  e.preventDefault();\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({\n      name,\n      price: Number(price),   // convert: inputs are strings\n      stock: Number(stock),\n      category,\n    }),\n  });\n  // ...handle res by status (next step)\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "onSubmit, fetch POST with a JSON body"
+        },
+        {
+          "code": "// WRONG Two classic mistakes\nfetch(url, { method: 'POST', body: { name } });           // body must be a STRING JSON.stringify it\nfetch(url, { method: 'POST', body: JSON.stringify(data) }); // no Content-Type Flask get_json() is None",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Why stringify + header both matter"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading the Response: 201, 400, 500",
+    "order": 3,
+    "content": {
+      "text": "Sending is half the job. The other half is **reacting to the server's answer**, and a well-built form treats each status differently.\n\n## The three outcomes\n\n| Status | Meaning | What the UI should do |\n| ------ | ------- | --------------------- |\n| **201 Created** | the product was saved | reset the form + show a success message |\n| **400 Bad Request** | the server rejected the data | parse the `{ error }` body, show it *on the form* |\n| **500 Server Error** | the backend itself broke | show a generic error toast (\"Something went wrong\") |\n\n## Branch on res.status (or res.ok)\n\n`fetch` does **not** throw on a 400 or 500 (you learned this last week). You inspect the response yourself:\n\n```\nif (res.status === 201) {\n  resetForm();\n  setSuccess('Product created successfully');\n} else if (res.status === 400) {\n  const data = await res.json();   // Flask sent { \"error\": \"...\" }\n  setFormError(data.error);        // show it below the form\n} else {\n  setToast('Something went wrong. Please try again.');  // 500 and anything else\n}\n```\n\n{{snippet:0}}\n\n## Why a 400 message is different from a 500 toast\n\nA **400** is the user's data problem, the message is *specific and actionable* (\"Price must be positive\") and belongs **next to the form** so they can fix it. A **500** is *your* server's problem, the user can't fix it, so a **generic toast** (\"Something went wrong\") is honest and not alarming. Never dump a raw 500 stack trace at the user.\n\n Read the error body with `await res.json()` **only in the 400 branch**, on 201 there may be no error to read, and on 500 the body is often empty or HTML, so parsing it can itself throw.\n\n{{snippet:1}}\n\n Reset *and* success belong together on 201: clear the inputs so the next entry starts fresh, and confirm the save so the user knows it worked.",
+      "codeSnippets": [
+        {
+          "code": "// Full submit handler: send, then branch on the status\nasync function handleSubmit(e) {\n  e.preventDefault();\n  setFormError('');           // clear any previous messages\n  setSuccess('');\n  const res = await fetch(base + '/products', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ name, price: Number(price), stock: Number(stock), category }),\n  });\n\n  if (res.status === 201) {\n    setName(''); setPrice(''); setStock(''); setCategory('');  // reset\n    setSuccess('Product created successfully');\n  } else if (res.status === 400) {\n    const data = await res.json();\n    setFormError(data.error);     // form-level message from Flask\n  } else {\n    setToast('Something went wrong. Please try again.');  // 500\n  }\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Handle 201 / 400 / 500 distinctly"
+        },
+        {
+          "code": "// The Flask side (Module 2) — the body the 400 branch parses\n@app.post('/products')\ndef create_product():\n    data = request.get_json()\n    if not data or not data.get('name'):\n        return jsonify({ 'error': 'Name is required' }), 400   # data.error on the client\n    # ...save...\n    return jsonify(new_product), 201",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Where { error } and 201 come from"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Wire CreateProductForm to POST /products",
+    "order": 4,
+    "content": {
+      "instructions": "Take the `CreateProductForm` you already built with controlled inputs and validation, and make its `onSubmit` actually **talk to the backend**. Sandpack cannot reach a real Flask server, so a `mockPostProduct()` helper stands in for `POST /products`, it returns a Response-like object with the right status: blank fields -> **400** with a `{ error }` body, a price of `99999` -> a simulated **500**, anything valid -> **201**.\n\nYour job: complete the response handling. On **201** reset the form and show \"Product created successfully\"; on **400** parse `{ error }` and show it as a **form-level error** below the form; on **500** show a generic error toast.",
+      "guidanceSteps": [
+        "Step 1: Read mockPostProduct(body), it mimics POST /products and resolves { ok, status, json() } just like a real fetch Response.",
+        "Step 2: Note handleSubmit already calls e.preventDefault(), clears old messages, and awaits the mock POST, the request part is done for you.",
+        "Step 3: Complete TODO 1, on res.status === 201, reset all four inputs and setSuccess(\"Product created successfully\").",
+        "Step 4: Complete TODO 2, on res.status === 400, const data = await res.json(); setFormError(data.error).",
+        "Step 5: Complete TODO 3, for anything else (500), setToast a generic message.",
+        "Step 6: Click Run Code. Submit valid data (success), blank the Name and submit (400 message), set Price to 99999 (500 toast)."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Simulates POST http://localhost:5000/products on the Flask API.\n// In the real app this is:\n//   const res = await fetch(base + '/products', {\n//     method: 'POST',\n//     headers: { 'Content-Type': 'application/json' },\n//     body: JSON.stringify({ name, price: Number(price), stock: Number(stock), category }),\n//   });\nfunction mockPostProduct(body) {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      if (!body.name || body.price === '' || body.stock === '' || !body.category) {\n        resolve({ ok: false, status: 400, json: () => Promise.resolve({ error: 'All fields are required' }) });\n      } else if (Number(body.price) === 99999) {\n        resolve({ ok: false, status: 500, json: () => Promise.resolve(null) });\n      } else {\n        resolve({ ok: true, status: 201, json: () => Promise.resolve({ id: 101, name: body.name }) });\n      }\n    }, 500);\n  });\n}\n\nexport default function App() {\n  const [name, setName] = useState('Laptop Stand');\n  const [price, setPrice] = useState('250000');\n  const [stock, setStock] = useState('10');\n  const [category, setCategory] = useState('Accessories');\n  const [formError, setFormError] = useState('');\n  const [toast, setToast] = useState('');\n  const [success, setSuccess] = useState('');\n  const [submitting, setSubmitting] = useState(false);\n\n  function resetForm() {\n    setName(''); setPrice(''); setStock(''); setCategory('');\n  }\n\n  async function handleSubmit(e) {\n    e.preventDefault();\n    setFormError('');\n    setSuccess('');\n    setToast('');\n    setSubmitting(true);\n\n    const res = await mockPostProduct({ name, price, stock, category });\n\n    // TODO 1: if res.status === 201 resetForm() and setSuccess('Product created successfully')\n    // TODO 2: else if res.status === 400 const data = await res.json(); setFormError(data.error)\n    // TODO 3: else setToast('Something went wrong. Please try again.')\n\n    setSubmitting(false);\n  }\n\n  const field = 'w-full border rounded px-3 py-2 mb-3';\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <p className=\"text-xs text-gray-500 mb-3\">localhost:3000/dashboard</p>\n      <form onSubmit={handleSubmit} className=\"max-w-sm bg-white border rounded-lg p-5 shadow-sm\">\n        <div className=\"flex justify-between items-center mb-3\">\n          <h2 className=\"font-semibold\">New product</h2>\n          <span className=\"text-gray-400\">x</span>\n        </div>\n\n        <label className=\"text-sm\">Name</label>\n        <input className={field} value={name} onChange={(e) => setName(e.target.value)} />\n        <label className=\"text-sm\">Price</label>\n        <input className={field} value={price} onChange={(e) => setPrice(e.target.value)} />\n        <label className=\"text-sm\">Stock</label>\n        <input className={field} value={stock} onChange={(e) => setStock(e.target.value)} />\n        <label className=\"text-sm\">Category</label>\n        <input className={field} value={category} onChange={(e) => setCategory(e.target.value)} />\n\n        <div className=\"flex gap-2 mt-2\">\n          <button type=\"button\" onClick={resetForm} className=\"px-4 py-2 border rounded\">Cancel</button>\n          <button type=\"submit\" disabled={submitting} className=\"px-4 py-2 bg-gray-900 text-white rounded disabled:opacity-50\">\n            {submitting ? 'Saving…' : 'Add product'}\n          </button>\n        </div>\n\n        {formError && <p className=\"mt-3 text-sm text-red-600\">{formError}</p>}\n        {success && <p className=\"mt-3 text-sm bg-green-50 text-green-700 border border-green-200 rounded px-3 py-2\">&#10003; {success}</p>}\n      </form>\n\n      {toast && (\n        <div className=\"fixed bottom-4 right-4 bg-red-600 text-white text-sm px-4 py-2 rounded shadow\">\n          {toast}\n        </div>\n      )}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: if (res.status === 201) { resetForm(); setSuccess(\"Product created successfully\"); }",
+        "TODO 2: else if (res.status === 400) { const data = await res.json(); setFormError(data.error); }",
+        "TODO 3: else { setToast(\"Something went wrong. Please try again.\"); }",
+        "Only the 400 branch should await res.json(), a 500 body here is null and a 201 has no error to read.",
+        "To test 400 quickly, clear the Name field and submit; to test 500, set Price to exactly 99999."
+      ],
+      "expectedOutput": "The form on /dashboard, after a successful 201 submit:\n\n┌──────────────────────────────────────────────┐\n│ localhost:3000/dashboard                     │\n├──────────────────────────────────────────────┤\n│ New product                             x    │  < CreateProductForm\n│ Name                                         │\n│ [ Laptop Stand                           ]   │\n│ Price                                        │\n│ [ 250000                                 ]   │\n│ Stock                                        │\n│ [ 10                                     ]   │\n│ Category                                     │\n│ [ Accessories                            ]   │\n│ [ Cancel ]            [ Add product ]        │\n│ > Product created successfully               │  < shown on 201\n└──────────────────────────────────────────────┘\n\nChecklist:\n- A valid submit shows the green \"Product created successfully\" message and clears the inputs\n- Blanking the Name and submitting shows the 400 { error } text as a red form-level message\n- Setting Price to 99999 shows the generic 500 error toast (bottom-right)\n- The submit button reads \"Saving…\" and is disabled while the request is in flight"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Build the Cart Page (/cart)",
+    "order": 5,
+    "content": {
+      "instructions": "Build `app/cart/page.tsx`, a **Client Component** (`\"use client\"`) wrapped in `ProtectedRoute` so only logged-in users reach it. It reads the cart from `useCart()` and shows it as a table. Here `useCart()` and `ProtectedRoute` are simulated in-file; the *shape* matches the real CartContext.\n\nYour job: render one table row per cart item (name, price, subtotal = price × quantity), add a **remove button** per row that calls `removeFromCart(item.id)`, show the **total** at the bottom, render an **empty-state** message when the cart is empty, and **disable** the \"Proceed to Checkout\" button when the cart is empty.",
+      "guidanceSteps": [
+        "Step 1: Note ProtectedRoute wraps the whole page, if the user were logged out it would redirect to /login instead of rendering.",
+        "Step 2: useCart() gives { items, removeFromCart }. Each item has id, name, price, quantity.",
+        "Step 3: Complete TODO 1, map items to <tr> rows: name, Rp price, Rp subtotal (price * quantity), and a remove \"x\" button calling removeFromCart(item.id).",
+        "Step 4: Complete TODO 2, compute total with items.reduce((sum, it) => sum + it.price * it.quantity, 0) and show it formatted.",
+        "Step 5: Complete TODO 3, when items.length === 0 show \"Your cart is empty\"; disable the Proceed button when the cart is empty.",
+        "Step 6: Click Run Code, remove a row, and watch the total update; remove both to see the empty state and the disabled button."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// --- Simulated ProtectedRoute (the real one redirects to /login when not authed) ---\nfunction ProtectedRoute({ children }) {\n  const isAuthed = true; // pretend \"John\" is logged in\n  if (!isAuthed) return <p className=\"p-6\">Redirecting to /login…</p>;\n  return children;\n}\n\n// --- Simulated useCart() (the real one comes from a CartContext provider) ---\nfunction useCart() {\n  const [items, setItems] = useState([\n    { id: 1, name: 'Laptop Stand', price: 250000, quantity: 1 },\n    { id: 2, name: 'Mouse', price: 150000, quantity: 2 },\n  ]);\n  function removeFromCart(productId) {\n    setItems((prev) => prev.filter((it) => it.id !== productId));\n  }\n  return { items, removeFromCart };\n}\n\nfunction formatPrice(n) {\n  return 'Rp ' + n.toLocaleString('id-ID');\n}\n\nfunction CartPage() {\n  const { items, removeFromCart } = useCart();\n\n  // TODO 2: const total = items.reduce((sum, it) => sum + it.price * it.quantity, 0);\n  const total = 0;\n\n  return (\n    <main className=\"font-sans p-6 max-w-2xl\">\n      <header className=\"flex items-center gap-4 border-b pb-3 mb-4\">\n        <span className=\"font-bold text-lg\">RevoShop</span>\n        <span className=\"text-gray-500 text-sm\">Products</span>\n        <span className=\"text-gray-500 text-sm\">John</span>\n        <span className=\"ml-auto text-sm\">Cart ({items.length})</span>\n      </header>\n\n      <h1 className=\"text-xl font-semibold mb-3\">My cart</h1>\n\n      {/* TODO 3: if items.length === 0, show an empty-state message instead of the table */}\n\n      <table className=\"w-full text-sm\">\n        <thead>\n          <tr className=\"text-left text-gray-500 border-b\">\n            <th className=\"py-2\">Product</th>\n            <th className=\"py-2\">Price</th>\n            <th className=\"py-2\">Subtotal</th>\n            <th className=\"py-2\"></th>\n          </tr>\n        </thead>\n        <tbody>\n          {/* TODO 1: render one <tr> per item: name, formatPrice(item.price),\n              formatPrice(item.price * item.quantity), and a remove button\n              calling removeFromCart(item.id) */}\n        </tbody>\n      </table>\n\n      <div className=\"flex justify-between items-center mt-4 pt-3 border-t\">\n        <span className=\"text-gray-500\">Total</span>\n        <span className=\"font-bold text-lg\">{formatPrice(total)}</span>\n      </div>\n\n      <button\n        disabled={items.length === 0}\n        className=\"w-full mt-4 px-4 py-2 bg-gray-900 text-white rounded disabled:opacity-50\"\n      >\n        Proceed to Checkout\n      </button>\n    </main>\n  );\n}\n\nexport default function App() {\n  return (\n    <ProtectedRoute>\n      <CartPage />\n    </ProtectedRoute>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Row: items.map((item) => <tr key={item.id} className=\"border-b\"><td className=\"py-2\">{item.name}</td><td>{formatPrice(item.price)}</td><td>{formatPrice(item.price * item.quantity)}</td><td><button onClick={() => removeFromCart(item.id)}>x</button></td></tr>)",
+        "Total: const total = items.reduce((sum, it) => sum + it.price * it.quantity, 0);",
+        "Empty state: {items.length === 0 && <p className=\"text-gray-500 py-6\">Your cart is empty.</p>}",
+        "The Proceed button already has disabled={items.length === 0}, confirm it greys out when the cart empties.",
+        "Subtotal is price × quantity, not just price: Mouse is 150000 × 2 = 300000."
+      ],
+      "expectedOutput": "The /cart page for logged-in John, with two items in the cart:\n\n┌──────────────────────────────────────────────────┐\n│ RevoShop   Products   John            Cart (2)   │  < header (ProtectedRoute)\n├──────────────────────────────────────────────────┤\n│ My cart                                          │\n│ Product        Price        Subtotal             │\n│ Laptop Stand   Rp 250.000   Rp 250.000      [ x ]│  < removeFromCart(1)\n│ Mouse          Rp 150.000   Rp 300.000      [ x ]│  < removeFromCart(2)\n│ ──────────────────────────────────────────────── │\n│ Total                              Rp 550.000    │\n│ [          Proceed to Checkout            ]      │  < disabled when empty\n└──────────────────────────────────────────────────┘\n\nChecklist:\n- One table row per cart item: name, price, and subtotal (price × quantity)\n- A remove \"x\" button per row removes that item via removeFromCart(item.id)\n- The Total updates as rows are removed (starts at Rp 550.000)\n- Removing all items shows the \"Your cart is empty\" message\n- The Proceed to Checkout button is disabled when the cart is empty"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Build the Checkout Page (/checkout)",
+    "order": 6,
+    "content": {
+      "instructions": "Build `app/checkout/page.tsx`, again a **Client Component** wrapped in `ProtectedRoute`. It shows an **order summary** from `useCart()` (each item with its quantity, plus the total) and a **Confirm Order** button that **POSTs to /orders** using the exact fetch pattern from Hands-On 1.\n\nYour job: render the order-summary lines (`name × quantity` and the line price), and complete the `handleConfirm` handler so it POSTs the order and, on a 201, shows \"Order placed! Redirecting to /orders...\".",
+      "guidanceSteps": [
+        "Step 1: useCart() gives the items and total, the summary is read-only here (no editing on checkout).",
+        "Step 2: Complete TODO 1, map items into summary lines: \"{item.name} × {item.quantity}\" on the left and formatPrice(item.price * item.quantity) on the right.",
+        "Step 3: Note mockPostOrder(body) stands in for POST /orders and resolves a 201 with the new order id.",
+        "Step 4: Complete TODO 2, in handleConfirm, await the POST with a JSON body of { items, total }, then on status 201 setPlaced(true).",
+        "Step 5: When placed is true, the success banner \"Order placed! Redirecting to /orders...\" shows.",
+        "Step 6: Click Run Code, then click Confirm Order and watch the banner appear."
+      ],
+      "starterCode": "import { useState } from 'react';\n\nfunction ProtectedRoute({ children }) {\n  const isAuthed = true;\n  if (!isAuthed) return <p className=\"p-6\">Redirecting to /login…</p>;\n  return children;\n}\n\nfunction useCart() {\n  const items = [\n    { id: 1, name: 'Laptop Stand', price: 250000, quantity: 1 },\n    { id: 2, name: 'Mouse', price: 150000, quantity: 2 },\n  ];\n  const total = items.reduce((sum, it) => sum + it.price * it.quantity, 0);\n  return { items, total };\n}\n\nfunction formatPrice(n) {\n  return 'Rp ' + n.toLocaleString('id-ID');\n}\n\n// Simulates POST http://localhost:5000/orders. Real call:\n//   await fetch(base + '/orders', {\n//     method: 'POST',\n//     headers: { 'Content-Type': 'application/json' },\n//     body: JSON.stringify({ items, total }),\n//   });\nfunction mockPostOrder(body) {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      resolve({ ok: true, status: 201, json: () => Promise.resolve({ id: 5001 }) });\n    }, 500);\n  });\n}\n\nfunction CheckoutPage() {\n  const { items, total } = useCart();\n  const [placed, setPlaced] = useState(false);\n  const [submitting, setSubmitting] = useState(false);\n\n  async function handleConfirm() {\n    setSubmitting(true);\n    // TODO 2: const res = await mockPostOrder({ items, total });\n    //         if (res.status === 201) setPlaced(true);\n    setSubmitting(false);\n  }\n\n  return (\n    <main className=\"font-sans p-6 max-w-xl\">\n      <header className=\"flex items-center gap-4 border-b pb-3 mb-4\">\n        <span className=\"font-bold text-lg\">RevoShop</span>\n        <span className=\"text-gray-500 text-sm\">Products</span>\n        <span className=\"text-gray-500 text-sm\">John</span>\n      </header>\n\n      <h1 className=\"text-xl font-semibold mb-3\">Order summary</h1>\n\n      <div className=\"border rounded-lg p-4\">\n        {/* TODO 1: map items into summary lines:\n            <div key={item.id} className=\"flex justify-between py-1\">\n              <span>{item.name} &times; {item.quantity}</span>\n              <span>{formatPrice(item.price * item.quantity)}</span>\n            </div> */}\n\n        <div className=\"flex justify-between border-t mt-2 pt-2 font-bold\">\n          <span>Total</span>\n          <span>{formatPrice(total)}</span>\n        </div>\n      </div>\n\n      <button\n        onClick={handleConfirm}\n        disabled={submitting || placed}\n        className=\"w-full mt-4 px-4 py-2 bg-gray-900 text-white rounded disabled:opacity-50\"\n      >\n        {submitting ? 'Placing order…' : 'Confirm Order'}\n      </button>\n\n      {placed && (\n        <p className=\"mt-3 text-sm bg-green-50 text-green-700 border border-green-200 rounded px-3 py-2\">\n          &#10003; Order placed! Redirecting to /orders...\n        </p>\n      )}\n    </main>\n  );\n}\n\nexport default function App() {\n  return (\n    <ProtectedRoute>\n      <CheckoutPage />\n    </ProtectedRoute>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Summary line: items.map((item) => <div key={item.id} className=\"flex justify-between py-1\"><span>{item.name} &times; {item.quantity}</span><span>{formatPrice(item.price * item.quantity)}</span></div>)",
+        "Confirm: const res = await mockPostOrder({ items, total }); if (res.status === 201) setPlaced(true);",
+        "The POST body is the cart contents: { items, total }. JSON.stringify happens inside the real fetch.",
+        "Disable the button while submitting (and after it is placed) so the order cannot be double-submitted.",
+        "The line total uses price × quantity, matching the cart: Mouse × 2 = Rp 300.000."
+      ],
+      "expectedOutput": "The /checkout page after clicking Confirm Order:\n\n┌────────────────────────────────────────────────┐\n│ RevoShop   Products   John                     │  < header (ProtectedRoute)\n├────────────────────────────────────────────────┤\n│ Order summary                                  │\n│   Laptop Stand x 1              Rp 250.000     │  < useCart() items\n│   Mouse x 2                     Rp 300.000     │\n│ ────────────────────────────────────────────── │\n│   Total                         Rp 550.000     │\n│ [             Confirm Order               ]    │  < POST /orders\n│ > Order placed! Redirecting to /orders...      │  < shown on 201\n└────────────────────────────────────────────────┘\n\nChecklist:\n- Each cart item shows as \"{name} x {quantity}\" with its line price (price × quantity)\n- The Total reads Rp 550.000 from useCart()\n- Confirm Order POSTs the order and is disabled while the request is in flight\n- On a 201, the \"Order placed! Redirecting to /orders...\" banner appears\n- The whole page is wrapped in ProtectedRoute"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: POST & Response Handling",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: POST & Response Handling",
+      "description": "Check your understanding of fetch POST options, JSON bodies, and handling 201 / 400 / 500 responses.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so Flask can read this POST body as JSON.",
+          "codeSnippet": {
+            "code": "await fetch(base + '/products', {\n  method: 'POST',\n  headers: { '______': 'application/json' },\n  body: JSON.stringify(data),\n});",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "Accept",
+            "Content-Type",
+            "Authorization",
+            "Body-Type"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The Content-Type: application/json header tells Flask the body is JSON, so request.get_json() parses it instead of returning None.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This POST always fails on the server even with valid data. What is wrong?",
+          "codeSnippet": {
+            "code": "await fetch(base + '/products', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: { name, price },\n});",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "method should be lowercase \"post\"",
+            "body must be a string, wrap it in JSON.stringify({ name, price })",
+            "headers cannot be an object",
+            "fetch does not accept a second argument"
+          ],
+          "correctAnswer": 1,
+          "explanation": "body must be a string. Passing the raw object sends \"[object Object]\"; JSON.stringify turns it into a real JSON string.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which branch correctly shows the Flask validation message on a 400?",
+          "codeSnippet": {
+            "code": "if (res.status === 400) {\n  // ??? — Flask sent { \"error\": \"Name is required\" }\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "setFormError(res.error)",
+            "const data = await res.json(); setFormError(data.error);",
+            "setFormError(res.status)",
+            "setFormError(res.body.error)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The error is in the JSON body, so you must await res.json() first, then read data.error.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Why does a 500 get a generic toast while a 400 gets a form-level message?",
+          "codeSnippet": {
+            "code": "if (res.status === 400) setFormError(data.error);  // specific\nelse setToast('Something went wrong');             // generic (500)",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "There is no real difference; both could be toasts",
+            "A 400 is a fixable user-data problem (show it on the form); a 500 is a server fault the user cannot fix (a generic toast is honest)",
+            "A 500 must always crash the page",
+            "400 errors cannot be displayed to users"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A 400 is actionable user input, show the specific message by the form. A 500 is your server breaking, a generic, non-alarming toast is the right call.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "What is the first line every React form submit handler needs?",
+          "codeSnippet": {
+            "code": "async function handleSubmit(e) {\n  ______;\n  // then fetch...\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "e.stopPropagation()",
+            "e.preventDefault()",
+            "return false",
+            "e.reset()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "e.preventDefault() stops the browser from doing a full-page reload on form submission so React can handle it with fetch.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "The input value is the string \"250000\". What does the POST body contain for price here?",
+          "codeSnippet": {
+            "code": "const [price, setPrice] = useState('250000');\n// ...\nbody: JSON.stringify({ price: Number(price) })",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "The string \"250000\"",
+            "The number 250000",
+            "NaN",
+            "undefined"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Number(price) converts the string input \"250000\" into the number 250000 before it is serialized, matching what the backend expects.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Global Cart State with useCart()",
+    "order": 8,
+    "content": {
+      "text": "The cart and checkout pages both need the *same* cart data. If each page kept its own `useState`, removing an item on `/cart` would not affect `/checkout`, they would be two separate carts. The fix is **shared global state** via React **Context**.\n\n## Why Context\n\n`useState` lives inside one component. **Context** lifts state *above* the pages so any component can read and update the one shared cart, no prop-drilling through every layer.\n\n```\nconst CartContext = createContext(null);\n\nexport function CartProvider({ children }) {\n  const [items, setItems] = useState([]);\n  function addToCart(p)   { setItems((prev) => [...prev, p]); }\n  function removeFromCart(id) { setItems((prev) => prev.filter((it) => it.id !== id)); }\n  const value = { items, addToCart, removeFromCart };\n  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;\n}\n```\n\n## The useCart() hook\n\nA tiny custom hook wraps `useContext` so pages call `useCart()` instead of importing the context everywhere:\n\n```\nexport function useCart() {\n  return useContext(CartContext);\n}\n```\n\n{{snippet:0}}\n\nNow any client component does `const { items, removeFromCart } = useCart();` and they all share the same cart.\n\n## Derived values: never store the total\n\nThe total is **computed from the items**, don't keep it in its own state (it would drift out of sync). Derive it on every render:\n\n```\nconst total = items.reduce((sum, it) => sum + it.price * it.quantity, 0);\n```\n\n{{snippet:1}}\n\n Context only works under its Provider. The `<CartProvider>` must wrap the app (in `app/layout.tsx`), or `useCart()` returns `null` and crashes.\n\n Any component calling `useCart()` (a hook) must be a **Client Component**, it needs `\"use client\"` at the top of the file.\n\n `subtotal = price * quantity` per row, `total = sum of subtotals`, both are derived, never stored.",
+      "codeSnippets": [
+        {
+          "code": "// context/CartContext.tsx — the shared cart (real version)\n'use client';\nimport { createContext, useContext, useState } from 'react';\n\nconst CartContext = createContext(null);\n\nexport function CartProvider({ children }) {\n  const [items, setItems] = useState([]);\n  const addToCart = (p) => setItems((prev) => [...prev, p]);\n  const removeFromCart = (id) => setItems((prev) => prev.filter((it) => it.id !== id));\n  return (\n    <CartContext.Provider value={{ items, addToCart, removeFromCart }}>\n      {children}\n    </CartContext.Provider>\n  );\n}\n\nexport const useCart = () => useContext(CartContext);",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "CartContext + useCart()"
+        },
+        {
+          "code": "// Reading the shared cart in any client page\n'use client';\nimport { useCart } from '@/context/CartContext';\n\nexport default function CartPage() {\n  const { items, removeFromCart } = useCart();\n  const total = items.reduce((sum, it) => sum + it.price * it.quantity, 0); // derived\n  // ...render table + total...\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "useCart() in a page"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Guarding Pages with ProtectedRoute",
+    "order": 9,
+    "content": {
+      "text": "Cart and checkout are **private**, a logged-out visitor should never see them. A `ProtectedRoute` wrapper enforces that: it checks for a logged-in user and either renders the page or **redirects to /login**.\n\n## The pattern\n\n`ProtectedRoute` is a Client Component (it reads auth state and navigates). It does three things:\n\n1. Read the current user (from an `useAuth()` context, or a token in storage).\n2. If **no** user -> redirect to `/login` and render nothing.\n3. If a user **is** present -> render `children` (the actual page).\n\n```\n'use client';\nexport function ProtectedRoute({ children }) {\n  const { user } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (!user) router.push('/login');\n  }, [user]);\n\n  if (!user) return null;   // don't flash the private page\n  return <>{children}</>;\n}\n```\n\n{{snippet:0}}\n\n## Wrapping a page\n\nEvery private page wraps its content:\n\n```\nexport default function CartPage() {\n  return (\n    <ProtectedRoute>\n      <Cart />\n    </ProtectedRoute>\n  );\n}\n```\n\n{{snippet:1}}\n\n## Client guard vs server truth\n\n `ProtectedRoute` is a **UX guard**, not real security. It hides the page in the browser, but anyone can still call your API directly. The **backend must check the auth token on every request**, the client guard only improves the experience for honest users.\n\n Returning `null` while redirecting (instead of the page) prevents a \"flash\" of private content before the redirect happens.\n\n The same wrapper composes with the cart: `<ProtectedRoute><Cart /></ProtectedRoute>` where `Cart` calls `useCart()`, auth on the outside, cart data on the inside.",
+      "codeSnippets": [
+        {
+          "code": "// components/ProtectedRoute.tsx — the client-side guard\n'use client';\nimport { useEffect } from 'react';\nimport { useRouter } from 'next/navigation';\nimport { useAuth } from '@/context/AuthContext';\n\nexport function ProtectedRoute({ children }) {\n  const { user } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (!user) router.push('/login');\n  }, [user, router]);\n\n  if (!user) return null;       // avoid flashing private content\n  return <>{children}</>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "ProtectedRoute wrapper"
+        },
+        {
+          "code": "// app/checkout/page.tsx — compose the guard with the page\n'use client';\nimport { ProtectedRoute } from '@/components/ProtectedRoute';\n\nexport default function CheckoutPage() {\n  return (\n    <ProtectedRoute>\n      <Checkout />   {/* calls useCart(), POSTs /orders */}\n    </ProtectedRoute>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Private page = ProtectedRoute + content"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete RevoShop Write Flow",
+    "order": 10,
+    "content": {
+      "text": "Here is the whole \"write\" side of RevoShop as it ships, the dashboard form that creates products, the protected cart, and the protected checkout that places an order. Each is the same two ideas combined: **a controlled form/page** + **the fetch POST + status branch**, with `ProtectedRoute` and `useCart()` wrapping the private pages.\n\nThe folder structure that produces these screens:\n\n```text\napp/\n├── dashboard/page.tsx     ← CreateProductForm → POST /products\n├── cart/page.tsx          ← \"use client\" + ProtectedRoute → useCart() table\n└── checkout/page.tsx      ← \"use client\" + ProtectedRoute → POST /orders\ncomponents/CreateProductForm.tsx\ncontext/CartContext.tsx     ← CartProvider + useCart()\ncomponents/ProtectedRoute.tsx\n```\n\nThe three screens the user moves through:\n\n```text\nCREATE PRODUCT (/dashboard)     CART (/cart)                       CHECKOUT (/checkout)\n┌─────────────────────────┐     ┌──────────────────────────────┐   ┌───────────────────────────────┐\n│ New product            x│     │ RevoShop  Products  John (2) │   │ RevoShop  Products  John      │\n│ Name  [ Laptop Stand   ]│     │ My cart                      │   │ Order summary                 │\n│ Price [ 250000         ]│     │ Product      Price    Sub    │   │ Laptop Stand x 1   Rp 250.000 │\n│ Stock [ 10             ]│     │ Laptop Stand 250.000  250 [x]│   │ Mouse x 2          Rp 300.000 │\n│ Categ [ Accessories    ]│     │ Mouse        150.000  300 [x]│   │ ───────────────────────────── │\n│ [Cancel]   [Add product]│     │ Total            Rp 550.000  │   │ Total              Rp 550.000 │\n│ > Product created       │     │ [ Proceed to Checkout ]      │   │ [ Confirm Order ]             │\n└─────────────────────────┘     └──────────────────────────────┘   │ > Order placed! Redirecting...│\n                                                                   └───────────────────────────────┘\n```\n\nNotice the symmetry: the dashboard form and the checkout button run the **identical POST pattern** (`method: 'POST'`, JSON header, stringified body, branch on status). `/cart` and `/checkout` are both `\"use client\"` pages wrapped in `ProtectedRoute` and reading one shared cart through `useCart()`. Learn the pattern once; every write in the app is a copy of it.",
+      "codeSnippets": [
+        {
+          "code": "// components/CreateProductForm.tsx — controlled form + POST /products\n'use client';\nimport { useState } from 'react';\n\nexport function CreateProductForm() {\n  const [name, setName] = useState('');\n  const [price, setPrice] = useState('');\n  const [stock, setStock] = useState('');\n  const [category, setCategory] = useState('');\n  const [formError, setFormError] = useState('');\n  const [success, setSuccess] = useState('');\n\n  async function handleSubmit(e) {\n    e.preventDefault();\n    setFormError(''); setSuccess('');\n    if (!name || !price || !stock || !category) {\n      setFormError('All fields are required');   // client-side check first\n      return;\n    }\n    const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n    const res = await fetch(base + '/products', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ name, price: Number(price), stock: Number(stock), category }),\n    });\n    if (res.status === 201) {\n      setName(''); setPrice(''); setStock(''); setCategory('');\n      setSuccess('Product created successfully');\n    } else if (res.status === 400) {\n      const data = await res.json();\n      setFormError(data.error);\n    } else {\n      setFormError('Something went wrong. Please try again.');\n    }\n  }\n  // ...inputs bound to value/onChange, plus {formError} and {success}...\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "CreateProductForm, full POST flow"
+        },
+        {
+          "code": "// app/checkout/page.tsx — protected page that POSTs the order\n'use client';\nimport { ProtectedRoute } from '@/components/ProtectedRoute';\nimport { useCart } from '@/context/CartContext';\nimport { useState } from 'react';\n\nfunction Checkout() {\n  const { items, total } = useCart();\n  const [placed, setPlaced] = useState(false);\n\n  async function handleConfirm() {\n    const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n    const res = await fetch(base + '/orders', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ items, total }),\n    });\n    if (res.status === 201) setPlaced(true);\n  }\n\n  return (\n    <div>\n      {items.map((it) => (\n        <div key={it.id}>{it.name} x {it.quantity}</div>\n      ))}\n      <strong>Total: Rp {total.toLocaleString('id-ID')}</strong>\n      <button onClick={handleConfirm}>Confirm Order</button>\n      {placed && <p>Order placed! Redirecting to /orders...</p>}\n    </div>\n  );\n}\n\nexport default function CheckoutPage() {\n  return <ProtectedRoute><Checkout /></ProtectedRoute>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "app/checkout/page.tsx, guarded POST /orders"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Forms, Cart & Protected Pages",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Forms, Cart & Protected Pages",
+      "description": "Check your understanding of the full POST flow, useCart() global state, derived totals, and ProtectedRoute.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Where should form validation happen, per this lecture?",
+          "codeSnippet": {
+            "code": "// client:\nif (!name) { setFormError('Name is required'); return; }\n// server (Flask):\nif not data.get('name'): return jsonify({'error': 'Name is required'}), 400",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Client only, it is faster",
+            "Server only, the client can be bypassed",
+            "Both, client for instant UX, server for real safety",
+            "Neither, the database handles it"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Both: the client validates for speed and feedback, but only the server can actually protect the database since the client can be bypassed.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This cart page crashes with \"useCart is not a function / returns null\". What is the likely cause?",
+          "codeSnippet": {
+            "code": "export default function CartPage() {\n  const { items } = useCart();\n  return <Table items={items} />;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "items must be a string",
+            "The app is not wrapped in <CartProvider>, so the context value is null",
+            "useCart can only be called once per app",
+            "Table cannot receive props"
+          ],
+          "correctAnswer": 1,
+          "explanation": "useCart() reads CartContext, which only has a value under <CartProvider>. Without the provider wrapping the app, the context is null.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Complete the derived total for the cart.",
+          "codeSnippet": {
+            "code": "const total = items.reduce(\n  (sum, it) => sum + ______,\n  0\n);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "it.price",
+            "it.price * it.quantity",
+            "it.quantity",
+            "sum * it.price"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Each line contributes price × quantity (its subtotal); reduce sums those subtotals into the total.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which status code should reset the form and show a success message?",
+          "codeSnippet": {
+            "code": "if (res.status === ______) {\n  resetForm();\n  setSuccess('Product created successfully');\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the status"
+          },
+          "options": [
+            "200",
+            "201",
+            "400",
+            "500"
+          ],
+          "correctAnswer": 1,
+          "explanation": "201 Created is the conventional success status for a POST that created a new resource, reset and confirm on 201.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "This ProtectedRoute flashes the private page for a moment before redirecting. What fixes it?",
+          "codeSnippet": {
+            "code": "export function ProtectedRoute({ children }) {\n  const { user } = useAuth();\n  const router = useRouter();\n  useEffect(() => { if (!user) router.push('/login'); }, [user]);\n  return <>{children}</>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the fix"
+          },
+          "options": [
+            "Remove the useEffect",
+            "Add: if (!user) return null; before returning children",
+            "Render children twice",
+            "Move useAuth into useEffect"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Returning null while there is no user prevents the private content from flashing on screen before the redirect completes.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "The cart has one item: { price: 150000, quantity: 2 }. What does the Proceed button do after removeFromCart on that item?",
+          "codeSnippet": {
+            "code": "<button disabled={items.length === 0}>\n  Proceed to Checkout\n</button>",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Stays enabled",
+            "Becomes disabled because the cart is now empty (length 0)",
+            "Disappears",
+            "Throws an error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Removing the only item makes items.length === 0, so disabled becomes true and the Proceed to Checkout button greys out.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build CreateCategoryForm (POST /categories)",
+    "order": 12,
+    "content": {
+      "problemStatement": "Build a `CreateCategoryForm` following the **exact same pattern** as the `CreateProductForm` from Hands-On 1, just simpler, with a single field. It is a controlled form with one input (the category name), client-side validation, and a POST to `/categories` that handles the response by status.\n\nA `mockPostCategory(body)` helper stands in for `POST /categories`: a blank name returns **400** with `{ error }`, a name of \"fail\" returns a simulated **500**, anything else returns **201**. Wire the controlled input, the validation, and the submit handler so the form behaves like the target wireframe.",
+      "requirements": [
+        "The name input is controlled: value={name} and onChange updates state",
+        "Client-side validation: if the trimmed name is empty, show \"Category name is required\" and do NOT make the request",
+        "The Add button is disabled while the name is empty (and while submitting)",
+        "handleSubmit calls e.preventDefault() then POSTs with method \"POST\", a Content-Type: application/json header, and a JSON.stringify body (mocked here via mockPostCategory)",
+        "On 201: clear the input and show \"Category created successfully\"",
+        "On 400: parse { error } with await res.json() and show it as a form-level message",
+        "On 500 (or anything else): show a generic error toast",
+        "Use Tailwind so the card resembles the target wireframe"
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Simulates POST http://localhost:5000/categories on the Flask API.\n// Real call:\n//   await fetch(base + '/categories', {\n//     method: 'POST',\n//     headers: { 'Content-Type': 'application/json' },\n//     body: JSON.stringify({ name }),\n//   });\nfunction mockPostCategory(body) {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      if (!body.name || !body.name.trim()) {\n        resolve({ ok: false, status: 400, json: () => Promise.resolve({ error: 'Category name is required' }) });\n      } else if (body.name.trim() === 'fail') {\n        resolve({ ok: false, status: 500, json: () => Promise.resolve(null) });\n      } else {\n        resolve({ ok: true, status: 201, json: () => Promise.resolve({ id: 9, name: body.name }) });\n      }\n    }, 500);\n  });\n}\n\nexport default function App() {\n  const [name, setName] = useState('');\n  const [formError, setFormError] = useState('');\n  const [success, setSuccess] = useState('');\n  const [toast, setToast] = useState('');\n  const [submitting, setSubmitting] = useState(false);\n\n  async function handleSubmit(e) {\n    e.preventDefault();\n    setFormError(''); setSuccess(''); setToast('');\n\n    // TODO 1: client-side validation — if name.trim() is empty,\n    //         setFormError('Category name is required') and return early.\n\n    setSubmitting(true);\n    // TODO 2: const res = await mockPostCategory({ name });\n    // TODO 3: branch on res.status:\n    // 201 setName(''); setSuccess('Category created successfully')\n    // 400 const data = await res.json(); setFormError(data.error)\n    // else setToast('Something went wrong. Please try again.')\n    setSubmitting(false);\n  }\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <form onSubmit={handleSubmit} className=\"max-w-sm bg-white border rounded-lg p-5 shadow-sm\">\n        <div className=\"flex justify-between items-center mb-3\">\n          <h2 className=\"font-semibold\">New category</h2>\n          <span className=\"text-gray-400\">x</span>\n        </div>\n\n        <label className=\"text-sm\">Category name</label>\n        {/* TODO 4: make this input controlled (value + onChange) */}\n        <input className=\"w-full border rounded px-3 py-2 mb-1\" placeholder=\"Enter category name\" />\n\n        {formError && <p className=\"text-sm text-red-600 mb-2\">{formError}</p>}\n\n        <div className=\"flex gap-2 mt-2\">\n          <button type=\"button\" onClick={() => setName('')} className=\"px-4 py-2 border rounded\">Cancel</button>\n          {/* TODO 5: disable Add when name is empty or submitting */}\n          <button type=\"submit\" className=\"px-4 py-2 bg-gray-900 text-white rounded disabled:opacity-50\">\n            {submitting ? 'Saving…' : 'Add'}\n          </button>\n        </div>\n\n        {success && <p className=\"mt-3 text-sm bg-green-50 text-green-700 border border-green-200 rounded px-3 py-2\">&#10003; {success}</p>}\n      </form>\n\n      {toast && (\n        <div className=\"fixed bottom-4 right-4 bg-red-600 text-white text-sm px-4 py-2 rounded shadow\">\n          {toast}\n        </div>\n      )}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Controlled input: <input value={name} onChange={(e) => setName(e.target.value)} ... />",
+        "Validation: if (!name.trim()) { setFormError(\"Category name is required\"); return; }, before setSubmitting.",
+        "Disable Add: disabled={!name.trim() || submitting} on the submit button.",
+        "Status branch: copy the 201 / 400 / 500 structure straight from Hands-On 1, only the field count differs.",
+        "Test 400 by submitting blank (validation catches it first), 500 by typing \"fail\", 201 with any other name."
+      ],
+      "expectedOutput": "The CreateCategoryForm — empty input shows the validation message and a disabled Add button:\n\n┌──────────────────────────────────────────────┐\n│ New category                             x   │  < CreateCategoryForm\n│ Category name                                │\n│ [ Enter category name                    ]   │  < controlled input\n│ Category name is required                    │  < validation (red)\n│ [ Cancel ]            [ Add ]  (disabled)    │  < disabled when empty\n└──────────────────────────────────────────────┘\n\nAfter typing a valid name and submitting (201):\n\n┌──────────────────────────────────────────────┐\n│ New category                             x   │\n│ Category name                                │\n│ [                                        ]   │  < cleared on success\n│ [ Cancel ]            [ Add ]                │\n│ > Category created successfully              │  < shown on 201\n└──────────────────────────────────────────────┘\n\nChecklist:\n- The name input is controlled (typing updates state)\n- An empty name shows \"Category name is required\" and blocks the request\n- The Add button is disabled while the name is empty\n- A valid submit clears the input and shows \"Category created successfully\" (201)\n- Typing \"fail\" shows the generic 500 error toast\n- The POST uses the same method/headers/JSON.stringify pattern as CreateProductForm"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You connected RevoShop to the backend the other way around, writing data, not just reading it. A controlled form now POSTs with the canonical fetch shape (method, Content-Type header, JSON.stringify body) and reacts to each status: reset on 201, a form-level message from the { error } body on 400, a generic toast on 500. The cart and checkout pages are \"use client\" pages wrapped in ProtectedRoute, sharing one cart through useCart() and deriving their totals. That same POST pattern built a second form. CreateCategoryForm, in minutes. Next you will layer real authentication on top of these protected routes.",
+      "reviewQuestions": [
+        "What three things does the fetch options object need to POST JSON, and what does each one do?",
+        "Why must the body be JSON.stringify(...) and not the raw object?",
+        "Why does a missing Content-Type header make Flask 400 even on valid data?",
+        "How do you handle 201 vs 400 vs 500 differently, and why is a 400 message placed by the form while a 500 is a toast?",
+        "In which status branch do you call await res.json(), and why not in the others?",
+        "Why is the cart stored in Context with useCart() instead of useState inside each page?",
+        "Why is the cart total derived on each render instead of stored in its own state?",
+        "What does ProtectedRoute do, why must it be a Client Component, and why is it not real security?",
+        "Why does ProtectedRoute return null while redirecting?",
+        "How is CreateCategoryForm the same pattern as CreateProductForm?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add per-field validation to CreateProductForm (price must be a positive number) before the POST.",
+        "**Exercise 2:** Show a loading spinner inside the Add button while the POST is in flight.",
+        "**Exercise 3:** Add an addToCart button on a product card that pushes into useCart() and updates the header badge count.",
+        "**Exercise 4:** After a successful checkout 201, actually navigate with router.push(\"/orders\").",
+        "**Exercise 5:** Give CreateCategoryForm a duplicate check that shows the Flask 409 { error } as a form-level message."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add an Authorization: Bearer <token> header to every POST and have ProtectedRoute read the token from context.",
+        "**Challenge 2:** Build a quantity stepper in the cart (+/-) that updates useCart() and re-derives the total live.",
+        "**Challenge 3:** Make the toast auto-dismiss after 3 seconds with setTimeout and clean it up on unmount."
+      ],
+      "explorationQuestions": [
+        "When would you use optimistic UI (update the cart before the server confirms) and how would you roll back on failure?",
+        "How would a real auth flow persist the user across refreshes (cookies vs localStorage) and what are the trade-offs?",
+        "How could you extract the POST + status-branch logic into a reusable apiPost() helper used by every form?"
+      ],
+      "keyPoints": [
+        "**fetch POST shape:** method: \"POST\", headers: { \"Content-Type\": \"application/json\" }, body: JSON.stringify(data), identical for every form.",
+        "**Stringify the body:** body must be a string; passing a raw object sends \"[object Object]\" and the server sees nothing.",
+        "**Content-Type matters:** without \"application/json\", Flask request.get_json() returns None and the route 400s on valid data.",
+        "**Convert inputs:** inputs are strings, use Number(price) when the API expects a number.",
+        "**preventDefault first:** every React submit handler starts with e.preventDefault() to stop the page reload, and is async to await fetch.",
+        "**Branch on status:** 201 -> reset + success; 400 -> parse { error } and show by the form; 500 -> generic toast.",
+        "**await res.json() only on 400:** the error body lives there; 201/500 bodies may be empty and parsing them can throw.",
+        "**Global cart via Context:** useCart() shares one cart across /cart and /checkout instead of separate useState per page.",
+        "**Derive, do not store:** subtotal = price × quantity and total = sum of subtotals are computed on render, never kept in state.",
+        "**ProtectedRoute:** a \"use client\" wrapper that redirects to /login when there is no user and returns null while redirecting to avoid a flash.",
+        "**Client guard is UX only:** the backend must still verify the token on every request. ProtectedRoute is not real security.",
+        "**Same pattern, new form:** CreateCategoryForm reuses the controlled-input + validation + POST flow with a single field."
+      ]
+    }
+  }
+]

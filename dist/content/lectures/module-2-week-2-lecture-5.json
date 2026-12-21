@@ -1,0 +1,579 @@
+[
+  {
+    "id": "module-2-week-2-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Two Tables, One Question",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B] -> [Part 2C]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------------------|-------------------------------|\n| 20 min | Part 1A: JOIN Types — INNER, LEFT, RIGHT (Theory) | Lecture + live pgAdmin demo |\n| 25 min | Part 1B: Hands-On 1 — Running JOINs | Guided coding in pgAdmin |\n| 10 min | Break | — |\n| 20 min | Part 2A: Aggregation with JOINs + Subqueries | Lecture |\n| 25 min | Part 2B: Exercise — 5 Business Questions | Independent practice (no AI) |\n| 10 min | Part 2C: Hands-On 2 — Subqueries (with AI) | Guided + AI-assisted |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Scenario\n\nOpen pgAdmin, connect to **revoshop_db**, and run these two queries separately in the Query Tool:\n\n```sql\n-- Query 1: Show all orders\nSELECT id, user_id, total_price, status\nFROM orders;\n```\n\n| id | user_id | total_price | status |\n|----|---------|-------------|-----------|\n| 1 | 1 | 80.00 | completed |\n| 2 | 2 | 55.00 | pending |\n\n```sql\n-- Query 2: Show all users\nSELECT id, name, email\nFROM users;\n```\n\n| id | name | email |\n|----|-------|-------------------|\n| 1 | Alice | alice@example.com |\n| 2 | Bob | bob@example.com |\n\n**Discussion (5 min):**\nLook at the orders result, `user_id` tells you *who* placed the order, but you only see a number. To produce a report like this:\n\n| order_id | customer_name | total_price | status |\n|----------|---------------|-------------|-----------|\n| 1 | Alice | 80.00 | completed |\n| 2 | Bob | 55.00 | pending |\n\n...you need to *combine* both tables in a single query. How would you do that?\n\n> This is exactly what **JOIN** solves. Today you'll write queries that cross table boundaries and answer real business questions.\n\n---\n\n## Setup: Extend the Dataset\n\nBefore the exercises, extend revoshop_db with more data. Run this in pgAdmin:\n\n```sql\n-- 3 more users (skip any that already exist)\nINSERT INTO users (name, email) VALUES\n  ('Carol', 'carol@example.com'),\n  ('Dave',  'dave@example.com'),\n  ('Eve',   'eve@example.com');\n\n-- 3 more products — product id=6 (Docker Essentials) will never be ordered\nINSERT INTO products (name, price, stock, category_id) VALUES\n  ('JavaScript Fundamentals', 40.00, 60, 2),\n  ('PostgreSQL Deep Dive',    60.00, 30, 1),\n  ('Docker Essentials',       50.00, 45, 3);\n\n-- More orders: Carol×3, Eve×1, Alice×1 extra\nINSERT INTO orders (user_id, total_price, status) VALUES\n  (3,  40.00, 'completed'),   -- Carol: order 3\n  (3, 105.00, 'pending'),     -- Carol: order 4\n  (3,  60.00, 'completed'),   -- Carol: order 5\n  (5,  45.00, 'completed'),   -- Eve:   order 6\n  (1,  35.00, 'completed');   -- Alice: order 7\n\n-- Matching order_items (Docker Essentials intentionally never ordered)\nINSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES\n  (3, 4, 1,  40.00),  -- Carol order 3:  JavaScript Fundamentals\n  (4, 1, 1,  45.00),  -- Carol order 4:  Python Crash Course\n  (4, 5, 1,  60.00),  -- Carol order 4:  PostgreSQL Deep Dive\n  (5, 5, 1,  60.00),  -- Carol order 5:  PostgreSQL Deep Dive\n  (6, 1, 1,  45.00),  -- Eve   order 6:  Python Crash Course\n  (7, 2, 1,  35.00);  -- Alice order 7:  SQL Mastery Guide\n```\n\n**Careful:** If Carol, Dave, or Eve already exist from a previous exercise, skip those rows to avoid the UNIQUE constraint error on email.\n\nAfter setup, the dataset is:\n- **5 users:** Alice (2 orders), Bob (1 order), Carol (3 orders), Dave (0 orders), Eve (1 order)\n- **6 products:** including *Docker Essentials* which is never ordered\n- **7 orders** · **9 order_items** across the 5 users\n\n---\n\n## Recap from Lecture 4\n\n- Foreign keys enforce referential integrity between tables\n- revoshop_db has 5 tables: `categories`, `users`, `products`, `orders`, `order_items`\n- `orders.user_id` -> `users.id`; `order_items` -> both `orders` and `products`\n- Today we finally query *across* those FK connections using **JOIN**",
+      "learningObjectives": [
+        "Write an INNER JOIN to combine rows from two related tables using a foreign key",
+        "Distinguish INNER JOIN, LEFT JOIN, and RIGHT JOIN by predicting which rows appear",
+        "Apply LEFT JOIN to find rows with no match in another table",
+        "Combine JOIN with COUNT and GROUP BY to produce aggregated business reports",
+        "Write a subquery in a WHERE clause to filter using the result of another SELECT",
+        "Write a subquery in a FROM clause as a derived (temporary) table"
+      ],
+      "context": "Every business report that reads meaningful data, \"orders by customer\", \"revenue per category\", \"users who have never purchased\", requires combining multiple tables. JOIN is the SQL tool that crosses those boundaries, and subqueries let you nest one question inside another for multi-step analysis.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "INNER JOIN: Only Rows That Match",
+    "order": 2,
+    "content": {
+      "text": "## What Is a JOIN?\n\nA **JOIN** combines rows from two or more tables based on a related column, typically a foreign key matched against the primary key it references. Instead of running two separate queries and mentally connecting dots, you get a single result set that spans multiple tables.\n\n---\n\n## INNER JOIN Syntax\n\n```sql\nSELECT column_list\nFROM table_a\nINNER JOIN table_b ON table_a.fk_column = table_b.pk_column;\n```\n\nThe `ON` clause specifies *how* the two tables connect. PostgreSQL evaluates every row pair and keeps only those where the condition is TRUE.\n\n---\n\n## How INNER JOIN Filters Rows\n\n```\norders                       users\n───────────────              ────────────────\nid  user_id                  id   name\n 1   → 1      ═══════════    1   Alice   ✓ included\n 2   → 2      ═══════════    2   Bob     ✓ included\n 3   → 3      ═══════════    3   Carol   ✓ included\n 4   → 3                     4   Dave    ✗ excluded (no orders)\n                             5   Eve     ✓ included (has order 6 + 7)\n```\n\n**Key rule:** INNER JOIN returns a row only when the ON condition matches on *both* sides. Dave (no orders) is excluded entirely.\n\n---\n\n## Example: Orders with Customer Names\n\n```sql\nSELECT\n  o.id          AS order_id,\n  u.name        AS customer_name,\n  o.total_price,\n  o.status\nFROM orders o\nINNER JOIN users u ON o.user_id = u.id;\n```\n\nResult, 7 rows (one per order; Dave excluded):\n\n| order_id | customer_name | total_price | status |\n|----------|---------------|-------------|-----------|\n| 1 | Alice | 80.00 | completed |\n| 2 | Bob | 55.00 | pending |\n| 3 | Carol | 40.00 | completed |\n| 4 | Carol | 105.00 | pending |\n| 5 | Carol | 60.00 | completed |\n| 6 | Eve | 45.00 | completed |\n| 7 | Alice | 35.00 | completed |\n\n---\n\n## Table Aliases\n\nTyping the full table name before every column gets verbose. Use short **aliases**:\n\n```sql\nFROM orders o          -- 'o' is the alias for orders\nINNER JOIN users u     -- 'u' is the alias for users\n```\n\nThe `AS` keyword is optional for table aliases: `FROM orders AS o` and `FROM orders o` are identical.\n\n---\n\n## Filtering After a JOIN\n\nChain `WHERE` after all JOIN clauses:\n\n```sql\n-- Only completed orders, with customer names\nSELECT o.id, u.name, o.total_price\nFROM orders o\nINNER JOIN users u ON o.user_id = u.id\nWHERE o.status = 'completed';\n```\n\n**Column qualification is required when both tables share a column name.** Both `orders` and `users` have an `id` column. Always write `o.id` or `u.id` (never a bare `id`) to avoid an *\"ambiguous column\"* error.",
+      "codeSnippets": [
+        {
+          "code": "-- INNER JOIN: orders with customer names\nSELECT\n  o.id          AS order_id,\n  u.name        AS customer_name,\n  o.total_price,\n  o.status\nFROM orders o\nINNER JOIN users u ON o.user_id = u.id;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "INNER JOIN, orders + users"
+        },
+        {
+          "code": "-- With WHERE: only completed orders\nSELECT o.id, u.name, o.total_price\nFROM orders o\nINNER JOIN users u ON o.user_id = u.id\nWHERE o.status = 'completed';",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "INNER JOIN + WHERE filter"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "LEFT JOIN & RIGHT JOIN: Including Non-Matching Rows",
+    "order": 3,
+    "content": {
+      "text": "## The Problem with INNER JOIN\n\nINNER JOIN is great when you only want *matched* rows. But sometimes you need **all** rows from one table, even when the other table has no match.\n\n**Business scenario:** \"Show me all users and how many orders they have placed.\"\n- Dave has placed 0 orders.\n- An INNER JOIN would exclude Dave entirely, the report would be silently incomplete.\n- A LEFT JOIN keeps Dave and fills the missing order columns with `NULL`.\n\n---\n\n## LEFT JOIN\n\nA **LEFT JOIN** (also `LEFT OUTER JOIN`) returns:\n- **All rows** from the **left** table (before `JOIN`)\n- Matching rows from the right table\n- For unmatched left-table rows: right-table columns become `NULL`\n\n```\nusers (LEFT)             orders (RIGHT)\n────────────             ──────────────\nAlice  →  2 orders       both order rows included\nBob    →  1 order        order row included\nCarol  →  3 orders       all 3 order rows included\nDave   →  0 orders       NULL, NULL, NULL  ← kept with NULLs\nEve    →  1 order        order row included\n```\n\n### Syntax\n\n```sql\nSELECT u.name, o.id AS order_id, o.total_price\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id;\n```\n\nResult, 8 rows (Dave appears once with NULLs):\n\n| name | order_id | total_price |\n|-------|----------|-------------|\n| Alice | 1 | 80.00 |\n| Alice | 7 | 35.00 |\n| Bob | 2 | 55.00 |\n| Carol | 3 | 40.00 |\n| Carol | 4 | 105.00 |\n| Carol | 5 | 60.00 |\n| Dave | NULL | NULL |\n| Eve | 6 | 45.00 |\n\n---\n\n## Finding \"Missing\" Records: LEFT JOIN + IS NULL\n\nOne of the most useful SQL patterns: **find rows in table A with no match in table B**.\n\n```sql\n-- All products that have NEVER been ordered\nSELECT p.name AS product_name, p.price\nFROM products p\nLEFT JOIN order_items oi ON p.id = oi.product_id\nWHERE oi.product_id IS NULL;\n```\n\nWhy it works:\n1. LEFT JOIN keeps every product, even those absent from `order_items`\n2. For unordered products, `oi.product_id` is `NULL`\n3. `WHERE oi.product_id IS NULL` isolates exactly those products\n\nResult: **Docker Essentials**, the product intentionally never added to any order.\n\n---\n\n## RIGHT JOIN\n\nA **RIGHT JOIN** keeps all rows from the **right** table and fills the left-table columns with NULL when there is no match. It is the mirror image of LEFT JOIN.\n\n```sql\n-- Identical result to the LEFT JOIN above — just flipped table order\nSELECT u.name, o.id AS order_id\nFROM orders o\nRIGHT JOIN users u ON o.user_id = u.id;\n```\n\n**Note:** In practice, most developers use LEFT JOIN and control which table is \"dominant\" by choosing which table goes in `FROM`. RIGHT JOIN appears rarely in production code.\n\n---\n\n## Summary: Which JOIN Type?\n\n| Goal | JOIN type |\n|------|-----------|\n| Only rows that match in both tables | INNER JOIN |\n| All rows from left table + matches from right | LEFT JOIN |\n| All rows from right table + matches from left | RIGHT JOIN |\n| Rows in left table with NO match in right | LEFT JOIN + WHERE right_col IS NULL |\n\n**Silent data loss:** using INNER JOIN when you need LEFT JOIN causes rows to disappear without error. Always ask: \"Do I need rows that have *no* counterpart in the other table?\"",
+      "codeSnippets": [
+        {
+          "code": "-- LEFT JOIN: all users including Dave (0 orders)\nSELECT u.name, o.id AS order_id, o.total_price\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id;\n-- Dave appears with NULL for order_id and total_price",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "LEFT JOIN, all users + orders"
+        },
+        {
+          "code": "-- Products NEVER ordered (LEFT JOIN + IS NULL)\nSELECT p.name AS product_name, p.price\nFROM products p\nLEFT JOIN order_items oi ON p.id = oi.product_id\nWHERE oi.product_id IS NULL;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "LEFT JOIN + IS NULL, unordered products"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Joining Multiple Tables & Column Qualification",
+    "order": 4,
+    "content": {
+      "text": "## Chaining Multiple JOINs\n\nA single query can JOIN three, four, or more tables by chaining `JOIN` clauses. Each JOIN adds one more table to the running result.\n\n**Business question:** \"Show every order with the customer's name AND the name of every product in that order.\"\n\nThis touches four tables: `orders`, `users`, `order_items`, `products`.\n\n```sql\nSELECT\n  o.id            AS order_id,\n  u.name          AS customer,\n  p.name          AS product,\n  oi.quantity,\n  oi.unit_price\nFROM orders o\nINNER JOIN users        u  ON o.user_id      = u.id\nINNER JOIN order_items  oi ON o.id           = oi.order_id\nINNER JOIN products     p  ON oi.product_id  = p.id\nORDER BY o.id, p.name;\n```\n\nHow it chains (follow the FK path):\n1. Start with `orders` (alias `o`)\n2. JOIN `users` to get the customer name -> `o.user_id = u.id`\n3. JOIN `order_items` to get line items -> `o.id = oi.order_id`\n4. JOIN `products` to get the product name -> `oi.product_id = p.id`\n\nResult, 9 rows (one per order_item line):\n\n| order_id | customer | product | quantity | unit_price |\n|----------|----------|-------------------------|----------|------------|\n| 1 | Alice | Python Crash Course | 1 | 45.00 |\n| 1 | Alice | SQL Mastery Guide | 1 | 35.00 |\n| 2 | Bob | Flask in Action | 1 | 55.00 |\n| 3 | Carol | JavaScript Fundamentals | 1 | 40.00 |\n| 4 | Carol | PostgreSQL Deep Dive | 1 | 60.00 |\n| 4 | Carol | Python Crash Course | 1 | 45.00 |\n| 5 | Carol | PostgreSQL Deep Dive | 1 | 60.00 |\n| 6 | Eve | Python Crash Course | 1 | 45.00 |\n| 7 | Alice | SQL Mastery Guide | 1 | 35.00 |\n\n---\n\n## The ON Clause Must Reference the Linked Pair\n\nThe `ON` condition must reference one column from each table in the pair being joined.\n\n```sql\n-- ✅ Correct: links the two tables in this JOIN\nINNER JOIN order_items oi ON o.id = oi.order_id\n\n-- ❌ Wrong: comparing columns from unrelated tables\nINNER JOIN order_items oi ON u.id = oi.product_id\n```\n\nPostgreSQL may not raise an error for a wrong ON clause, it might silently return incorrect rows or a very large result. Always verify the row count after writing a new JOIN.\n\n---\n\n## Verify Row Counts After Each JOIN\n\n```sql\n-- How many orders?\nSELECT COUNT(*) FROM orders;   -- 7\n\n-- After JOIN with order_items: one row per LINE ITEM, not per order\nSELECT COUNT(*)\nFROM orders o\nINNER JOIN order_items oi ON o.id = oi.order_id;   -- 9\n\n-- A missing ON clause creates a Cartesian product\n-- 7 orders × 9 order_items = 63 rows — obvious sign of a bug\n```\n\n**Rule of thumb:** if the row count is unexpectedly large (especially equal to rowsA × rowsB), your ON clause is missing or wrong.\n\n---\n\n## Best Practices\n\n| Practice | Why |\n|----------|-----|\n| Alias every table (short names: u, o, p, oi) | Less typing, clearer queries |\n| Qualify every column with its alias (o.id, u.name) | Avoids \"ambiguous column\" errors |\n| Add JOINs one at a time; verify row counts | Catch wrong ON clauses early |\n| Follow the FK chain left to right | Easier to read and debug |",
+      "codeSnippets": [
+        {
+          "code": "-- 4-table chain: orders + users + order_items + products\nSELECT\n  o.id            AS order_id,\n  u.name          AS customer,\n  p.name          AS product,\n  oi.quantity,\n  oi.unit_price\nFROM orders o\nINNER JOIN users        u  ON o.user_id      = u.id\nINNER JOIN order_items  oi ON o.id           = oi.order_id\nINNER JOIN products     p  ON oi.product_id  = p.id\nORDER BY o.id, p.name;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Chained JOIN, 4 tables"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Running JOIN Queries in pgAdmin",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, you will run a series of JOIN queries against revoshop_db, observe the results, and compare what INNER JOIN vs LEFT JOIN includes or excludes. By the end you will have seen each type in action and understand which rows appear, and why.",
+      "guidanceSteps": [
+        "Step 1: Open pgAdmin, connect to revoshop_db, and open a new Query Tool tab.",
+        "Step 2: Run Query 1 (INNER JOIN). Count the rows, should be 7. Notice Dave is missing.",
+        "Step 3: Change INNER JOIN to LEFT JOIN in Query 1. Re-run. Observe that Dave now appears with NULL values, total rows is now 8.",
+        "Step 4: Run Query 2 (products never ordered). Confirm Docker Essentials is the only result.",
+        "Step 5: Run Query 3 (4-table chain). Sort by o.id and verify each product name matches the setup data.",
+        "Step 6: Instructor challenge, modify the 4-table JOIN to show only orders with status = 'completed'."
+      ],
+      "starterCode": "-- Query 1: INNER JOIN — orders with customer names\nSELECT\n  o.id          AS order_id,\n  u.name        AS customer_name,\n  o.total_price,\n  o.status\nFROM orders o\nINNER JOIN users u ON o.user_id = u.id;\n\n-- Change the line above to LEFT JOIN and re-run — observe Dave (NULL)\n\n\n-- Query 2: Products never ordered\nSELECT p.name AS product_name, p.price\nFROM products p\nLEFT JOIN order_items oi ON p.id = oi.product_id\nWHERE oi.product_id IS NULL;\n\n\n-- Query 3: 4-table chain\nSELECT\n  o.id            AS order_id,\n  u.name          AS customer,\n  p.name          AS product,\n  oi.quantity,\n  oi.unit_price\nFROM orders o\nINNER JOIN users        u  ON o.user_id      = u.id\nINNER JOIN order_items  oi ON o.id           = oi.order_id\nINNER JOIN products     p  ON oi.product_id  = p.id\nORDER BY o.id;",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If you see an \"ambiguous column\" error, both joined tables have a column of the same name, prefix with the alias (o.id, not just id).",
+        "INNER JOIN users+orders should return 7 rows (one per order). LEFT JOIN should return 8 rows (Dave adds one NULL row).",
+        "The 4-table chain returns 9 rows, one per order_item line, not one per order.",
+        "To add a WHERE filter after JOINs, place it after the last JOIN clause."
+      ],
+      "expectedOutput": "Query 1 INNER JOIN: 7 rows — Alice×2, Bob×1, Carol×3, Eve×1\nQuery 1 LEFT JOIN: 8 rows — same + Dave with NULL order_id\nQuery 2 (never ordered): 1 row — Docker Essentials, 50.00\nQuery 3 (4-table chain): 9 rows — one per line item"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: JOIN Fundamentals",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: JOIN Fundamentals",
+      "description": "Test your understanding of INNER JOIN, LEFT JOIN, and multi-table queries using the revoshop_db dataset (Alice=2 orders, Bob=1, Carol=3, Dave=0, Eve=1).",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "How many rows does this query return? (Alice has 2 orders, Bob 1, Carol 3, Eve 1, Dave 0)",
+          "codeSnippet": {
+            "code": "SELECT u.name, o.id AS order_id\nFROM users u\nINNER JOIN orders o ON u.id = o.user_id;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "5 rows (one per user)",
+            "7 rows (one per order)",
+            "8 rows (one per order + Dave with NULL)",
+            "4 rows (only users with multiple orders)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "INNER JOIN returns one row per matching pair. Alice matches 2 orders, Bob 1, Carol 3, Eve 1 = 7 rows total. Dave has no orders so he is excluded entirely. INNER JOIN never produces NULL rows.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "How many rows does this query return with the same dataset?",
+          "codeSnippet": {
+            "code": "SELECT u.name, o.id AS order_id\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "5 rows",
+            "7 rows",
+            "8 rows",
+            "9 rows"
+          ],
+          "correctAnswer": 2,
+          "explanation": "LEFT JOIN keeps all 5 users. Alice=2 rows, Bob=1, Carol=3, Eve=1, Dave=1 (with NULL order_id) = 8 rows total.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which keyword fills the blank to find products that have NEVER been ordered?",
+          "codeSnippet": {
+            "code": "SELECT p.name\nFROM products p\n_____ JOIN order_items oi ON p.id = oi.product_id\nWHERE oi.product_id IS NULL;",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "INNER",
+            "LEFT",
+            "RIGHT",
+            "CROSS"
+          ],
+          "correctAnswer": 1,
+          "explanation": "LEFT JOIN keeps all products even those not in order_items. The WHERE oi.product_id IS NULL then filters to only the products with no match, i.e., never ordered. INNER JOIN would drop those rows before the WHERE filter runs.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "What is wrong with this JOIN query?",
+          "codeSnippet": {
+            "code": "SELECT name, total_price\nFROM users\nINNER JOIN orders ON user_id = id;",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing wrong",
+            "Column references are ambiguous, both tables have an \"id\" column; qualify as u.id and o.user_id",
+            "INNER JOIN cannot be used with WHERE, use LEFT JOIN",
+            "ON clause should use LIKE not ="
+          ],
+          "correctAnswer": 1,
+          "explanation": "Both users and orders have an \"id\" column, so PostgreSQL cannot determine which table's \"id\" is meant. Fix: add table aliases and qualify columns. FROM users u INNER JOIN orders o ON o.user_id = u.id.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Dave (no orders) is missing from this report. What is the correct fix?",
+          "codeSnippet": {
+            "code": "-- Dave is missing from this result\nSELECT u.name, COUNT(o.id) AS order_count\nFROM users u\nINNER JOIN orders o ON u.id = o.user_id\nGROUP BY u.name;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Add WHERE o.id IS NULL after GROUP BY",
+            "Change INNER JOIN to LEFT JOIN",
+            "Add HAVING COUNT(o.id) >= 0",
+            "Remove the GROUP BY clause"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Changing to LEFT JOIN ensures all users are kept including Dave. COUNT(o.id) returns 0 for Dave because it counts non-NULL values of o.id, not an error, exactly what we want.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "code-output",
+          "question": "How many distinct tables does this query involve?",
+          "codeSnippet": {
+            "code": "SELECT o.id, u.name, p.name, oi.quantity\nFROM orders o\nINNER JOIN users        u  ON o.user_id     = u.id\nINNER JOIN order_items  oi ON o.id          = oi.order_id\nINNER JOIN products     p  ON oi.product_id = p.id;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "2 tables",
+            "3 tables",
+            "4 tables",
+            "5 tables"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The query chains 4 tables: orders (o), users (u), order_items (oi), and products (p). Each INNER JOIN clause adds one more table to the result set.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Aggregation with JOINs: COUNT, SUM & GROUP BY",
+    "order": 7,
+    "content": {
+      "text": "## Combining Aggregation and JOIN\n\nIn Lecture 3 you learned `GROUP BY` and aggregate functions (`COUNT`, `SUM`, `AVG`). Now combine them with `JOIN` to answer business questions that span multiple tables.\n\n---\n\n## Pattern: Count Rows in a Related Table\n\n**\"How many orders has each user placed?\"**\n\n```sql\nSELECT\n  u.name          AS customer,\n  COUNT(o.id)     AS order_count\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id\nGROUP BY u.id, u.name\nORDER BY order_count DESC;\n```\n\n| customer | order_count |\n|----------|-------------|\n| Carol | 3 |\n| Alice | 2 |\n| Bob | 1 |\n| Eve | 1 |\n| Dave | 0 |\n\n**Why LEFT JOIN?** To include Dave with 0 orders. INNER JOIN would drop him.\n\n**Why COUNT(o.id) and not COUNT(*)?** COUNT(column) counts non-NULL values. For Dave, `o.id` is NULL after the LEFT JOIN, so COUNT(o.id) = 0. COUNT(*) would count the NULL row and return 1, incorrect.\n\n**Why GROUP BY u.id, u.name?** Grouping by the primary key is safer than grouping by name alone. If two users ever share a name, grouping by name merges them incorrectly.\n\n---\n\n## Pattern: Sum Values Across Tables\n\n**\"What is the total revenue per category?\"**\n\n```sql\nSELECT\n  c.name                            AS category,\n  SUM(oi.quantity * oi.unit_price)  AS total_revenue\nFROM categories c\nINNER JOIN products    p  ON p.category_id  = c.id\nINNER JOIN order_items oi ON oi.product_id  = p.id\nGROUP BY c.id, c.name\nORDER BY total_revenue DESC;\n```\n\nThis chains 3 tables: `categories → products → order_items`. The SUM is computed after all rows are joined and grouped.\n\n---\n\n## Filtering Groups with HAVING\n\n`HAVING` filters *groups*, unlike `WHERE` which filters *individual rows* before grouping.\n\n```sql\n-- Users who placed MORE than 1 order\nSELECT u.name, COUNT(o.id) AS order_count\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id\nGROUP BY u.id, u.name\nHAVING COUNT(o.id) > 1;\n```\n\nResult: Alice (2), Carol (3). Bob, Eve, and Dave do not satisfy > 1.\n\n---\n\n## Execution Order: FROM WHERE GROUP BY HAVING SELECT\n\n```\nFROM + JOIN  →  WHERE  →  GROUP BY  →  HAVING  →  SELECT  →  ORDER BY\n```\n\n**Common mistake:** using a SELECT alias inside HAVING:\n```sql\n-- ❌ Fails — \"order_count\" is defined in SELECT, not yet available in HAVING\nHAVING order_count > 1\n\n-- ✅ Correct — repeat the aggregate expression\nHAVING COUNT(o.id) > 1\n```",
+      "codeSnippets": [
+        {
+          "code": "-- Orders per user — including users with 0 orders\nSELECT\n  u.name        AS customer,\n  COUNT(o.id)   AS order_count\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id\nGROUP BY u.id, u.name\nORDER BY order_count DESC;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "COUNT with LEFT JOIN, includes 0"
+        },
+        {
+          "code": "-- Users with more than 1 order (HAVING filter)\nSELECT u.name, COUNT(o.id) AS order_count\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id\nGROUP BY u.id, u.name\nHAVING COUNT(o.id) > 1\nORDER BY order_count DESC;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "HAVING after GROUP BY + JOIN"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Introduction to Subqueries: Queries Inside Queries",
+    "order": 8,
+    "content": {
+      "text": "## What Is a Subquery?\n\nA **subquery** (also called a *nested query* or *inner query*) is a `SELECT` statement inside another SQL statement. The outer query uses the inner query's result.\n\nThink of it like a variable in programming, you compute something first, then reference that result:\n\n```\nOuter query: SELECT ... FROM ... WHERE id IN (   ← uses the list below\n  Inner query: SELECT user_id FROM orders ...     ← runs first, produces a list\n)\n```\n\n---\n\n## Type 1: Subquery in WHERE (with IN / NOT IN)\n\nUsed to filter rows based on a condition that requires its own query.\n\n**\"Find all users who have placed at least one order.\"**\n\n```sql\nSELECT name, email\nFROM users\nWHERE id IN (\n  SELECT DISTINCT user_id\n  FROM orders\n);\n```\n\nThe inner query runs first and produces a list of user_ids that appear in orders. The outer query keeps only users whose id is in that list.\n\nResult: Alice, Bob, Carol, Eve. (Dave excluded, no orders.)\n\n---\n\n**\"Find users who have NEVER ordered.\"**, use NOT IN:\n\n```sql\nSELECT name\nFROM users\nWHERE id NOT IN (\n  SELECT DISTINCT user_id FROM orders\n);\n-- Result: Dave\n```\n\n---\n\n## Common Operators with WHERE Subqueries\n\n| Operator | Use |\n|----------|-----|\n| `IN` | Match any value returned by the subquery |\n| `NOT IN` | Exclude all values returned by the subquery |\n| `= (subquery)` | Only when the subquery returns exactly 1 row/value |\n| `EXISTS (subquery)` | True if the subquery returns any rows at all |\n\n**A subquery used with IN must return exactly one column.** If you accidentally select two columns, PostgreSQL raises an error: *\"subquery must return only one column\"*.\n\n---\n\n## Type 2: Subquery in FROM (Derived Table)\n\nA subquery in the `FROM` clause creates a **temporary result set** (called a *derived table*) that the outer query treats like a regular table.\n\n**\"Show users and their order counts, but only those with 2 or more orders.\"**\n\n```sql\nSELECT u.name, counts.order_count\nFROM users u\nINNER JOIN (\n  SELECT user_id, COUNT(*) AS order_count\n  FROM orders\n  GROUP BY user_id\n) AS counts ON u.id = counts.user_id\nWHERE counts.order_count >= 2;\n```\n\nHow it works:\n1. The inner SELECT groups orders and counts per user -> produces a mini-table named `counts`\n2. The outer query JOINs `users` to `counts`\n3. WHERE filters to users with >= 2 orders\n\nResult: Alice (2), Carol (3).\n\n**Derived tables must have an alias.** Without `AS counts`, PostgreSQL raises: *\"subquery in FROM must have an alias\"*.\n\n---\n\n## Subquery vs JOIN + HAVING\n\nBoth can answer \"users with more than 1 order\":\n\n```sql\n-- Option A: subquery in WHERE\nSELECT name FROM users\nWHERE id IN (\n  SELECT user_id FROM orders\n  GROUP BY user_id\n  HAVING COUNT(*) > 1\n);\n\n-- Option B: JOIN + HAVING (from Step 7)\nSELECT u.name\nFROM users u\nINNER JOIN orders o ON u.id = o.user_id\nGROUP BY u.id, u.name\nHAVING COUNT(o.id) > 1;\n```\n\nBoth return Alice and Carol. Choose whichever reads more clearly to your team.",
+      "codeSnippets": [
+        {
+          "code": "-- Subquery in WHERE: users who placed at least one order\nSELECT name, email\nFROM users\nWHERE id IN (\n  SELECT DISTINCT user_id\n  FROM orders\n);",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Subquery in WHERE. IN"
+        },
+        {
+          "code": "-- Subquery in FROM (derived table): users with 2+ orders\nSELECT u.name, counts.order_count\nFROM users u\nINNER JOIN (\n  SELECT user_id, COUNT(*) AS order_count\n  FROM orders\n  GROUP BY user_id\n) AS counts ON u.id = counts.user_id\nWHERE counts.order_count >= 2;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Subquery in FROM, derived table"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Category Revenue Report",
+    "order": 9,
+    "content": {
+      "text": "## Business Scenario: Sales Analytics Dashboard\n\nThe revoshop team needs a dashboard report answering three questions at once:\n1. How many products does each category have?\n2. What is the total revenue generated by each category?\n3. Which categories have products that have never been ordered?\n\n---\n\n## The Full Query\n\n```sql\nSELECT\n  c.name                                          AS category,\n  COUNT(DISTINCT p.id)                            AS product_count,\n  COALESCE(SUM(oi.quantity * oi.unit_price), 0)  AS total_revenue\nFROM categories c\nLEFT JOIN products    p  ON p.category_id  = c.id\nLEFT JOIN order_items oi ON oi.product_id  = p.id\nGROUP BY c.id, c.name\nORDER BY total_revenue DESC;\n```\n\nExpected output:\n\n| category | product_count | total_revenue |\n|----------------|---------------|---------------|\n| Books | 3 | 325.00 |\n| Online Courses | 2 | 95.00 |\n| Software | 1 | 0.00 |\n\n---\n\n## Breaking Down the Query\n\n**LEFT JOIN products**, keeps categories even if they have no products (future-proofing).\n\n**LEFT JOIN order_items**, keeps products even if they have never been ordered. Docker Essentials (Software) generates 0 revenue but still appears.\n\n**COUNT(DISTINCT p.id)**, counts unique products per category. Without DISTINCT, joining with order_items would count a product once for each order_item row.\n\n**SUM(oi.quantity × oi.unit_price)**, total revenue from all line items. For categories with no sales, SUM returns NULL.\n\n**COALESCE(..., 0)**, converts NULL to 0 so the report shows a clean \"0.00\" instead of NULL.\n\n---\n\n## Revenue Verification\n\nBooks revenue breakdown:\n- Python Crash Course: 3 orders × 45.00 = 135.00\n- SQL Mastery Guide: 2 orders × 35.00 = 70.00\n- PostgreSQL Deep Dive: 2 orders × 60.00 = 120.00\n- **Books total: 325.00** yes\n\nOnline Courses revenue:\n- Flask in Action: 1 order × 55.00 = 55.00\n- JavaScript Fundamentals: 1 order × 40.00 = 40.00\n- **Online Courses total: 95.00** yes\n\n---\n\n## Extending with a Subquery\n\nAdd the best-selling product per category using a correlated subquery:\n\n```sql\nSELECT\n  c.name                                          AS category,\n  COALESCE(SUM(oi.quantity * oi.unit_price), 0)  AS total_revenue,\n  (\n    SELECT p2.name\n    FROM products p2\n    INNER JOIN order_items oi2 ON p2.id = oi2.product_id\n    WHERE p2.category_id = c.id\n    GROUP BY p2.id, p2.name\n    ORDER BY SUM(oi2.quantity) DESC\n    LIMIT 1\n  ) AS best_seller\nFROM categories c\nLEFT JOIN products    p  ON p.category_id  = c.id\nLEFT JOIN order_items oi ON oi.product_id  = p.id\nGROUP BY c.id, c.name\nORDER BY total_revenue DESC;\n```\n\nThe inner query references `c.id` from the outer query, this is called a **correlated subquery**. For each category row, the subquery finds the product with the most units sold.",
+      "codeSnippets": [
+        {
+          "code": "-- Category revenue report with LEFT JOIN + aggregation\nSELECT\n  c.name                                          AS category,\n  COUNT(DISTINCT p.id)                            AS product_count,\n  COALESCE(SUM(oi.quantity * oi.unit_price), 0)  AS total_revenue\nFROM categories c\nLEFT JOIN products    p  ON p.category_id  = c.id\nLEFT JOIN order_items oi ON oi.product_id  = p.id\nGROUP BY c.id, c.name\nORDER BY total_revenue DESC;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Revenue report, 3-table LEFT JOIN + aggregation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-10",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Advanced Queries Mastery",
+    "order": 10,
+    "content": {
+      "title": "End-of-Lecture Quiz: Advanced Queries Mastery",
+      "description": "Test your understanding of JOIN aggregation, subqueries in WHERE and FROM, and multi-table query design.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does COUNT(o.id) return for Dave (no orders) in this LEFT JOIN query?",
+          "codeSnippet": {
+            "code": "SELECT u.name, COUNT(o.id) AS order_count\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id\nGROUP BY u.id, u.name;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "NULL",
+            "0",
+            "1",
+            "Error, cannot COUNT a NULL column"
+          ],
+          "correctAnswer": 1,
+          "explanation": "COUNT(column) counts non-NULL values. For Dave, o.id is NULL (no matching orders), so COUNT(o.id) = 0. This is the correct way to count related rows. COUNT(*) would return 1 because it counts the row itself, not the value.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Which operator correctly completes this subquery to find users who have NEVER placed an order?",
+          "codeSnippet": {
+            "code": "SELECT name FROM users\nWHERE id _____ (\n  SELECT DISTINCT user_id FROM orders\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "= ANY",
+            "NOT IN",
+            "IN",
+            "EXISTS"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NOT IN excludes all user IDs that appear in the orders table. The result is Dave, the only user who never placed an order. IN would return the opposite (users who have ordered).",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "What is wrong with this subquery?",
+          "codeSnippet": {
+            "code": "SELECT name FROM users\nWHERE id IN (\n  SELECT user_id, total_price\n  FROM orders\n  WHERE status = 'completed'\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing wrong",
+            "Subquery returns two columns, a subquery used with IN must return exactly one column",
+            "Should use EXISTS instead of IN for completed orders",
+            "Missing DISTINCT in the subquery"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A subquery used with IN must return exactly one column. Here SELECT user_id, total_price returns two columns, which PostgreSQL rejects: \"ERROR: subquery must return only one column\". Fix: SELECT user_id FROM orders WHERE status = 'completed'.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "What does this subquery return? (Carol has 3 orders, Alice 2, Bob/Eve 1 each, Dave 0)",
+          "codeSnippet": {
+            "code": "SELECT name FROM users\nWHERE id IN (\n  SELECT user_id\n  FROM orders\n  GROUP BY user_id\n  HAVING COUNT(*) > 2\n);",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Alice and Carol",
+            "Only Carol",
+            "Alice, Carol, and Eve",
+            "All users except Dave"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The subquery keeps only user_ids with more than 2 orders. Carol has 3 (satisfies > 2). Alice has exactly 2, this does NOT satisfy > 2. Result: only Carol.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "What is missing from this derived table subquery?",
+          "codeSnippet": {
+            "code": "SELECT u.name, counts.total\nFROM users u\nINNER JOIN (\n  SELECT user_id, COUNT(*) AS total\n  FROM orders\n  GROUP BY user_id\n) ON u.id = user_id;",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the missing element"
+          },
+          "options": [
+            "A WHERE clause to filter the results",
+            "An alias after the closing parenthesis of the subquery",
+            "DISTINCT inside the subquery",
+            "A semicolon after the closing parenthesis"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Every derived table (subquery in FROM) must have an alias. Without it, PostgreSQL raises: \"ERROR: subquery in FROM must have an alias\". Fix: add AS counts after the closing ), then update ON u.id = counts.user_id.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Which query ensures ALL users appear in the spending report, including those who have never ordered?",
+          "codeSnippet": {
+            "code": "-- Query A\nSELECT u.name, SUM(o.total_price) AS total_spent\nFROM users u\nINNER JOIN orders o ON u.id = o.user_id\nGROUP BY u.name;\n\n-- Query B\nSELECT u.name, COALESCE(SUM(o.total_price), 0) AS total_spent\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id\nGROUP BY u.name;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Query A, a spending report should only show users who actually spent money",
+            "Query B. LEFT JOIN keeps all users; COALESCE converts NULL to 0 for Dave",
+            "Both return identical results",
+            "Neither, you need a subquery to compute SUM across tables"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Query B uses LEFT JOIN to keep all 5 users including Dave (0 orders). COALESCE(SUM(...), 0) converts the NULL sum for Dave into 0. Query A silently drops Dave because INNER JOIN excludes users with no orders.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-11",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Answer 5 Business Questions with JOIN",
+    "order": 11,
+    "content": {
+      "problemStatement": "The revoshop analytics team has sent you 5 SQL tasks. Each question requires JOIN, and some need COUNT, SUM, or GROUP BY. Work independently, no AI assistance.\n\n**Dataset reminder:**\n- users: Alice (2 orders), Bob (1 order), Carol (3 orders), Dave (0 orders), Eve (1 order)\n- products: 6 total. Docker Essentials has never been ordered\n- orders: 7 total · order_items: 9 total line items",
+      "requirements": [
+        "Q1. Show all orders with the name of the user who placed them. Columns: order_id, customer_name, total_price, status. Sort by order_id ascending.",
+        "Q2. List all products that have never been ordered. Show only product name and price.",
+        "Q3. Show each user and the number of orders they have placed. Include users with 0 orders. Columns: customer, order_count. Sort by order_count descending.",
+        "Q4. Show each order with the names of all products in that order. Columns: order_id, customer_name, product_name, quantity, unit_price. Sort by order_id.",
+        "Q5. Show the total amount spent by each user (sum of total_price across their orders). Include only users who have placed at least one order. Columns: customer, total_spent. Sort by total_spent descending.",
+        "Use the correct JOIN type for each question. INNER JOIN where all rows should match, LEFT JOIN where you need rows even without a counterpart.",
+        "Qualify every column with its table alias to avoid ambiguous column errors.",
+        "For Q3: verify Dave appears with order_count = 0."
+      ],
+      "starterCode": "-- Q1: All orders with the customer name\n-- Hint: JOIN orders and users; sort by order_id\nSELECT\n  -- YOUR CODE HERE\nFROM orders o\n-- YOUR JOIN HERE\n\n\n-- Q2: Products never ordered\n-- Hint: LEFT JOIN products with order_items, filter WHERE ... IS NULL\nSELECT\n  -- YOUR CODE HERE\nFROM products p\n-- YOUR JOIN AND WHERE HERE\n\n\n-- Q3: All users with order count (include 0)\n-- Hint: LEFT JOIN + GROUP BY + COUNT(o.id)\nSELECT\n  -- YOUR CODE HERE\nFROM users u\n-- YOUR JOIN, GROUP BY, ORDER BY HERE\n\n\n-- Q4: Each order with product details (4-table chain)\n-- Hint: orders users, orders order_items, order_items products\nSELECT\n  -- YOUR CODE HERE\nFROM orders o\n-- YOUR CHAIN OF JOINS HERE\n\n\n-- Q5: Total spent per user (only users who ordered)\n-- Hint: INNER JOIN + SUM(o.total_price) + GROUP BY + ORDER BY\nSELECT\n  -- YOUR CODE HERE\nFROM users u\n-- YOUR JOIN, GROUP BY, ORDER BY HERE",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Q1: Every order has a matching user (FK guarantees it) so INNER JOIN is fine. SELECT o.id, u.name, o.total_price, o.status ... ORDER BY o.id.",
+        "Q2: LEFT JOIN products p LEFT JOIN order_items oi ON p.id = oi.product_id; then WHERE oi.product_id IS NULL. Expected: 1 row. Docker Essentials.",
+        "Q3: Use LEFT JOIN (to keep Dave) + GROUP BY u.id, u.name + COUNT(o.id) AS order_count + ORDER BY order_count DESC.",
+        "Q4: Chain 4 JOINs, orders -> users (INNER JOIN ON o.user_id = u.id), orders -> order_items (INNER JOIN ON o.id = oi.order_id), order_items -> products (INNER JOIN ON oi.product_id = p.id).",
+        "Q5: INNER JOIN (only users with orders) + GROUP BY u.id, u.name + SUM(o.total_price) AS total_spent + ORDER BY total_spent DESC."
+      ],
+      "expectedOutput": "Q1: 7 rows — Alice×2, Bob×1, Carol×3, Eve×1 (order_id 1 through 7)\nQ2: 1 row — Docker Essentials | 50.00\nQ3: 5 rows — Carol:3, Alice:2, Bob:1, Eve:1, Dave:0\nQ4: 9 rows — one per order_item line (e.g. order 1 has 2 rows: Python Crash Course + SQL Mastery Guide)\nQ5: 4 rows — Carol:205.00, Alice:115.00, Bob:55.00, Eve:45.00"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 2 (with AI): Subqueries, Queries Inside Queries",
+    "order": 12,
+    "content": {
+      "instructions": "In this AI-assisted session you will write subqueries step by step. Use the AI to debug, explain, and extend your queries. The main challenge: find all users who have placed more than 3 orders, using a subquery, not HAVING.",
+      "guidanceSteps": [
+        "Step 1: Write and run the inner query alone. SELECT user_id, COUNT(*) AS order_count FROM orders GROUP BY user_id HAVING COUNT(*) > 3. Observe: with the current dataset no user has > 3 orders, so 0 rows. Try > 2 to confirm Carol appears.",
+        "Step 2: Wrap the inner query inside a WHERE IN clause: SELECT name FROM users WHERE id IN (...). Run and verify Carol is returned when using > 2.",
+        "Step 3: Ask the AI: \"Explain why the inner query runs first and what it returns.\" Compare the explanation to the Step 8 theory notes.",
+        "Step 4: Rewrite the same logic using a derived table: INNER JOIN (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id HAVING cnt > 2) AS counts ON u.id = counts.user_id.",
+        "Step 5 (Extension): Use a subquery to find the most expensive product in Carol's orders, hint: use WHERE oi.order_id IN (SELECT o.id FROM orders o INNER JOIN users u ... WHERE u.name = 'Carol')."
+      ],
+      "starterCode": "-- Step 1: Inner query standalone — which user_ids have > 3 orders?\nSELECT user_id, COUNT(*) AS order_count\nFROM orders\nGROUP BY user_id\nHAVING COUNT(*) > 3;\n-- Tip: change to > 2 to see Carol (3 orders)\n\n\n-- Step 2: Wrap as a subquery in WHERE\nSELECT name, email\nFROM users\nWHERE id IN (\n  -- paste Step 1 query here (remove semicolon)\n\n);\n\n\n-- Step 3 (ask AI to explain the execution order)\n\n\n-- Step 4: Same result using a derived table in FROM\nSELECT u.name, counts.order_count\nFROM users u\nINNER JOIN (\n  -- your aggregation subquery here\n\n) AS counts ON u.id = counts.user_id\nWHERE counts.order_count > 2;\n\n\n-- Step 5 (Extension): Most expensive product in Carol's orders\nSELECT p.name, oi.unit_price\nFROM order_items oi\nINNER JOIN products p ON oi.product_id = p.id\nWHERE oi.order_id IN (\n  -- subquery: order IDs belonging to Carol\n  SELECT o.id FROM orders o\n  INNER JOIN users u ON o.user_id = u.id\n  WHERE u.name = 'Carol'\n)\nORDER BY oi.unit_price DESC\nLIMIT 1;",
+      "language": "sql",
+      "aiMode": "with-ai",
+      "hideEditor": true,
+      "hints": [
+        "The inner query for Step 2 is identical to Step 1, just remove the semicolon before wrapping it.",
+        "For the derived table (Step 4), the column you GROUP BY inside the subquery must appear in the ON clause of the outer JOIN.",
+        "Steps 1–3 return 0 rows with HAVING COUNT(*) > 3, the dataset has no user with more than 3 orders. Change to >= 3 or > 2 to get Carol. The query structure is still correct.",
+        "Ask the AI: \"What is the difference between IN and EXISTS? When is EXISTS faster?\", performance is explored in Week 5."
+      ],
+      "expectedOutput": "Step 1 (> 3): 0 rows — no user has more than 3 orders in this dataset\nStep 1 modified (>= 3): 1 row — user_id=3, order_count=3 (Carol)\nStep 2 (WHERE IN, >= 3): Carol\nStep 4 (derived table, >= 3): Carol | 3\nStep 5 (Carol's most expensive): PostgreSQL Deep Dive | 60.00"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You have unlocked the most powerful skill in SQL: the ability to combine multiple tables into a single, meaningful result. JOIN and subqueries are how real databases answer real business questions, every dashboard, every analytics report, and every API response you will build in Weeks 4–5 will rely on exactly what you practised today.",
+      "reviewQuestions": [
+        "What is the difference between INNER JOIN and LEFT JOIN? Give a concrete example of when you would choose each.",
+        "You run a LEFT JOIN and some rows show NULL in the right-table columns. What does this mean?",
+        "How would you find all products that have never appeared in an order? Which JOIN type and WHERE condition would you use?",
+        "Why must you qualify column names with a table alias when joining tables that share a column name (e.g., both have an \"id\" column)?",
+        "What does COUNT(o.id) return when a user has no orders in a LEFT JOIN. NULL or 0? Why is that different from COUNT(*)?",
+        "What is the difference between WHERE and HAVING? When can each be used after a JOIN with GROUP BY?",
+        "What is a subquery? Give an example of one used in a WHERE clause.",
+        "What is a derived table? Why must it always have an alias?",
+        "When would you use a subquery in WHERE instead of JOIN + HAVING to answer the same question?",
+        "In the revoshop schema, how would you find the user who has spent the most money across all their orders?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write a query that shows each product name, its category name, and how many times it has been ordered. Include products with 0 orders.",
+        "**Exercise 2:** Find the top 3 most valuable orders (by total_price) and display the customer name alongside each.",
+        "**Exercise 3:** Using a subquery in WHERE, find all orders placed by users whose email ends in \"@example.com\".",
+        "**Exercise 4:** Write a query that shows each user's name and the total number of distinct products they have ever ordered.",
+        "**Exercise 5:** List all categories and the number of distinct users who purchased a product from each category."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a single query that produces a full order receipt: order_id, customer name, each product with quantity and line total, and the order grand total. Use GROUP BY and SUM.",
+        "**Challenge 2:** Using a subquery in FROM, find the 2 products ordered the most times across all orders. Show the product name and total quantity.",
+        "**Challenge 3:** Find all pairs of users who have ordered the exact same product. Show user1_name, user2_name, and the shared product name.",
+        "**Challenge 4:** Write a query to detect any order whose total_price does not match the sum of its order_items (quantity × unit_price), a data integrity check."
+      ],
+      "explorationQuestions": [
+        "What is a FULL OUTER JOIN, and how does it differ from LEFT JOIN and RIGHT JOIN?",
+        "What is a correlated subquery, and why can it be slower than a non-correlated subquery or a JOIN?",
+        "When would you use EXISTS instead of IN in a WHERE subquery, is there a performance difference?",
+        "How does PostgreSQL's query planner decide whether to execute a subquery or internally rewrite it as a JOIN?",
+        "What is a Common Table Expression (CTE) (written with WITH) and how is it different from a derived table?"
+      ],
+      "keyPoints": [
+        "**INNER JOIN:** Returns rows only where the ON condition matches in both tables, non-matching rows are excluded entirely.",
+        "**LEFT JOIN:** Returns all rows from the left table; right-table columns are NULL for rows with no match, use when you need rows even without a counterpart.",
+        "**LEFT JOIN + IS NULL pattern:** Finds left-table rows with no match in the right table (e.g., products never ordered, users with no activity).",
+        "**RIGHT JOIN:** Mirror of LEFT JOIN, keeps all rows from the right table. Rarely used in practice; most developers reorder tables and use LEFT JOIN.",
+        "**Chained JOINs:** Multiple JOIN clauses link 3+ tables in a single query, follow the FK chain from one table to the next.",
+        "**Table aliases:** Short labels (u, o, p, oi) prevent ambiguous column errors and make multi-table queries readable.",
+        "**COUNT(col) vs COUNT(*):** COUNT(col) counts non-NULL values; COUNT(*) counts all rows. After a LEFT JOIN, always use COUNT(o.id) to get 0 for users with no orders.",
+        "**Subquery in WHERE:** The inner SELECT runs first, producing a list that the outer query filters with IN, NOT IN, =, or EXISTS.",
+        "**Subquery in FROM (derived table):** Creates a temporary named result set, must always have an alias. The outer query can JOIN or filter it like a regular table.",
+        "**HAVING vs WHERE:** WHERE filters individual rows before grouping; HAVING filters groups after GROUP BY. Aggregate functions (COUNT, SUM) can only appear in HAVING.",
+        "**Execution order:** FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT.",
+        "**Verify row counts:** After writing a JOIN, check the count makes sense. A Cartesian explosion (rowsA × rowsB rows) signals a missing or incorrect ON clause."
+      ]
+    }
+  }
+]

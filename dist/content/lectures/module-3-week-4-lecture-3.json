@@ -1,0 +1,588 @@
+[
+  {
+    "id": "module-3-week-4-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Codebase With localhost:5000 in 12 Files",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Env Var Theory -> Hands-On 1 (.env.local) -> Hands-On 2 (Static Metadata) -> Hands-On 3 (generateMetadata, AI) -> Hands-On 4 (Full Config)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|---------------------------------|\n| 20 min | Part 1A: Env vars & metadata basics | Theory + live demo |\n| 35 min | Part 1B: Hands-On (env + metadata) | Guided coding (live preview) |\n| 10 min | Break | — |\n| 25 min | Part 2A: Secrets & title templates | Theory + security |\n| 25 min | Part 2B: Hands-On (full config) | Guided coding (live preview) |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nImagine you open a RevoShop teammate's codebase and search for `http://localhost:5000`. The editor lights up: **12 different files**, the products page, the orders page, three components, a couple of utility files, every single one has the API URL **hardcoded** in it.\n\nNow the app is going to production. The real API lives at `https://api.revoshop.com`. **What happens?** Someone has to open all 12 files, find every `localhost:5000`, and change it by hand, and pray they didn't miss one (a missed one means a broken page in production that still points at a server that isn't running).\n\nThere is a better way. A **single source of truth**: write the URL **once** in an environment variable, and have all 12 files read from it. Change one line, and every file follows. That is what **environment variables** are for. In the second half we'll also give each page a proper `<title>` and description with Next.js **metadata**, the same \"configure it in one place\" idea, applied to what the browser tab and Google show.\n\n**Discussion (5 min):** Besides the \"change 12 files\" pain, what else goes wrong when a value like an API URL or a secret key is hardcoded into source files? (Hint: think about secrets in a public Git repo, and about running the *same* code in dev vs production.)\n\n**Recap from Lecture 2:** You wired the RevoShop routes together with a `<Link>` nav bar, highlighted the active route with `usePathname()`, and navigated from code with `useRouter()` / `useSearchParams()`. The pages move and link correctly, but they all share one generic browser-tab title, and the API URL they'll soon fetch from is still a magic string. Today we fix both: env vars for configuration, metadata for the `<head>`.",
+      "learningObjectives": [
+        "Explain why hardcoding values like http://localhost:5000 across many files is a problem and how environment variables become the single source of truth",
+        "Create a .env.local file and read NEXT_PUBLIC_API_BASE_URL in a component, and explain why a variable without the NEXT_PUBLIC_ prefix is undefined in the browser",
+        "Add a static metadata export (title + description) to the root layout and to each page route, and verify the <title>/<meta> tags it injects",
+        "Implement generateMetadata({ params }) on app/products/[id]/page.tsx to build a dynamic page title from the route param",
+        "Distinguish public env vars (NEXT_PUBLIC_) from server-only secrets (API_SECRET_KEY) and apply title templates for consistent metadata"
+      ],
+      "context": "Every real app separates configuration (URLs, keys, feature flags) from code so the same build can run in dev, staging, and production, and gives every page a proper title and description for browser tabs, SEO, and link sharing. These are the exact production habits you will apply when RevoShop starts calling a real backend next lecture.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Environment Variables: One Source of Truth",
+    "order": 2,
+    "content": {
+      "text": "An **environment variable** is a named value that lives **outside** your code (in a file your app reads at startup) instead of being typed directly into your components.\n\n## The problem they solve\n\nWhen the API URL is hardcoded in 12 files, that value is **duplicated 12 times**. Change it and you must edit 12 places. Forget one and you ship a bug. The same code can't move from your laptop (`localhost:5000`) to production (`https://api.revoshop.com`) without editing files.\n\nThe fix: write the value **once**, give it a name, and have every file read the name.\n\n## The .env file\n\nIn Next.js you put environment variables in a file named **`.env.local`** at the project root:\n\n```\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_SECRET_KEY=super-secret-key-123\n```\n\n{{snippet:0}}\n\nRules for the file:\n- One `KEY=value` per line. **No spaces** around the `=`. **No quotes** needed.\n- Names are **SCREAMING_SNAKE_CASE** by convention.\n- `.env.local` is **git-ignored** by default, it never gets committed, so secrets stay off GitHub.\n\n## Reading a variable in code\n\nAnywhere in your app, read it from the global `process.env` object:\n\n```\nconst baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;\n// -> \"http://localhost:5000\"\n```\n\n{{snippet:1}}\n\nNow all 12 files read `process.env.NEXT_PUBLIC_API_BASE_URL`. Change `.env.local` once and every file follows. That is the **single source of truth**.\n\n After editing `.env.local`, you must **restart the dev server** (`npm run dev`). Env vars are read once at startup, they don't hot-reload like component code does.\n\n Ship a **`.env.example`** file (committed to Git) listing the *names* with placeholder values, so teammates know which variables they need to fill in.",
+      "codeSnippets": [
+        {
+          "code": "# .env.local  (project root, git-ignored)\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_SECRET_KEY=super-secret-key-123",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": ".env.local, define values once"
+        },
+        {
+          "code": "// WRONG Before: the URL is hardcoded in every file\nasync function getProducts() {\n  const res = await fetch('http://localhost:5000/products');\n  return res.json();\n}\n\n// CORRECT After: read it from the single source of truth\nasync function getProducts() {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(`${base}/products`);\n  return res.json();\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "process.env replaces the magic string"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The NEXT_PUBLIC_ Rule & Page Metadata",
+    "order": 3,
+    "content": {
+      "text": "Two ideas to set up before the hands-on: the **NEXT_PUBLIC_ prefix** (which env vars the browser can see), and **metadata** (what fills the `<head>`).\n\n## The NEXT_PUBLIC_ prefix\n\nNot every variable should reach the browser. Next.js uses a simple rule based on the **name**:\n\n| Variable name | Where it's available |\n| ------------- | -------------------- |\n| `NEXT_PUBLIC_API_BASE_URL` | **Browser + server** — the `NEXT_PUBLIC_` prefix exposes it to client code |\n| `API_SECRET_KEY` | **Server only** — no prefix, so it is `undefined` in the browser |\n\nSo a URL the browser must call (`NEXT_PUBLIC_API_BASE_URL`) gets the prefix; a secret the browser must **never** see (`API_SECRET_KEY`) gets **no** prefix and stays on the server. We'll prove this in Hands-On 1: reading `process.env.API_SECRET_KEY` in a component returns `undefined`.\n\n The prefix is a **public/secret switch**, not just a naming style. Anything you put behind `NEXT_PUBLIC_` is shipped to every visitor's browser, never prefix a real secret.\n\n## Metadata = the page <head>\n\n**Metadata** is the information about a page that the browser and search engines read, most importantly the `<title>` (the browser-tab text) and the `<meta name=\"description\">` (the snippet Google and social sites show).\n\nIn the Next.js App Router you don't write `<head>` tags by hand. You **export a `metadata` object** from a `layout.tsx` or `page.tsx`, and Next.js injects the tags for you:\n\n```\nexport const metadata = {\n  title: 'Products — RevoShop',\n  description: 'Browse all RevoShop products.',\n};\n```\n\n{{snippet:0}}\n\nThat object turns into:\n\n```\n<title>Products — RevoShop</title>\n<meta name=\"description\" content=\"Browse all RevoShop products.\">\n```\n\n{{snippet:1}}\n\n Put a **base** `metadata` in the root `layout.tsx` (applies to the whole site), then **override** `title`/`description` per page. We'll do exactly that in Hands-On 2.",
+      "codeSnippets": [
+        {
+          "code": "// app/layout.tsx — base metadata for the whole site\nexport const metadata = {\n  title: 'RevoShop',\n  description: 'Your one-stop online store.',\n};\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Root layout metadata"
+        },
+        {
+          "code": "// app/products/page.tsx — page overrides the title + description\nexport const metadata = {\n  title: 'Products — RevoShop',\n  description: 'Browse all RevoShop products.',\n};\n\nexport default function ProductsPage() {\n  return <main>...</main>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Per-page metadata override"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Read NEXT_PUBLIC_API_BASE_URL from .env.local",
+    "order": 4,
+    "content": {
+      "instructions": "Let's prove the env-var rules. In a real project you'd create a `.env.local` file with `NEXT_PUBLIC_API_BASE_URL=http://localhost:5000` and read it with `process.env.NEXT_PUBLIC_API_BASE_URL`.\n\nBecause Sandpack can't carry a real `.env.local`, we simulate it with an `ENV_FILE` object and a `clientEnv()` helper that mimics exactly how Next.js exposes vars to the **browser**: only keys starting with `NEXT_PUBLIC_` come through; everything else is `undefined`. Your job is to read the base URL, then try to read the secret and **see that it is undefined**, the point of the prefix rule.",
+      "guidanceSteps": [
+        "Step 1: Look at ENV_FILE, it stands in for your .env.local (NEXT_PUBLIC_API_BASE_URL and API_SECRET_KEY).",
+        "Step 2: clientEnv(key) mimics process.env in the browser: it returns the value ONLY when key starts with NEXT_PUBLIC_.",
+        "Step 3: Complete the baseUrl line to read NEXT_PUBLIC_API_BASE_URL (TODO).",
+        "Step 4: Read API_SECRET_KEY the same way into secret, notice it comes back undefined.",
+        "Step 5: Click Run Code, the base URL renders, the secret shows \"undefined (hidden from browser)\"."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Simulates your .env.local file. In a real app this is a separate file at the\n// project root and is git-ignored — it is NEVER written inside your code.\nconst ENV_FILE = {\n  NEXT_PUBLIC_API_BASE_URL: 'http://localhost:5000',\n  API_SECRET_KEY: 'super-secret-key-123',\n};\n\n// Simulates how Next.js exposes env vars to the BROWSER (client components):\n// only keys prefixed with NEXT_PUBLIC_ are available; everything else is undefined.\n// In real code you'd just write: process.env.NEXT_PUBLIC_API_BASE_URL\nfunction clientEnv(key) {\n  return key.startsWith('NEXT_PUBLIC_') ? ENV_FILE[key] : undefined;\n}\n\nexport default function App() {\n  // TODO Step 3: read NEXT_PUBLIC_API_BASE_URL via clientEnv(...)\n  const baseUrl = clientEnv('___');\n\n  // TODO Step 4: read API_SECRET_KEY the same way — what do you get?\n  const secret = clientEnv('API_SECRET_KEY');\n\n  return (\n    <main className=\"font-sans p-8 max-w-lg\">\n      <h1 className=\"text-xl font-bold mb-4\">Environment Variables</h1>\n\n      <div className=\"border rounded-lg p-4 mb-3\">\n        <p className=\"text-xs text-gray-500 mb-1\">NEXT_PUBLIC_API_BASE_URL</p>\n        <p className=\"font-mono text-green-700\">{baseUrl ?? 'undefined'}</p>\n        <p className=\"text-xs text-gray-400 mt-1\">Has NEXT_PUBLIC_ prefix → visible in the browser ✅</p>\n      </div>\n\n      <div className=\"border rounded-lg p-4\">\n        <p className=\"text-xs text-gray-500 mb-1\">API_SECRET_KEY</p>\n        <p className=\"font-mono text-red-700\">\n          {secret ?? 'undefined (hidden from browser)'}\n        </p>\n        <p className=\"text-xs text-gray-400 mt-1\">No prefix → stays on the server only 🔒</p>\n      </div>\n\n      <p className=\"mt-4 text-sm text-gray-600\">\n        Example request URL:{' '}\n        <span className=\"font-mono\">{baseUrl}/products</span>\n      </p>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "The key string must match exactly: clientEnv(\"NEXT_PUBLIC_API_BASE_URL\").",
+        "In a real component the equivalent line is: const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;",
+        "API_SECRET_KEY has no NEXT_PUBLIC_ prefix, so the browser sees undefined, that is correct and intentional.",
+        "After editing a real .env.local you must restart npm run dev for the change to take effect."
+      ],
+      "expectedOutput": "Two cards: the public URL resolves, the secret is hidden.\n\n┌──────────────────────────────────────────────────┐\n│ Environment Variables                            │\n│ ┌──────────────────────────────────────────────┐ │\n│ │ NEXT_PUBLIC_API_BASE_URL                     │ │\n│ │ http://localhost:5000                        │ │  < visible (has prefix)\n│ │ Has NEXT_PUBLIC_ prefix -> visible ✅        │ │\n│ └──────────────────────────────────────────────┘ │\n│ ┌──────────────────────────────────────────────┐ │\n│ │ API_SECRET_KEY                               │ │\n│ │ undefined (hidden from browser)              │ │  < server-only (no prefix)\n│ │ No prefix -> stays on the server only 🔒     │ │\n│ └──────────────────────────────────────────────┘ │\n│ Example request URL: http://localhost:5000/products│\n└──────────────────────────────────────────────────┘\n\nChecklist:\n- NEXT_PUBLIC_API_BASE_URL renders as http://localhost:5000\n- API_SECRET_KEY renders as \"undefined (hidden from browser)\"\n- The example request URL is built from the base URL + \"/products\""
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Static Metadata for the Layout & 5 Pages",
+    "order": 5,
+    "content": {
+      "instructions": "Now give every RevoShop page a real `<title>` and description. In a real app each `page.tsx` (and the root `layout.tsx`) exports a `metadata` object, and Next.js injects `<title>` / `<meta name=\"description\">` into the `<head>`.\n\nHere we simulate that: each \"page\" is an entry in `PAGES` with its own `metadata`. Pick a page on the left and the panel on the right renders the browser tab title plus the `<head>` tags Next.js would inject, exactly what you'd verify in DevTools. Your job: fill in the missing **Orders** page metadata so all five pages have a proper title and description.",
+      "guidanceSteps": [
+        "Step 1: Look at ROOT_METADATA, the base title/description from app/layout.tsx (applies site-wide).",
+        "Step 2: Each PAGES entry has its own metadata that OVERRIDES the root for that route.",
+        "Step 3: Fill in the Orders page metadata (TODO): a title like \"Orders. RevoShop\" and a short description.",
+        "Step 4: Click a page on the left; the right panel shows the <title> and <meta> Next.js injects.",
+        "Step 5: Click Run Code, select each page, and confirm all five render a distinct title + description."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// app/layout.tsx — base metadata for the whole site\nconst ROOT_METADATA = {\n  title: 'RevoShop',\n  description: 'Your one-stop online store.',\n};\n\n// Each page.tsx exports its own metadata object, overriding the root for that route.\nconst PAGES = [\n  {\n    path: '/',\n    metadata: { title: 'Home — RevoShop', description: 'Welcome to RevoShop, your one-stop online store.' },\n  },\n  {\n    path: '/products',\n    metadata: { title: 'Products — RevoShop', description: 'Browse all RevoShop products.' },\n  },\n  {\n    path: '/products/42',\n    metadata: { title: 'Product #42 — RevoShop', description: 'Details for product #42.' },\n  },\n  {\n    path: '/categories',\n    metadata: { title: 'Categories — RevoShop', description: 'Shop RevoShop products by category.' },\n  },\n  // TODO Step 3: add the Orders page metadata\n  {\n    path: '/orders',\n    metadata: { title: '___', description: '___' },\n  },\n];\n\nexport default function App() {\n  const [path, setPath] = useState('/');\n  const page = PAGES.find((p) => p.path === path);\n  const meta = page ? page.metadata : ROOT_METADATA;\n\n  return (\n    <div className=\"font-sans flex gap-4 p-4 text-sm\">\n      <nav className=\"w-40 shrink-0 border-r pr-3\">\n        <p className=\"text-xs uppercase text-gray-400 mb-2\">Pages</p>\n        {PAGES.map((p) => (\n          <button\n            key={p.path}\n            onClick={() => setPath(p.path)}\n            className={p.path === path\n              ? 'block w-full text-left font-semibold text-indigo-600 py-1'\n              : 'block w-full text-left text-gray-600 hover:text-black py-1'}\n          >\n            {p.path}\n          </button>\n        ))}\n      </nav>\n\n      <div className=\"flex-1\">\n        {/* Simulated browser tab */}\n        <div className=\"inline-flex items-center gap-2 bg-gray-100 rounded-t-lg px-3 py-1.5 border\">\n          <span className=\"w-3 h-3 rounded-full bg-gray-300\" />\n          <span className=\"font-medium\">{meta.title}</span>\n        </div>\n\n        {/* Simulated DevTools <head> view */}\n        <div className=\"border rounded-b-lg rounded-tr-lg p-4 bg-gray-900 text-gray-100 font-mono text-xs leading-6\">\n          <div className=\"text-gray-400\">&lt;head&gt;</div>\n          <div className=\"pl-4\">&lt;title&gt;{meta.title}&lt;/title&gt;</div>\n          <div className=\"pl-4\">\n            &lt;meta name=\"description\" content=\"{meta.description}\"&gt;\n          </div>\n          <div className=\"text-gray-400\">&lt;/head&gt;</div>\n        </div>\n      </div>\n    </div>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Mirror the other entries: title: \"Orders. RevoShop\", description: \"Track and review your RevoShop orders.\".",
+        "In a real app each page writes: export const metadata = { title: \"...\", description: \"...\" };",
+        "The root layout metadata is the fallback; a page metadata overrides title/description for that route.",
+        "To verify in a real project, open DevTools -> Elements -> <head> and read the <title> / <meta> tags."
+      ],
+      "expectedOutput": "A page picker on the left; the selected page's tab title and injected <head> tags on the right (Products shown):\n\n┌─────────┬────────────────────────────────────────────────┐\n│ Pages   │  [ ● Products — RevoShop ]                      │  < browser tab\n│ /       │  ┌──────────────────────────────────────────┐  │\n│ /products│ │ <head>                                   │  │\n│ /products/42│ <title>Products — RevoShop</title>      │  │\n│ /categories│ <meta name=\"description\" content=\"...\">  │  │\n│ /orders │  │ </head>                                  │  │\n│         │  └──────────────────────────────────────────┘  │\n└─────────┴────────────────────────────────────────────────┘\n\nChecklist:\n- All FIVE pages listed: /, /products, /products/42, /categories, /orders\n- The Orders entry has a real title (\"Orders — RevoShop\") and description — no \"___\"\n- Selecting a page updates both the tab title AND the injected <title>/<meta>\n- Each page shows a distinct title and description"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 3 (AI): Dynamic Metadata with generateMetadata",
+    "order": 6,
+    "content": {
+      "instructions": "A static `metadata` object can't work for `/products/[id]`, the title depends on **which** product, and you don't know the id ahead of time. For dynamic routes you export an async function **`generateMetadata({ params })`** instead, and build the metadata from the route param.\n\nFor now we'll generate a title from the `id` param alone (`Product #<id> — My Store`) which prepares the page for the real product name once API fetching is added next lecture. We simulate the route by letting you pick an `id`; your `generateMetadata` runs and the panel shows the resulting `<title>`.\n\n**This is a with-AI step**, use the AI assistant to help write or refine `generateMetadata`, but make sure you can explain what `params` is and why this must be a function rather than a plain object.",
+      "guidanceSteps": [
+        "Step 1: Note that a dynamic route /products/[id] receives params = { id: \"<the id>\" }.",
+        "Step 2: Complete generateMetadata({ params }) so it returns { title: `Product #<id> — My Store`, description: ... }.",
+        "Step 3: Use a template literal with params.id to build the title string.",
+        "Step 4: Ask the AI: \"Why must this be async generateMetadata instead of export const metadata?\" and confirm the answer.",
+        "Step 5: Click Run Code, change the selected id, and watch the generated <title> update per product."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// On the real route app/products/[id]/page.tsx, Next.js calls this function\n// with the route params and injects the returned title/description into <head>.\n// We simulate different routes by changing the id below.\nasync function generateMetadata({ params }) {\n  // TODO Step 2: build a dynamic title from params.id, e.g. \"Product #42 — My Store\"\n  return {\n    title: 'Product — My Store',\n    description: 'Product details.',\n  };\n}\n\nexport default function App() {\n  const [id, setId] = useState('42');\n  const [meta, setMeta] = useState({ title: '(click Run / change id)', description: '' });\n\n  // Re-run generateMetadata whenever the id changes (mimics navigating to a new route).\n  async function runForId(nextId) {\n    setId(nextId);\n    const result = await generateMetadata({ params: { id: nextId } });\n    setMeta(result);\n  }\n\n  return (\n    <main className=\"font-sans p-6 max-w-xl\">\n      <p className=\"font-mono text-xs text-gray-400 mb-3\">app/products/[id]/page.tsx</p>\n\n      <label className=\"text-sm text-gray-600\">Route param id:&nbsp;</label>\n      <div className=\"flex gap-2 my-2\">\n        {['7', '42', '108'].map((n) => (\n          <button\n            key={n}\n            onClick={() => runForId(n)}\n            className={n === id\n              ? 'px-3 py-1 rounded bg-indigo-600 text-white text-sm'\n              : 'px-3 py-1 rounded border text-sm'}\n          >\n            /products/{n}\n          </button>\n        ))}\n      </div>\n\n      <div className=\"mt-4 inline-flex items-center gap-2 bg-gray-100 rounded-t-lg px-3 py-1.5 border\">\n        <span className=\"w-3 h-3 rounded-full bg-gray-300\" />\n        <span className=\"font-medium\">{meta.title}</span>\n      </div>\n      <div className=\"border rounded-b-lg rounded-tr-lg p-4 bg-gray-900 text-gray-100 font-mono text-xs leading-6\">\n        <div className=\"text-gray-400\">&lt;head&gt;</div>\n        <div className=\"pl-4\">&lt;title&gt;{meta.title}&lt;/title&gt;</div>\n        <div className=\"pl-4\">&lt;meta name=\"description\" content=\"{meta.description}\"&gt;</div>\n        <div className=\"text-gray-400\">&lt;/head&gt;</div>\n      </div>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "with-ai",
+      "hints": [
+        "Use a template literal: title: `Product #${params.id} — My Store`.",
+        "A static `export const metadata` cannot read params, that is exactly why a dynamic route needs the generateMetadata FUNCTION.",
+        "generateMetadata is async because next lecture it will await a fetch for the real product name; the shape stays the same.",
+        "Good AI prompt: \"Write generateMetadata for app/products/[id]/page.tsx that returns a title Product #<id>. My Store from params.id.\""
+      ],
+      "expectedOutput": "Picking an id re-runs generateMetadata and the <title> reflects that id (id = 42 shown):\n\n┌──────────────────────────────────────────────────┐\n│ app/products/[id]/page.tsx                        │\n│ Route param id:  [/products/7] [/products/42] ... │\n│ [ ● Product #42 — My Store ]                      │  < browser tab\n│ ┌──────────────────────────────────────────────┐ │\n│ │ <head>                                       │ │\n│ │   <title>Product #42 — My Store</title>      │ │  < dynamic title from params.id\n│ │   <meta name=\"description\" content=\"...\">    │ │\n│ │ </head>                                      │ │\n│ └──────────────────────────────────────────────┘ │\n└──────────────────────────────────────────────────┘\n\nChecklist:\n- generateMetadata reads params.id and builds the title \"Product #<id> — My Store\"\n- Selecting /products/7 vs /products/42 changes the rendered <title> accordingly\n- The function returns an object with both title and description\n- You can explain why a dynamic route needs a function, not export const metadata"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Env Vars & Static Metadata",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Env Vars & Static Metadata",
+      "description": "Check your understanding of .env.local, the NEXT_PUBLIC_ prefix, process.env, and the static metadata export.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "Given this .env.local, what does the component log in the BROWSER?",
+          "codeSnippet": {
+            "code": "// .env.local\n// NEXT_PUBLIC_API_BASE_URL=http://localhost:5000\n// API_SECRET_KEY=secret-123\n\nconsole.log(process.env.NEXT_PUBLIC_API_BASE_URL);\nconsole.log(process.env.API_SECRET_KEY);",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "http://localhost:5000 then secret-123",
+            "http://localhost:5000 then undefined",
+            "undefined then secret-123",
+            "undefined then undefined"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The NEXT_PUBLIC_ var is exposed to the browser; API_SECRET_KEY has no prefix so it is undefined client-side (server-only).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "A teammate wants the browser to read the API URL but it keeps coming back undefined. What is the fix?",
+          "codeSnippet": {
+            "code": "// .env.local\nAPI_BASE_URL=http://localhost:5000\n\n// component.tsx (client)\nconst base = process.env.API_BASE_URL; // undefined!",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "Wrap the value in quotes in .env.local",
+            "Rename it NEXT_PUBLIC_API_BASE_URL so the prefix exposes it to the browser",
+            "Use process.env() as a function",
+            "Move the variable into the component file"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Only variables prefixed with NEXT_PUBLIC_ are exposed to client code. Without the prefix the browser sees undefined.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which export gives a page route its <title> and description in the App Router?",
+          "codeSnippet": {
+            "code": "// app/products/page.tsx\nexport const ______ = {\n  title: 'Products — RevoShop',\n  description: 'Browse all RevoShop products.',\n};",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the export name"
+          },
+          "options": [
+            "head",
+            "metadata",
+            "seo",
+            "pageInfo"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Exporting a const named metadata from a layout or page lets Next.js inject the <title> and <meta> tags.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "What <head> tags does this metadata export produce?",
+          "codeSnippet": {
+            "code": "export const metadata = {\n  title: 'Orders — RevoShop',\n  description: 'Track your orders.',\n};",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "<h1>Orders. RevoShop</h1>",
+            "<title>Orders. RevoShop</title> and <meta name=\"description\" content=\"Track your orders.\">",
+            "<meta title=\"Orders. RevoShop\">",
+            "Nothing, metadata must be a function"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The metadata object maps title -> <title> and description -> <meta name=\"description\">, injected into <head>.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "You edited .env.local but the new value is not showing up. What is the most likely cause?",
+          "codeSnippet": {
+            "code": "// changed in .env.local:\nNEXT_PUBLIC_API_BASE_URL=https://api.revoshop.com\n// but the app still shows http://localhost:5000",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Env vars cannot be changed once set",
+            "The dev server must be restarted, env vars are read once at startup, not hot-reloaded",
+            "You must delete node_modules",
+            "NEXT_PUBLIC_ values are cached forever"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Environment variables are loaded when the server starts. After editing .env.local, restart npm run dev.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Why put NEXT_PUBLIC_ on the API URL but NOT on the secret key?",
+          "codeSnippet": {
+            "code": "NEXT_PUBLIC_API_BASE_URL=http://localhost:5000  // browser calls this\nAPI_SECRET_KEY=super-secret-123                  // must stay private",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "NEXT_PUBLIC_ is just a naming style with no effect",
+            "The prefix ships the value to every visitor browser; the URL is safe to expose, the secret is not",
+            "Secrets must always start with NEXT_PUBLIC_",
+            "The prefix makes the variable load faster"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NEXT_PUBLIC_ exposes a value to client code (every browser). A public URL is fine to expose; a secret key must never be prefixed.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Public vs Secret: Keeping API_SECRET_KEY Off the Browser",
+    "order": 8,
+    "content": {
+      "text": "The `NEXT_PUBLIC_` prefix is a **security boundary**, not a style choice. Get it wrong and you leak a secret to every visitor.\n\n## What \"exposed to the browser\" really means\n\nWhen you prefix a variable with `NEXT_PUBLIC_`, Next.js **inlines its value into the JavaScript bundle** that ships to the browser. Anyone can open DevTools, look at the bundle, and read it. That is fine for a public API URL, it's not a secret. It is a disaster for an API key, a database password, or a private token.\n\n| Value | Prefix? | Why |\n| ----- | ------- | --- |\n| `NEXT_PUBLIC_API_BASE_URL` | yes yes | The browser must call this URL; it's public anyway |\n| `API_SECRET_KEY` | no no | Must stay on the server; never reaches the browser |\n| `DATABASE_URL` | no no | Contains credentials — server only |\n\n**Rule:** if a value is a secret, it must **not** have the `NEXT_PUBLIC_` prefix, and it must only be read in **server** code (Server Components, route handlers, server actions), never in a Client Component.\n\n{{snippet:0}}\n\n## The .env file family\n\n| File | Committed to Git? | Purpose |\n| ---- | ----------------- | ------- |\n| `.env.local` | no no (git-ignored) | Your real values + secrets on your machine |\n| `.env.example` | yes yes | A template listing variable **names** with placeholder values |\n| `.env` | yes usually | Non-secret defaults shared by everyone |\n\n{{snippet:1}}\n\n The workflow: commit `.env.example` so teammates know which variables exist, keep real secrets in the git-ignored `.env.local`, and configure production values in your host's dashboard (e.g. Vercel -> Settings -> Environment Variables). The same code runs everywhere; only the values change.",
+      "codeSnippets": [
+        {
+          "code": "# .env.example  (committed — names only, placeholder values)\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_SECRET_KEY=your-secret-key-here",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": ".env.example, the template teammates copy"
+        },
+        {
+          "code": "// CORRECT Secret read in SERVER code only (no NEXT_PUBLIC_ prefix)\n// app/api/products/route.ts  (runs on the server)\nexport async function GET() {\n  const res = await fetch('https://api.revoshop.com/products', {\n    headers: { Authorization: `Bearer ${process.env.API_SECRET_KEY}` },\n  });\n  return Response.json(await res.json());\n}\n\n// WRONG NEVER do this in a Client Component — it would ship the key to the browser\n// const key = process.env.API_SECRET_KEY; // undefined client-side anyway",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Secrets belong in server code"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Title Templates & generateMetadata in Depth",
+    "order": 9,
+    "content": {
+      "text": "Two refinements that make metadata production-grade: **title templates** (stop repeating \". RevoShop\") and a deeper look at **generateMetadata**.\n\n## Title templates\n\nTyping `'... — RevoShop'` on every page is repetitive and easy to get inconsistent. The root layout can define a **template** with a `%s` placeholder; each page then supplies only its own part:\n\n```\n// app/layout.tsx\nexport const metadata = {\n  title: {\n    default: 'RevoShop',                 // used when a page sets no title\n    template: '%s — RevoShop',           // %s is replaced by the page title\n  },\n  description: 'Your one-stop online store.',\n};\n\n// app/products/page.tsx\nexport const metadata = { title: 'Products' };\n// -> renders <title>Products — RevoShop</title>\n```\n\nThe page writes `'Products'`; the template turns it into `'Products — RevoShop'`. One place controls the suffix.\n\n{{snippet:0}}\n\n## generateMetadata for dynamic routes\n\nA plain `export const metadata` is a fixed object, it can't see route params. A **dynamic route** (`[id]`) needs the values **computed per request**, so you export an async **function**:\n\n```\n// app/products/[id]/page.tsx\nexport async function generateMetadata({ params }) {\n  return {\n    title: `Product #${params.id}`,\n    description: `Details for product #${params.id}.`,\n  };\n}\n```\n\n{{snippet:1}}\n\n| | `export const metadata` | `generateMetadata({ params })` |\n| - | ----------------------- | ------------------------------- |\n| Shape | Static object | Async function returning the object |\n| Sees route params? | no no | yes yes (`params.id`) |\n| Use for | Fixed pages (/products, /orders) | Dynamic pages (/products/[id]) |\n\n Use **one or the other** in a file, not both. Next.js runs `generateMetadata` if present.\n\n Next lecture this function becomes `async` for real: it will `await fetch(...)` the product and use the **real name** (`title: product.name`) instead of the id. The structure you wrote today doesn't change, only the data source does.",
+      "codeSnippets": [
+        {
+          "code": "// Root layout with a title template\nexport const metadata = {\n  title: {\n    default: 'RevoShop',\n    template: '%s — RevoShop',\n  },\n  description: 'Your one-stop online store.',\n};",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Title template (%s placeholder)"
+        },
+        {
+          "code": "// Today: title from the id param\nexport async function generateMetadata({ params }) {\n  return { title: `Product #${params.id} — My Store` };\n}\n\n// Next lecture: same shape, real data\nexport async function generateMetadata({ params }) {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const product = await fetch(`${base}/products/${params.id}`).then((r) => r.json());\n  return { title: `${product.name} — My Store` };\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "generateMetadata grows from id to real data"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: RevoShop Env + Metadata Setup",
+    "order": 10,
+    "content": {
+      "text": "Here is the complete configuration layer for RevoShop, combining everything: a `.env.local` with a public URL and a server-only secret, a root layout with base metadata + a title template, static per-page metadata, and a dynamic `generateMetadata` on the product detail route. This is the target your hands-on reproduces.\n\n## How it all fits together\n\n```text\n┌──────────────────────────────────────────────────────────┐\n│ .env.local                                               │\n│   NEXT_PUBLIC_API_BASE_URL=http://localhost:5000         │  < public (browser ok)\n│   API_SECRET_KEY=super-secret-key-123                    │  < secret (server only)\n├──────────────────────────────────────────────────────────┤\n│ app/layout.tsx     metadata: { title template, desc }    │  < base for whole site\n│ app/page.tsx       metadata: { title: 'Home' }           │\n│ app/products/page.tsx        metadata: { title: 'Products' }\n│ app/categories/page.tsx      metadata: { title: 'Categories' }\n│ app/orders/page.tsx          metadata: { title: 'Orders' }\n│ app/products/[id]/page.tsx   generateMetadata({ params }) │  < dynamic title\n├──────────────────────────────────────────────────────────┤\n│ Browser tab on /products/42:                             │\n│   [ ● Product #42 — RevoShop ]                           │  < from generateMetadata\n└──────────────────────────────────────────────────────────┘\n```\n\nThe `.env.local` is the single source of truth for configuration; `NEXT_PUBLIC_API_BASE_URL` is read with `process.env` anywhere, while `API_SECRET_KEY` stays on the server. The root layout's title **template** adds `— RevoShop` to every page automatically. Static pages export a `metadata` object; the dynamic `[id]` route exports `generateMetadata` to build its title from the param.",
+      "codeSnippets": [
+        {
+          "code": "// app/layout.tsx — base metadata + title template for the whole site\nexport const metadata = {\n  title: {\n    default: 'RevoShop',\n    template: '%s — RevoShop',   // every page title gets \"— RevoShop\" appended\n  },\n  description: 'Your one-stop online store for everything tech.',\n};\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Root layout, base metadata + template"
+        },
+        {
+          "code": "// app/products/page.tsx — static page metadata (reads the env var to fetch)\nexport const metadata = {\n  title: 'Products',                       // -> \"Products — RevoShop\"\n  description: 'Browse all RevoShop products.',\n};\n\nexport default async function ProductsPage() {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;   // single source of truth\n  const products = await fetch(`${base}/products`).then((r) => r.json());\n  return <main>{/* render products */}</main>;\n}\n\n// app/products/[id]/page.tsx — dynamic metadata from the route param\nexport async function generateMetadata({ params }) {\n  return {\n    title: `Product #${params.id}`,        // -> \"Product #42 — RevoShop\"\n    description: `Details for product #${params.id} at RevoShop.`,\n  };\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Static page + dynamic generateMetadata"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Env & Metadata Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Env & Metadata Mastery",
+      "description": "Test your mastery of env-var security, title templates, and generateMetadata for dynamic routes.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "This Client Component is meant to authorize a request, but the key is undefined and the design is unsafe. What is wrong?",
+          "codeSnippet": {
+            "code": "'use client';\nexport default function Buy() {\n  const key = process.env.API_SECRET_KEY; // undefined\n  return <button>Pay with key {key}</button>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "API_SECRET_KEY needs the NEXT_PUBLIC_ prefix to work here",
+            "A secret must never be read in a Client Component; keep it server-only and call it from server code",
+            "process.env is not available in React",
+            "The button needs an onClick handler"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Secrets belong in server code. Adding NEXT_PUBLIC_ would \"fix\" undefined but leak the key to every browser, the wrong fix. Keep secrets unprefixed and server-only.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "With this title template in the root layout, what <title> does the products page render?",
+          "codeSnippet": {
+            "code": "// app/layout.tsx\nexport const metadata = {\n  title: { default: 'RevoShop', template: '%s — RevoShop' },\n};\n// app/products/page.tsx\nexport const metadata = { title: 'Products' };",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Products",
+            "RevoShop",
+            "Products. RevoShop",
+            "%s. RevoShop"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The page supplies \"Products\"; the template replaces %s, producing \"Products. RevoShop\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Complete the dynamic metadata so the title uses the route id.",
+          "codeSnippet": {
+            "code": "// app/products/[id]/page.tsx\nexport async function generateMetadata({ ______ }) {\n  return { title: `Product #${params.id} — My Store` };\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the argument"
+          },
+          "options": [
+            "props",
+            "params",
+            "searchParams",
+            "id"
+          ],
+          "correctAnswer": 1,
+          "explanation": "generateMetadata receives an object with params; destructure { params } and read params.id.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "Why must app/products/[id]/page.tsx use generateMetadata instead of export const metadata?",
+          "codeSnippet": {
+            "code": "// option A\nexport const metadata = { title: 'Product #??' };\n// option B\nexport async function generateMetadata({ params }) {\n  return { title: `Product #${params.id}` };\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "A is fine, metadata can read params too",
+            "A static object cannot read route params; the title depends on the id, so it must be computed by a function",
+            "generateMetadata is faster",
+            "export const metadata is deprecated"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A static object is fixed at build/import time and cannot see params. The dynamic title needs the function form that receives { params }.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which file should be committed to Git so teammates know which env vars to set?",
+          "codeSnippet": {
+            "code": "// pick the file you commit (placeholder values, no real secrets):\n// ______\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_SECRET_KEY=your-secret-key-here",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the filename"
+          },
+          "options": [
+            ".env.local",
+            ".env.example",
+            "secrets.json",
+            ".gitignore"
+          ],
+          "correctAnswer": 1,
+          "explanation": ".env.example (placeholder values) is committed as a template. .env.local holds the real values and is git-ignored.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "How will generateMetadata change next lecture when the real API is connected?",
+          "codeSnippet": {
+            "code": "// today\nexport async function generateMetadata({ params }) {\n  return { title: `Product #${params.id} — My Store` };\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "It will be deleted",
+            "It will await fetch the product and use product.name for the title; the function shape stays the same",
+            "It will become export const metadata",
+            "It will move into the root layout"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The async function will fetch the product by id and set title to the real product name, same structure, real data source.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Configure RevoShop Env Vars + Metadata",
+    "order": 12,
+    "content": {
+      "instructions": "Set up the complete configuration layer for RevoShop. It has three parts working together:\n\n1. **Env vars:** an `.env.local` (simulated by the `ENV_FILE` object) with `NEXT_PUBLIC_API_BASE_URL` (public) and `API_SECRET_KEY` (server-only). Read the public URL into the page; show that the secret is hidden from the browser.\n2. **Static metadata:** a `metadata` object for the root layout and for **each of the four static page routes** (Home, Products, Categories, Orders), every one with a `title` and `description`.\n3. **Dynamic metadata:** `generateMetadata({ params })` for `app/products/[id]/page.tsx` that builds a title like `Product #<id> — RevoShop` from the route param.\n\nBecause Sandpack runs a single file, the `.env.local`, the per-page metadata, and the dynamic route are all **simulated** with plain objects/functions (the real Next.js code is shown in the Step 10 snippets, mirror that structure). The preview lets you pick a route on the left and renders the env-var panel plus the `<title>`/`<meta>` that route injects, so you can verify each piece.",
+      "guidanceSteps": [
+        "ENV_FILE has NEXT_PUBLIC_API_BASE_URL=http://localhost:5000 and API_SECRET_KEY (any value)",
+        "Read the public URL via the clientEnv helper and display it; the secret must display as undefined/hidden in the browser",
+        "Provide a metadata object (title + description) for the root layout and for /, /products, /categories, /orders",
+        "Implement generateMetadata({ params }) so /products/[id] gets a title \"Product #<id>. RevoShop\"",
+        "Selecting a route updates the rendered <title> and <meta name=\"description\"> in the head panel",
+        "The /products/42 route shows a dynamically generated title that includes the id",
+        "No secret value is ever rendered as a readable string in the browser panel",
+        "Use Tailwind classes so the screen resembles the target wireframe"
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// ── 1. Simulated .env.local ────────────────────────────────────────────────\nconst ENV_FILE = {\n  NEXT_PUBLIC_API_BASE_URL: 'http://localhost:5000',\n  API_SECRET_KEY: 'super-secret-key-123',\n};\n// Mimics process.env in the browser: only NEXT_PUBLIC_ keys come through.\nfunction clientEnv(key) {\n  return key.startsWith('NEXT_PUBLIC_') ? ENV_FILE[key] : undefined;\n}\n\n// ── 2. Simulated root + static page metadata ───────────────────────────────\nconst ROOT_METADATA = { title: 'RevoShop', description: 'Your one-stop online store.' };\n\n// TODO 1: give each static route a real { title, description }\nconst PAGES = [\n  { path: '/',           metadata: { title: 'Home — RevoShop', description: 'Welcome to RevoShop.' } },\n  { path: '/products',   metadata: { title: '___', description: '___' } },\n  { path: '/categories', metadata: { title: '___', description: '___' } },\n  { path: '/orders',     metadata: { title: '___', description: '___' } },\n];\n\n// ── 3. Simulated dynamic route app/products/[id]/page.tsx ───────────────────\nasync function generateMetadata({ params }) {\n  // TODO 2: return a title like \"Product #<id> — RevoShop\" from params.id\n  return { title: 'Product — RevoShop', description: 'Product details.' };\n}\n\nexport default function App() {\n  const [route, setRoute] = useState('/');\n  const [dynamicMeta, setDynamicMeta] = useState(null);\n\n  const base = clientEnv('NEXT_PUBLIC_API_BASE_URL');\n  const secret = clientEnv('API_SECRET_KEY');\n\n  const staticPage = PAGES.find((p) => p.path === route);\n\n  async function go(path, id) {\n    setRoute(path);\n    if (id) setDynamicMeta(await generateMetadata({ params: { id } }));\n    else setDynamicMeta(null);\n  }\n\n  const meta = dynamicMeta ?? (staticPage ? staticPage.metadata : ROOT_METADATA);\n\n  return (\n    <div className=\"font-sans flex gap-4 p-4 text-sm\">\n      <nav className=\"w-44 shrink-0 border-r pr-3\">\n        <p className=\"text-xs uppercase text-gray-400 mb-2\">Routes</p>\n        {PAGES.map((p) => (\n          <button key={p.path} onClick={() => go(p.path)}\n            className={route === p.path && !dynamicMeta\n              ? 'block w-full text-left font-semibold text-indigo-600 py-1'\n              : 'block w-full text-left text-gray-600 hover:text-black py-1'}>\n            {p.path}\n          </button>\n        ))}\n        <button onClick={() => go('/products/42', '42')}\n          className={dynamicMeta\n            ? 'block w-full text-left font-semibold text-indigo-600 py-1'\n            : 'block w-full text-left text-gray-600 hover:text-black py-1'}>\n          /products/42\n        </button>\n      </nav>\n\n      <div className=\"flex-1\">\n        {/* Env-var panel */}\n        <div className=\"border rounded-lg p-3 mb-3\">\n          <p className=\"text-xs text-gray-500\">NEXT_PUBLIC_API_BASE_URL</p>\n          <p className=\"font-mono text-green-700\">{base ?? 'undefined'}</p>\n          <p className=\"text-xs text-gray-500 mt-2\">API_SECRET_KEY</p>\n          <p className=\"font-mono text-red-700\">{secret ?? 'undefined (server only)'}</p>\n        </div>\n\n        {/* Head panel */}\n        <div className=\"inline-flex items-center gap-2 bg-gray-100 rounded-t-lg px-3 py-1.5 border\">\n          <span className=\"w-3 h-3 rounded-full bg-gray-300\" />\n          <span className=\"font-medium\">{meta.title}</span>\n        </div>\n        <div className=\"border rounded-b-lg rounded-tr-lg p-4 bg-gray-900 text-gray-100 font-mono text-xs leading-6\">\n          <div className=\"text-gray-400\">&lt;head&gt;</div>\n          <div className=\"pl-4\">&lt;title&gt;{meta.title}&lt;/title&gt;</div>\n          <div className=\"pl-4\">&lt;meta name=\"description\" content=\"{meta.description}\"&gt;</div>\n          <div className=\"text-gray-400\">&lt;/head&gt;</div>\n        </div>\n      </div>\n    </div>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Products metadata: { title: \"Products. RevoShop\", description: \"Browse all RevoShop products.\" }.",
+        "Mirror that shape for Categories and Orders, each needs a distinct title and description.",
+        "Dynamic title: return { title: `Product #${params.id} — RevoShop`, description: `Details for product #${params.id}.` };",
+        "The secret must stay hidden, clientEnv returns undefined for API_SECRET_KEY because it has no NEXT_PUBLIC_ prefix.",
+        "Selecting /products/42 calls generateMetadata with params.id = \"42\" and shows the dynamic title."
+      ],
+      "expectedOutput": "Left: route picker. Right: env-var panel + the injected <head> for the selected route. The /products/42 route shows a dynamic title.\n\n┌──────────┬───────────────────────────────────────────────────┐\n│ Routes   │ ┌───────────────────────────────────────────────┐ │\n│ /        │ │ NEXT_PUBLIC_API_BASE_URL                      │ │\n│ /products│ │ http://localhost:5000                         │ │  < public\n│ /categories│ API_SECRET_KEY                               │ │\n│ /orders  │ │ undefined (server only)                       │ │  < hidden\n│ /products/42│└───────────────────────────────────────────┘ │\n│          │ [ ● Product #42 — RevoShop ]                      │  < dynamic tab\n│          │ ┌───────────────────────────────────────────────┐ │\n│          │ │ <head>                                        │ │\n│          │ │   <title>Product #42 — RevoShop</title>       │ │  < generateMetadata\n│          │ │   <meta name=\"description\" content=\"...\">     │ │\n│          │ │ </head>                                       │ │\n│          │ └───────────────────────────────────────────────┘ │\n└──────────┴───────────────────────────────────────────────────┘\n\nChecklist:\n- NEXT_PUBLIC_API_BASE_URL shows http://localhost:5000; API_SECRET_KEY shows undefined/hidden\n- Root + all 4 static routes (/, /products, /categories, /orders) have a title AND description\n- Selecting a static route updates the <title> and <meta> in the head panel\n- /products/42 shows a dynamic title \"Product #42 — RevoShop\" from generateMetadata\n- No secret value is ever printed as readable text"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You separated configuration from code with environment variables (one source of truth instead of a value hardcoded in 12 files) learned the NEXT_PUBLIC_ rule that keeps secrets off the browser, and gave every RevoShop page a proper <title> and description with static metadata plus a dynamic generateMetadata. Next lecture these two ideas pay off together: the pages will read NEXT_PUBLIC_API_BASE_URL to fetch real products, and generateMetadata will use the fetched product name as the page title.",
+      "reviewQuestions": [
+        "Why is hardcoding http://localhost:5000 in 12 files a problem, and how does an env var fix it?",
+        "In which file do you put env vars in Next.js, and which one is git-ignored vs committed?",
+        "What does the NEXT_PUBLIC_ prefix do, and why does API_SECRET_KEY NOT have it?",
+        "How do you read an environment variable in code?",
+        "Why must you restart the dev server after editing .env.local?",
+        "How do you give a page route a <title> and description in the App Router?",
+        "What does a title template with %s do, and where do you define it?",
+        "When do you need generateMetadata instead of export const metadata, and what argument does it receive?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a NEXT_PUBLIC_SITE_NAME env var and use it in the root metadata title.",
+        "**Exercise 2:** Add metadata to the /categories and /orders pages with unique descriptions.",
+        "**Exercise 3:** Convert all page titles to a root title template so each page only sets its own part.",
+        "**Exercise 4:** Make generateMetadata also set the description from params.id.",
+        "**Exercise 5:** Create a .env.example listing every variable name with placeholder values."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add openGraph metadata (title, description) to the root layout so shared links show a rich preview.",
+        "**Challenge 2:** Read NEXT_PUBLIC_API_BASE_URL once in a small config helper and import it everywhere instead of using process.env directly.",
+        "**Challenge 3:** Make generateMetadata fall back to a generic title when params.id is missing or invalid."
+      ],
+      "explorationQuestions": [
+        "How does a hosting platform like Vercel let you set different env-var values for preview vs production without changing code?",
+        "What information beyond title/description belongs in metadata for good SEO and social sharing (Open Graph, Twitter cards, canonical URLs)?",
+        "Why is putting the search/config in the URL or env (not hardcoded) part of the \"twelve-factor app\" philosophy?"
+      ],
+      "keyPoints": [
+        "**Single source of truth:** an env var holds a value once; all files read it, so changing it means editing one line, not 12.",
+        "**.env.local:** Next.js env vars live here at the project root; it is git-ignored so secrets never reach GitHub.",
+        "**process.env:** read a variable anywhere with process.env.MY_VAR; it resolves to the value defined in .env.local.",
+        "**NEXT_PUBLIC_ prefix:** exposes a variable to the browser (inlined into the client bundle), use it for public values like the API URL.",
+        "**Secrets stay unprefixed:** API_SECRET_KEY has no NEXT_PUBLIC_, so it is undefined in the browser and must be read only in server code.",
+        "**Restart on change:** env vars load at startup, after editing .env.local, restart npm run dev.",
+        "**.env.example:** a committed template of variable names with placeholder values so teammates know what to set.",
+        "**metadata export:** export const metadata = { title, description } injects <title> and <meta name=\"description\"> into <head>.",
+        "**Root + per-page:** put base metadata in the root layout; each page overrides title/description for its route.",
+        "**Title templates:** a root title template with %s appends a consistent suffix (e.g. \". RevoShop\") to every page title.",
+        "**generateMetadata:** dynamic routes export an async generateMetadata({ params }) function to build the title from route params.",
+        "**Static vs dynamic:** use export const metadata for fixed pages; use generateMetadata when the title depends on params like [id]."
+      ]
+    }
+  }
+]

@@ -1,0 +1,558 @@
+[
+  {
+    "id": "module-3-week-6-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: dev vs build, Two Very Different Bundles",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Why bundle size matters -> Hands-On 1 (production build + analyzer) -> Hands-On 2 (rendering strategies) -> Hands-On 3 (env config) -> Production-config theory\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------------------------|---------------------------------|\n| 20 min | Part 1A: dev vs build + the output table | Demo + theory |\n| 45 min | Part 1B: Hands-On 1–3 (build, render, env) | Guided terminal work |\n| 10 min | Break | — |\n| 25 min | Part 2A: rendering strategies + env + NODE_ENV | Theory + config walkthrough |\n| 15 min | Part 2B: real-world production config | Reference example |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nYou have tested your app from every angle, components, forms, and full end-to-end journeys. Now it is time to ship it. But the code that runs on your laptop is **not** the code you deploy.\n\n**Discussion (5 min):** Open two terminals. Run `npm run dev` in one and `npm run build` in the other, side by side, and watch the output. The **dev build** is unoptimized and bundled with developer tooling, fast refresh, source maps, helpful error overlays. It is built for *you*, the developer. The **production build** is **minified** (whitespace and names stripped), **tree-shaken** (unused code removed), and **split into chunks** (loaded on demand). It is built for *your users*. At the end, `build` prints a table listing every route with its size and render strategy. Static, Dynamic, or SSR.\n\nNow consider: ***why does it matter how large these files are?*** Push past \"it just should be small.\" Trace the real-world chain: a larger JavaScript bundle means more bytes to download, more to parse, and more to execute, which means a **slower page load**, especially on a **mobile network** with limited bandwidth. Google measures this directly with **Core Web Vitals** (LCP, FID/INP, CLS), and slow vitals push you down in search rankings and push users to leave. Bundle size is not a vanity metric, it is revenue.\n\nToday you will run the real production build, fix the errors that only appear at build time, visualize your bundle, choose a render strategy per page, and wire up environment-specific configuration for local, production, and test.\n\n**Recap from Weeks 4–5:** `.env.local`, the `NEXT_PUBLIC_` prefix rule, App Router pages, Server vs Client Components, and `fetch`-based data loading. This lecture builds the production story on top of all of it.",
+      "learningObjectives": [
+        "Explain dev build vs production build (unoptimized + dev tooling vs. minified, tree-shaken, code-split) and why bundle size drives page load, mobile performance, and Core Web Vitals",
+        "Run a production build, read the route/size/render-strategy table, and fix TypeScript/ESLint errors that only surface at build time",
+        "Install and configure @next/bundle-analyzer and open the visual bundle map with ANALYZE=true npm run build",
+        "Apply rendering strategies to pages: static (force-static), dynamic (force-dynamic), and ISR (revalidate = 60)",
+        "Create .env.local, .env.production, and .env.test with appropriate NEXT_PUBLIC_API_BASE_URL values, and explain how Next.js sets NODE_ENV automatically"
+      ],
+      "context": "Shipping a frontend is not \"it works on my machine\", it is a separate, optimized production build configured for real users on real networks. This lecture turns a working dev app into a fast, correctly configured production deployment.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "dev vs build: Why Bundle Size Is Revenue",
+    "order": 2,
+    "content": {
+      "text": "`npm run dev` and `npm run build` produce two completely different things. Confusing them is the most common production surprise for new frontend developers.\n\n## The two builds, side by side\n\n| `npm run dev` (development) | `npm run build` + `npm run start` (production) |\n|-----------------------------|--------------------------------------------------|\n| **Unoptimized** — readable, full source | **Minified** — whitespace + names stripped |\n| Ships dev tooling: fast refresh, source maps, error overlay | No dev tooling — only what users need |\n| Nothing removed — all code included | **Tree-shaken** — unused exports removed |\n| One big bundle, rebuilt on save | **Code-split** into chunks loaded on demand |\n| Optimized for **developer speed** | Optimized for **user load time** |\n| `NODE_ENV=development` | `NODE_ENV=production` |\n\nThe dev server trades runtime size for developer convenience. The production build does the opposite: it does extra work *once* at build time so every user downloads as little as possible.\n\n{{snippet:0}}\n\n## Why size matters: the real-world chain\n\nA bigger JavaScript bundle is not just a number; it is a chain of consequences:\n\n```\nbigger bundle  →  more bytes to download\n               →  more to parse & compile\n               →  more to execute on the main thread\n               →  slower page load (worst on mobile networks)\n               →  worse Core Web Vitals (LCP, INP, CLS)\n               →  lower search ranking + higher bounce rate\n```\n\n## Core Web Vitals: Google measures this for you\n\n| Metric | Measures | Hurt by a heavy bundle? |\n|--------|----------|--------------------------|\n| **LCP** (Largest Contentful Paint) | how fast the main content appears | yes — more JS delays render |\n| **INP** (Interaction to Next Paint) | how fast the page responds to input | yes — a busy main thread can't respond |\n| **CLS** (Cumulative Layout Shift) | how much the layout jumps | indirectly — late-loading code shifts things |\n\n A laptop on fast Wi-Fi hides the cost. Test as if your user is on a mid-range phone on a 4G connection, that is who the production build is for.\n\n Never deploy the dev build. It is larger, slower, and exposes source maps and verbose errors. Deployment always means `npm run build` then `npm run start` (or a host like Vercel that runs them for you).",
+      "codeSnippets": [
+        {
+          "code": "# Development — for YOU. Unoptimized, instant feedback.\nnpm run dev\n#   ▲ Next.js 15.0.0\n#   - Local:   http://localhost:3000\n# ok Ready in 1.2s (no optimization — just fast refresh)\n\n# Production — for your USERS. Minified, tree-shaken, code-split.\nnpm run build   # builds the optimized bundle + prints the route table\nnpm run start   # serves that optimized build",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Two commands, two completely different bundles"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading the Build Output Table",
+    "order": 3,
+    "content": {
+      "text": "When `npm run build` finishes, Next.js prints a table of **every route**, its **size**, and its **render strategy**. Learning to read this table is how you spot a page that is too heavy or rendered the wrong way.\n\n## The table\n\n```text\nRoute (app)                     Size      First Load JS    Render\n┌ ○ /                           1.2 kB        89 kB        (Static)\n├ ○ /about                      0.8 kB        88 kB        (Static)\n├ ● /products/[id]              2.1 kB        94 kB        (SSG)\n├ ƒ /dashboard                  3.4 kB       102 kB        (Dynamic)\n└ ƒ /api/products               0 kB           0 kB        (Dynamic)\n\n○  (Static)   prerendered as static content (built once at deploy)\n●  (SSG)      prerendered using generateStaticParams\nƒ  (Dynamic)  server-rendered on demand (per request)\n```\n\n{{snippet:0}}\n\n## What each column tells you\n\n| Column | Meaning |\n|--------|---------|\n| **Route** | the URL path; the symbol (○ ● ƒ) is its render strategy |\n| **Size** | JS for *that page only* |\n| **First Load JS** | total JS a user downloads to open that route (shared chunks + page) — the number that matters for load time |\n| **Render** | Static, SSG, or Dynamic — *when* the HTML is produced |\n\n**First Load JS** is the figure to watch. A route can have a tiny page Size but a large First Load JS because of shared chunks pulled in by a heavy library. Next.js even color-codes it: green is good, red means \"look at this.\"\n\n## The three render symbols\n\n| Symbol | Strategy | HTML produced… |\n|--------|----------|----------------|\n| ○ | **Static** | once, at build/deploy time |\n| ● | **SSG** | at build time for each param (`generateStaticParams`) |\n| ƒ | **Dynamic** | on every request, on the server |\n\n The goal of build optimization is twofold: **shrink First Load JS** (smaller bundles) and **render each page with the cheapest strategy that still shows correct data** (static when you can, dynamic only when you must).\n\n A page silently becomes **Dynamic** the moment it reads request-time data (cookies, headers, `searchParams`, or an uncached `fetch`). If a page you expected to be Static shows ƒ, something pulled it into dynamic rendering, the table is how you catch it.",
+      "codeSnippets": [
+        {
+          "code": "# Run the build and read the table at the end:\nnpm run build\n\n# Route (app)                Size     First Load JS   Render\n# ┌ ○ /                      1.2 kB       89 kB        Static\n# ├ ● /products/[id]         2.1 kB       94 kB        SSG\n# └ ƒ /dashboard             3.4 kB      102 kB        Dynamic\n#\n# First Load JS = what the user actually downloads to open the page.\n# Watch this number — smaller is faster, especially on mobile.",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "The route table is your optimization dashboard"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Production Build & Bundle Analyzer",
+    "order": 4,
+    "content": {
+      "instructions": "Run the real production build for your RevoShop app, fix any errors that only surface at build time, then install and configure `@next/bundle-analyzer` to open a visual map of what is inside your bundle. These are commands you run in your **own project terminal**, bash steps are not executed in the editor, so use the `expectedOutput` below as your checklist of what you should see.\n\nThe build is stricter than the dev server: `npm run dev` tolerates type and lint issues to keep you moving, but `npm run build` runs a full TypeScript check and ESLint pass and **fails** on errors. Fixing those is the first job of every deploy.",
+      "guidanceSteps": [
+        "Step 1: Run \"npm run build\". Read the route table at the end, note each route, its First Load JS, and its render symbol (○ ● ƒ).",
+        "Step 2: If the build FAILS, read the first error. Build-time TypeScript errors (e.g. \"Type string is not assignable to number\") and ESLint errors (e.g. \"is defined but never used\") must be fixed, the dev server hid them.",
+        "Step 3: Fix each error in the named file/line, then re-run \"npm run build\" until it succeeds with \"yes Compiled successfully\".",
+        "Step 4: Install the analyzer: npm install --save-dev @next/bundle-analyzer",
+        "Step 5: Wrap your config in next.config.ts with withBundleAnalyzer({ enabled: process.env.ANALYZE === \"true\" }) (see the starter).",
+        "Step 6: Run \"ANALYZE=true npm run build\", it opens an interactive treemap in the browser. Find your largest dependency; that is your first optimization target."
+      ],
+      "starterCode": "# ============================================================\n# HANDS-ON 1 — run these in YOUR project terminal.\n# (bash steps are not executed in this editor — follow the\n#  expectedOutput as your checklist.)\n# ============================================================\n\n# 1) Run the production build and read the route table:\nnpm run build\n\n# 2) If it fails on a TYPE or LINT error, the dev server was\n#    hiding it. Example errors you must fix at build time:\n#\n#    ./app/products/page.tsx:12:7\n#    Type error: Type 'string' is not assignable to type 'number'.\n#\n#    ./app/dashboard/page.tsx:4:10\n#    'useState' is defined but never used.  (ESLint: no-unused-vars)\n#\n#    Fix the file/line, then re-run 'npm run build' until you see\n# \" ok Compiled successfully\".\n\n# 3) Install the bundle analyzer:\nnpm install --save-dev @next/bundle-analyzer\n\n# 4) Configure it in next.config.ts:\n# ------------------------------------------------------------\n# import type { NextConfig } from 'next';\n# import withBundleAnalyzer from '@next/bundle-analyzer';\n#\n# const nextConfig: NextConfig = {\n#   // your existing config...\n# };\n#\n# const withAnalyzer = withBundleAnalyzer({\n#   enabled: process.env.ANALYZE === 'true',\n# });\n#\n# export default withAnalyzer(nextConfig);\n# ------------------------------------------------------------\n\n# 5) Build with the analyzer enabled — it opens a visual treemap:\nANALYZE=true npm run build",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "A failing build prints the FIRST error with its file path and line number, fix that one, re-run, repeat. Errors are ordered; do not try to fix all at once.",
+        "A build-time TypeScript error means a real type mismatch the dev server tolerated. An ESLint error like \"defined but never used\" means dead code, delete the unused import/variable.",
+        "The analyzer config gate is process.env.ANALYZE === \"true\", without ANALYZE=true the build runs normally; with it, the treemap opens.",
+        "On Windows PowerShell, \"ANALYZE=true npm run build\" sets the var differently, use cross-env or set ANALYZE=true separately. On macOS/Linux the inline form works.",
+        "In the treemap, the biggest rectangle is your biggest dependency. Heavy libraries (date pickers, chart libs, icon packs) are common First Load JS culprits."
+      ],
+      "expectedOutput": "Terminal after a successful \"npm run build\":\n\n  ▲ Next.js 15.0.0\n  ✓ Compiled successfully\n  ✓ Linting and checking validity of types\n  ✓ Collecting page data\n  ✓ Generating static pages (5/5)\n\nRoute (app)                Size     First Load JS   Render\n┌ ○ /                      1.2 kB       89 kB        Static\n├ ○ /about                 0.8 kB       88 kB        Static\n├ ● /products/[id]         2.1 kB       94 kB        SSG\n└ ƒ /dashboard             3.4 kB      102 kB        Dynamic\n\nAfter \"ANALYZE=true npm run build\":\n- An interactive treemap (client.html) opens in your browser.\n- Each rectangle is a module; size = how much it adds to the bundle.\n\nChecklist:\n- npm run build prints \"✓ Compiled successfully\" (no TS/ESLint errors)\n- You read the route table: route + First Load JS + render symbol\n- @next/bundle-analyzer is installed as a devDependency\n- next.config.ts is wrapped with withBundleAnalyzer (gated on ANALYZE)\n- ANALYZE=true npm run build opens the visual bundle map"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Static, Dynamic & ISR Rendering",
+    "order": 5,
+    "content": {
+      "instructions": "Now choose how each RevoShop page renders. Next.js gives you three strategies through two page-level exports: `export const dynamic` and `export const revalidate`. You will apply a strategy to **at least three pages**, a fully static marketing page, an ISR product list that revalidates on a schedule, and a per-request dynamic dashboard, then rebuild and confirm each page's symbol changed in the route table.\n\nThese are exports you add to the top of a page file (`app/.../page.tsx`). Add them, run `npm run build`, and watch the ○ / ● / ƒ symbols match your intent.",
+      "guidanceSteps": [
+        "Step 1: STATIC, in app/about/page.tsx add export const dynamic = \"force-static\"; this page is built once at deploy and never changes per request (○).",
+        "Step 2: ISR, in app/products/page.tsx add: export const revalidate = 60; The page is static but rebuilt at most once every 60 seconds, so new products appear without a full redeploy.",
+        "Step 3: DYNAMIC, in app/dashboard/page.tsx add: export const dynamic = \"force-dynamic\"; This page shows per-user data and must render on every request (ƒ).",
+        "Step 4: Run \"npm run build\" and read the table, /about should be ○ Static, /products should show ISR (revalidate 60s), /dashboard should be ƒ Dynamic.",
+        "Step 5: Confirm you applied a strategy to at LEAST 3 pages (static, ISR, dynamic), that is the lecture criteria.",
+        "Step 6: Note the trade-off: static = fastest but data can go stale; dynamic = always fresh but slower and server-rendered; ISR = the middle ground."
+      ],
+      "starterCode": "# ============================================================\n# HANDS-ON 2 — apply a render strategy to (at least) 3 pages,\n# then re-run \"npm run build\" and read the route table.\n# These are page-level exports in app/.../page.tsx files.\n# ============================================================\n\n# --- 1) STATIC: built once at deploy, never per-request ---\n# app/about/page.tsx\n# ------------------------------------------------------------\n# export const dynamic = 'force-static';\n#\n# export default function AboutPage() {\n#   return <main className=\"p-8\"><h1>About RevoShop</h1></main>;\n# }\n# ------------------------------------------------------------\n\n# --- 2) ISR: static, but revalidated on a schedule (60s) ---\n# app/products/page.tsx\n# ------------------------------------------------------------\n# export const revalidate = 60; // rebuild at most once per 60s\n#\n# export default async function ProductsPage() {\n#   const res = await fetch('https://api.revoshop.com/products');\n#   const products = await res.json();\n#   return (\n#     <ul>\n#       {products.map((p) => <li key={p.id}>{p.name}</li>)}\n#     </ul>\n#   );\n# }\n# ------------------------------------------------------------\n\n# --- 3) DYNAMIC: rendered on every request (per-user data) ---\n# app/dashboard/page.tsx\n# ------------------------------------------------------------\n# export const dynamic = 'force-dynamic';\n#\n# export default async function DashboardPage() {\n# // reads per-request data must be dynamic\n#   return <main className=\"p-8\"><h1>My Dashboard</h1></main>;\n# }\n# ------------------------------------------------------------\n\n# 4) Rebuild and confirm the symbols changed:\nnpm run build",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "force-static forces a page to be prerendered even if it would otherwise be dynamic; force-dynamic forces per-request rendering even if it could be static.",
+        "export const revalidate = 60 is ISR (Incremental Static Regeneration): serve the cached static page, regenerate it in the background at most once every 60 seconds.",
+        "Pick the strategy by data freshness: marketing/about -> static; a product list that changes occasionally -> ISR; per-user dashboards/carts -> dynamic.",
+        "After editing, you MUST re-run npm run build to see the table update, the strategy is decided at build time, not dev time.",
+        "The criteria is \"at least 3 pages with correct strategies\", static + ISR + dynamic across three pages satisfies it exactly."
+      ],
+      "expectedOutput": "After \"npm run build\" with the three strategies applied:\n\nRoute (app)              Size     First Load JS   Render\n┌ ○ /about               0.8 kB       88 kB        Static\n├ ● /products            2.0 kB       93 kB        ISR (revalidate: 60s)\n└ ƒ /dashboard           3.4 kB      102 kB        Dynamic\n\nReading it:\n- /about    → ○  built once at deploy (force-static)\n- /products → ●  static + revalidated every 60s (ISR)\n- /dashboard→ ƒ  rendered per request (force-dynamic)\n\nChecklist (criteria):\n- export const dynamic = 'force-static' on a static page\n- export const revalidate = 60 on the ISR page\n- export const dynamic = 'force-dynamic' on the dynamic page\n- At least 3 pages have a correct, intentional render strategy\n- The route table symbols (○ ● ƒ) match your intent"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Environment-specific Configuration",
+    "order": 6,
+    "content": {
+      "instructions": "Your app talks to a different backend in every environment: a local server while you develop, the real production API when deployed, and a mock server while Playwright runs. Hard-coding one URL breaks the other two. The fix is **environment-specific `.env` files**, which Next.js loads automatically based on the command you run.\n\nCreate three files (`.env.local`, `.env.production`, and `.env.test`) each defining `NEXT_PUBLIC_API_BASE_URL` for its environment. This is the second lecture criterion.",
+      "guidanceSteps": [
+        "Step 1: Create .env.local for local development -> NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 (this file is gitignored; it holds your machine-specific values).",
+        "Step 2: Create .env.production for the deployed app -> NEXT_PUBLIC_API_BASE_URL=https://api.revoshop.com (used automatically by npm run build / start).",
+        "Step 3: Create .env.test for Playwright -> NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api (the mock server your E2E tests hit).",
+        "Step 4: Read the variable in code with process.env.NEXT_PUBLIC_API_BASE_URL, the NEXT_PUBLIC_ prefix is required to expose it to the browser.",
+        "Step 5: Understand NODE_ENV is set FOR you: npm run dev -> development, npm run build/start -> production. You do not set it manually.",
+        "Step 6: Run \"npm run dev\" then \"npm run build\" and confirm each picks up the right base URL for its environment."
+      ],
+      "starterCode": "# ============================================================\n# HANDS-ON 3 — create three env files, one per environment.\n# Next.js loads the right one automatically per command.\n# ============================================================\n\n# --- .env.local  (local dev — gitignored, machine-specific) ---\n# loaded by: npm run dev\nNEXT_PUBLIC_API_BASE_URL=http://localhost:8000\n\n# --- .env.production  (deployed app) ---\n# loaded by: npm run build / npm run start\nNEXT_PUBLIC_API_BASE_URL=https://api.revoshop.com\n\n# --- .env.test  (Playwright E2E) ---\n# loaded when NODE_ENV=test (Playwright sets this)\nNEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api\n\n# ------------------------------------------------------------\n# Read it in code (works in any environment):\n#\n#   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;\n#   const res = await fetch(baseUrl + '/products');\n#\n# NODE_ENV is set automatically by Next.js — never set it by hand:\n# npm run dev NODE_ENV=development\n# npm run build NODE_ENV=production\n# npm run start NODE_ENV=production\n# ------------------------------------------------------------\n\n# Verify each environment picks up the right URL:\nnpm run dev      # uses http://localhost:8000\nnpm run build    # uses https://api.revoshop.com",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "The NEXT_PUBLIC_ prefix is mandatory to expose a variable to browser code. Without it, process.env.MY_VAR is undefined on the client.",
+        "Add .env.local to .gitignore, it holds machine-specific (sometimes secret) values and must never be committed. .env.production with non-secret public URLs can be committed.",
+        "You never write NODE_ENV=production yourself. Next.js sets it: development for dev, production for build/start, test under Playwright.",
+        ".env.test is the one Playwright uses, it points at the mock/local API your E2E suite hits, not the real production backend.",
+        "Restart the dev server after changing an env file, env values are read at startup, not on every request."
+      ],
+      "expectedOutput": "Three files created at the project root:\n\n  .env.local       NEXT_PUBLIC_API_BASE_URL=http://localhost:8000\n  .env.production  NEXT_PUBLIC_API_BASE_URL=https://api.revoshop.com\n  .env.test        NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api\n\nBehaviour per command:\n  npm run dev    → NODE_ENV=development → reads .env.local    → localhost:8000\n  npm run build  → NODE_ENV=production  → reads .env.production→ api.revoshop.com\n  playwright test→ NODE_ENV=test        → reads .env.test     → localhost:3000/api\n\nChecklist (criteria):\n- .env.local, .env.production, .env.test all exist at the root\n- Each sets NEXT_PUBLIC_API_BASE_URL to the correct value for its env\n- Code reads process.env.NEXT_PUBLIC_API_BASE_URL (NEXT_PUBLIC_ prefix)\n- .env.local is gitignored\n- You did NOT set NODE_ENV by hand — Next.js sets it per command"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Builds, Bundles & Rendering",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Builds, Bundles & Rendering",
+      "description": "Check your understanding of dev vs production builds, the route table, the bundle analyzer, and render strategies.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Why is the bundle from npm run build smaller than the one from npm run dev?",
+          "codeSnippet": {
+            "code": "npm run dev     # development bundle\nnpm run build   # production bundle",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "They are the same size",
+            "The production build is minified, tree-shaken, and code-split, and it drops dev-only tooling (fast refresh, source maps, error overlay)",
+            "npm run dev compresses the code more",
+            "The build removes your application logic"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The dev build keeps everything readable plus dev tooling; the production build minifies, removes unused code (tree-shaking), splits into chunks, and ships no dev tooling.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "In the build table, which number best represents what a user downloads to open a route?",
+          "codeSnippet": {
+            "code": "Route (app)        Size     First Load JS   Render\n┌ ○ /              1.2 kB       89 kB        Static",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Size (the page-only JS)",
+            "First Load JS (shared chunks + the page), the total bytes to open the route",
+            "The route name length",
+            "The render symbol"
+          ],
+          "correctAnswer": 1,
+          "explanation": "First Load JS is shared chunks plus the page bundle, the real download cost for opening that route, which is what affects load time.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which command opens the visual bundle treemap?",
+          "codeSnippet": {
+            "code": "# @next/bundle-analyzer is configured with:\n# enabled: process.env.ANALYZE === 'true'\n______",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the command"
+          },
+          "options": [
+            "npm run dev",
+            "ANALYZE=true npm run build",
+            "npm run analyze-now",
+            "npm run start"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The analyzer is gated on the ANALYZE env var, so ANALYZE=true npm run build enables it and opens the interactive treemap.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which page-level export makes a page fully static (built once at deploy)?",
+          "codeSnippet": {
+            "code": "// app/about/page.tsx\nexport const dynamic = '______';\n\nexport default function AboutPage() {\n  return <h1>About</h1>;\n}",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "force-dynamic",
+            "force-static",
+            "revalidate",
+            "no-store"
+          ],
+          "correctAnswer": 1,
+          "explanation": "export const dynamic = \"force-static\" forces the page to be prerendered once at build/deploy time.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What does this export configure for the page?",
+          "codeSnippet": {
+            "code": "// app/products/page.tsx\nexport const revalidate = 60;",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "The page renders on every request",
+            "ISR, the page is static but regenerated in the background at most once every 60 seconds",
+            "The page is cached for 60 minutes",
+            "The build fails after 60 seconds"
+          ],
+          "correctAnswer": 1,
+          "explanation": "export const revalidate = 60 is Incremental Static Regeneration: serve the cached static page and rebuild it at most once per 60 seconds.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "A teammate says \"npm run dev passed, so the build is fine.\" Why is that wrong?",
+          "codeSnippet": {
+            "code": "// dev server ran fine, but npm run build prints:\n// ./app/products/page.tsx:12:7\n// Type error: Type 'string' is not assignable to type 'number'.",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Why does build fail when dev passed?"
+          },
+          "options": [
+            "The build is using a different Next.js version",
+            "npm run build runs a full TypeScript + ESLint check and fails on errors that the dev server tolerates to keep you moving",
+            "The dev server already fixed the error",
+            "Type errors never affect the build"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The dev server is lenient for fast iteration; the production build enforces a full type-check and lint, so real type/lint errors only surface at build time.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Choosing a Render Strategy: Static, Dynamic & ISR",
+    "order": 8,
+    "content": {
+      "text": "You applied all three strategies in Hands-On 2. Now make the choice deliberate: each strategy trades **freshness** against **speed and cost**, and picking the right one per page is core to production performance.\n\n## The three strategies\n\n| Strategy | When HTML is built | Freshness | Speed/cost | Page-level export |\n|----------|--------------------|-----------|-----------|--------------------|\n| **Static** | once, at deploy | can go stale | fastest, cheapest (served from CDN) | `export const dynamic = 'force-static'` |\n| **ISR** | at deploy, then on a timer | refreshes every N seconds | nearly as fast as static | `export const revalidate = 60` |\n| **Dynamic** | on every request | always fresh | slowest, server runs each time | `export const dynamic = 'force-dynamic'` |\n\n## A decision rule\n\n```\nDoes the page show per-user / per-request data\n(cart, dashboard, anything behind login)?\n   ├─ yes → DYNAMIC (force-dynamic)\n   └─ no  → Does the content change while the app is live?\n              ├─ rarely / never → STATIC (force-static)\n              └─ occasionally   → ISR (revalidate = N)\n```\n\n{{snippet:0}}\n\n## Mapping it to RevoShop\n\n| Page | Data | Strategy |\n|------|------|----------|\n| `/about`, `/` | marketing copy, never changes | **Static** |\n| `/products` | catalogue, changes a few times a day | **ISR** (`revalidate = 60`) |\n| `/dashboard`, `/cart` | per-user, must be live | **Dynamic** |\n\n Default to the *cheapest* strategy that still shows correct data. Static is free to serve; dynamic costs a server render on every hit. Reach for dynamic only when the data genuinely must be per-request.\n\n Pages opt into Dynamic **implicitly** too, reading cookies, headers, `searchParams`, or using `fetch(..., { cache: 'no-store' })` flips a page to ƒ even without `force-dynamic`. Always confirm intent against the build table, because an accidental dynamic page is a silent performance regression.",
+      "codeSnippets": [
+        {
+          "code": "// Static — marketing page, built once\n// app/about/page.tsx\nexport const dynamic = 'force-static';\n\n// ISR — catalogue, refreshed every 60s\n// app/products/page.tsx\nexport const revalidate = 60;\n\n// Dynamic — per-user dashboard, rendered each request\n// app/dashboard/page.tsx\nexport const dynamic = 'force-dynamic';",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "One export decides each page's strategy"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Environment Configuration & NODE_ENV",
+    "order": 9,
+    "content": {
+      "text": "In Hands-On 3 you created three `.env` files. Here is the full model of how Next.js loads them and how `NODE_ENV` ties it together, the knowledge that prevents \"it worked locally but the deployed app hits the wrong API.\"\n\n## Which file loads when\n\n| Command | NODE_ENV | Files loaded (highest priority first) |\n|---------|----------|----------------------------------------|\n| `npm run dev` | `development` | `.env.local` `.env.development` `.env` |\n| `npm run build` / `start` | `production` | `.env.local` `.env.production` `.env` |\n| `playwright test` | `test` | `.env.test` `.env` (note: **`.env.local` is NOT loaded in test**) |\n\nTwo rules worth memorizing:\n- **`NODE_ENV` is set automatically by Next.js.** You never write `NODE_ENV=production` yourself, the command decides it.\n- **`.env.local` always wins** in dev and prod (so your machine's overrides take precedence) but is intentionally **ignored under test**, so tests are reproducible and don't pick up your personal overrides.\n\n## The NEXT_PUBLIC_ rule (recap from Week 4)\n\n```\nNEXT_PUBLIC_API_BASE_URL  →  exposed to the browser (client + server)\nDATABASE_PASSWORD         →  server-only, never sent to the browser\n```\n\nOnly variables prefixed `NEXT_PUBLIC_` are inlined into client code. Anything else stays on the server, which is exactly what you want for secrets.\n\n{{snippet:0}}\n\n## Why three files\n\n| File | Holds | Committed to git? |\n|------|-------|-------------------|\n| `.env.local` | your machine's dev values (`localhost:8000`) | **no** — gitignored |\n| `.env.production` | deployed public config (`api.revoshop.com`) | yes (no secrets) |\n| `.env.test` | the mock API the E2E suite hits | yes |\n\n The base URL is the classic per-environment value: local dev points at your local backend, production at the real API, and the Playwright suite at a mock. One variable, three values, zero code changes.\n\n Never put real secrets (API keys, DB passwords) in a committed `.env.production` or any `NEXT_PUBLIC_` variable. Public env files are for non-secret config; secrets belong in your host's encrypted environment settings (e.g. Vercel project env vars).",
+      "codeSnippets": [
+        {
+          "code": "// Reading the per-environment base URL — same code everywhere\nconst baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;\n\nexport async function getProducts() {\n  const res = await fetch(baseUrl + '/products');\n  return res.json();\n}\n\n// dev http://localhost:8000/products (.env.local)\n// prod https://api.revoshop.com/products (.env.production)\n// test http://localhost:3000/api/products (.env.test)",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "One variable, three environments"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: RevoShop Production Config",
+    "order": 10,
+    "content": {
+      "text": "Here is how a real RevoShop project ties the whole lecture together: a configured `next.config.ts` with the analyzer, a render strategy on each key page, and three environment files, the exact setup you would ship.\n\n```text\nProject structure\n├── next.config.ts          ← analyzer wrapper + build config\n├── .env.local              ← dev      → http://localhost:8000      (gitignored)\n├── .env.production         ← prod     → https://api.revoshop.com\n├── .env.test               ← test     → http://localhost:3000/api\n└── app/\n    ├── about/page.tsx       ← export const dynamic = 'force-static'  (○ Static)\n    ├── products/page.tsx    ← export const revalidate = 60           (● ISR)\n    └── dashboard/page.tsx   ← export const dynamic = 'force-dynamic' (ƒ Dynamic)\n```\n\n## How the pieces fit\n\n- **`next.config.ts`** wraps the config with `@next/bundle-analyzer`, gated on `ANALYZE`, normal builds are unaffected; `ANALYZE=true npm run build` opens the treemap.\n- **Each page** declares its render strategy explicitly, so the build table is intentional, not accidental: static marketing, ISR catalogue, dynamic dashboard.\n- **Three env files** give one `NEXT_PUBLIC_API_BASE_URL` per environment; `NODE_ENV` (set by the command) selects which file loads.\n\nThis is the production-ready shape: a build you can analyze, a render strategy chosen per page, and configuration that follows the app from your laptop to test to production without a single code change.",
+      "codeSnippets": [
+        {
+          "code": "// next.config.ts — production config with the bundle analyzer\nimport type { NextConfig } from 'next';\nimport withBundleAnalyzer from '@next/bundle-analyzer';\n\nconst nextConfig: NextConfig = {\n  reactStrictMode: true,\n  // image domains, redirects, etc. go here\n};\n\nconst withAnalyzer = withBundleAnalyzer({\n  enabled: process.env.ANALYZE === 'true',\n});\n\nexport default withAnalyzer(nextConfig);",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "next.config.ts, analyzer wired in"
+        },
+        {
+          "code": "# .env.local        (dev — gitignored)\nNEXT_PUBLIC_API_BASE_URL=http://localhost:8000\n\n# .env.production   (deployed)\nNEXT_PUBLIC_API_BASE_URL=https://api.revoshop.com\n\n# .env.test         (Playwright E2E)\nNEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api\n\n# Build & verify the production table:\n# npm run build about ○ Static · products ● ISR · dashboard ƒ Dynamic",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Three environments, one variable"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Production Config Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Production Config Mastery",
+      "description": "Confirm you can choose render strategies, configure environments, and reason about NODE_ENV and the production build.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "A /cart page must always show the logged-in user's current items. Which render strategy is correct?",
+          "codeSnippet": {
+            "code": "// app/cart/page.tsx — shows per-user cart contents\nexport const dynamic = '______';",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "force-static, fastest is always best",
+            "force-dynamic, per-user, per-request data must render on each request",
+            "revalidate = 60, refresh every minute",
+            "No export needed; carts are always static"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Per-user data behind login must be rendered per request, so force-dynamic is correct. Static/ISR would serve stale or shared content.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "A product catalogue changes a few times a day and is the same for all users. Best strategy?",
+          "codeSnippet": {
+            "code": "// app/products/page.tsx\nexport const revalidate = 60;   // option A\nexport const dynamic = 'force-dynamic'; // option B",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "force-dynamic, render on every request",
+            "ISR (revalidate = 60), serve a fast static page and refresh it on a schedule, no per-request render needed",
+            "force-static with no revalidate, never update",
+            "It cannot be cached at all"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Shared content that changes occasionally is the textbook ISR case: static speed with periodic regeneration, avoiding a server render on every request.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "The deployed app calls localhost instead of the real API. What is the misconfiguration?",
+          "codeSnippet": {
+            "code": "// Only one env file exists in the repo:\n// .env.local\nNEXT_PUBLIC_API_BASE_URL=http://localhost:8000",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Why does production call localhost?"
+          },
+          "options": [
+            "NEXT_PUBLIC_ is spelled wrong",
+            "There is no .env.production, production needs its own file with NEXT_PUBLIC_API_BASE_URL=https://api.revoshop.com",
+            "localhost:8000 is the production API",
+            ".env.local should be deleted entirely"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Each environment needs its own value. Without .env.production, the build has no production base URL. Add .env.production pointing at the real API.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which statement about NODE_ENV is correct?",
+          "codeSnippet": {
+            "code": "npm run dev     # NODE_ENV = ?\nnpm run build   # NODE_ENV = ?",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "You must set NODE_ENV manually before each command",
+            "Next.js sets it automatically: development for dev, production for build/start",
+            "NODE_ENV is always production",
+            "NODE_ENV only matters for the bundle analyzer"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Next.js sets NODE_ENV based on the command, development for npm run dev, production for npm run build and npm run start. You never set it by hand.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "Why is this variable visible in the browser but a DB password would not be?",
+          "codeSnippet": {
+            "code": "const url = process.env.NEXT_PUBLIC_API_BASE_URL; // works in the browser\nconst pw  = process.env.DATABASE_PASSWORD;        // undefined in the browser",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Browsers cache all env variables",
+            "Only variables prefixed NEXT_PUBLIC_ are inlined into client code; everything else stays server-only",
+            "process.env does not exist in the browser at all",
+            "DATABASE_PASSWORD is too long to expose"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The NEXT_PUBLIC_ prefix is the explicit opt-in to expose a value to the browser. Unprefixed variables remain server-only, which protects secrets.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which build of your app should you deploy to users?",
+          "codeSnippet": {
+            "code": "npm run dev      # option A\nnpm run build && npm run start  # option B",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A, it is faster to start",
+            "Option B, the production build is minified, tree-shaken, code-split, and ships no dev tooling",
+            "Either one; they produce identical output",
+            "Neither; deploy the source files directly"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Deploy the production build (npm run build then npm run start). The dev build is larger, slower, and exposes dev-only tooling and source maps.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-12",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Production Readiness Checklist",
+    "order": 12,
+    "content": {
+      "text": "Before you call an app \"production ready,\" walk this checklist. It folds the whole lecture into a sequence you can run on any Next.js project.\n\n## The pre-deploy checklist\n\n| # | Step | Pass condition |\n|---|------|----------------|\n| 1 | `npm run build` succeeds | \"yes Compiled successfully\" — no TS or ESLint errors |\n| 2 | Read the route table | every route's render symbol (○ ● ƒ) is intentional |\n| 3 | Check First Load JS | no route is surprisingly large; investigate red numbers |\n| 4 | `ANALYZE=true npm run build` | the biggest dependency is one you actually need |\n| 5 | Render strategy per page | static where possible, dynamic only where required |\n| 6 | Env files present | `.env.local`, `.env.production`, `.env.test` each set the right base URL |\n| 7 | Secrets are server-only | no real secret in a `NEXT_PUBLIC_` variable or committed file |\n| 8 | `npm run start` works | the production build actually serves locally before deploy |\n\n## Common ways to shrink First Load JS\n\n- **`next/dynamic`**: lazy-load a heavy component so it is not in the first chunk.\n- **`next/image`**: automatic image optimization (resizing, modern formats).\n- **Tree-shakeable imports**: import `{ format } from 'date-fns'`, not the whole library.\n- **Move work to the server**: keep heavy logic in Server Components so it never ships to the browser.\n\n{{snippet:0}}\n\n Optimization is measure -> change -> measure. The build table and the analyzer are your measurements; never optimize blind. Shrink the biggest number first, rebuild, and confirm it moved.\n\n The most common production regression is an **accidental dynamic page**, one `fetch(..., { cache: 'no-store' })` or a stray `cookies()` call flips a route to ƒ and silently slows it down. Re-read the route table after every change that touches data fetching.",
+      "codeSnippets": [
+        {
+          "code": "// Lazy-load a heavy component so it stays out of First Load JS\nimport dynamic from 'next/dynamic';\n\nconst Chart = dynamic(() => import('../components/Chart'), {\n  loading: () => <p>Loading chart…</p>,\n});\n\nexport default function Dashboard() {\n  return <Chart />; // the chart bundle loads only when this renders\n}",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "next/dynamic keeps heavy code out of the first chunk"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You have turned a working dev app into a production-ready build: optimized, measured, rendered with the right strategy per page, and configured for every environment. This is the bridge between \"it runs on my laptop\" and \"real users can rely on it\", the last step before deployment.",
+      "reviewQuestions": [
+        "What three things does the production build do that the dev build does not (minify, tree-shake, code-split)?",
+        "Why does bundle size affect Core Web Vitals and search ranking?",
+        "In the build table, what does First Load JS measure and why is it the number to watch?",
+        "What do the ○, ●, and ƒ symbols mean?",
+        "Which export makes a page static? Which makes it dynamic? Which configures ISR?",
+        "How does Next.js set NODE_ENV, and what value does each command get?",
+        "Why must a browser-visible env variable be prefixed NEXT_PUBLIC_?",
+        "Which .env file does Playwright use, and what should it point at?",
+        "How do you open the visual bundle map?",
+        "Name two ways to reduce First Load JS."
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Run npm run build on your Week 5 app and screenshot the route table.",
+        "**Exercise 2:** Apply force-static, revalidate = 60, and force-dynamic across three different pages and confirm the table symbols change.",
+        "**Exercise 3:** Install @next/bundle-analyzer and identify your single largest dependency.",
+        "**Exercise 4:** Create .env.local, .env.production, and .env.test with the correct NEXT_PUBLIC_API_BASE_URL for each.",
+        "**Exercise 5:** Find one component you can lazy-load with next/dynamic and verify First Load JS drops."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Hunt down an accidental dynamic (ƒ) page, find the data call that caused it, and make it static or ISR.",
+        "**Challenge 2:** Reduce your largest route's First Load JS by at least 20% using next/dynamic and tree-shakeable imports, proving it with before/after build tables.",
+        "**Challenge 3:** Add a .env.staging value and wire a staging build that points at a separate API base URL."
+      ],
+      "explorationQuestions": [
+        "When would ISR with a short revalidate window be a worse choice than full dynamic rendering?",
+        "How do CDNs serve static and ISR pages differently from dynamic ones?",
+        "What are the trade-offs of moving logic into Server Components purely to shrink the client bundle?",
+        "How would you decide an acceptable First Load JS budget for a route?"
+      ],
+      "keyPoints": [
+        "**dev vs build:** the dev build is unoptimized + dev tooling; the production build is minified, tree-shaken, and code-split for users.",
+        "**Bundle size is revenue:** larger bundles mean slower loads on mobile and worse Core Web Vitals (LCP, INP, CLS).",
+        "**The route table:** every route shows Size, First Load JS, and a render symbol. First Load JS is the download cost to watch.",
+        "**Build-time errors:** npm run build runs a full TS + ESLint check and fails on errors the dev server tolerates.",
+        "**Bundle analyzer:** install @next/bundle-analyzer, gate it on ANALYZE, and run ANALYZE=true npm run build for the treemap.",
+        "**Static (○):** export const dynamic = \"force-static\", built once at deploy, fastest and cheapest.",
+        "**ISR (●):** export const revalidate = 60, static page regenerated on a schedule.",
+        "**Dynamic (ƒ):** export const dynamic = \"force-dynamic\", rendered per request, for per-user data.",
+        "**Choose the cheapest correct strategy:** static when you can, dynamic only when data must be per-request.",
+        "**Env files:** .env.local (dev), .env.production (prod), .env.test (Playwright), one NEXT_PUBLIC_API_BASE_URL per environment.",
+        "**NODE_ENV is automatic:** development for npm run dev, production for build/start, never set it by hand.",
+        "**NEXT_PUBLIC_ rule:** only prefixed variables reach the browser; everything else stays server-only for secrets."
+      ]
+    }
+  }
+]

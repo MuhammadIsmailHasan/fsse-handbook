@@ -1,0 +1,560 @@
+[
+  {
+    "id": "module-3-week-6-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The One Journey That Cannot Break",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Why journeys matter -> Hands-On 1 (API mocking) -> Hands-On 2 (browse -> checkout) -> CRUD & resilient-assertion theory -> Exercise (with AI)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------------------|---------------------------------|\n| 20 min | Part 1A: Highest-value tests + API mocking | Brainstorm + theory |\n| 45 min | Part 1B: Hands-On (mock the API, browse checkout) | Guided coding |\n| 10 min | Break | — |\n| 25 min | Part 2A: CRUD journeys + resilient assertions | Theory + spec walkthrough |\n| 25 min | Part 2B: Exercise (CRUD dashboard, with AI) | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nIn Lecture 1 you set Playwright up and wrote your first navigation test. In Lecture 2 you tested a single form from every angle, the happy path and all the unhappy ones. Now zoom out to the whole application.\n\n**Discussion (5 min):** *What is the most important user journey in our RevoShop application, the one that, if broken, would cost the business the most?* Push past \"the login page\" or \"the product image loads.\" Trace what actually makes RevoShop money: a shopper lands on the **products list**, opens a **product**, clicks **add to cart**, and completes **checkout**. If any single step in that chain breaks, no one can buy anything, every other working page is irrelevant.\n\nThat chain is a **multi-page journey**, and journey tests are the **highest-value tests in an E2E suite**. A test that checks the products page in isolation proves the products page renders. A journey test proves the products page, the detail page, the cart, and the checkout all work **together, in sequence**, which is the only thing the user actually cares about. Individual page tests catch \"this page is broken\"; journey tests catch \"these pages don't fit together,\" which is the bug that quietly loses customers.\n\nToday you will: mock the backend with `page.route()` so your tests run fast and never depend on a live server, write the complete browse -> checkout journey, and finish with an admin **CRUD journey** (create, edit, delete a product) that you draft with an AI pair-programmer.\n\n**Recap from Lectures 1–2:** `page.goto`, `getByTestId`, `.click()`, `.fill()`, `expect(locator).toBeVisible()/.toBeHidden()/.toHaveText()`, and `expect(page).toHaveURL()`. Every tool is already in your hands, this lecture composes them across many pages.",
+      "learningObjectives": [
+        "Identify the highest-value E2E tests, the core multi-page journeys whose failure hurts the business most, and explain why they verify the whole system, not pages in isolation",
+        "Use page.route() to intercept network calls and fulfill them with mocked JSON, and explain why mocking makes E2E tests faster, reliable, and backend-independent",
+        "Write a complete browsing journey: products list -> product detail -> add to cart -> cart -> checkout, asserting URL and visible state at every step",
+        "Write a complete CRUD dashboard journey: create a product (assert toast + new row), edit the price (assert update), delete (assert the row is gone)",
+        "Keep journey tests focused on one user intention and assert the observable consequence of every navigation"
+      ],
+      "context": "Multi-page journey tests are the backbone of a real E2E suite, they prove the system works end to end the way customers use it. Combined with API mocking, they run fast and stay reliable. This lecture turns isolated page tests into full user journeys.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Multi-Page Journeys Are the Highest-Value Tests",
+    "order": 2,
+    "content": {
+      "text": "Not all E2E tests are worth the same. The most valuable test is the one that protects the thing your business cannot live without, and for an e-commerce app, that is the **purchase journey**.\n\n## Isolated page tests vs. journey tests\n\n| Isolated page test | Multi-page journey test |\n|--------------------|--------------------------|\n| \"the products page renders cards\" | \"a shopper can browse, add to cart, and check out\" |\n| proves one page works alone | proves several pages work **together, in order** |\n| green even if navigation between pages is broken | fails the moment the chain breaks anywhere |\n| cheap, narrow | the test that actually represents revenue |\n\nA page can be perfect on its own and still useless: if clicking a product card doesn't navigate to its detail page, every isolated page test stays green while no customer can ever buy anything. Only a journey test (one that walks the **whole path**) catches that.\n\n## The core RevoShop journey\n\n```\n/products   →   /products/:id   →   (add to cart)   →   /cart   →   /checkout   →   order placed\n  list           detail              cart badge++       review      confirm        success\n```\n\nEvery arrow is a **navigation or state change**, and every one is a place the app can break. A journey test asserts the consequence after each arrow, so a failure points straight at the broken link in the chain.\n\n{{snippet:0}}\n\n Rank your E2E effort by **business impact**. The journey that, if broken, stops revenue or blocks every user is the one to write first and guard most carefully. Edge-case styling can wait; \"can a customer check out?\" cannot.\n\n Journey tests are higher value but also more fragile than unit tests, they touch more pages, so more things can shift under them. The next two ideas (resilient `data-testid` locators and **API mocking**) are what keep them fast and stable enough to trust.",
+      "codeSnippets": [
+        {
+          "code": "// One journey test guards the entire revenue path:\n//\n// /products list of product cards\n// /products/:id product detail (click a card)\n// add to cart cart badge increments\n// /cart review the cart\n// /checkout place the order\n// success order confirmation shown\n//\n// If ANY arrow breaks, the journey test fails — isolated\n// page tests would each stay green and miss it entirely.",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "The revenue path is one journey test"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "API Mocking with page.route()",
+    "order": 3,
+    "content": {
+      "text": "A journey test drives the real UI, but the UI fetches its data from a backend. If every test makes **real** API calls, the suite becomes slow, flaky, and dependent on a server being up with exactly the right data. The fix is **API mocking**: intercept the network request and return a fixed response your test controls.\n\n## Why mock the API in E2E tests\n\n| Real API calls | Mocked API calls |\n|----------------|------------------|\n| slow — every test waits on the network | instant — the response is returned locally |\n| flaky — a slow or down backend fails the test | reliable — the response never changes |\n| depends on the backend running with seeded data | self-contained — the test owns its data |\n| hard to test edge cases (empty list, server error) | trivial — just return that response |\n\nYou are testing the **frontend journey**, not the backend. Mocking lets you pin the data so the test asserts UI behaviour, not whatever happens to be in the database today.\n\n## page.route(): intercept and fulfill\n\n`page.route(urlPattern, handler)` registers an interceptor. When the page requests a matching URL, your handler runs instead of the network, and `route.fulfill()` sends back the response you define:\n\n```\nawait page.route('**/api/products', async (route) => {\n  await route.fulfill({\n    status: 200,\n    contentType: 'application/json',\n    body: JSON.stringify([\n      { id: 1, name: 'Laptop', price: 5000000 },\n      { id: 2, name: 'Keyboard', price: 350000 },\n    ]),\n  });\n});\n```\n\n- `'**/api/products'`, a glob pattern; `**` matches any host/path prefix, so it matches `http://localhost:3000/api/products`.\n- `route.fulfill({...})`, respond with this status, content type, and body **instead of** hitting the server.\n- `JSON.stringify(...)`, the body must be a string; serialize your mock data.\n\n{{snippet:0}}\n\n Register the route **before** the navigation that triggers the request. `page.route(...)` then `page.goto('/products')`, set the trap first, then walk into it. If you `goto` first, the real request already fired before your mock existed.\n\n Mock for *setup data*, assert against the *real UI*. The mock decides what data arrives; the browser still renders it through your actual components, so the test still proves your UI works.",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\ntest('products page renders the mocked products', async ({ page }) => {\n  // 1) Set the trap BEFORE navigating\n  await page.route('**/api/products', async (route) => {\n    await route.fulfill({\n      status: 200,\n      contentType: 'application/json',\n      body: JSON.stringify([\n        { id: 1, name: 'Laptop', price: 5000000 },\n        { id: 2, name: 'Keyboard', price: 350000 },\n      ]),\n    });\n  });\n\n  // 2) Now navigate — the fetch is served by the mock\n  await page.goto('http://localhost:3000/products');\n\n  // 3) Assert the UI rendered the mocked data\n  await expect(page.getByTestId('product-1')).toBeVisible();\n  await expect(page.getByTestId('product-1')).toHaveText('Laptop');\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Mock the products API, then assert the UI"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Anatomy of a Multi-Page Journey Test",
+    "order": 4,
+    "content": {
+      "text": "A journey test is a sequence of **act -> assert the consequence** beats, repeated as the user moves through pages. Each beat does one thing and then proves it worked before moving on.\n\n## The rhythm: navigate assert repeat\n\n```\ngoto('/products')                  →  assert the list is visible\nclick a product card               →  assert URL is /products/:id\nclick \"add to cart\"                →  assert the cart badge shows 1\nclick the cart link                →  assert URL is /cart\nclick \"checkout\"                   →  assert URL is /checkout\nclick \"place order\"                →  assert the success message shows\n```\n\nEvery navigation is followed by an assertion that **proves the page changed as expected**. When the test fails, the failing assertion tells you exactly which step in the journey broke.\n\n## Navigating between pages\n\nYou don't always `goto` each page, real users **click**. After clicking a link or card, the URL changes, so you assert it:\n\n```\nawait page.getByTestId('product-1').click();\nawait expect(page).toHaveURL('/products/1');   // navigation happened\n```\n\n{{snippet:0}}\n\n## Assert state, not just URLs\n\nA journey also changes **on-page state**, a cart badge, a total, a confirmation. Assert those too:\n\n| Action | Observable consequence to assert |\n|--------|----------------------------------|\n| click a product card | `toHaveURL('/products/1')` |\n| click \"add to cart\" | `cart-badge` has text `'1'` |\n| click the cart link | `toHaveURL('/cart')`, the item row is visible |\n| click \"place order\" | `order-success` is visible |\n\n The mantra is the same as Lecture 2: *a click you do not assert on is a click you cannot trust.* In a journey test you assert after **every** click, because each one is a step a real user depends on.\n\n Keep one journey per test. \"Browse -> checkout\" is one intention; \"browse -> checkout -> then log into the admin dashboard and edit a product\" is **two** and belongs in two tests. A focused journey that fails tells you something; a mega-journey that fails at step 11 tells you almost nothing.",
+      "codeSnippets": [
+        {
+          "code": "// The journey skeleton — fill in the asserts after each act:\ntest('a shopper can browse and check out', async ({ page }) => {\n  await page.goto('/products');\n  await expect(page.getByTestId('product-1')).toBeVisible();\n\n  await page.getByTestId('product-1').click();         // act\n  await expect(page).toHaveURL('/products/1');          // assert\n\n  await page.getByTestId('add-to-cart').click();        // act\n  await expect(page.getByTestId('cart-badge')).toHaveText('1'); // assert\n\n  await page.getByTestId('cart-link').click();          // act\n  await expect(page).toHaveURL('/cart');                // assert\n\n  await page.getByTestId('checkout-button').click();    // act\n  await expect(page).toHaveURL('/checkout');            // assert\n\n  await page.getByTestId('place-order').click();        // act\n  await expect(page.getByTestId('order-success')).toBeVisible(); // assert\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "act -> assert, all the way down"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Mock the API with page.route()",
+    "order": 5,
+    "content": {
+      "instructions": "Before you can test the journey, you need control over the data the page loads. In this hands-on you intercept RevoShop's `GET /api/products` call with `page.route()` and fulfill it with your own mocked products, then assert the UI rendered exactly that data. The code at the top is **real Playwright**; the harness at the bottom simulates a products page that fetches `/api/products` (honouring your route), so you can click **Run Code** and watch the assertions pass. In your real project you delete the harness and run `npx playwright test products.spec.ts`.\n\nComplete the two TODOs: register the route with a mocked two-product list, then assert both products render.",
+      "guidanceSteps": [
+        "Step 1: TODO 1, call page.route(\"**/api/products\", handler). Inside the handler, await route.fulfill({ status: 200, contentType: \"application/json\", body: JSON.stringify([...]) }) with TWO products: { id: 1, name: \"Laptop\", price: 5000000 } and { id: 2, name: \"Keyboard\", price: 350000 }.",
+        "Step 2: Notice page.route() is registered BEFORE page.goto(), set the trap, then navigate.",
+        "Step 3: TODO 2, after goto, assert product-1 is visible and has text \"Laptop\", and product-2 is visible.",
+        "Step 4: The body MUST be a string, wrap your array in JSON.stringify(...).",
+        "Step 5: Every action and assertion is awaited; toBeVisible/toHaveText go on a LOCATOR (page.getByTestId(...)).",
+        "Step 6: Click Run Code, the test should log PASS with both mocked products rendered."
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// WRITE YOUR API-MOCKING TEST HERE — this is real Playwright code.\n\ntest('products page renders the mocked products', async ({ page }) => {\n  // TODO 1: intercept GET /api/products and fulfill it with a mocked\n  //         list of TWO products BEFORE navigating:\n  //   await page.route('**/api/products', async (route) => {\n  //     await route.fulfill({\n  //       status: 200,\n  //       contentType: 'application/json',\n  //       body: JSON.stringify([\n  //         { id: 1, name: 'Laptop', price: 5000000 },\n  //         { id: 2, name: 'Keyboard', price: 350000 },\n  //       ]),\n  //     });\n  //   });\n\n  await page.goto('http://localhost:3000/products');\n\n  // TODO 2: assert product-1 is visible and has text 'Laptop',\n  //         and that product-2 is visible.\n});\n\nrunTests();\n\n// ============================================================\n// HARNESS — simulates the RevoShop /products page fetching\n// /api/products and honouring page.route(). In your REAL project,\n// delete everything below and run:\n//   npx playwright test products.spec.ts\n// ============================================================\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\n\nfunction makePage() {\n  const routes = [];      // [{ pattern, handler }]\n  let products = null;    // populated by the fetch on goto('/products')\n  let url = 'about:blank';\n\n  function matches(pattern, requestUrl) {\n    // turn a '**/api/products' glob into a simple suffix/contains check\n    const needle = pattern.replace(/^\\*\\*/, '');\n    return requestUrl.indexOf(needle) !== -1;\n  }\n\n  async function fetchProducts() {\n    const reqUrl = 'http://localhost:3000/api/products';\n    const r = routes.find(function (x) { return matches(x.pattern, reqUrl); });\n    if (r) {\n      let captured = null;\n      const route = { fulfill: async function (resp) { captured = resp; } };\n      await r.handler(route);\n      if (captured) { products = JSON.parse(captured.body); return; }\n    }\n    // No matching route simulate a REAL backend call (slow/unknown data)\n    products = [{ id: 99, name: 'REAL-BACKEND-ITEM', price: 0 }];\n  }\n\n  function loc(id) {\n    return {\n      _desc: 'getByTestId(' + JSON.stringify(id) + ')',\n      _visible() {\n        if (id.indexOf('product-') === 0) {\n          const pid = Number(id.slice('product-'.length));\n          return Boolean(products && products.some(function (p) { return p.id === pid; }));\n        }\n        return true;\n      },\n      _text() {\n        if (id.indexOf('product-') === 0 && products) {\n          const pid = Number(id.slice('product-'.length));\n          const p = products.find(function (x) { return x.id === pid; });\n          return p ? p.name : '';\n        }\n        return '';\n      }\n    };\n  }\n\n  return {\n    async route(pattern, handler) { routes.push({ pattern: pattern, handler: handler }); },\n    async goto(path) {\n      url = String(path).replace('http://localhost:3000', '');\n      if (url === '') { url = '/'; }\n      if (url.indexOf('/products') === 0) { await fetchProducts(); }\n    },\n    getByTestId(id) { return loc(id); }\n  };\n}\n\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      if (!target._visible || !target._visible()) { throw new Error('expected ' + target._desc + ' to be VISIBLE'); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toHaveText(expected) {\n      const actual = target._text ? target._text() : '';\n      if (actual !== expected) { throw new Error(target._desc + ' text expected ' + JSON.stringify(expected) + ' but was ' + JSON.stringify(actual)); }\n      console.log('   ok  ' + target._desc + ' has text ' + JSON.stringify(actual));\n    }\n  };\n}\n\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: await page.route('**/api/products', async (route) => { await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 1, name: 'Laptop', price: 5000000 }, { id: 2, name: 'Keyboard', price: 350000 }]) }); });",
+        "Register page.route() BEFORE page.goto, otherwise the request fires before the mock exists.",
+        "TODO 2: await expect(page.getByTestId('product-1')).toBeVisible(); await expect(page.getByTestId('product-1')).toHaveText('Laptop'); await expect(page.getByTestId('product-2')).toBeVisible();",
+        "The fulfill body must be a STRING, always wrap your array in JSON.stringify(...).",
+        "If you see REAL-BACKEND-ITEM rendered, your route never matched, check the pattern and that route() ran before goto()."
+      ],
+      "expectedOutput": "Console after Run Code (both TODOs completed):\n\n   ok  getByTestId(\"product-1\") is visible\n   ok  getByTestId(\"product-1\") has text \"Laptop\"\n   ok  getByTestId(\"product-2\") is visible\nPASS  products page renders the mocked products\n\nIn your real project this same file runs with:\n  npx playwright test products.spec.ts\n\nChecklist:\n- page.route('**/api/products', ...) is registered BEFORE goto\n- route.fulfill returns status 200 + JSON body (JSON.stringify)\n- The mock contains TWO products (Laptop id 1, Keyboard id 2)\n- The test asserts product-1 visible + text \"Laptop\", and product-2 visible\n- The test logs PASS (no REAL-BACKEND-ITEM)"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: The Browse Checkout Journey",
+    "order": 6,
+    "content": {
+      "instructions": "Now write the highest-value test in the suite: the complete shopping journey. Starting from the mocked products list, click a product to open its detail page, add it to the cart, open the cart, proceed to checkout, and place the order, asserting the URL and on-page state after **every** step. The products API is already mocked for you (the same pattern from Hands-On 1); your job is the navigation chain.\n\nComplete the journey: open the detail page, add to cart, go to the cart, check out, and assert the order succeeded.",
+      "guidanceSteps": [
+        "Step 1: The route mock + goto(\"/products\") are given. Assert product-1 is visible to confirm the list loaded.",
+        "Step 2: TODO 1, click product-1, then assert toHaveURL(\"/products/1\").",
+        "Step 3: TODO 2, click add-to-cart, then assert cart-badge has text \"1\".",
+        "Step 4: TODO 3, click cart-link, then assert toHaveURL(\"/cart\") and that cart-item-1 is visible.",
+        "Step 5: TODO 4, click checkout-button, assert toHaveURL(\"/checkout\"); then click place-order and assert order-success is visible.",
+        "Step 6: Click Run Code, every step should log \"ok\" and the test should PASS."
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// COMPLETE THE BROWSE CHECKOUT JOURNEY — real Playwright code.\n\ntest('a shopper can browse and check out', async ({ page }) => {\n  // --- given: mock the products API, then load the list ---\n  await page.route('**/api/products', async (route) => {\n    await route.fulfill({\n      status: 200,\n      contentType: 'application/json',\n      body: JSON.stringify([\n        { id: 1, name: 'Laptop', price: 5000000 },\n        { id: 2, name: 'Keyboard', price: 350000 },\n      ]),\n    });\n  });\n  await page.goto('http://localhost:3000/products');\n  await expect(page.getByTestId('product-1')).toBeVisible();\n\n  // --- open the product detail page ---\n  // TODO 1: click product-1, then assert toHaveURL('/products/1')\n\n  // --- add it to the cart ---\n  // TODO 2: click add-to-cart, then assert cart-badge has text '1'\n\n  // --- review the cart ---\n  // TODO 3: click cart-link, assert toHaveURL('/cart') and cart-item-1 is visible\n\n  // --- check out and place the order ---\n  // TODO 4: click checkout-button, assert toHaveURL('/checkout');\n  //         then click place-order and assert order-success is visible\n});\n\nrunTests();\n\n// ============================================================\n// HARNESS — simulates RevoShop's products detail cart\n// checkout flow honouring page.route(). In your REAL project,\n// delete everything below and run:\n//   npx playwright test journey.spec.ts\n// ============================================================\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\n\nfunction makeApp() {\n  const routes = [];\n  let products = null;\n  let url = 'about:blank';\n  let currentProductId = null;\n  const cart = [];\n  let orderPlaced = false;\n\n  function matches(pattern, requestUrl) {\n    const needle = pattern.replace(/^\\*\\*/, '');\n    return requestUrl.indexOf(needle) !== -1;\n  }\n  async function fetchProducts() {\n    const reqUrl = 'http://localhost:3000/api/products';\n    const r = routes.find(function (x) { return matches(x.pattern, reqUrl); });\n    if (r) {\n      let captured = null;\n      await r.handler({ fulfill: async function (resp) { captured = resp; } });\n      if (captured) { products = JSON.parse(captured.body); return; }\n    }\n    products = [{ id: 99, name: 'REAL-BACKEND-ITEM', price: 0 }];\n  }\n  return {\n    url: function () { return url; },\n    route: function (pattern, handler) { routes.push({ pattern: pattern, handler: handler }); },\n    goto: async function (path) {\n      url = String(path).replace('http://localhost:3000', '');\n      if (url === '') { url = '/'; }\n      if (url.indexOf('/products') === 0 && url.indexOf('/products/') !== 0) { await fetchProducts(); }\n    },\n    click: function (id) {\n      if (id.indexOf('product-') === 0) {\n        currentProductId = Number(id.slice('product-'.length));\n        url = '/products/' + currentProductId;\n      } else if (id === 'add-to-cart') {\n        if (currentProductId != null) {\n          const p = products.find(function (x) { return x.id === currentProductId; });\n          if (p) { cart.push(p); }\n        }\n      } else if (id === 'cart-link') {\n        url = '/cart';\n      } else if (id === 'checkout-button') {\n        url = '/checkout';\n      } else if (id === 'place-order') {\n        orderPlaced = true;\n      }\n    },\n    visible: function (id) {\n      if (id.indexOf('product-') === 0) {\n        const pid = Number(id.slice('product-'.length));\n        return Boolean(products && products.some(function (p) { return p.id === pid; }));\n      }\n      if (id.indexOf('cart-item-') === 0) {\n        const cid = Number(id.slice('cart-item-'.length));\n        return cart.some(function (p) { return p.id === cid; });\n      }\n      if (id === 'order-success') { return orderPlaced; }\n      return true;\n    },\n    text: function (id) {\n      if (id === 'cart-badge') { return String(cart.length); }\n      if (id.indexOf('product-') === 0 && products) {\n        const pid = Number(id.slice('product-'.length));\n        const p = products.find(function (x) { return x.id === pid; });\n        return p ? p.name : '';\n      }\n      return '';\n    }\n  };\n}\n\nfunction makePage() {\n  const app = makeApp();\n  function loc(id) {\n    return {\n      _desc: 'getByTestId(' + JSON.stringify(id) + ')',\n      async click() { app.click(id); },\n      _visible() { return app.visible(id); },\n      _text() { return app.text(id); }\n    };\n  }\n  return {\n    _url: function () { return app.url(); },\n    async route(pattern, handler) { app.route(pattern, handler); },\n    async goto(path) { await app.goto(String(path)); },\n    getByTestId(id) { return loc(id); }\n  };\n}\n\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      if (!target._visible || !target._visible()) { throw new Error('expected ' + target._desc + ' to be VISIBLE'); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toHaveText(expected) {\n      const actual = target._text ? target._text() : '';\n      if (actual !== expected) { throw new Error(target._desc + ' text expected ' + JSON.stringify(expected) + ' but was ' + JSON.stringify(actual)); }\n      console.log('   ok  ' + target._desc + ' has text ' + JSON.stringify(actual));\n    },\n    async toHaveURL(expected) {\n      const actual = target._url ? target._url() : '(not a page)';\n      const ok = actual.endsWith(String(expected).replace('http://localhost:3000', ''));\n      if (!ok) { throw new Error('URL expected ' + expected + ' but was ' + actual); }\n      console.log('   ok  page URL is now ' + actual);\n    }\n  };\n}\n\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: await page.getByTestId('product-1').click(); await expect(page).toHaveURL('/products/1');",
+        "TODO 2: await page.getByTestId('add-to-cart').click(); await expect(page.getByTestId('cart-badge')).toHaveText('1');",
+        "TODO 3: await page.getByTestId('cart-link').click(); await expect(page).toHaveURL('/cart'); await expect(page.getByTestId('cart-item-1')).toBeVisible();",
+        "TODO 4: await page.getByTestId('checkout-button').click(); await expect(page).toHaveURL('/checkout'); await page.getByTestId('place-order').click(); await expect(page.getByTestId('order-success')).toBeVisible();",
+        "Assert after EVERY click, each navigation/state change is a step a real shopper depends on."
+      ],
+      "expectedOutput": "Console after Run Code (all four TODOs completed):\n\n   ok  getByTestId(\"product-1\") is visible\n   ok  page URL is now /products/1\n   ok  getByTestId(\"cart-badge\") has text \"1\"\n   ok  page URL is now /cart\n   ok  getByTestId(\"cart-item-1\") is visible\n   ok  page URL is now /checkout\n   ok  getByTestId(\"order-success\") is visible\nPASS  a shopper can browse and check out\n\nIn your real project this runs with:\n  npx playwright test journey.spec.ts\n\nChecklist:\n- Clicking product-1 navigates to /products/1\n- add-to-cart increments cart-badge to \"1\"\n- cart-link navigates to /cart and shows cart-item-1\n- checkout-button navigates to /checkout\n- place-order shows order-success\n- The whole journey logs PASS"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Mocking & Journeys",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Mocking & Journeys",
+      "description": "Check your understanding of why journey tests matter, API mocking with page.route(), and the act -> assert rhythm.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Why is a multi-page journey test more valuable than three isolated page tests?",
+          "codeSnippet": {
+            "code": "// Option A: products.spec.ts, detail.spec.ts, cart.spec.ts (each tests one page)\n// Option B: journey.spec.ts (products detail cart checkout)",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "They are equally valuable",
+            "The journey test proves the pages work together in sequence, it catches broken navigation between pages that isolated tests each miss",
+            "Isolated tests are always better",
+            "Journey tests run faster than isolated tests"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Isolated tests can all be green while navigation between pages is broken. Only a journey test walks the whole chain and catches that the pages do not fit together.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This mocking test still hits the real backend. What is the bug?",
+          "codeSnippet": {
+            "code": "test('renders products', async ({ page }) => {\n  await page.goto('http://localhost:3000/products');\n  await page.route('**/api/products', async (route) => {\n    await route.fulfill({ status: 200, contentType: 'application/json',\n      body: JSON.stringify([{ id: 1, name: 'Laptop', price: 5000000 }]) });\n  });\n  await expect(page.getByTestId('product-1')).toBeVisible();\n});",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the ordering bug"
+          },
+          "options": [
+            "fulfill needs a different status code",
+            "page.route() is registered AFTER page.goto(), the request already fired before the mock existed; set the route first",
+            "The body should not be a string",
+            "getByTestId is the wrong locator"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Register page.route() BEFORE the navigation that triggers the request. Set the trap, then walk into it.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which call returns a mocked JSON response instead of hitting the server?",
+          "codeSnippet": {
+            "code": "await page.route('**/api/products', async (route) => {\n  await route.______({ status: 200, contentType: 'application/json',\n    body: JSON.stringify([{ id: 1, name: 'Laptop' }]) });\n});",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "continue()",
+            "fulfill()",
+            "abort()",
+            "resolve()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "route.fulfill() responds with the status, content type, and body you define, instead of letting the real request through.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "Why must the fulfill body be wrapped in JSON.stringify(...)?",
+          "codeSnippet": {
+            "code": "await route.fulfill({\n  status: 200,\n  contentType: 'application/json',\n  body: JSON.stringify([{ id: 1, name: 'Laptop' }]),\n});",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "It is optional, an array works directly",
+            "The response body must be a string; JSON.stringify serializes the array into a JSON string the page can parse",
+            "It makes the test run faster",
+            "JSON.stringify validates the data against the backend"
+          ],
+          "correctAnswer": 1,
+          "explanation": "fulfill expects a string body. JSON.stringify turns your mock array/object into the JSON text the browser receives and parses.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "In a journey test, what should follow every click?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('product-1').click();\n// what goes here?",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Nothing, clicks do not need assertions",
+            "An assertion of the consequence (e.g. toHaveURL or a visible element), a click you do not assert on is a click you cannot trust",
+            "Another goto to reload the page",
+            "A console.log of the page HTML"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Each navigation/state change must be proven before the next step. The failing assertion then pinpoints exactly which step broke.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Which assertion proves the cart badge updated to 1 item after add-to-cart?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('add-to-cart').click();\nawait expect(page.getByTestId('cart-badge')).______;",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the assertion"
+          },
+          "options": [
+            "toBeHidden()",
+            "toHaveText('1')",
+            "toHaveURL('/cart')",
+            "toHaveCount(0)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The badge is an element whose text reflects the cart count; toHaveText(\"1\") asserts exactly one item was added.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "CRUD Journeys: Create, Edit, Delete in One Flow",
+    "order": 8,
+    "content": {
+      "text": "The shopping journey is the customer's path. The **admin dashboard** has its own high-value journey: managing the catalogue. A CRUD journey walks one record through its whole life, **C**reate it, **R**ead it back in the list, **U**pdate it, then **D**elete it, asserting after each operation.\n\n## The shape of a CRUD journey\n\n```\nlog in as admin   →   /dashboard\nAdd Product       →   fill form → submit → success toast + new row in the table\nEdit             →   change price → submit → updated price shown in the row\nDelete           →   confirm → row is gone from the table\n```\n\nEach operation has **two** things worth asserting: the immediate feedback (a toast) **and** the persisted result (a row in the table). Assert both, a toast that lies, or a table that silently drops the row, is exactly the kind of bug a CRUD journey is meant to catch.\n\n## Asserting a success toast\n\nA toast is a transient element with its own `data-testid`. Assert it became visible (and, ideally, its text):\n\n```\nawait page.getByTestId('toast-success').waitFor(); // it appears\nawait expect(page.getByTestId('toast-success')).toHaveText('Product created');\n```\n\n## Asserting a row in a table\n\nA new or updated record should appear in the list. Locate the row by a stable testid tied to its id, and assert its contents:\n\n```\nawait expect(page.getByTestId('product-row-7')).toBeVisible();          // created\nawait expect(page.getByTestId('product-row-7')).toContainText('Rp 99.000'); // updated price\n```\n\n{{snippet:0}}\n\n## The full CRUD assertion map\n\n| Step | Assert the feedback | Assert the persisted state |\n|------|---------------------|----------------------------|\n| Create | `toast-success` visible | new `product-row-N` visible in the table |\n| Update | `toast-success` visible | the row now shows the new price |\n| Delete | confirm dialog handled | `product-row-N` is **hidden / gone** |\n\n Create -> Read -> Update -> Delete is the natural order because each step needs the previous one: you cannot edit a product you never created, and you cannot verify a delete unless the row was there first. So a CRUD journey is **one ordered test**, just like the shopping journey.\n\n After a delete, assert the row is **gone** (`toBeHidden()` or count 0), not merely that a toast appeared. The whole point of delete is removal, prove the record actually left the list.",
+      "codeSnippets": [
+        {
+          "code": "// Create assert toast AND the new row\nawait page.getByTestId('add-product-button').click();\nawait page.getByTestId('name-input').fill('Mouse');\nawait page.getByTestId('price-input').fill('99000');\nawait page.getByTestId('save-product').click();\n\nawait expect(page.getByTestId('toast-success')).toBeVisible();      // feedback\nawait expect(page.getByTestId('product-row-7')).toBeVisible();      // persisted\nawait expect(page.getByTestId('product-row-7')).toContainText('Mouse');",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Create: assert both the toast and the row"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "⏳ Resilient Assertions: Auto-Waiting & Confirm Dialogs",
+    "order": 9,
+    "content": {
+      "text": "Journey tests touch many async operations, navigations, fetches, toasts that fade. The two skills that keep them stable are **trusting Playwright's auto-waiting** and **handling browser dialogs**.\n\n## Playwright web-first assertions auto-wait\n\n`expect(locator).toBeVisible()` does **not** check once and give up. It **retries** for a few seconds until the condition is true or it times out. That means you usually do **not** need manual sleeps:\n\n```\n// ❌ brittle — guessing how long the toast takes\nawait page.waitForTimeout(2000);\nawait expect(page.getByTestId('toast-success')).toBeVisible();\n\n// ✅ resilient — the assertion waits exactly as long as needed\nawait expect(page.getByTestId('toast-success')).toBeVisible();\n```\n\n**Careful:** Avoid `waitForTimeout` (fixed sleeps). They make tests slow when the sleep is too long and flaky when it is too short. Let the web-first assertions do the waiting.\n\n## Handling a delete confirmation\n\nDelete usually pops a confirm dialog. If the app uses the browser's native `confirm()`, register a handler **before** the click that triggers it:\n\n```\npage.on('dialog', (dialog) => dialog.accept()); // say \"OK\" to any dialog\nawait page.getByTestId('delete-product-7').click();\n```\n\nIf instead it is a custom in-page modal, treat it like any other element, click its confirm button by testid:\n\n```\nawait page.getByTestId('delete-product-7').click();\nawait page.getByTestId('confirm-delete').click(); // custom modal button\n```\n\n{{snippet:0}}\n\n## Choosing resilient locators\n\nReuse Lecture 1's rule: prefer `getByTestId` over CSS classes or text that changes. In a table that adds and removes rows, a testid tied to the record id (`product-row-7`) survives reordering and restyling, a `:nth-child(3)` selector does not.\n\n Resilience is what lets you trust a journey test enough to block a deploy on it. Auto-waiting removes timing flakiness; stable testids remove markup flakiness; one assertion per consequence removes ambiguity about what failed.",
+      "codeSnippets": [
+        {
+          "code": "// Delete with a confirm dialog, then prove the row is gone\npage.on('dialog', (dialog) => dialog.accept()); // accept the confirm()\nawait page.getByTestId('delete-product-7').click();\n\n// auto-waiting assertion — no manual sleep needed\nawait expect(page.getByTestId('toast-success')).toBeVisible();\nawait expect(page.getByTestId('product-row-7')).toBeHidden(); // actually removed",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Accept the dialog, then assert removal"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: journey.spec.ts + dashboard.spec.ts",
+    "order": 10,
+    "content": {
+      "text": "Here is how a real RevoShop E2E suite organizes its two highest-value journeys (the customer's path and the admin's catalogue management) both built on mocked APIs so they run fast and never depend on a live backend.\n\n```text\nProject structure\n├── playwright.config.ts        ← baseURL, storageState for the admin session\n└── tests/\n    ├── journey.spec.ts          ← browse → detail → cart → checkout (customer)\n    └── dashboard.spec.ts        ← create → edit → delete a product (admin CRUD)\n```\n\n## How the pieces fit\n\n- **`journey.spec.ts`** mocks `GET /api/products`, then walks the customer path: list -> detail -> add to cart -> cart -> checkout -> success. One test, an assertion after every navigation.\n- **`dashboard.spec.ts`** reuses the admin `storageState` (from Lecture 2's global-setup pattern) so it starts logged in, mocks the products + mutations, then runs the full CRUD journey: create (toast + row), edit (updated price), delete (row gone).\n- Both **mock for setup data** and **assert against the real UI**, the fast path arranges state, the browser verifies behaviour.\n\nThis is the structure a production suite ships: a small number of high-value journey specs, each one mocked for speed, each one asserting the consequence of every step.",
+      "codeSnippets": [
+        {
+          "code": "// tests/journey.spec.ts — the customer revenue path\nimport { test, expect } from '@playwright/test';\n\ntest('a shopper can browse and check out', async ({ page }) => {\n  await page.route('**/api/products', async (route) => {\n    await route.fulfill({\n      status: 200,\n      contentType: 'application/json',\n      body: JSON.stringify([{ id: 1, name: 'Laptop', price: 5000000 }]),\n    });\n  });\n\n  await page.goto('/products');\n  await page.getByTestId('product-1').click();\n  await expect(page).toHaveURL('/products/1');\n\n  await page.getByTestId('add-to-cart').click();\n  await expect(page.getByTestId('cart-badge')).toHaveText('1');\n\n  await page.getByTestId('cart-link').click();\n  await expect(page).toHaveURL('/cart');\n\n  await page.getByTestId('checkout-button').click();\n  await expect(page).toHaveURL('/checkout');\n\n  await page.getByTestId('place-order').click();\n  await expect(page.getByTestId('order-success')).toBeVisible();\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "journey.spec.ts, browse -> checkout"
+        },
+        {
+          "code": "// tests/dashboard.spec.ts — the admin CRUD journey\nimport { test, expect } from '@playwright/test';\n\ntest('an admin can create, edit, and delete a product', async ({ page }) => {\n  await page.goto('/dashboard'); // storageState already logged in as admin\n\n  // CREATE\n  await page.getByTestId('add-product-button').click();\n  await page.getByTestId('name-input').fill('Mouse');\n  await page.getByTestId('price-input').fill('99000');\n  await page.getByTestId('save-product').click();\n  await expect(page.getByTestId('toast-success')).toBeVisible();\n  await expect(page.getByTestId('product-row-7')).toContainText('Mouse');\n\n  // UPDATE\n  await page.getByTestId('edit-product-7').click();\n  await page.getByTestId('price-input').fill('79000');\n  await page.getByTestId('save-product').click();\n  await expect(page.getByTestId('product-row-7')).toContainText('Rp 79.000');\n\n  // DELETE\n  page.on('dialog', (dialog) => dialog.accept());\n  await page.getByTestId('delete-product-7').click();\n  await expect(page.getByTestId('product-row-7')).toBeHidden();\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "dashboard.spec.ts, create -> edit -> delete"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: CRUD Journeys & Resilience",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: CRUD Journeys & Resilience",
+      "description": "Confirm you understand CRUD journeys, toast/table assertions, auto-waiting, and confirm dialogs.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Why is a create/edit/delete dashboard test written as one ordered journey instead of three separate tests?",
+          "codeSnippet": {
+            "code": "// create read in list update delete (one test)\n// vs. create.spec.ts / edit.spec.ts / delete.spec.ts (three tests)",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "There is no difference",
+            "Each step depends on the previous one (you cannot edit or delete a product you never created) so the natural, reliable form is one ordered test",
+            "Three tests are always faster",
+            "Playwright cannot delete records"
+          ],
+          "correctAnswer": 1,
+          "explanation": "CRUD steps build on each other. One ordered journey keeps them in sequence and avoids each test recreating the prior state.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "After creating a product, which TWO things should the test assert?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('save-product').click();\n// assert what?",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Only that a toast appeared",
+            "Both the success toast (feedback) AND the new row in the table (persisted state)",
+            "Only that the URL changed",
+            "Only that the form cleared"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Assert the immediate feedback AND the persisted result, a toast that lies or a table that drops the row are exactly the bugs to catch.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "This delete test is slow and flaky. What is the anti-pattern?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('delete-product-7').click();\nawait page.waitForTimeout(3000);\nawait expect(page.getByTestId('product-row-7')).toBeHidden();",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the anti-pattern"
+          },
+          "options": [
+            "toBeHidden is the wrong assertion",
+            "waitForTimeout is a fixed sleep, web-first assertions already auto-wait, so the manual sleep just makes the test slow and brittle",
+            "delete-product-7 is the wrong testid",
+            "The click needs no await"
+          ],
+          "correctAnswer": 1,
+          "explanation": "toBeHidden() retries until the row disappears or it times out. The fixed waitForTimeout is unnecessary and harmful, remove it.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which line accepts a native confirm() dialog before clicking delete?",
+          "codeSnippet": {
+            "code": "______;\nawait page.getByTestId('delete-product-7').click();",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "page.on('dialog', (dialog) => dialog.accept())",
+            "page.getByTestId('dialog').click()",
+            "await page.waitForTimeout(1000)",
+            "page.off('dialog')"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Register a dialog handler before the action that triggers it; dialog.accept() is equivalent to clicking OK.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "After deleting product 7, which assertion proves it actually left the list?",
+          "codeSnippet": {
+            "code": "await page.getByTestId('delete-product-7').click();\n// prove the row is gone:",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "await expect(page.getByTestId('toast-success')).toBeVisible()",
+            "await expect(page.getByTestId('product-row-7')).toBeHidden()",
+            "await expect(page).toHaveURL('/dashboard')",
+            "await expect(page.getByTestId('product-row-7')).toBeVisible()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A toast alone does not prove removal. Assert the row itself is hidden/gone to confirm the delete persisted.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why locate a table row with getByTestId(\"product-row-7\") rather than a :nth-child(3) CSS selector?",
+          "codeSnippet": {
+            "code": "// stable:  page.getByTestId('product-row-7')\n// fragile: page.locator('tbody tr:nth-child(3)')",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "They behave identically",
+            "A testid tied to the record id survives reordering and restyling; nth-child breaks when rows are added, removed, or sorted",
+            "nth-child is faster",
+            "getByTestId only works on buttons"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In a table that adds/removes rows, position-based selectors break. A stable data-testid bound to the id keeps the locator resilient.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise (with AI): The Admin CRUD Journey",
+    "order": 12,
+    "content": {
+      "problemStatement": "Write the complete admin **CRUD journey** for RevoShop's dashboard. Logged in as an admin, you will navigate to `/dashboard`, then create a product, edit its price, and delete it, asserting the feedback and the persisted state at every step. The products API is already mocked and the admin session is simulated for you; your job is the full create -> edit -> delete chain.\n\n**Use AI as your pair-programmer.** Describe the journey to your assistant (\"write a Playwright test that goes to /dashboard, clicks Add Product, fills name and price, submits, asserts the success toast and the new row, edits the price, asserts the update, deletes, and asserts the row is gone\"). Then **read every line it generates** and check each locator against the testid map below before running. AI drafts the boilerplate, but you own correctness.\n\n**Testid map:**\n- `add-product-button`, opens the create form\n- `name-input` / `price-input`, the product form fields\n- `save-product`, submits the create/edit form\n- `toast-success`, the success notification\n- `product-row-7`, the table row for the new product (it gets id 7)\n- `edit-product-7` / `delete-product-7`, the row's edit / delete buttons",
+      "requirements": [
+        "Navigate to /dashboard (the admin session is already loaded, no UI login needed)",
+        "CREATE: click add-product-button, fill name-input with \"Mouse\" and price-input with \"99000\", click save-product",
+        "CREATE asserts: toast-success is visible AND product-row-7 is visible and contains \"Mouse\"",
+        "UPDATE: click edit-product-7, fill price-input with \"79000\", click save-product",
+        "UPDATE asserts: product-row-7 now contains \"Rp 79.000\"",
+        "DELETE: accept the confirm dialog (page.on(\"dialog\", d => d.accept())), then click delete-product-7",
+        "DELETE asserts: product-row-7 is hidden (the row is gone from the table)",
+        "Every action and assertion is awaited; assert after each operation, not only at the end"
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// Draft this CRUD journey with AI, then VERIFY every locator\n//    against the testid map before running.\n\ntest('an admin can create, edit, and delete a product', async ({ page }) => {\n  await page.goto('http://localhost:3000/dashboard'); // already logged in as admin\n\n  // --- CREATE ---\n  // TODO 1: click add-product-button, fill name-input \"Mouse\" and\n  //         price-input \"99000\", click save-product\n  // TODO 2: assert toast-success is visible AND product-row-7 is visible\n  //         and contains \"Mouse\"\n\n  // --- UPDATE ---\n  // TODO 3: click edit-product-7, fill price-input \"79000\", click save-product\n  // TODO 4: assert product-row-7 now contains \"Rp 79.000\"\n\n  // --- DELETE ---\n  // TODO 5: register page.on('dialog', d => d.accept()), click delete-product-7\n  // TODO 6: assert product-row-7 is hidden\n});\n\nrunTests();\n\n// ============================================================\n// HARNESS — simulates the RevoShop admin dashboard CRUD with a\n// products table, success toast, and confirm dialog. In your REAL\n// project, delete everything below and run:\n//   npx playwright test dashboard.spec.ts\n// ============================================================\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\n\nfunction formatRupiah(n) {\n  const s = String(n);\n  let out = '';\n  for (let i = 0; i < s.length; i++) {\n    if (i > 0 && (s.length - i) % 3 === 0) { out += '.'; }\n    out += s[i];\n  }\n  return 'Rp ' + out;\n}\n\nfunction makeDashboard() {\n  // seed with 6 existing products so the new one becomes id 7\n  const products = [];\n  for (let i = 1; i <= 6; i++) { products.push({ id: i, name: 'Seed ' + i, price: 10000 * i }); }\n  let nextId = 7;\n  let url = 'about:blank';\n  let formOpen = false;\n  let editingId = null;\n  const draft = { name: '', price: '' };\n  let toast = null;\n  const dialogHandlers = [];\n\n  function rowText(id) {\n    const p = products.find(function (x) { return x.id === id; });\n    if (!p) { return ''; }\n    return p.name + '  ' + formatRupiah(p.price);\n  }\n  return {\n    url: function () { return url; },\n    onDialog: function (fn) { dialogHandlers.push(fn); },\n    goto: function (path) { url = String(path).replace('http://localhost:3000', ''); if (url === '') { url = '/'; } },\n    fill: function (id, value) {\n      if (id === 'name-input') { draft.name = value; }\n      else if (id === 'price-input') { draft.price = value; }\n    },\n    click: function (id) {\n      if (id === 'add-product-button') {\n        formOpen = true; editingId = null; draft.name = ''; draft.price = '';\n      } else if (id.indexOf('edit-product-') === 0) {\n        editingId = Number(id.slice('edit-product-'.length));\n        const p = products.find(function (x) { return x.id === editingId; });\n        if (p) { draft.name = p.name; draft.price = String(p.price); }\n        formOpen = true;\n      } else if (id === 'save-product') {\n        if (editingId == null) {\n          products.push({ id: nextId, name: draft.name, price: Number(draft.price) });\n          nextId += 1;\n          toast = 'Product created';\n        } else {\n          const p = products.find(function (x) { return x.id === editingId; });\n          if (p) { p.name = draft.name; p.price = Number(draft.price); }\n          toast = 'Product updated';\n        }\n        formOpen = false; editingId = null;\n      } else if (id.indexOf('delete-product-') === 0) {\n        // a confirm() dialog fires; run handlers, default to dismiss\n        let accepted = false;\n        const dialog = { accept: function () { accepted = true; }, dismiss: function () { accepted = false; } };\n        dialogHandlers.forEach(function (h) { h(dialog); });\n        if (accepted) {\n          const did = Number(id.slice('delete-product-'.length));\n          const idx = products.findIndex(function (x) { return x.id === did; });\n          if (idx !== -1) { products.splice(idx, 1); toast = 'Product deleted'; }\n        }\n      }\n    },\n    visible: function (id) {\n      if (id === 'toast-success') { return Boolean(toast); }\n      if (id === 'name-input' || id === 'price-input' || id === 'save-product') { return formOpen; }\n      if (id.indexOf('product-row-') === 0) {\n        const rid = Number(id.slice('product-row-'.length));\n        return products.some(function (x) { return x.id === rid; });\n      }\n      return true;\n    },\n    text: function (id) {\n      if (id === 'toast-success') { return toast || ''; }\n      if (id.indexOf('product-row-') === 0) {\n        return rowText(Number(id.slice('product-row-'.length)));\n      }\n      return '';\n    }\n  };\n}\n\nfunction makePage() {\n  const dash = makeDashboard();\n  function loc(id) {\n    return {\n      _desc: 'getByTestId(' + JSON.stringify(id) + ')',\n      async click() { dash.click(id); },\n      async fill(value) { dash.fill(id, value); },\n      _visible() { return dash.visible(id); },\n      _text() { return dash.text(id); }\n    };\n  }\n  return {\n    _url: function () { return dash.url(); },\n    on(event, handler) { if (event === 'dialog') { dash.onDialog(handler); } },\n    async goto(path) { dash.goto(String(path)); },\n    getByTestId(id) { return loc(id); }\n  };\n}\n\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      if (!target._visible || !target._visible()) { throw new Error('expected ' + target._desc + ' to be VISIBLE'); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toBeHidden() {\n      if (target._visible && target._visible()) { throw new Error('expected ' + target._desc + ' to be HIDDEN'); }\n      console.log('   ok  ' + target._desc + ' is hidden');\n    },\n    async toContainText(expected) {\n      const actual = target._text ? target._text() : '';\n      if (actual.indexOf(expected) === -1) { throw new Error(target._desc + ' expected to contain ' + JSON.stringify(expected) + ' but was ' + JSON.stringify(actual)); }\n      console.log('   ok  ' + target._desc + ' contains ' + JSON.stringify(expected));\n    },\n    async toHaveURL(expected) {\n      const actual = target._url ? target._url() : '(not a page)';\n      const ok = actual.endsWith(String(expected).replace('http://localhost:3000', ''));\n      if (!ok) { throw new Error('URL expected ' + expected + ' but was ' + actual); }\n      console.log('   ok  page URL is now ' + actual);\n    }\n  };\n}\n\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "TODO 1: await page.getByTestId('add-product-button').click(); await page.getByTestId('name-input').fill('Mouse'); await page.getByTestId('price-input').fill('99000'); await page.getByTestId('save-product').click();",
+        "TODO 2: await expect(page.getByTestId('toast-success')).toBeVisible(); await expect(page.getByTestId('product-row-7')).toBeVisible(); await expect(page.getByTestId('product-row-7')).toContainText('Mouse');",
+        "TODO 3: await page.getByTestId('edit-product-7').click(); await page.getByTestId('price-input').fill('79000'); await page.getByTestId('save-product').click();",
+        "TODO 4: await expect(page.getByTestId('product-row-7')).toContainText('Rp 79.000');",
+        "TODO 5 / 6: page.on('dialog', (d) => d.accept()); await page.getByTestId('delete-product-7').click(); await expect(page.getByTestId('product-row-7')).toBeHidden();"
+      ],
+      "expectedOutput": "Console after Run Code (all six TODOs completed):\n\n   ok  getByTestId(\"toast-success\") is visible\n   ok  getByTestId(\"product-row-7\") is visible\n   ok  getByTestId(\"product-row-7\") contains \"Mouse\"\n   ok  getByTestId(\"product-row-7\") contains \"Rp 79.000\"\n   ok  getByTestId(\"product-row-7\") is hidden\nPASS  an admin can create, edit, and delete a product\n\nIn your real project this runs with:\n  npx playwright test dashboard.spec.ts\n\nChecklist:\n- CREATE: add-product-button → fill name/price → save-product\n- CREATE asserts toast-success visible AND product-row-7 contains \"Mouse\"\n- UPDATE: edit-product-7 → fill price 79000 → save-product\n- UPDATE asserts product-row-7 contains \"Rp 79.000\"\n- DELETE: accept the confirm dialog, then delete-product-7\n- DELETE asserts product-row-7 is hidden (row removed)\n- The whole CRUD journey logs PASS"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You moved from testing single pages to testing the journeys that actually run the business. You learned why multi-page journeys are the highest-value E2E tests, mocked the backend with page.route() so your tests run fast and never depend on a live server, wrote the complete browse -> checkout journey, and finished with an admin CRUD journey (create, edit, delete) that you drafted with an AI pair-programmer. Mock for setup, assert against the real UI, and prove the consequence of every step: that is how professional E2E suites guard the paths customers and admins depend on.",
+      "reviewQuestions": [
+        "Why is a multi-page journey test the highest-value test in an E2E suite?",
+        "What does an isolated page test miss that a journey test catches?",
+        "What does page.route() do, and what does route.fulfill() send back?",
+        "Why must you register page.route() before the navigation that triggers the request?",
+        "Why is API mocking valuable in E2E tests, what three problems does it solve?",
+        "What is the act -> assert rhythm, and what should follow every click in a journey?",
+        "In a CRUD journey, what TWO things should you assert after creating a product?",
+        "Why is create -> edit -> delete written as one ordered test instead of three?",
+        "Why should you avoid waitForTimeout, and what makes web-first assertions resilient?",
+        "How do you accept a confirm dialog before clicking a delete button?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a mocked empty-list response ([]) and assert an \"empty-state\" message renders on /products.",
+        "**Exercise 2:** Extend the browse journey to add a SECOND product and assert cart-badge shows \"2\".",
+        "**Exercise 3:** Mock a 500 error from /api/products and assert an error-state element is visible.",
+        "**Exercise 4:** In the CRUD journey, assert toast-success has the exact text \"Product created\" after create.",
+        "**Exercise 5:** Add an edit-then-cancel path and assert the row keeps its original price."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Combine mocking and journeys, mock /api/products AND the POST that creates an order, and assert the order payload the checkout sends.",
+        "**Challenge 2:** Write a journey that adds two different products, removes one in the cart, and asserts the remaining item and the updated total.",
+        "**Challenge 3:** Run the CRUD journey twice in a row and discuss what state must reset between runs so the second run still passes."
+      ],
+      "explorationQuestions": [
+        "When should an E2E test hit the REAL backend instead of a mock, what does mocking fail to catch?",
+        "How do you decide which journeys deserve a full E2E test versus a set of smaller component/page tests?",
+        "How would you keep journey tests fast as the suite grows to dozens of them?"
+      ],
+      "keyPoints": [
+        "**Journey tests are the highest value:** they prove pages work together in sequence (the path customers actually use) not pages in isolation.",
+        "**Isolated tests miss broken links:** every page test can be green while navigation between pages is broken; only a journey catches it.",
+        "**page.route() intercepts requests:** match a URL glob and respond with route.fulfill({ status, contentType, body }).",
+        "**Mock before you navigate:** register page.route() BEFORE page.goto, set the trap, then walk into it.",
+        "**Mocking solves three problems:** slow (network), flaky (backend down), and dependent (needs seeded data), mocks are fast, reliable, self-contained.",
+        "**JSON.stringify the body:** fulfill expects a string; serialize your mock array/object.",
+        "**act -> assert the consequence:** after every navigation or state change, assert the URL or visible element, an unasserted click cannot be trusted.",
+        "**One journey per test:** browse -> checkout is one intention; do not bolt the admin dashboard onto the same test.",
+        "**CRUD journey:** create -> read in list -> update -> delete, one ordered test, asserting feedback (toast) AND persisted state (table row) each step.",
+        "**Prove the delete:** assert the row is hidden/gone, not merely that a toast appeared.",
+        "**Trust auto-waiting:** web-first assertions retry until true, avoid waitForTimeout fixed sleeps.",
+        "**Resilient locators:** getByTestId tied to a record id survives reordering and restyling; nth-child does not."
+      ]
+    }
+  }
+]

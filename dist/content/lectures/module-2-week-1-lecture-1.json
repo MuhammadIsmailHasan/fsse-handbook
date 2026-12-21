@@ -1,0 +1,476 @@
+[
+  {
+    "id": "module-2-week-1-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Does a Software Engineer Actually Do?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|---------|\n| 25 min | Part 1A: What is SE? + SDLC | Lecture + Discussion |\n| 25 min | Part 1B: Hands-on | SDLC Mapping Activity |\n| 10 min | Break | — |\n| 25 min | Part 2A: Real-world Scenarios | Case studies + Failure stories |\n| 25 min | Part 2B: Tools & Week Preview | Terminal, Git, VS Code overview |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\nImagine your friend asks: **\"What do software engineers do all day, just write code?\"**\n\nTake 2 minutes and write down 3–5 things you *think* a typical software engineer does during a workday.\n\n**Discussion (5 min):** Share your answers with the class. What surprises you about the real answer?\n\n> **Reality check:** Studies consistently show that engineers spend only ~30% of their time writing new code. The rest? Reading others' code (~25%), debugging (~20%), meetings & planning (~15%), writing documentation (~10%). Understanding this reality is the first step to becoming a professional engineer, not just a coder.",
+      "learningObjectives": [
+        "Define software engineering and distinguish it from ad-hoc coding",
+        "Identify and describe each phase of the SDLC",
+        "Recognize roles in a software engineering team and how they interact",
+        "Analyze real-world engineering failures and map them to SDLC phases",
+        "Identify core developer tools (terminal, code editor, Git) and their purpose in a professional workflow"
+      ],
+      "context": "Software engineering is the discipline that turns ideas into reliable, scalable products, understanding how teams work and how the development process is structured is the foundation for everything you will build in this program.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Software Engineering?",
+    "order": 2,
+    "content": {
+      "text": "## Coding vs. Software Engineering\n\nWriting code is to software engineering what mixing paint is to architecture. You need the skill, but it is only one part of a much larger discipline.\n\n> **Software Engineering** is the systematic application of engineering principles to the design, development, testing, deployment, and maintenance of software.\n\n### Key Distinction\n\n| Ad-hoc Coding | Software Engineering |\n|---------------|---------------------|\n| One person, no defined process | Team + structured process |\n| Works on your machine | Works reliably in production |\n| No documentation | Documented and maintainable |\n| Breaks under scale | Designed for scale |\n| Bugs fixed randomly | Systematic quality assurance |\n\n## Why Does It Matter?\n\nSoftware now powers critical systems, and bad software has real consequences:\n\n- **Healthcare:** A bug in medical software can affect patient outcomes\n- **Finance:** A trading algorithm error can lose millions in seconds\n- **Infrastructure:** A faulty update can take down millions of services\n\nSoftware engineering exists to make software **reliable**, **maintainable**, and **scalable**.\n\n## The Big Picture\n\nSoftware engineering spans several disciplines that flow into each other:\n\n```\nRequirements → Architecture → Implementation → Testing → Operations\n```\n\nEach discipline has specialists, but as a backend developer you will participate in all of them to some degree.\n\n**Professional insight:** The most valued engineers are not those who write the most code, they are the ones who write the *right* code, clearly documented and tested.\n\n**Common misconception:** \"I just need to learn to code.\" Coding is the easiest part. The hard parts are understanding requirements, designing systems that scale, and working effectively in a team."
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Software Development Life Cycle (SDLC)",
+    "order": 3,
+    "content": {
+      "text": "## What is the SDLC?\n\nThe **Software Development Life Cycle (SDLC)** is a structured process that guides how software is built, from initial idea to ongoing maintenance. It prevents teams from jumping straight to coding without understanding what they are building or why.\n\n## The 6 Phases\n\n### 1. Plan\nDefine the *what* and *why*. Identify scope, timeline, budget, and risks.\n\n**Activities:** Stakeholder meetings, feasibility analysis, project planning\n**Output:** Project charter, scope document, timeline\n\n### 2. Design\nDefine *how* the system will work. Architecture, database schema, UI wireframes, API contracts.\n\n**Activities:** System design, database design, API contract definition\n**Output:** Architecture diagrams, ER diagrams, API contract documents\n\n### 3. Develop\nWrite the actual code. This is where most people think the job starts, but by now, the important decisions are already made.\n\n**Activities:** Writing code, code reviews, version control with Git\n**Output:** Working software features in feature branches\n\n### 4. Test\nVerify the software works correctly and does not break existing features.\n\n**Activities:** Unit tests, integration tests, QA testing, load testing\n**Output:** Test reports, bug tickets filed in the tracker\n\n### 5. Deploy\nRelease the software to users, moving from \"it works on my machine\" to \"it works for everyone.\"\n\n**Activities:** CI/CD pipelines, environment configuration, release management\n**Output:** Live production system\n\n### 6. Maintain\nKeep the software running, fix bugs, apply security patches, add improvements.\n\n**Activities:** Monitoring, bug fixes, security patches, new feature planning\n**Output:** Updated software, incident reports, monitoring dashboards\n\n## SDLC Is Not Always Linear\n\nModern teams use **Agile** methodology, the SDLC phases happen in short **sprints** (1–2 week cycles), not as one long sequential waterfall. Each sprint delivers a small, shippable piece:\n\n```\nSprint 1: Plan → Design → Develop → Test → Deploy (feature A)\nSprint 2: Plan → Design → Develop → Test → Deploy (feature B)\nSprint 3: Maintain → Plan → Design → Develop (feature C)...\n```\n\n**Most expensive mistake:** Skipping Planning or Design to \"save time.\" This almost always causes more time lost to rework when stakeholders see the result and say \"that's not what I meant.\"",
+      "codeSnippets": [
+        {
+          "code": "# SDLC phases map to different types of files and bash commands\n\n# PLAN phase — project scope and requirements documentation\ncat docs/requirements.md\n\n# DESIGN phase — architecture, schema, and API contract files\ncat docs/database-schema.sql\ncat docs/api-contract.md\n\n# DEVELOP phase — writing and committing code\ngit checkout -b feature/user-login\ngit add src/auth.py\ngit commit -m \"feat(auth): add user login endpoint\"\n\n# TEST phase — running automated tests\npytest tests/test_auth.py -v\n\n# DEPLOY phase — pushing code triggers CI/CD pipeline\ngit push origin main\n# GitHub Actions runs: lint test build deploy\n\n# MAINTAIN phase — checking logs after deployment\ntail -f logs/app.log\ngrep \"ERROR\" logs/app.log | tail -20",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "SDLC phases expressed as real developer commands"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Roles in a Software Engineering Team",
+    "order": 4,
+    "content": {
+      "text": "## Who Does What?\n\nSoftware is built by teams, not lone heroes. Each role owns specific parts of the SDLC, and they depend on each other to succeed.\n\n## Core Roles\n\n### ‍ Developer (Frontend / Backend / Fullstack)\n**Primary phase:** Develop\n**Responsibilities:** Write code, review teammates' code, participate in design discussions, write unit tests\n**You are becoming this**, specifically a backend developer\n\n### QA Engineer (Quality Assurance)\n**Primary phase:** Test\n**Responsibilities:** Write test cases, execute tests, file detailed bug reports, verify that fixes actually work\n**Goal:** Find bugs *before* users do\n\n### DevOps / Platform Engineer\n**Primary phase:** Deploy + Maintain\n**Responsibilities:** Manage cloud infrastructure, build CI/CD pipelines, monitor production systems, respond to incidents\n**Goal:** Make deployments fast, safe, and repeatable\n\n### Product Manager (PM)\n**Primary phase:** Plan (and coordinates across all phases)\n**Responsibilities:** Define requirements, prioritize the backlog, communicate with business stakeholders, accept or reject delivered features\n**Goal:** Ensure the team builds the *right* thing, not just any thing\n\n### UX Designer\n**Primary phase:** Design (user experience)\n**Responsibilities:** Create wireframes, conduct user research, define user flows and journeys\n**Goal:** Make the product intuitive and useful for real people\n\n## How They Interact\n\n```\nPM → defines requirements → shares with Designer and Backend Developer\nDesigner → creates wireframes → reviewed by PM and Frontend Developer\nBackend Developer → writes API → documented in api-contract.md → Frontend integrates\nQA → tests completed feature → files bug ticket → Developer fixes → QA re-tests\nDevOps → merges approved PR → deploys to staging → deploys to production\n```\n\n## As a Backend Developer, You Interact With Everyone\n\n| Collaborator | When | Why |\n|-------------|------|-----|\n| PM | Sprint planning | Understand what to build and why |\n| UX Designer | Design review | Understand UI flows define API shapes |\n| Frontend Dev | Integration | Connect your API to their user interface |\n| QA Engineer | Bug reports | Reproduce and fix issues they found |\n| DevOps | Deployment config | Set up environment variables and services |\n\n**Career tip:** Engineers who communicate clearly across roles advance faster than those who only write code.\n\n**Reality check:** At small startups, one person often fills multiple roles. As a backend dev at a startup, you may also handle QA testing and some DevOps tasks."
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: SDLC Mapping with a Food Delivery App",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, you will map the development of a food delivery app (\"QuickBite\") to each SDLC phase. For each phase, identify who is responsible, what they produce, and what tools they use. Then classify 5 real-world situations into the correct SDLC phase and discuss any disagreements as a class.",
+      "guidanceSteps": [
+        "Step 1: The project, \"We are building QuickBite, a food delivery app. Customers browse restaurants, place orders, and track delivery in real time.\"",
+        "Step 2: For each SDLC phase, brainstorm: What decisions are made? What files or documents are created? Fill in the mapping table as you go.",
+        "Step 3: Copy the completed table into your notes, this is the reference you will use for the exercise.",
+        "Step 4: Read the 5 scenarios one by one. Write the SDLC phase on paper independently (no discussion yet).",
+        "Step 5: Compare answers. For any disagreements, work out the correct phase and the reasoning, pay attention to edge cases like \"who found the bug\" and \"is the app already live?\""
+      ],
+      "starterCode": "# SDLC Mapping Template — fill in during the hands-on activity\n# Save this as sdlc-mapping.md in your notes folder\n\n# === QUICKBITE APP: SDLC MAP ===\n\n## Phase 1: PLAN\n- Who is involved:\n- Key decisions made:\n- Artifacts produced:\n- Example for QuickBite:\n\n## Phase 2: DESIGN\n- Who is involved:\n- Key decisions made:\n- Artifacts produced:\n- Example for QuickBite:\n\n## Phase 3: DEVELOP\n- Who is involved:\n- Key decisions made:\n- Artifacts produced:\n- Example for QuickBite:\n\n## Phase 4: TEST\n- Who is involved:\n- Key decisions made:\n- Artifacts produced:\n- Example for QuickBite:\n\n## Phase 5: DEPLOY\n- Who is involved:\n- Key decisions made:\n- Artifacts produced:\n- Example for QuickBite:\n\n## Phase 6: MAINTAIN\n- Who is involved:\n- Key decisions made:\n- Artifacts produced:\n- Example for QuickBite:\n\n# === SCENARIO CLASSIFICATION ===\n# Write the SDLC phase for each scenario before discussing:\n\n# Scenario A: The team decides QuickBite must support 50,000 simultaneous users at launch.\n# Your answer:\n\n# Scenario B: A developer writes the function that calculates delivery fees.\n# Your answer:\n\n# Scenario C: Three months after launch, the app crashes on Android 14. The team investigates.\n# Your answer:\n\n# Scenario D: QA discovers the \"cancel order\" button stops working after payment completes.\n# Your answer:\n\n# Scenario E: The UX designer creates wireframes for the restaurant menu browsing screen.\n# Your answer: ",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Scenario A, capacity decisions happen before any code is written. The key question: is the app live yet? No -> this is pre-development.",
+        "Scenario C, the app is already live and real users are experiencing a problem. \"Three months after launch\" is the key phrase.",
+        "Scenario D. QA found this before it reached users. Compare: what if a customer reported it instead? That changes the phase."
+      ],
+      "expectedOutput": "Scenario A: PLAN  (capacity and scale planning is a pre-development decision)\nScenario B: DEVELOP  (writing application code = develop phase)\nScenario C: MAINTAIN  (live production issue = maintenance phase)\nScenario D: TEST  (QA found a bug before deployment = test phase)\nScenario E: DESIGN  (wireframes are a design phase artifact)"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: SDLC & Team Roles",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: SDLC & Team Roles",
+      "description": "Test your understanding of the Software Development Life Cycle, team roles, and how they connect to real developer workflows.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "A developer pushes code and users immediately report that login is broken. Which SDLC phase should have caught this?",
+          "codeSnippet": {
+            "code": "# Deployment log\ngit push origin main\n# CI/CD pipeline triggered...\n# Build:        PASSED\n# Unit tests:   PASSED (12/12)\n# Deploy:       DONE\n\n# [5 minutes later in Slack]\n# User: \"Cannot log in — server returns 500 error\"\n# Another user: \"Same here, broken since the update\"",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Plan, the feature should not have been approved",
+            "Design, the architecture was fundamentally wrong",
+            "Test, integration or end-to-end tests were missing",
+            "Deploy, the deployment script had an error"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Unit tests passed but the integration was broken, this is a gap in the Test phase. Integration tests and end-to-end tests would have caught the broken login before it reached production users.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Which SDLC phase does this Git workflow represent?",
+          "codeSnippet": {
+            "code": "git checkout -b feature/user-profile\n# ... writes src/profile.py in VS Code ...\ngit add src/profile.py tests/test_profile.py\ngit commit -m \"feat(profile): add GET /users/:id endpoint\"\ngit push origin feature/user-profile\n# Opens pull request for code review",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Plan",
+            "Design",
+            "Develop",
+            "Deploy"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Creating feature branches, writing application code, committing, and opening PRs for review are all Develop phase activities. Deploy would involve merging to main and releasing to a live server.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "Looking at this git log, which commit was most likely written by a QA Engineer?",
+          "codeSnippet": {
+            "code": "git log --oneline\n# a1b2c3d feat(api): add user registration endpoint\n# e4f5a6b test: add integration tests for registration flow\n# 7c8d9e0 docs: update api-contract.md with /register route\n# b1c2d3e chore(ci): add automated linting step to pipeline",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "a1b2c3d, feat(api): add user registration endpoint",
+            "e4f5a6b, test: add integration tests for registration flow",
+            "7c8d9e0, docs: update api-contract.md with /register route",
+            "b1c2d3e, chore(ci): add automated linting step to pipeline"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The \"test:\" prefix signals the Test phase, which QA owns. The \"feat:\" commit is a Developer, \"docs:\" is the Developer updating the API contract they wrote, and \"chore(ci):\" is DevOps.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "What is the core problem with this team's workflow?",
+          "codeSnippet": {
+            "code": "# Monday morning — the team's approach:\n# Step 1: Start writing code immediately\n# Step 2: Figure out the database schema as we go\n# Step 3: Test manually by clicking through the UI\n# Step 4: Push to production when it \"seems to work\"\n# Step 5: Write documentation someday later\n\ngit checkout -b feature/payment-system\n# ... coding begins without any requirements document ...",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Nothing wrong, this is how Agile development works",
+            "They should be using a different Git branching strategy",
+            "They skipped Plan and Design, risking rework when requirements turn out to be wrong",
+            "Manual testing is always sufficient for new features before launch"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Skipping Plan and Design means the team may build the wrong thing entirely. Schema decisions made \"as we go\" are expensive to change later. This is how projects spend 3 months building something that gets rejected in the PM review.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "A feature branch was just merged to main. What should happen next before it reaches real users?",
+          "codeSnippet": {
+            "code": "# Feature branch merged\ngit checkout main\ngit merge feature/checkout-flow\n# Merge successful — no conflicts\n\n# What is the correct next step?\n# Option A: git push origin main auto-deploys to production immediately\n# Option B: QA team tests on staging environment approved DevOps deploys to production\n# Option C: PM reviews the source code and approves each line\n# Option D: Designer checks that the JSON responses look correct",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A, deploy immediately after a successful merge",
+            "Option B. QA tests on staging, then DevOps deploys to production",
+            "Option C. PM reviews the code before it can be released",
+            "Option D. Designer checks the API response format"
+          ],
+          "correctAnswer": 1,
+          "explanation": "After Develop (merge), the feature moves to Test (QA validates on a staging environment). Only after QA approval does DevOps deploy to production. This is the correct SDLC handoff sequence.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "SDLC in Action: Building QuickBite",
+    "order": 7,
+    "content": {
+      "text": "## Walking Through a Real Project\n\nLet's follow a real team building **QuickBite** (a food delivery app) through every SDLC phase. This makes the abstract process concrete.\n\n### Phase 1: Plan\n**The team decides:**\n- Customers can browse restaurants, place orders, and track delivery in real time\n- Target: 10,000 active users in Jakarta for the first month\n- Timeline: 3-month MVP, built in 2-week sprints\n- Key risks: Payment gateway integration complexity, real-time GPS tracking\n\n### Phase 2: Design\n**The team creates:**\n- Database tables: `users`, `restaurants`, `menu_items`, `orders`, `order_items`, `deliveries`\n- API endpoints: `GET /restaurants`, `POST /orders`, `GET /orders/:id/status`\n- Wireframes for: Home -> Restaurant page -> Cart -> Checkout -> Live tracking\n\n### Phase 3: Develop\n**The backend team builds:**\n- Flask API with PostgreSQL database\n- Feature branches per sprint: `feature/restaurant-listing`, `feature/order-placement`\n- Code reviews on every pull request before merging\n\n### Phase 4: Test\n**QA verifies:**\n- Unit test: Does the delivery fee calculation handle restaurant-specific pricing?\n- Integration test: Does placing an order correctly update the restaurant's queue?\n- Load test: Can the API handle 500 simultaneous orders without slowing down?\n\n### Phase 5: Deploy\n**DevOps manages:**\n- Staging environment: Internal team tests on realistic data\n- Production deploy: CI/CD pipeline pushes to cloud server automatically\n- Graduated rollout: 100 beta users -> 1,000 -> all users\n\n### Phase 6: Maintain\n**The whole team monitors:**\n- Alert triggers if API response time exceeds 2 seconds\n- Bug reported: \"Order status stuck on 'preparing'\" -> hotfix branch -> emergency deploy\n- New backlog item: \"Users want to save favorite restaurants\" -> next sprint\n\n## The Key Insight\n\nBy the time a developer opens their code editor (Phase 3), the team already knows:\n- **What** to build, requirements from Plan\n- **How** the database and API are structured, contracts from Design\n\nThis is why strong engineers contribute to Design phase discussions, not just the Develop phase."
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "When Engineering Fails: Real-World Case Studies",
+    "order": 8,
+    "content": {
+      "text": "## Why Study Failures?\n\nEvery engineering failure is a case study in which SDLC phase was skipped, rushed, or executed poorly. These are not cautionary tales from a distant past, the same patterns appear every year.\n\n---\n\n### Case 1: NASA Mars Climate Orbiter - Lost to a Unit Mismatch (1999)\n\n**What happened:** A $327 million spacecraft was lost because one team used metric units (Newtons) and another used imperial units (pound-force). The spacecraft entered the atmosphere at the wrong angle and burned up.\n\n**Phase that failed: Design + Test**\nThe two teams never established a shared data format contract (Design). Cross-team integration was never tested with real data (Test).\n\n**Lesson:** Define shared contracts (data formats, units, API schemas) in the Design phase. Test integrations *between* teams, not just within them.\n\n---\n\n### Case 2: Banking App Down on Payday - TSB UK (2018)\n\n**What happened:** UK bank TSB migrated 5 million customers to a new IT system. The migration failed, 1.9 million customers were locked out of their accounts. On payday. The outage lasted weeks.\n\n**Phase that failed: Test + Deploy**\nThe migration was not tested at realistic scale (Test). The rollback plan was inadequate and untested (Deploy/Maintain).\n\n**Lesson:** Load testing and disaster recovery planning are not optional. A rollback plan that has never been tested is not a plan, it is a hope.\n\n---\n\n### Case 3: Knight Capital - $440 Million Lost in 45 Minutes (2012)\n\n**What happened:** A financial trading firm deployed new software but forgot to update one of their 8 production servers. The old server ran deprecated code for 45 minutes, making 4 million unintended trades.\n\n**Phase that failed: Deploy**\nDeployment was manual and not verified across all servers. Human error at the Deploy phase caused a catastrophe.\n\n**Lesson:** Automate deployments. Verify they applied uniformly. A CI/CD pipeline that deploys to all servers atomically is not a luxury, it is risk management.\n\n---\n\n### Case 4: Healthcare.gov Launch Failure (2013)\n\n**What happened:** The US government's healthcare insurance website crashed on its launch day. It could not handle the expected user traffic. Millions of people could not sign up for healthcare coverage.\n\n**Phase that failed: Plan + Test**\nThe system was not designed for the anticipated load (Plan). It was not load-tested before the high-profile public launch (Test).\n\n**Lesson:** Know your expected user volume before you design. Load test before every major public launch, especially when you know the exact date it will be announced.\n\n---\n\n### Case 5: Heartbleed Security Bug (2014)\n\n**What happened:** A two-year-old bug in OpenSSL, the encryption library used by approximately 66% of the internet, allowed attackers to read private memory from servers, exposing passwords, private keys, and sensitive data.\n\n**Phase that failed: Test + Maintain**\nSecurity testing was insufficient to detect the memory handling error (Test). The vulnerability existed undetected for two years (Maintain).\n\n**Lesson:** Security is not a feature added at the end, it must be tested throughout the SDLC. Regular security audits are a Maintain phase responsibility.\n\n---\n\n## Pattern Recognition\n\n| Failure | Root Cause | Phase That Should Have Caught It |\n|---------|-----------|----------------------------------|\n| Mars Orbiter | Unit mismatch across teams | Design + Test |\n| TSB Banking | Not tested at scale | Test + Deploy |\n| Knight Capital | Manual deployment error | Deploy |\n| Healthcare.gov | No load testing before launch | Plan + Test |\n| Heartbleed | No security testing | Test + Maintain |\n\n**The most expensive bugs** are those caught in production, after real users are affected. The SDLC exists to move bug discovery as early as possible, when fixing them is cheapest."
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Your Developer Toolkit: Terminal, Git, and Code Editor",
+    "order": 9,
+    "content": {
+      "text": "## Why These Three Tools?\n\nEvery professional backend developer uses three core tools every day. This week you will learn all three, not just *how* to use them, but *why* they exist and where they fit in the SDLC.\n\n---\n\n### 1. The Terminal (Command Line Interface)\n\n**What it is:** A text-based interface to control your computer and, more importantly, remote servers.\n\n**Why it exists:**\n- Production servers have no graphical interface, you control them only via terminal\n- Automating repetitive tasks requires command-line access\n- Most backend developer tools are CLI-only: Git, pip, pytest, the Flask CLI\n\n**What you will do with it this week:**\n- Navigate the filesystem: `cd`, `ls`, `pwd`, `mkdir`\n- Install tools and project dependencies\n- Run Python scripts and Flask applications\n- Execute every Git command\n\n**SDLC phase:** Used in every phase, especially Develop, Test, Deploy, and Maintain.\n\n---\n\n### 2. Git (Version Control)\n\n**What it is:** A system that records every change ever made to your code, who made it, and when.\n\n**Why it exists:**\n- Teams of 10+ developers all modify the same codebase simultaneously. Git prevents conflicts\n- You need to undo mistakes, even ones from 3 months ago\n- Code review requires seeing exactly what changed between versions\n- Deployment pipelines are triggered automatically by Git events (a push to `main`)\n\n**What you will do with it this week:**\n- Create repositories: `git init`\n- Track and save changes: `git add`, `git commit`\n- Collaborate and back up: `git push`, `git pull`\n- Work in parallel: `git branch`, `git merge`\n\n**SDLC phase:** Develop (branches, commits), Deploy (push triggers CI/CD), Maintain (rollback with `git revert`).\n\n---\n\n### 3. Code Editor (VS Code)\n\n**What it is:** A professional text editor purpose-built for reading and writing code.\n\n**Why it exists:**\n- Syntax highlighting catches errors before you run the code\n- Auto-complete reduces typing and prevents spelling mistakes in variable names\n- Extensions integrate your terminal, Git, and linter all in one window\n- Industry standard, your future teammates will use it, so shared configs work\n\n**Key VS Code capabilities:**\n- Integrated terminal (run bash commands without leaving the editor)\n- Git integration sidebar (see changed files, stage and commit directly)\n- Python extension (syntax checking, inline error highlighting, debugging)\n\n**SDLC phase:** Primarily Develop, but also used during Design (writing API contract docs) and Maintain (editing config files).\n\n---\n\n## How the Three Tools Work Together\n\n```\nVS Code → write Python code → save the file\n   ↓\nTerminal → pytest tests/ → all tests pass\n   ↓\nTerminal → git add . → git commit → git push origin main\n   ↓\nGitHub → detects push → triggers CI/CD → deploys to server\n   ↓\nTerminal → ssh server → tail -f logs/app.log → confirm working\n```\n\nBy the end of this week, this loop will feel natural. By the end of Module 2, it will be muscle memory.\n\n**Pro tip:** The fastest developers minimize mouse usage. Every second spent reaching for the mouse is a second you could be typing the next command. Learn keyboard shortcuts early.",
+      "codeSnippets": [
+        {
+          "code": "# The three tools working together — your first professional workflow\n\n# 1. TERMINAL: Create a new backend project\nmkdir quickbite-api\ncd quickbite-api\n\n# 2. GIT: Initialize version control immediately\ngit init\ngit remote add origin https://github.com/yourname/quickbite-api.git\n\n# 3. TERMINAL: Set up Python virtual environment\npython3 -m venv venv\nsource venv/bin/activate\npip install flask\n\n# 4. VS CODE: Open the project and create app.py\n# (code written in VS Code, then back to terminal)\ncode .\n\n# 5. TERMINAL + GIT: Commit your first file\ngit add app.py requirements.txt\ngit commit -m \"feat: initial Flask app setup\"\n\n# 6. GIT: Share with your team (or back up to GitHub)\ngit push origin main\n\n# 7. TERMINAL: Run the app and verify it works\nflask run\n# * Running on http://127.0.0.1:5000\n\n# This loop — write test commit push verify — is your daily workflow.",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Complete developer workflow using all three tools together"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Backend Developer's Workday",
+    "order": 10,
+    "content": {
+      "text": "## What Does a Backend Developer Actually Do All Day?\n\nThis is the real answer to the warm-up question. Here is a realistic workday for a mid-level backend developer at the company building QuickBite.\n\n---\n\n### 9:00 AM - Daily Stand-up (15 min)\n\nThe team (PM, frontend dev, backend dev, QA) each shares three things:\n- What they did yesterday\n- What they are doing today\n- Any blockers\n\n**Backend dev says:** \"Yesterday I finished the order placement endpoint and wrote tests. Today I'm reviewing Ana's restaurant listing PR, then starting the delivery status endpoint. Blocked: I need the GPS provider API credentials from the PM.\"\n\n---\n\n### 9:15 AM - Code Review (45 min)\n\nBefore writing new code, review a teammate's pull request. Read their implementation, understand their design decisions, check for edge cases, and leave constructive comments.\n\n**This is one of the most important skills you will develop**, and it is one that most beginners underestimate.\n\n---\n\n### 10:00 AM - Requirements Sync with PM (20 min)\n\nPM shares a new requirement: \"Restaurant owners need to mark menu items as out-of-stock in real time. This came from 3 restaurant partners.\"\n\nThe backend developer thinks: which SDLC phase does this trigger? -> Plan (new requirement confirmed) -> Design needed (how does this affect the database and API?) -> then Develop.\n\n---\n\n### 10:20 AM - API Design (30 min)\n\nBefore writing code: update the API contract document.\n\n```\nPATCH /menu-items/:id\nBody:    { \"is_available\": false }\nResponse: 200 OK  { \"id\": 5, \"name\": \"Nasi Goreng\", \"is_available\": false }\n```\n\nOnly after this document is agreed on does coding begin.\n\n---\n\n### 11:00 AM – 1:00 PM - Development (2 hours)\n\nWriting the endpoint, updating the database model, and writing unit tests to verify it works correctly.\n\n---\n\n### 2:00 PM - Debug a QA-filed Bug (1 hour)\n\nQA filed: \"Order total is wrong when a discount code is applied to multiple items.\"\n\nDeveloper reads the bug report -> reproduces it locally -> traces to a calculation error -> fixes it -> adds a regression test so this bug can never silently come back.\n\n---\n\n### 3:00 PM - Write Documentation (30 min)\n\nUpdate the README and API contract with the new endpoint. This is not optional, it is part of the feature being \"done.\"\n\n---\n\n### 3:30 PM - Open a Pull Request\n\nPush code, open a PR with a clear description of what changed and why. Tag QA and one other developer for review.\n\n---\n\n## The Breakdown\n\n| Activity | Time | SDLC Phase |\n|---------|------|------------|\n| Stand-up | 15 min | All phases |\n| Code review | 45 min | Develop |\n| PM sync | 20 min | Plan |\n| API design | 30 min | Design |\n| Writing code | 120 min | Develop |\n| Debugging QA bug | 60 min | Test / Maintain |\n| Documentation | 30 min | Design / Maintain |\n| PR + handoff | 20 min | Test |\n\n**New code written: ~120 out of 540 minutes = 22% of the workday.**\n\nThis is why software engineering is a discipline, not just a coding skill."
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Software Engineering Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Software Engineering Mastery",
+      "description": "Comprehensive assessment covering SDLC phases, team roles, engineering failure analysis, and developer tools.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "A developer runs these commands after a user reports a live production bug. Which SDLC phase is this?",
+          "codeSnippet": {
+            "code": "# User report received: \"Order status stuck on 'preparing' for 2 hours\"\n# App has been live for 3 months\n\ngit checkout -b hotfix/order-status-stuck\n# ... investigates and fixes src/orders.py ...\ngit add src/orders.py tests/test_orders.py\ngit commit -m \"fix(orders): resolve stuck 'preparing' status after timeout\"\ngit push origin hotfix/order-status-stuck\n# Emergency PR approved merged deployed",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Develop, a developer is writing code",
+            "Test. QA is filing a bug report",
+            "Deploy, the fix is being pushed to production",
+            "Maintain, fixing a live production bug 3 months after launch"
+          ],
+          "correctAnswer": 3,
+          "explanation": "A bug reported by real users on a live system that has been running for months is a Maintain phase event. The fix process (hotfix branch -> PR -> deploy) is part of maintaining a production system, not initial development.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This deployment script mirrors the Knight Capital disaster. What is the core flaw?",
+          "codeSnippet": {
+            "code": "# Deploy script — manually SSH into servers\nssh deploy@server-1 \"cd /app && git pull && systemctl restart app\"\nssh deploy@server-2 \"cd /app && git pull && systemctl restart app\"\nssh deploy@server-3 \"cd /app && git pull && systemctl restart app\"\n# [developer gets interrupted mid-script]\necho \"Deployment complete!\"\n# server-4 through server-8 never received the update",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "The git pull command is incorrect for production deployments",
+            "systemctl is not the right tool for restarting Flask applications",
+            "Manual sequential deployments can be interrupted, leaving some servers on old code",
+            "The developer should have used a different Git branch for hotfixes"
+          ],
+          "correctAnswer": 2,
+          "explanation": "This is the exact Knight Capital failure pattern. Manual deployments can be interrupted, and when they are, some servers silently run old code while others run new code. Automated CI/CD pipelines deploy atomically to all servers and verify each one.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which team role is most responsible for keeping this file accurate and up to date?",
+          "codeSnippet": {
+            "code": "# File: docs/api-contract.md\n\n## POST /orders\nCreates a new food order.\n\nRequest body:\n{\n  \"restaurant_id\": 1,\n  \"items\": [{ \"menu_id\": 5, \"quantity\": 2 }],\n  \"delivery_address\": \"Jl. Sudirman No. 1, Jakarta\"\n}\n\nResponse: 201 Created\n{\n  \"order_id\": 42,\n  \"status\": \"pending\",\n  \"estimated_delivery\": \"30 minutes\"\n}",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Product Manager, they define what features to build",
+            "QA Engineer, they test the API against this contract",
+            "Backend Developer, they own the API implementation and its contract",
+            "DevOps Engineer, they deploy the server that serves this endpoint"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The backend developer who implements the endpoint owns this document. If the API response format changes, the contract must be updated in the same PR, otherwise the frontend team and QA will be working against stale, incorrect information.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which commit type prefix in this log directly maps to the Test phase?",
+          "codeSnippet": {
+            "code": "git log --oneline -6\n# 3d2e1f0 feat(auth): add JWT token refresh endpoint\n# 7a8b9c1 fix(orders): handle null delivery address gracefully\n# 1c2d3e4 test(auth): add unit tests for token expiry edge cases\n# 5f6a7b8 docs(api): document /auth/refresh in API contract\n# 9c0d1e2 chore(ci): add pytest step to GitHub Actions workflow\n# b3c4d5e style: fix inconsistent indentation across route files",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "feat, adding new functionality",
+            "fix, correcting a bug",
+            "test, writing automated tests",
+            "chore, maintaining build configuration"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The \"test:\" prefix maps directly to the Test phase, it signals that automated tests are being written or updated. \"feat:\" is Develop, \"fix:\" is Maintain, \"chore:\" is Deploy/Maintain infrastructure work.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "A PM says: \"We're launching Healthcare.gov on November 1st, no delays. Skip the load testing to meet the deadline.\" What is the professional response?",
+          "codeSnippet": {
+            "code": "# Current project status:\n# - Feature development: COMPLETE\n# - Unit tests: PASSING (342/342)\n# - Integration tests: PASSING\n# - Load test: NOT RUN (would take 3 days)\n# - Launch date: November 1st (4 days away)\n\n# PM: \"Ship it. Load tests can wait until after launch.\"\n# Engineer: ???",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "\"OK, we'll skip it, unit tests are probably enough for traffic validation\"",
+            "\"We should run at least a reduced load test (1 day), the Healthcare.gov failure is exactly this scenario, and the reputational cost of crashing on launch day outweighs 1 day delay\"",
+            "\"We need to delay launch by 2 weeks to run a full suite of all possible tests\"",
+            "\"Load testing is the DevOps team's problem, not mine as a developer\""
+          ],
+          "correctAnswer": 1,
+          "explanation": "This is the Healthcare.gov scenario precisely. A professional engineer escalates the risk with evidence (the case study), proposes a scoped alternative (reduced load test), and quantifies the tradeoff. Skipping load testing on a high-profile launch is a known path to failure.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "What does this bash command output tell you about the developer's professional habits?",
+          "codeSnippet": {
+            "code": "git log --oneline feature/payment-integration\n\n# 9f1a2b3 feat(payment): integrate Midtrans payment gateway\n# 4c5d6e7 test(payment): add unit tests for payment status callbacks\n# 1b8c9d0 docs(api): document POST /payments endpoint\n# 7e2f3a4 feat(payment): add payment amount validation\n# 5d6e7f8 test(payment): add tests for invalid payment amounts\n# 2a3b4c5 feat(payment): create payment initiation endpoint",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "The developer commits too frequently, 6 commits for one feature is excessive",
+            "The developer writes tests after each feature commit and documents before the PR is opened",
+            "The developer should have squashed all commits into one before merging",
+            "The \"docs:\" commit should come before the \"feat:\" commits, not at the end"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The pattern feat -> test -> feat -> test shows the developer writing tests alongside each piece of new functionality, a professional habit. The \"docs:\" commit before the PR is opened means documentation is part of the definition of done, not an afterthought.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Plan Your First Software Project",
+    "order": 12,
+    "content": {
+      "instructions": "You have been asked to lead the planning for a simple **\"Task Manager\"** app that a small team will use to track work. Before writing any code, you must complete the Plan and Design phases as a professional software engineer would. Using only a Markdown file, document the project scope, map each SDLC phase to concrete activities, define functional requirements, identify risks, and explain which developer tools the team will use and why. This mirrors what happens in a real team kick-off meeting.",
+      "guidanceSteps": [
+        "Create a file named project-plan.md using proper Markdown formatting",
+        "Write a 2–3 sentence project overview describing what the Task Manager does and who uses it",
+        "Create a table covering all 6 SDLC phases, include who is responsible (use role names) and one concrete activity for this project in each phase",
+        "List at least 5 functional requirements written as specific, testable statements (e.g., \"A user can create a task with a title and due date\")",
+        "Identify at least 2 project risks with a brief mitigation strategy for each",
+        "Name the 3 developer tools from today's lecture and explain specifically why each one is needed for this project",
+        "Your Markdown must correctly use: at least two heading levels, one table, and one bulleted or numbered list"
+      ],
+      "starterCode": "# project-plan.md — complete this file\n\n# Task Manager App — Project Plan\n\n## Overview\n<!-- Write 2–3 sentences: what does this app do, and who uses it? -->\n\n## SDLC Plan\n\n| Phase | Who is Responsible | Activity for This Project |\n|-------|-------------------|--------------------------|\n| Plan | | |\n| Design | | |\n| Develop | | |\n| Test | | |\n| Deploy | | |\n| Maintain | | |\n\n## Functional Requirements\n<!-- At least 5 specific, testable requirements -->\n<!-- Bad example: \"Users can manage tasks\" (too vague) -->\n<!-- Good example: \"A user can mark a task as complete and it moves to a 'Done' column\" -->\n\n-\n-\n-\n-\n-\n\n## Risks & Mitigations\n\n- **Risk 1:** ...\n  **Mitigation:** ...\n\n- **Risk 2:** ...\n  **Mitigation:** ...\n\n## Developer Tools\n\n- **Terminal:** Why is this needed for the Task Manager project specifically?\n- **Git:** Why is this needed for the Task Manager project specifically?\n- **VS Code:** Why is this needed for the Task Manager project specifically?",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Think of a task manager you have used (Trello, Notion, Asana). Your app is a simplified version. What are the absolute minimum features without which it would not be useful?",
+        "For the SDLC table, you do not need real names, use role titles: Backend Developer, PM, QA Engineer, DevOps Engineer.",
+        "Risks should be specific to this project. \"The project might fail\" is not a risk. \"The team has not agreed on a database schema, which could require rewriting the backend midway\" is a risk.",
+        "For the tools section, connect each tool to a specific activity: \"We need the terminal because we will run pytest from the command line and Flask does not have a GUI launcher.\""
+      ],
+      "expectedOutput": "Expected output:\n> A completed project-plan.md with:\n> - Clear 2–3 sentence overview (specific, not generic)\n> - SDLC table with realistic role assignments and project-specific activities\n> - At least 5 specific, testable functional requirements\n> - 2+ risks each with a concrete mitigation strategy\n> - 3 tools named with project-specific justifications (not just generic definitions)\n> - Valid Markdown: multiple heading levels, one table, at least one list"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Software engineering is not about writing the most code, it is about building the right thing, reliably, as a team. The SDLC is the map that prevents teams from building the wrong thing or shipping broken software. The tools you will learn this week, terminal, Git, and VS Code, exist precisely to make that team-based, process-driven work possible at a professional scale.",
+      "reviewQuestions": [
+        "What is the core difference between \"coding\" and \"software engineering\" as a discipline?",
+        "Name all 6 phases of the SDLC and describe the primary output of each phase.",
+        "In Agile development, how are the SDLC phases applied differently than in a traditional Waterfall approach?",
+        "Which SDLC phase do each of these roles primarily own: PM, QA Engineer, DevOps Engineer, Backend Developer?",
+        "Across the five engineering failure case studies, which SDLC phase was cited most often as the point of failure?",
+        "Why is it important to write and agree on an API contract (in the Design phase) before writing code?",
+        "What is the terminal, and why is it unavoidable for backend developers working on production systems?",
+        "What specific problem does Git solve that could not be solved with a shared network folder of files?",
+        "A team skips load testing to ship on deadline. Which case study does this mirror, and what would you tell the PM?",
+        "Based on the real workday example, approximately what percentage of a developer's time is spent writing new code?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Find a recent software failure reported in tech news (2023–present). Write a 1-paragraph analysis: what happened, which SDLC phase failed, and what the team should have done differently.",
+        "**Exercise 2:** Convert the project-plan.md you wrote into a real Git repository: create the folder structure, initialize Git, and commit the plan file with a properly formatted commit message.",
+        "**Exercise 3:** Watch a \"day in the life of a software engineer\" video on YouTube. Track how much time they spend on each SDLC phase activity and compare your findings to the workday breakdown from Step 10.",
+        "**Exercise 4:** Read the Wikipedia article on the Knight Capital Group 2012 trading loss. List every SDLC practice discussed in today's lecture that would have prevented the disaster.",
+        "**Exercise 5:** Create a Markdown cheatsheet file (markdown-reference.md) documenting the 10 Markdown elements you will use most as a backend developer writing API documentation."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Research \"Continuous Deployment\", how do companies like GitHub or Netflix apply the SDLC when they deploy hundreds or thousands of times per day? Write a 200-word explanation of how their process differs from a typical 2-week sprint.",
+        "**Challenge 2:** The Heartbleed bug lived undetected for 2 years. Research three automated testing practices that could catch memory safety bugs earlier: static analysis, fuzzing, and penetration testing. Write a 1-paragraph summary of each.",
+        "**Challenge 3:** Write a bash script that fixes the Knight Capital deployment mistake, it must read server names from a file, deploy to each one, verify the deployment succeeded, and stop with an error message if any server fails.",
+        "**Challenge 4:** Research \"technical debt\", how does it accumulate when SDLC phases are skipped or rushed, and what is the cost of repaying it? Find a real company that has publicly discussed paying down technical debt and describe what that process looked like."
+      ],
+      "explorationQuestions": [
+        "How do large open-source projects (like Linux or Python itself) manage the SDLC without a PM or formal sprint process?",
+        "As AI tools begin writing more code automatically, which parts of the SDLC become *more* critical for human engineers to own, and which parts become less important?",
+        "What is \"DevSecOps\" and how does it differ from traditional DevOps? Why is security being integrated earlier into the SDLC?",
+        "If you could redesign the SDLC from scratch for a 2-person startup, which phase would you invest the most time in, and why?",
+        "How does the SDLC look different at a large enterprise (like a bank with thousands of engineers) versus a 10-person startup, and what tradeoffs does each approach make?"
+      ],
+      "keyPoints": [
+        "**Software engineering vs. coding:** Engineering adds process, team collaboration, documentation, and quality assurance to the act of writing code. Most professional time is spent outside of writing new code.",
+        "**SDLC has 6 phases:** Plan -> Design -> Develop -> Test -> Deploy -> Maintain. Each phase produces specific artifacts and involves specific roles.",
+        "**Agile applies SDLC in sprints:** Modern teams loop through the SDLC in 1–2 week cycles, delivering small working increments rather than one big waterfall release.",
+        "**Roles own phases:** PM owns Plan; Designer and Backend Dev share Design; Developer owns Develop; QA owns Test; DevOps owns Deploy and Maintain.",
+        "**Bugs are cheapest to fix in early phases:** A production bug costs 64–100x more to fix than the same bug caught during planning. This is the business case for thorough Design and Test phases.",
+        "**All five case studies trace back to skipped phases:** NASA (Design+Test), TSB (Test+Deploy), Knight Capital (Deploy), Healthcare.gov (Plan+Test), Heartbleed (Test+Maintain).",
+        "**Tests must be written alongside code:** Professional developers commit tests in the same PR as the feature they test, never \"later when there's time.\"",
+        "**Documentation is part of done:** API contracts and READMEs are maintained by the developer who wrote the code, updated in the same PR as the change.",
+        "**Automated deployments eliminate human error:** The Knight Capital failure is the canonical example of why manual deployment steps create catastrophic risk.",
+        "**Terminal is unavoidable:** Production servers have no GUI. Every backend developer must be comfortable running commands and reading output in the terminal.",
+        "**Git tracks every change:** Version control enables collaboration, code review, safe rollback, and automated CI/CD triggers, it is the backbone of professional software development.",
+        "**New code is ~22% of a developer's day:** Reading code, debugging, code review, planning, and documentation account for the majority of professional engineering time."
+      ]
+    }
+  }
+]

@@ -1,0 +1,576 @@
+[
+  {
+    "id": "module-4-week-3-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Who Can Use This App Right Now?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 3 Hours; **Format:** Part 1A: From localhost to public -> Part 1B: Backend on Railway + Frontend on Vercel -> Part 2A: Documentation + production verification -> Part 2B: Three independent builds\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------------------------------------|---------------------|\n| 25 min | Part 1A: From localhost to public — the deployment architecture | Theory + live demo |\n| 25 min | Part 1B: Backend on Railway + Frontend on Vercel + the 3 classic bugs | Theory + walkthrough|\n| 10 min | Break | — |\n| 25 min | Part 2A: Documentation with Kiro CLI + mobile verification | Theory + walkthrough|\n| 25 min | Part 2B: Backend deployment to Railway (Hands-On 1 with AI) | Independent build |\n| 25 min | Part 2B: Frontend deployment + post-deploy verification (Hands-On 2 with AI) | Independent build |\n| 25 min | Part 2B: Documentation with Kiro CLI (Hands-On 3 with AI) | Independent build |\n| 15 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): a question with one honest answer\n\nOpen the task management app on your phone right now. It works only on `localhost`. Ask yourself:\n\n**Who can use this application right now?**\n\nNobody but you, on your own laptop. Now picture the deployed version: open a live URL on a phone, a tablet, and a classmate's laptop **at the same time**, all of them load the same boards, the same cards, the same comments.\n\n```text\nlocalhost (today)                        production (after this lecture)\n─────────────────                        ──────────────────────────────\nruns on YOUR machine only                runs on a public server, 24/7\nDB is on your machine                    DB is in the cloud\n\"npm run dev\" to use it                  open a URL — anyone, any device\naudience: 1 (you)                        audience: everyone with the link\n```\n\n**Discussion (5 min):** For all three devices to load the same app, four things must become public and point at each other. What are they? (Hint: where does the Flask server run, where does PostgreSQL live, where does the Next.js build get served, and what tells each one the others' addresses?)\n\n### The answer: four things go public, wired by env vars\n\n- a **publicly accessible server** for Flask (Railway),\n- a **cloud database** for PostgreSQL (Railway-provisioned),\n- a **CDN-served build** for Next.js (Vercel),\n- **environment variables** pointing everything at each other (`DATABASE_URL`, `NEXT_PUBLIC_API_BASE_URL`, ...).\n\n### Recap: connecting to your journey\n- Lecture 1: you finished the **Flask backend**, every Blueprint generated, reviewed, tested.\n- Lecture 2: you built the **Next.js frontend** pages.\n- Lecture 3: you wired them together with a typed `apiClient`.\n- Lecture 4: you proved the whole thing works end to end with **Playwright** and locked down secrets in **.env** files.\n- Today: the application you built across three weeks becomes **publicly accessible**, and you document it so others can run, use, and extend it.",
+      "learningObjectives": [
+        "Explain what makes a localhost app public: a hosted Flask server, a cloud PostgreSQL database, a CDN-served Next.js build, and env vars wiring them together",
+        "Deploy the Flask API to Railway with a Procfile (gunicorn), DATABASE_URL / JWT_SECRET_KEY / FLASK_ENV=production set, and Flask-Migrate migrations applied to production",
+        "Deploy the Next.js app to Vercel with NEXT_PUBLIC_API_BASE_URL and API_BASE_URL at the live Railway URL, run Playwright against production, and debug CORS, missing-env-var, and PostgreSQL SSL failures",
+        "Use Kiro CLI to generate README.md, docs/API.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md and correct each. AI docs ship with outdated paths and wrong var names only the developer can catch",
+        "Verify all core features end to end on the production URL, including a pass on a mobile screen size in DevTools device mode"
+      ],
+      "context": "This is the lecture where your work goes live. You will not learn a new Kiro skill (you run the same generate -> review -> fix loop) but the deliverables are a deployed Flask API on Railway, a deployed Next.js app on Vercel, and four documentation files you generated with Kiro CLI and corrected by hand. By the end, anyone with the link can register, log in, and use the Kanban board from any device.",
+      "estimatedDuration": 180
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "From localhost to Public: The Deployment Architecture",
+    "order": 2,
+    "content": {
+      "text": "## Why localhost is invisible to everyone else\n\n`localhost` (`127.0.0.1`) means \"this machine.\" Your Next.js dev server on `:3000` and your Flask server on `:5000` are only reachable from your own laptop. To let other devices in, each piece has to run on a **public address**, and each piece has a host that is good at exactly its job.\n\n## The production topology\n\n1. **Any device, any network** (phone, tablet, laptop) opens `https://my-task-app.vercel.app`.\n2. **Next.js on Vercel** serves a CDN-built frontend and calls the API at `NEXT_PUBLIC_API_BASE_URL`, for example `https://api.up.railway.app`.\n3. **Flask API on Railway** runs behind the gunicorn web server and reads `DATABASE_URL` (with `sslmode=require`).\n4. **PostgreSQL on Railway** is the cloud database.\n\n| Piece | Host | Why this host |\n| ----- | ---- | ------------- |\n| Next.js frontend | **Vercel** | Built for Next.js — global CDN, automatic builds on `git push`, instant rollbacks |\n| Flask backend | **Railway** | Runs a long-lived web process (gunicorn) and provisions a database next to it |\n| PostgreSQL | **Railway** | A managed database with a connection string Railway injects as `DATABASE_URL` |\n\n## Environment variables are the wiring\n\nNothing is hardcoded. Each piece learns the others' addresses through env vars set **in the host's dashboard**, not in a committed file:\n\n| Variable | Set where | Points at |\n| -------- | --------- | --------- |\n| `DATABASE_URL` | Railway (Flask service) | the Railway PostgreSQL instance |\n| `JWT_SECRET_KEY` | Railway (Flask service) | (a strong random secret for signing tokens) |\n| `FLASK_ENV=production` | Railway (Flask service) | turns off debug mode |\n| `NEXT_PUBLIC_API_BASE_URL` | Vercel | the live Railway Flask URL (read in the browser) |\n| `API_BASE_URL` | Vercel | the live Railway Flask URL (read in Server Components) |\n\n Deploy order matters: the **backend goes first**. You cannot set the frontend's `NEXT_PUBLIC_API_BASE_URL` until Railway has given you the live API URL.",
+      "codeSnippets": [
+        {
+          "code": "# Production environment variables (set in each host's DASHBOARD, never committed)\n\n# Railway — Flask service\nDATABASE_URL=postgresql://user:pass@containers.railway.app:5432/railway?sslmode=require\nJWT_SECRET_KEY=__a_long_random_secret__\nFLASK_ENV=production\n\n# Vercel — Next.js project (point both at the live Railway URL)\nNEXT_PUBLIC_API_BASE_URL=https://my-task-api.up.railway.app\nAPI_BASE_URL=https://my-task-api.up.railway.app",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Production env vars, backend first, then frontend"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Backend Deployment: Flask on Railway",
+    "order": 3,
+    "content": {
+      "text": "## The four things Railway needs from your Flask repo\n\n1. a **Procfile** that tells Railway how to start the web process,\n2. a **`requirements.txt`** that includes `gunicorn` (the production server), `flask run` is for development only,\n3. the **environment variables** set in the Railway dashboard,\n4. your **migrations** applied to the production database.\n\n## The Procfile: how the process starts\n\nA `Procfile` (no extension, repo root) names the command that boots your app. In production you do **not** use Flask's built-in dev server; you use **gunicorn**, a real WSGI server that handles concurrent requests:\n\n`web: gunicorn \"app:create_app()\"` has three parts:\n\n- `web`: the process type Railway runs and exposes on a public port\n- `app`: the module (`app.py`) holding `create_app`\n- `create_app()`: your application factory\n\n**Careful:** `gunicorn \"app:create_app()\"` calls the factory; without it Railway has no way to start your app and the deploy \"succeeds\" but serves nothing.\n\n`requirements.txt` must list `flask`, `flask-sqlalchemy`, `flask-migrate`, `flask-jwt-extended`, `flask-cors`, `gunicorn` (required on Railway, not needed locally), and `psycopg2-binary` (the PostgreSQL driver).\n\n## Provision the database, set the env vars\n\nIn the Railway project you add a **PostgreSQL** plugin; Railway then exposes its connection string. Reference it as `DATABASE_URL` on the Flask service, and add `JWT_SECRET_KEY` and `FLASK_ENV=production`. On the first push, Railway installs `requirements.txt`, reads the `Procfile`, and boots gunicorn, watch the **build logs** stream.\n\n## Run migrations against production\n\nA fresh cloud database has **no tables**. After the first deploy, run your Flask-Migrate migrations against the production instance so the schema exists. The `flask db upgrade` command at the end of the snippet below creates users, boards, columns, cards, and comments.\n\n## Verify the live API from Postman\n\nOnce live, prove it from outside using the **Railway public URL** (not localhost):\n\n- `GET  /api/health` -> `{ \"status\": \"ok\" }` (the server is up)\n- `POST /api/auth/register` -> creates a test account\n- `POST /api/auth/login` -> returns a JWT token\n\n If `/api/health` works but `/api/auth/register` 500s, the server is up but the **database** is not reachable or unmigrated, check `DATABASE_URL` and that `flask db upgrade` actually ran.",
+      "codeSnippets": [
+        {
+          "code": "# Procfile  (repo root, no file extension)\nweb: gunicorn \"app:create_app()\"\n\n# After the first deploy, create the schema in the cloud DB:\nflask db upgrade",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Procfile + production migration"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Frontend on Vercel + the 3 Classic Deploy Bugs",
+    "order": 4,
+    "content": {
+      "text": "## Deploy Next.js to Vercel\n\nConnect the Next.js GitHub repo to Vercel, set the two env vars, and trigger the first deploy. Vercel auto-detects Next.js, builds it, and serves it from a global CDN:\n\n| Variable | Value | Read by |\n| -------- | ----- | ------- |\n| `NEXT_PUBLIC_API_BASE_URL` | `https://my-task-api.up.railway.app` | the browser |\n| `API_BASE_URL` | `https://my-task-api.up.railway.app` | Server Components |\n\n## Verify against production with Playwright\n\nYou already wrote the suite in Lecture 4. Point it at the live site and run it **against production**:\n\n```javascript\n// playwright.config.ts\nuse: { baseURL: 'https://my-task-app.vercel.app' }   // was http://localhost:3000\n```\n\nThen run `npx playwright test`, which now drives the real deployed app.\n\nThe first run almost never passes clean. Three failures are classic, learn to recognize each from its symptom.\n\n## Bug 1: CORS (the browser blocks the request)\n\nThe browser refuses a cross-origin request because Flask did not allow the Vercel domain. Symptom in DevTools: *\"Access to fetch ... has been blocked by CORS policy.\"* Fix: add the Vercel domain to `flask-cors` origins, redeploy the backend.\n\n## Bug 2: a missing `NEXT_PUBLIC_` env var (undefined in the browser)\n\nA `NEXT_PUBLIC_` variable not set in Vercel is `undefined` in the browser, so `fetch(undefined + '/api/...')` fails. Symptom: requests go to `undefined/api/...`. Fix: set the variable in Vercel and **redeploy** (env vars are baked in at build time).\n\n## Bug 3: PostgreSQL SSL (the API cannot reach the DB)\n\nA managed PostgreSQL refuses unencrypted connections. Symptom: `/api/health` is fine but data routes 500 with an SSL error. Fix: append `?sslmode=require` to the SQLAlchemy `DATABASE_URL`.\n\n| Symptom | Root cause | Fix |\n| ------- | ---------- | --- |\n| \"blocked by CORS policy\" | Flask origins missing the Vercel domain | add it to `flask-cors`, redeploy backend |\n| requests go to `undefined/api/...` | `NEXT_PUBLIC_` var not set in Vercel | set it, **redeploy** frontend |\n| data routes 500, SSL error | DB requires SSL | add `?sslmode=require` to `DATABASE_URL` |\n\n The fix loop is always the same: **read the symptom -> change one config -> redeploy -> re-run the suite** until every test passes against the live URL.",
+      "codeSnippets": [
+        {
+          "code": "# Bug 1, CORS: allow the Vercel domain in Flask\nfrom flask_cors import CORS\nCORS(app, origins=[\"https://my-task-app.vercel.app\"]) # without this the browser blocks the request",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Bug 1, allow the Vercel domain in Flask CORS"
+        },
+        {
+          "code": "# Bug 3, PostgreSQL SSL: the connection string must require SSL\nDATABASE_URL=postgresql://user:pass@host.railway.app:5432/railway?sslmode=require",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Bug 3, require SSL in the PostgreSQL connection string"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-5",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Railway, Vercel & Deploy Bugs",
+    "order": 5,
+    "content": {
+      "title": "Mid-Lecture Quiz: Railway, Vercel & Deploy Bugs",
+      "description": "Tests the deployment architecture, the Procfile/gunicorn + migration flow on Railway, and recognizing the three classic deploy failures (CORS, missing NEXT_PUBLIC_ var, PostgreSQL SSL).",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "The Railway deploy \"succeeds\" but the URL serves nothing. What is wrong with this Procfile?",
+          "codeSnippet": {
+            "code": "web: flask run",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "Nothing, flask run is the correct production command",
+            "flask run is the dev server; production must boot a real WSGI server, e.g. web: gunicorn \"app:create_app()\"",
+            "The process type must be \"api\", not \"web\"",
+            "A Procfile cannot start a Python app"
+          ],
+          "correctAnswer": 1,
+          "explanation": "flask run is Flask's built-in development server, single-threaded and not for production. Railway needs gunicorn (a real WSGI server) calling your app factory: web: gunicorn \"app:create_app()\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "GET /api/health returns 200 but POST /api/auth/register returns 500 with an SSL error. What is the most likely cause?",
+          "codeSnippet": {
+            "code": "DATABASE_URL=postgresql://user:pass@host.railway.app:5432/railway",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "The production connection string"
+          },
+          "options": [
+            "The server is down",
+            "The managed PostgreSQL requires SSL; the connection string is missing ?sslmode=require",
+            "JWT_SECRET_KEY is wrong",
+            "gunicorn is not installed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "health works (server is up) but a route that touches the database fails, the DB connection is the problem. Managed Postgres refuses unencrypted connections, so the URL needs ?sslmode=require.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "In the browser, every API request goes to \"undefined/api/boards\". What happened?",
+          "codeSnippet": {
+            "code": "const base = process.env.NEXT_PUBLIC_API_BASE_URL;\nfetch(`${base}/api/boards`);   // fetch(\"undefined/api/boards\")",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Why is base undefined?"
+          },
+          "options": [
+            "Next.js cannot read environment variables in the browser",
+            "NEXT_PUBLIC_API_BASE_URL was not set in Vercel (or set after the build) so it is undefined in the bundle, set it and redeploy",
+            "The fetch URL must start with http://localhost",
+            "process.env does not exist in JavaScript"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NEXT_PUBLIC_ variables are inlined at BUILD time. If the var is missing in Vercel, it is undefined in the browser bundle. Set it in the Vercel dashboard and trigger a fresh deploy.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "The deployed frontend gets \"blocked by CORS policy\" calling the Railway API. Which backend change fixes it?",
+          "codeSnippet": {
+            "code": "from flask_cors import CORS\nCORS(app, origins=[\"http://localhost:3000\"])  # deployed site is on vercel.app",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the missing origin"
+          },
+          "options": [
+            "Nothing. CORS is a frontend-only setting",
+            "Add the live Vercel domain to the origins list and redeploy the backend",
+            "Delete flask-cors entirely",
+            "Move the CORS call into Next.js"
+          ],
+          "correctAnswer": 1,
+          "explanation": "CORS is enforced by the browser but configured on the server. The origins list only allows localhost, so the vercel.app origin is blocked, add it and redeploy Flask.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "A fresh Railway PostgreSQL has no tables yet. Which command creates the schema in production?",
+          "codeSnippet": {
+            "code": "# run against the production DATABASE_URL after the first deploy\nflask db ______",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the command"
+          },
+          "options": [
+            "upgrade",
+            "seed",
+            "create",
+            "reset"
+          ],
+          "correctAnswer": 0,
+          "explanation": "flask db upgrade applies your Flask-Migrate migration history to the connected database, creating all tables in the previously empty cloud instance.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Why must you deploy the backend BEFORE the frontend?",
+          "codeSnippet": {
+            "code": "# Vercel env (frontend) needs a value it does not have yet:\nNEXT_PUBLIC_API_BASE_URL = ???",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "What is missing?"
+          },
+          "options": [
+            "Vercel refuses to build before Railway",
+            "The frontend env var must point at the live Railway URL, which only exists after the backend is deployed",
+            "Order does not matter at all",
+            "gunicorn must run before npm"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NEXT_PUBLIC_API_BASE_URL has to be the live Railway API URL. That URL is only known after the backend deploy succeeds, so the backend goes first.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-6",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Documentation with Kiro CLI (Review Every Line)",
+    "order": 6,
+    "content": {
+      "text": "## Four documents, four audiences\n\nA deployed app nobody can run, use, or extend is half-finished. Use **Kiro CLI** to generate four docs, but **you are the editor**. AI-generated docs frequently invent outdated endpoint paths or wrong env var names that *only the developer can catch*.\n\n| File | Audience | What it contains |\n| ---- | -------- | ---------------- |\n| `README.md` | a developer cloning the repo | overview, feature list, tech stack, local setup, env var reference, how to run tests |\n| `docs/API.md` | a frontend/integration dev | every Flask endpoint: method, path, auth requirement, request body, response shape |\n| `docs/USER_GUIDE.md` | a **non-technical** user | how to register, create a board, add columns, move cards, comment, search, notifications |\n| `docs/DEVELOPMENT.md` | a contributor | steering summary, code-gen workflow, how to add a Flask Blueprint / a Next.js page |\n\n## The tech stack to state correctly in README\n\n- **Frontend:** Next.js + React + TypeScript + Tailwind CSS\n- **Backend:** Flask + Python\n- **Database:** PostgreSQL\n- **Testing:** Playwright (E2E)\n\n## Generate, then REVIEW: the rule of this lecture\n\nThe workflow is **generate -> review -> correct -> commit**, and the review is non-negotiable. Prompt Kiro CLI to generate `docs/API.md` **from the actual Blueprint route files**, then read every line against the code:\n\n| AI wrote | Your code actually says | Action |\n| -------- | ----------------------- | ------ |\n| `POST /api/login` | `POST /api/auth/login` | fix the path |\n| `body: { user, pass }` | `body: { email, password }` | fix the field names |\n| `Auth: none` | `Auth: Bearer JWT required` | fix the auth note |\n| `DATABASE_URI` env var | `DATABASE_URL` | fix the var name |\n\n**The bar for this lecture: at least 2 corrections per document.** If you \"find nothing wrong,\" you did not actually check it against the code, re-read with the route files open. AI docs read fluently and are confidently wrong; only you know the real endpoints and variable names.\n\n Generate `docs/API.md` by pointing Kiro CLI at the Blueprint files directly (\"document every route in `app/blueprints/`\"). Grounding it in real source produces far fewer hallucinated paths than asking from memory.",
+      "codeSnippets": [
+        {
+          "code": "# docs/API.md (excerpt) — generated by Kiro CLI, then CORRECTED by you\n\n## Authentication\n\n### POST /api/auth/register\nCreates a new user account.\n- Auth: none\n- Body: { \"email\": string, \"password\": string }\n- 201: { \"id\": number, \"email\": string }\n- 409: { \"error\": \"Email already registered\" }\n\n### POST /api/auth/login\n- Auth: none\n- Body: { \"email\": string, \"password\": string }\n- 200: { \"token\": string }      # JWT — send as Authorization: Bearer <token>\n\n### GET /api/boards\n- Auth: Bearer JWT required      # <- corrected: AI had said \"Auth: none\"\n- 200: [ { \"id\": number, \"name\": string } ]",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "docs/API.md, generated, then reviewed against the real routes"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Production Verification: Every Feature, Including Mobile",
+    "order": 7,
+    "content": {
+      "text": "## \"It built\" is not \"it works\"\n\nA green deploy log only means the build compiled. The real test is driving **every core feature end to end on the live URL**, the way a user will. Walk the full journey on `https://my-task-app.vercel.app`:\n\n1. Register\n2. Log in\n3. Create a board\n4. Add columns\n5. Create a card\n6. Drag a card\n7. Add a comment\n8. Edit a comment\n9. Search for a card\n10. Open the notification bell\n\nIf any step fails on production but worked on localhost, you have a deploy/config bug (CORS, env var, SSL), not an app bug. Fix the config, redeploy, re-check.\n\n## Then verify on a mobile screen size\n\nYour users are on phones. Open **browser DevTools -> device mode** (the phone/tablet toggle) and re-run the core journey at a mobile width:\n\n1. Open DevTools (F12) and click the device-toolbar icon (phone or tablet).\n2. Pick \"iPhone 14\", or set the width to about 390px.\n3. Repeat the journey: login, board, drag a card, comment, search, bell.\n\n**Careful:** Drag-and-drop and modals are the usual mobile casualties, a card that drags fine with a mouse may not respond to touch, and a modal may overflow a 390px screen. Catch it in device mode before a real user does.\n\n## A deploy verification checklist\n\n- Register a new account on the live URL.\n- Log in and receive a session.\n- Create a board and add 2 columns.\n- Create a card, then drag it to another column.\n- Add a comment, then edit it.\n- Search for a card by title.\n- Open the notification bell.\n- Repeat the whole journey in DevTools device mode (about 390px).\n- The Playwright suite is green against the live Vercel URL.\n\n**Note:** This checklist is also your demo script. When you show the deployed app, you are walking exactly these steps, on a desktop and then on a phone-sized screen.",
+      "codeSnippets": [
+        {
+          "code": "// playwright.config.ts — point the Lecture 4 suite at production\nimport { defineConfig, devices } from '@playwright/test';\n\nexport default defineConfig({\n  use: {\n    baseURL: 'https://my-task-app.vercel.app',   // the LIVE Vercel URL\n    trace: 'on-first-retry',\n  },\n  projects: [\n    { name: 'setup', testMatch: /.*\\.setup\\.ts/ },\n    {\n      name: 'mobile-chrome',\n      use: { ...devices['Pixel 7'], storageState: 'playwright/.auth/user.json' },\n      dependencies: ['setup'],   // also exercise a mobile viewport\n    },\n  ],\n});",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "playwright.config.ts, run the suite against production (incl. mobile)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: From Three Devices to One Live URL",
+    "order": 8,
+    "content": {
+      "text": "## The complete go-live loop, start to finish\n\nHere is the full sequence a team runs to take the Kanban app from localhost to a URL three devices can open at once. Notice the order, and notice how each \"first run\" surfaces exactly one of the classic bugs.\n\n1. **Backend first**\n   - Add a `Procfile`: `web: gunicorn \"app:create_app()\"`.\n   - Add `gunicorn` and `psycopg2-binary` to `requirements.txt`.\n   - In Railway, create a new project and add the PostgreSQL plugin.\n   - Set `DATABASE_URL` (reference the plugin), `JWT_SECRET_KEY`, and `FLASK_ENV=production`.\n   - Push, watch the build logs, and confirm the deploy succeeds.\n   - Run `flask db upgrade` to create the tables in the cloud database.\n   - Test the live Railway URL in Postman: `GET /api/health` returns 200 `{ \"status\": \"ok\" }`, `POST /api/auth/register` returns 201, and `POST /api/auth/login` returns 200 `{ \"token\": \"...\" }`.\n2. **Frontend second**\n   - In Vercel, import the Next.js repo.\n   - Set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the live Railway URL.\n   - Deploy. It goes live at `https://my-task-app.vercel.app`.\n3. **First run against production (the bugs appear)**\n   - Point the Playwright `baseURL` at the Vercel URL and run the suite.\n   - \"Blocked by CORS policy\": add `vercel.app` to the flask-cors origins and redeploy the backend.\n   - Requests to `undefined/api/...`: `NEXT_PUBLIC_API_BASE_URL` is not set, so set it and redeploy the frontend.\n   - Data routes return 500 with an SSL error: add `?sslmode=require` to `DATABASE_URL` and redeploy the backend.\n   - Re-run until everything is green.\n4. **Verify every feature** on desktop and in DevTools device mode (about 390px): register, login, board, columns, card, drag, comment add and edit, search, bell.\n5. **Document** with Kiro CLI, then review, correct, and commit: `README.md`, `docs/API.md`, `docs/USER_GUIDE.md`, and `docs/DEVELOPMENT.md`, with at least 2 corrections each (wrong paths, wrong env var names).\n\n**Result:** open the URL on a phone, a tablet, and a laptop and see the same live boards.\n\nThis is the reference loop. The three exercises below are exactly stages 1, 2–4, and 5 of this sequence, run them on your own app.",
+      "codeSnippets": [
+        {
+          "code": "# The whole go-live, as commands (run in YOUR project)\n\n# --- backend (Railway) ---\necho 'web: gunicorn \"app:create_app()\"' > Procfile\ngit add Procfile requirements.txt && git commit -m \"Add Procfile + gunicorn\"\ngit push                                  # Railway auto-deploys\nflask db upgrade                          # migrate the cloud DB\ncurl https://my-task-api.up.railway.app/api/health   # -> {\"status\":\"ok\"}\n\n# --- frontend (Vercel) ---\n# set NEXT_PUBLIC_API_BASE_URL + API_BASE_URL in the Vercel dashboard, then:\ngit push                                  # Vercel auto-deploys\n\n# --- verify against production ---\nnpx playwright test                       # baseURL = the live Vercel URL\n\n# --- document with Kiro CLI, then review every line before committing ---\ngit add README.md docs/ && git commit -m \"Add reviewed documentation\"",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "The complete deploy + verify + document loop"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-9",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Deployment & Documentation Mastery",
+    "order": 9,
+    "content": {
+      "title": "End-of-Lecture Quiz: Deployment & Documentation Mastery",
+      "description": "Tests the end-to-end go-live flow: Railway + Vercel deploy order, production verification, the three classic bugs, and reviewing AI-generated documentation.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "Kiro CLI generated this docs/API.md and your real route is POST /api/auth/login taking { email, password } and returning a JWT. What must you correct?",
+          "codeSnippet": {
+            "code": "### POST /api/login\n- Auth: Bearer JWT required\n- Body: { \"username\": string, \"pass\": string }\n- 200: { \"user\": object }",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Review against the real route"
+          },
+          "options": [
+            "Nothing. AI docs are authoritative",
+            "The path (/api/login -> /api/auth/login), the body fields (username/pass -> email/password), the auth note (login needs no token), and the response (returns a token)",
+            "Only the HTTP status code",
+            "Markdown headings are not allowed in API docs"
+          ],
+          "correctAnswer": 1,
+          "explanation": "This is exactly the lecture's point: AI docs read fluently but are confidently wrong. The path, field names, auth requirement, and response shape are all off, only the developer with the route file open can catch them.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "You set NEXT_PUBLIC_API_BASE_URL in Vercel but the browser still calls undefined/api/.... What did you forget?",
+          "codeSnippet": {
+            "code": "# Vercel env added AFTER the last build:\nNEXT_PUBLIC_API_BASE_URL=https://my-task-api.up.railway.app\n# browser still shows: fetch(\"undefined/api/boards\")",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Why is it still undefined?"
+          },
+          "options": [
+            "The variable name is wrong",
+            "NEXT_PUBLIC_ vars are baked in at build time, you must trigger a fresh deploy after setting it",
+            "Vercel does not support environment variables",
+            "You must also set it on Railway"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NEXT_PUBLIC_ variables are inlined into the bundle at build time. Setting the value is not enough, you must redeploy so a new build picks it up.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Which Postman call proves the Railway server is up WITHOUT touching the database?",
+          "codeSnippet": {
+            "code": "# pick the request that only checks the server process\nGET https://my-task-api.up.railway.app/api/______",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the endpoint"
+          },
+          "options": [
+            "health",
+            "boards",
+            "auth/login",
+            "comments"
+          ],
+          "correctAnswer": 0,
+          "explanation": "GET /api/health returns a static \"ok\" without querying the database, so it isolates \"is the server running?\" from \"is the database reachable?\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "On the live site, dragging a card works with a mouse but does nothing in DevTools device mode at 390px. What does this tell you?",
+          "codeSnippet": {
+            "code": "// verified on desktop ok | DevTools device mode (iPhone) no\n// card.dragTo(secondColumn) -> no movement on touch viewport",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Desktop passes, mobile fails"
+          },
+          "options": [
+            "The deploy failed",
+            "A real mobile-interaction bug: drag-and-drop may not handle touch, verify on a mobile viewport, not only with a mouse",
+            "DevTools device mode is unreliable and can be ignored",
+            "You must redeploy to Railway"
+          ],
+          "correctAnswer": 1,
+          "explanation": "It built and works on desktop, so this is an app behavior gap on touch, not a deploy/config bug. This is exactly why the lecture requires verifying every feature in DevTools device mode at a mobile width.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "The production data routes 500 with an SSL error. What is the minimal fix to the connection string?",
+          "codeSnippet": {
+            "code": "DATABASE_URL=postgresql://user:pass@host.railway.app:5432/railway",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fix the string"
+          },
+          "options": [
+            "Switch postgresql:// to http://",
+            "Append ?sslmode=require so the driver opens an encrypted connection",
+            "Remove the port number",
+            "Add FLASK_ENV=production to the string"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Managed PostgreSQL rejects unencrypted connections. Appending ?sslmode=require tells SQLAlchemy/psycopg2 to negotiate SSL, resolving the error.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "You deploy the backend, then the frontend, then run Playwright against production and it fails on the first try. Is the project broken?",
+          "codeSnippet": {
+            "code": "npx playwright test\n  ✘ login flow  → blocked by CORS policy",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "First production run"
+          },
+          "options": [
+            "Yes, start over from scratch",
+            "No, a first-run failure is expected; read the symptom (CORS), apply one config fix, redeploy, and re-run until green",
+            "Yes. Playwright cannot test deployed sites",
+            "No, but you must delete the database"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The first production run almost never passes clean. The loop is read symptom -> fix one config (CORS/env/SSL) -> redeploy -> re-run, until the suite is green against the live URL.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 1 with AI: Backend Deployment to Railway",
+    "order": 10,
+    "content": {
+      "instructions": "Deploy your Flask API to Railway and verify it live. Work in your own project, the bash block below is the command/config set you run there (not executed here).\n\n**Set up the repo:** add a `Procfile` at the root with `web: gunicorn \"app:create_app()\"`, and make sure `requirements.txt` includes `gunicorn` and `psycopg2-binary`.\n\n**Provision on Railway:** create a Railway project, add a **PostgreSQL** plugin, and connect your Flask GitHub repo. Set production environment variables: `DATABASE_URL` (the Railway-provided connection string), `JWT_SECRET_KEY` (a strong random string), and `FLASK_ENV=production`.\n\n**Deploy + migrate:** trigger the first deploy and watch the build logs. Once live, run `flask db upgrade` against the production PostgreSQL instance to create the schema.\n\n**Verify from Postman** using the live Railway URL (not localhost): `GET /api/health` (expect `{ \"status\": \"ok\" }`), `POST /api/auth/register` (create a test account), and `POST /api/auth/login` (receive a JWT token). You may use Kiro CLI to draft the Procfile and check `requirements.txt`, but you set the env vars and run the migration yourself.",
+      "guidanceSteps": [
+        "Step 1: Add a Procfile at the repo root containing exactly: web: gunicorn \"app:create_app()\".",
+        "Step 2: Make sure requirements.txt includes gunicorn and psycopg2-binary (the production server + Postgres driver).",
+        "Step 3: Create a Railway project with a PostgreSQL plugin provisioned and the Flask repo connected.",
+        "Step 4: Set DATABASE_URL, JWT_SECRET_KEY, and FLASK_ENV=production in the Railway dashboard.",
+        "Step 5: Trigger the first deploy (build logs show gunicorn booting) and run flask db upgrade against the production DB.",
+        "Step 6: Verify GET /api/health on the live Railway URL returns { \"status\": \"ok\" } from Postman.",
+        "Step 7: Verify POST /api/auth/register creates a test account and POST /api/auth/login returns a JWT token, both against the live URL."
+      ],
+      "starterCode": "# Backend deployment to Railway — run in YOUR project (not executed here)\n\n# 1) Procfile  (repo root, no extension)\nweb: gunicorn \"app:create_app()\"\n\n# 2) requirements.txt must include the production server + Postgres driver\n#   flask\n#   flask-sqlalchemy\n#   flask-migrate\n#   flask-jwt-extended\n#   flask-cors\n#   gunicorn          <-- REQUIRED on Railway\n#   psycopg2-binary   <-- PostgreSQL driver\n\n# 3) Railway dashboard -> new project -> add PostgreSQL plugin -> connect repo\n#    Variables (Flask service):\n#      DATABASE_URL = <Railway PostgreSQL connection string>\n#      JWT_SECRET_KEY = <strong random string>   # python -c \"import secrets; print(secrets.token_urlsafe(48))\"\n#      FLASK_ENV = production\n\n# 4) Push to deploy, watch build logs, then create the schema:\nflask db upgrade\n\n# 5) Verify from Postman against the LIVE Railway URL (replace the host):\n#   GET  https://my-task-api.up.railway.app/api/health\n#        -> 200 { \"status\": \"ok\" }\n#   POST https://my-task-api.up.railway.app/api/auth/register\n#        body: { \"email\": \"test@demo.com\", \"password\": \"Passw0rd!\" }  -> 201\n#   POST https://my-task-api.up.railway.app/api/auth/login\n#        body: { \"email\": \"test@demo.com\", \"password\": \"Passw0rd!\" }  -> 200 { \"token\": \"...\" }\n",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Ask Kiro CLI to \"write a Procfile that runs gunicorn against my create_app factory\" and to \"check requirements.txt has gunicorn and psycopg2-binary\", but confirm the factory path matches your app.py.",
+        "Reference the PostgreSQL plugin variable in the Flask service so DATABASE_URL stays in sync if Railway rotates it, instead of pasting a static string.",
+        "Generate a real JWT_SECRET_KEY: python -c \"import secrets; print(secrets.token_urlsafe(48))\", never reuse your dev secret in production.",
+        "If the deploy log shows \"no module named gunicorn\", you forgot to add it to requirements.txt, add it, commit, push.",
+        "If /api/health works but /api/auth/register 500s, the DB is the problem: confirm DATABASE_URL is set and that flask db upgrade actually ran against production."
+      ],
+      "expectedOutput": "Railway deploy — build log (abridged):\n\n  Installing dependencies from requirements.txt ...\n  Successfully installed flask gunicorn psycopg2-binary ...\n  Starting Container\n  [INFO] Starting gunicorn\n  [INFO] Listening at: http://0.0.0.0:8080\n  [INFO] Booting worker ...\n  Deployment live at https://my-task-api.up.railway.app\n\nMigration against production:\n\n  $ flask db upgrade\n  INFO  [alembic.runtime.migration] Running upgrade -> create users, boards, columns, cards, comments\n\nPostman verification (LIVE URL):\n\n  GET  /api/health          -> 200  { \"status\": \"ok\" }\n  POST /api/auth/register   -> 201  { \"id\": 1, \"email\": \"test@demo.com\" }\n  POST /api/auth/login      -> 200  { \"token\": \"eyJhbGciOiJIUzI1...\" }\n\nChecklist:\n- Procfile runs gunicorn \"app:create_app()\"\n- requirements.txt has gunicorn + psycopg2-binary\n- DATABASE_URL, JWT_SECRET_KEY, FLASK_ENV=production set on Railway\n- flask db upgrade applied to the production DB\n- /api/health, /api/auth/register, /api/auth/login all verified on the live URL",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 2 with AI: Frontend Deployment & Post-deployment Verification",
+    "order": 11,
+    "content": {
+      "instructions": "Deploy your Next.js app to Vercel, then run the full Playwright suite against production and debug whatever breaks. Work in your own project, the bash block below is the command/config set you run there.\n\n**Deploy:** connect your Next.js GitHub repo to Vercel. Set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the live Railway Flask URL from Hands-On 1. Trigger the first deploy.\n\n**Verify against production:** update `playwright.config.ts` `baseURL` to the live Vercel URL and run the full Lecture 4 E2E suite against production.\n\n**Debug the classic failures** (each appears at least once on a first run):\n- **CORS**. Flask `flask-cors` must include your Vercel domain in `origins`,\n- **missing env var**: a `NEXT_PUBLIC_` variable not set in Vercel shows as `undefined` in the browser,\n- **PostgreSQL SSL**: the SQLAlchemy `DATABASE_URL` needs `?sslmode=require`.\n\nFix each issue, **redeploy**, and **re-run the suite until every test passes against the live URL.** Then walk every core feature by hand, including a pass in DevTools device mode at ~390px.",
+      "guidanceSteps": [
+        "Step 1: Connect the Next.js repo to Vercel and deploy it to a live URL.",
+        "Step 2: Set NEXT_PUBLIC_API_BASE_URL and API_BASE_URL in Vercel to the live Railway Flask URL.",
+        "Step 3: Update playwright.config.ts baseURL to the live Vercel URL and run the full suite against production.",
+        "Step 4: Fix any CORS failure by adding the Vercel domain to flask-cors origins and redeploying the backend.",
+        "Step 5: Fix any missing NEXT_PUBLIC_ variable by setting it in Vercel and redeploying the frontend.",
+        "Step 6: Fix any PostgreSQL SSL error by adding ?sslmode=require to DATABASE_URL.",
+        "Step 7: Document every issue encountered (symptom -> fix) and re-run until the full Playwright suite passes against the live URL.",
+        "Step 8: Verify every core feature by hand on the live URL, including a pass in DevTools device mode at a mobile width."
+      ],
+      "starterCode": "# Frontend deployment + production verification — run in YOUR project\n\n# 1) Vercel: import the Next.js repo. Set environment variables (point at Railway):\n#   NEXT_PUBLIC_API_BASE_URL = https://my-task-api.up.railway.app\n#   API_BASE_URL             = https://my-task-api.up.railway.app\n#   -> trigger the first deploy -> live at https://my-task-app.vercel.app\n\n# 2) Point Playwright at production:\n#   playwright.config.ts  ->  use: { baseURL: 'https://my-task-app.vercel.app' }\nnpx playwright test\n\n# 3) Debug the three classic failures (read the symptom, fix ONE config, redeploy, re-run):\n\n# --- CORS: \"Access to fetch ... blocked by CORS policy\" ---\n#   Flask:  CORS(app, origins=[\"https://my-task-app.vercel.app\"])\n#   -> redeploy backend\n\n# --- missing env var: requests go to \"undefined/api/...\" ---\n#   set NEXT_PUBLIC_API_BASE_URL in Vercel\n#   -> redeploy frontend (NEXT_PUBLIC_ vars bake in at build time)\n\n# --- PostgreSQL SSL: data routes 500 with an SSL error ---\n#   DATABASE_URL=postgresql://user:pass@host.railway.app:5432/railway?sslmode=require\n#   -> redeploy backend\n\n# 4) Re-run until GREEN, then verify by hand (desktop + DevTools device mode ~390px):\n#   register, login, board, columns, card, DRAG, comment add/edit, search, bell\nnpx playwright test\n",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Set BOTH NEXT_PUBLIC_API_BASE_URL (browser) and API_BASE_URL (Server Components). Client and Server Components read different variables, and missing either breaks half the app.",
+        "After changing any Vercel env var, you MUST redeploy: NEXT_PUBLIC_ values are inlined into the bundle at build time, not read at runtime.",
+        "For CORS, the origin must match the EXACT scheme + host (https://my-task-app.vercel.app), no trailing slash. Preview deployments have different subdomains, add them too if you test those.",
+        "If only data routes (not /api/health) fail with SSL, the fix is ?sslmode=require on DATABASE_URL, health does not touch the DB so it stays green and isolates the cause.",
+        "Open DevTools device mode (F12 -> device-toolbar icon) and re-run the journey at ~390px, drag-and-drop and modals are the usual mobile casualties."
+      ],
+      "expectedOutput": "First production run (the bugs appear), then green:\n\n  npx playwright test\n    ✘ login flow                → blocked by CORS policy\n       fix: add vercel.app to flask-cors origins → redeploy backend\n    ✘ load boards               → fetch(\"undefined/api/boards\")\n       fix: set NEXT_PUBLIC_API_BASE_URL in Vercel → redeploy frontend\n    ✘ create card               → 500 SSL connection error\n       fix: add ?sslmode=require to DATABASE_URL → redeploy backend\n\n  npx playwright test   (after fixes)\n    ✓ auth flow (4 passed)\n    ✓ kanban board journey\n    5 passed against https://my-task-app.vercel.app\n\nManual verification (desktop + DevTools device mode ~390px):\n  ✓ register  ✓ login  ✓ board  ✓ columns  ✓ card  ✓ DRAG\n  ✓ comment add/edit  ✓ search  ✓ notification bell\n\nChecklist:\n- Vercel live; NEXT_PUBLIC_API_BASE_URL + API_BASE_URL point at Railway\n- playwright baseURL = live Vercel URL; full suite GREEN against production\n- CORS, missing-env-var, and SSL issues each documented (symptom → fix) and resolved\n- every core feature verified by hand, including a mobile-width pass",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 3 with AI: Documentation with Kiro CLI",
+    "order": 12,
+    "content": {
+      "instructions": "Use Kiro CLI to generate four documentation files, then **review and correct each before committing.** AI-generated docs frequently contain outdated endpoint paths or wrong env var names that only you, with the code open, can catch. Draft your generate-and-review plan in Kiro; the real files land in your project repo.\n\n**Generate these four files:**\n1. `README.md`, project overview, feature list, tech stack (Next.js + React + TypeScript + Tailwind CSS frontend; Flask + Python backend; PostgreSQL), local setup instructions, env var reference, how to run tests.\n2. `docs/API.md`, every Flask endpoint with method, path, auth requirement, request body shape, and response shape, generated **from the actual Blueprint route files**.\n3. `docs/USER_GUIDE.md`, how to register, create a board, add columns, create and move cards, add comments, search cards, and view notifications, written for a **non-technical** user.\n4. `docs/DEVELOPMENT.md`, steering guidelines summary, code-generation workflow, how to add a new Flask Blueprint, how to add a new Next.js page following established patterns.\n\n**The bar:** find and apply **at least 2 corrections per document** before committing, wrong paths, wrong field names, wrong env var names, missing auth notes. If you find nothing, you have not actually checked it against the code.",
+      "guidanceSteps": [
+        "Step 1: Generate README.md with overview, feature list, the correct tech stack, local setup, env var reference, and how to run tests.",
+        "Step 2: Generate docs/API.md documenting every Flask endpoint (method, path, auth, request body, response shape) from the real Blueprint files.",
+        "Step 3: Generate docs/USER_GUIDE.md covering register, board, columns, cards/move, comments, search, and notifications in non-technical language.",
+        "Step 4: Generate docs/DEVELOPMENT.md covering the steering summary, code-gen workflow, adding a Blueprint, and adding a Next.js page.",
+        "Step 5: Generate all four files with Kiro CLI (with-ai).",
+        "Step 6: Identify and apply at least 2 corrections per document (e.g. fixed endpoint paths, fixed env var names) before committing.",
+        "Step 7: Commit the corrected docs (e.g. README.md at root, the three guides under docs/)."
+      ],
+      "starterCode": "# Documentation plan — draft in Kiro, generate with Kiro CLI, then REVIEW each file\n# Deliverables: README.md, docs/API.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md\n# The rule: generate -> review against the code -> correct (>= 2 per doc) -> commit\n\n## 1) README.md  (audience: a developer cloning the repo)\n- overview + feature list\n- tech stack: Next.js + React + TypeScript + Tailwind CSS | Flask + Python | PostgreSQL\n- local setup (backend: venv + pip install + flask db upgrade + flask run)\n- env var reference (NEXT_PUBLIC_API_BASE_URL, API_BASE_URL, DATABASE_URL, JWT_SECRET_KEY)\n- how to run tests (npx playwright test)\n# REVIEW: does the tech stack match? are the env var NAMES exact? does setup actually work?\n\n## 2) docs/API.md  (generate FROM app/blueprints/*.py)\n- for each route: METHOD path | auth (none / Bearer JWT) | request body | response shape\n# REVIEW (find >= 2): wrong path (/api/login vs /api/auth/login),\n#   wrong body fields (user/pass vs email/password), wrong/missing auth note\n\n## 3) docs/USER_GUIDE.md  (audience: NON-technical user — no code words)\n- register, create a board, add columns, create + move cards, add comments, search, notifications\n# REVIEW: are the steps in the real UI order? do the button labels match the app?\n\n## 4) docs/DEVELOPMENT.md  (audience: a contributor)\n- steering guidelines summary, code-generation workflow\n- how to add a new Flask Blueprint, how to add a new Next.js page (follow existing patterns)\n# REVIEW: do the file paths/patterns match YOUR repo structure?\n\n## commit only after every doc has >= 2 verified corrections applied\n",
+      "language": "pseudocode",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Ground docs/API.md in real source: tell Kiro CLI \"document every route in app/blueprints/, reading the actual @bp.route decorators\", far fewer hallucinated paths than asking from memory.",
+        "Read API.md with the route files open side by side. The most common AI errors are /api/login vs /api/auth/login and { user, pass } vs { email, password }.",
+        "For README, verify the env var NAMES letter for letter: DATABASE_URL (not DATABASE_URI), NEXT_PUBLIC_API_BASE_URL (not API_URL). A wrong name in the docs is a wrong name a teammate will copy.",
+        "For USER_GUIDE.md, strip every technical word, \"endpoint\", \"JWT\", \"POST\" do not belong in a guide for a non-technical user. Describe what they click and see.",
+        "If you cannot find 2 corrections in a doc, you have not checked it hard enough, open the code and re-read. AI docs are confidently wrong, not obviously wrong."
+      ],
+      "expectedOutput": "Target docs layout (committed after review):\n\n  my-task-app/\n  ├── README.md              < overview, tech stack, setup, env vars, tests\n  └── docs/\n      ├── API.md             < every Flask route, from the real Blueprints\n      ├── USER_GUIDE.md      < non-technical, step-by-step\n      └── DEVELOPMENT.md     < steering summary + how to extend\n\nCorrections applied (>= 2 per doc — examples):\n\n  README.md      : DATABASE_URI -> DATABASE_URL ; added the missing API_BASE_URL var\n  API.md         : POST /api/login -> /api/auth/login ; body { user,pass } -> { email,password }\n  USER_GUIDE.md  : removed \"send a POST request\" -> \"click Register\" ; fixed button label\n  DEVELOPMENT.md : corrected the Blueprint folder path ; fixed the Next.js page route example\n\nChecklist:\n- all 4 files generated with Kiro CLI\n- each reviewed against the real code with >= 2 corrections applied\n- API.md matches the actual routes (paths, bodies, auth)\n- USER_GUIDE.md is free of technical jargon\n- corrected docs committed (README.md + docs/)",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "The application you built across three weeks is now public: a Flask API on Railway, a Next.js app on Vercel, a cloud PostgreSQL database, and four documentation files you generated with Kiro CLI and corrected by hand. Open the URL on a phone, a tablet, and a classmate's laptop, they all load the same boards. That is what shipping means: not \"it runs on my machine,\" but \"anyone with the link can use it.\" And because you reviewed every AI-written line of documentation, the people who clone, use, and extend your app get the truth, not a confident hallucination.",
+      "reviewQuestions": [
+        "What four things must become public for a localhost app to be usable from any device, and what wires them together?",
+        "Why must you deploy the backend before the frontend?",
+        "What does the Procfile line web: gunicorn \"app:create_app()\" do, and why not flask run in production?",
+        "Which three environment variables must be set on Railway for the Flask service, and what does each do?",
+        "After the first deploy, why must you run flask db upgrade against production?",
+        "How do you isolate \"server is down\" from \"database is unreachable\" using Postman?",
+        "Name the three classic deploy bugs and the one-config fix for each (CORS, missing NEXT_PUBLIC_ var, Postgres SSL).",
+        "Why does setting a NEXT_PUBLIC_ var in Vercel require a redeploy to take effect?",
+        "Why is \"the build succeeded\" not the same as \"the app works\", and how do you actually verify?",
+        "Why must you verify core features in DevTools device mode, not just with a mouse?",
+        "What is the bar for reviewing AI-generated docs, and why is \"I found nothing wrong\" a red flag?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a custom domain to the Vercel deployment and update the Flask CORS origins to match.",
+        "**Exercise 2:** Add a /api/health check that also reports database connectivity, and document it in API.md.",
+        "**Exercise 3:** Write a docs/DEPLOYMENT.md that captures your exact Railway + Vercel steps so a teammate can redeploy.",
+        "**Exercise 4:** Add a Vercel preview-deployment URL to the Flask CORS origins so feature-branch previews work too.",
+        "**Exercise 5:** Generate a CONTRIBUTING.md with Kiro CLI and correct at least two inaccuracies before committing."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Wire a GitHub Actions workflow that runs the Playwright suite against the Vercel preview URL on every PR and blocks merge on failure.",
+        "**Challenge 2:** Add a staging environment (a second Railway service + Vercel preview env) so changes are verified before production.",
+        "**Challenge 3:** Add structured logging + an error-monitoring service (e.g. Sentry) to the Flask app and document how to read production errors.",
+        "**Challenge 4:** Automate documentation: a script that regenerates docs/API.md from the Blueprint routes and fails CI if it drifts from the committed version."
+      ],
+      "explorationQuestions": [
+        "Railway and Vercel inject env vars without a committed file. How does that protect secrets better than a .env on disk?",
+        "When would you split the database onto its own managed provider instead of co-locating it with the API on Railway?",
+        "NEXT_PUBLIC_ vars are baked in at build time. What kinds of config should NOT use that prefix, and why?",
+        "AI generated your docs in seconds but was confidently wrong. Where else in your workflow does \"fast and fluent but unverified\" carry the same risk?",
+        "How would you keep docs/API.md from going stale as the API evolves, manual review, generation, or a contract test?"
+      ],
+      "keyPoints": [
+        "**Four things go public:** a hosted Flask server (Railway), a cloud PostgreSQL (Railway), a CDN-served Next.js build (Vercel), and env vars wiring them together.",
+        "**Backend first:** you cannot set the frontend's NEXT_PUBLIC_API_BASE_URL until Railway has given you the live API URL.",
+        "**Procfile + gunicorn:** production runs web: gunicorn \"app:create_app()\", a real WSGI server, never flask run.",
+        "**Three Railway env vars:** DATABASE_URL (the DB), JWT_SECRET_KEY (a strong random secret), FLASK_ENV=production (debug off).",
+        "**Migrate production:** a fresh cloud DB has no tables, flask db upgrade creates the schema after the first deploy.",
+        "**Health vs data routes:** GET /api/health proves the server is up without the DB; a 500 on data routes points at the database/connection.",
+        "**The three classic bugs:** CORS (add the Vercel domain to flask-cors), missing NEXT_PUBLIC_ var (set it + redeploy), Postgres SSL (?sslmode=require).",
+        "**NEXT_PUBLIC_ bakes in at build time:** setting the value is not enough, you must redeploy for a new build to pick it up.",
+        "**\"Built\" is not \"works\":** verify every core feature end to end on the live URL, then again in DevTools device mode at a mobile width.",
+        "**Four docs, four audiences:** README (developer), API.md (integration), USER_GUIDE (non-technical), DEVELOPMENT (contributor).",
+        "**AI docs are confidently wrong:** generate with Kiro CLI, then correct at least 2 errors per doc, outdated paths and wrong var names only you can catch.",
+        "**Shipping = anyone with the link can use it:** the same boards load on a phone, a tablet, and a laptop, and the docs tell the truth about how it works."
+      ]
+    }
+  }
+]

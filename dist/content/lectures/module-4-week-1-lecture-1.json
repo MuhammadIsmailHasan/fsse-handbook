@@ -1,0 +1,513 @@
+[
+  {
+    "id": "module-4-week-1-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Is Trello Really Doing?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: Functional vs Non-functional -> Part 1B: User Stories Hands-On -> Part 2A: AI Development Life Cycle -> Part 2B: Wrap-up\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|---------------------------------|\n| 25 min | Part 1A: Functional vs Non-functional | Theory + live Kiro demo |\n| 25 min | Part 1B: User Stories & Criteria | Guided Kiro session |\n| 10 min | Break | — |\n| 25 min | Part 2A: AI Development Life Cycle | Theory + walkthrough |\n| 25 min | Part 2B: Spec workflow recap | Review + worked example |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): explore Trello as a developer\n\nOpen [Trello](https://trello.com) in your browser and spend 5 minutes clicking around a board. Create a card, drag it between lists, open it, and add a comment.\n\nNow switch hats. You are no longer a user, you are the **developer who has to build this**. Ask yourself:\n\n> **As a developer, what do you think is happening behind the scenes every time you drag a card from one list to another?**\n\nJot down your guesses. A drag-and-drop almost certainly triggers a chain of events: the UI updates instantly, a request is sent to a server, a database row's status and position are changed, and other people viewing the same board see the card move too. None of that is visible to the user, but **every bit of it had to be specified before anyone wrote a line of code.**\n\nThat is what this lecture is about: turning a fuzzy idea like \"cards should move between lists\" into **precise, testable requirements** an AI agent like Kiro can actually build from.\n\n**Discussion (5 min):** Pick one Trello feature you used. List two things the feature *does* (its behavior) and two things about *how well* it must do it (speed, reliability, ease of use). Keep this list, you will formalize it during the lecture.\n\n### Recap: connecting to your journey\n- In Modules 1–3 you built and styled working code. **What was the hardest part: deciding *what* to build, or actually building it?**\n- When you started a project, how did you know when a feature was \"done\"?\n- Have you ever built something, shown it to someone, and heard \"that's not what I meant\"? What went wrong?",
+      "learningObjectives": [
+        "Distinguish functional requirements (what the system does) from non-functional requirements (how well it does it)",
+        "Identify and justify functional and non-functional requirements from a real product domain",
+        "Write user stories in the \"As a [role], I want [action], so that [benefit]\" format",
+        "Write specific, testable acceptance criteria using the Given/When/Then format",
+        "Map AI tool involvement to each phase of the software development life cycle (SDLC)"
+      ],
+      "context": "Before Kiro can generate a single line of code, it needs a clear spec. Requirements engineering is the skill that turns \"build me a task app\" into structured requirements an AI agent can build, test, and ship reliably.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Requirements Come Before Code",
+    "order": 2,
+    "content": {
+      "text": "## The most expensive bugs are written in plain English\n\nA study quoted across the industry for decades makes the same point: a requirement that is wrong or missing costs almost nothing to fix while it is still a sentence, a little more once it is in the design, a lot once it is in the code, and the most of all once it is in production in front of users. **The cheapest place to fix a mistake is in the requirements.**\n\nThis matters even more when you build *with an AI agent*. Kiro will faithfully build whatever you specify, including your misunderstandings. A vague request gives you a vague app, fast. A precise spec gives you the right app, fast. The use moves to **how well you define the problem.**\n\n## Our domain for this lecture: a task management app\n\nThroughout this lecture we use one running example: a **task management app** like Trello. It has just enough moving parts to practice on:\n\n| Concept | In the task app |\n| ------- | --------------- |\n| **Board** | A project workspace (e.g. \"Marketing Q3\") |\n| **List** | A column on a board (e.g. \"To Do\", \"Doing\", \"Done\") |\n| **Card** | A single task that lives in a list |\n| **Comment** | A message attached to a card |\n| **Drag-and-drop** | Moving a card between lists |\n\n## Two questions every requirement answers\n\nEvery requirement is really an answer to one of two questions:\n\n1. **What should the system *do*?** -> a **functional requirement**\n2. **How *well* should it do it?** -> a **non-functional requirement**\n\n Beginners write almost only functional requirements and forget the non-functional ones, then are surprised when the app is correct but slow, insecure, or unusable. A complete spec needs both. We will define each precisely in the next two steps.\n\n**The Kiro connection:** in Module 4 your requirements do not live in your head or a chat message, they live in a **spec**. A Kiro spec is a folder under `.kiro/specs/<feature-name>/` containing three files written in order: `requirements.md`, `design.md`, and `tasks.md`. Today's lecture is about getting `requirements.md` right.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Functional Requirements: What the System Does",
+    "order": 3,
+    "content": {
+      "text": "## Functional requirements = behavior\n\nA **functional requirement** describes a specific thing the system **does**, an action it performs, an input it accepts, or an output it produces. The test is simple: *can you phrase it as \"the system shall ...\" followed by an observable behavior?* If yes, it is functional.\n\n### Functional requirements in the task management app\n\n| # | Functional requirement | What the system *does* |\n| - | ---------------------- | ---------------------- |\n| FR-1 | A user can **create a board** with a name | Adds a new board |\n| FR-2 | A user can **create a card** inside a list | Adds a task to a column |\n| FR-3 | A user can **drag a card** from one list to another | Moves a card, changes its status |\n| FR-4 | A user can **comment** on a card | Attaches a message to a task |\n| FR-5 | A user can **rename or delete** a board | Edits/removes a board |\n\nEach row is a verb the user can trigger and a visible result. That is the signature of a functional requirement.\n\n### How to spot one\n- It contains an **action verb**: create, move, delete, comment, assign, filter.\n- It has an **observable result** you could point to on screen.\n- You could write a test that **does the action and checks the outcome.**\n\n \"The app should be user-friendly\" is **not** a functional requirement, there is no specific action or checkable result. (That is a non-functional requirement, and a vague one, we fix it next.)\n\n In a Kiro `requirements.md`, each functional requirement becomes a **user story** with numbered **acceptance criteria**. You will write these yourself in the hands-on.",
+      "codeSnippets": [
+        {
+          "code": "### Requirement: Create a card\n**User Story:** As a team member, I want to add a card to a list, so that I can track a task.\n\n#### Acceptance Criteria\n1. WHEN a user submits a card with a non-empty title THE SYSTEM SHALL add the card to the bottom of the chosen list.\n2. IF the title is empty THEN THE SYSTEM SHALL block creation and show a \"Title is required\" message.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "requirements.md, a functional requirement as a user story"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Non-functional Requirements: How Well It Does It",
+    "order": 4,
+    "content": {
+      "text": "## Non-functional requirements = quality\n\nA **non-functional requirement (NFR)** does not add a new behavior, it puts a **quality constraint** on behaviors that already exist. It answers *how well, how fast, how safely, how reliably* the system does its job. NFRs are often grouped into categories sometimes called the **\"-ilities\"**.\n\n| Category | Asks… | Task app example |\n| -------- | ----- | ---------------- |\n| **Performance** | How fast? | A card must visually move within **100 ms** of the drop |\n| **Scalability** | How much load? | A board must stay responsive with **up to 500 cards** |\n| **Reliability** | How dependable? | A moved card's new position must **survive a page refresh** |\n| **Security** | How protected? | Only **members of a board** can view or edit its cards |\n| **Usability** | How easy? | A new user can create their first card **without instructions** |\n| **Availability** | How often up? | The app is available **99.5% of the time** |\n\n### The golden rule: make it measurable\n\nA non-functional requirement is only useful if you can **measure whether you met it**. Compare:\n\n| no Vague (useless) | yes Measurable (testable) |\n| ------------------ | ----------------------- |\n| \"The app should be fast.\" | \"A card moves within 100 ms of being dropped.\" |\n| \"It must be secure.\" | \"Only board members can read a board's cards.\" |\n| \"It should handle lots of cards.\" | \"A board stays scrollable with 500 cards.\" |\n\n**The #1 mistake** with NFRs is leaving them as adjectives, *fast, secure, scalable*. An adjective is not a requirement. Attach a **number or a precise condition**, or the requirement cannot pass or fail.\n\n Functional and non-functional requirements work as a pair: FR-3 says \"a user can drag a card between lists\" (behavior); an NFR says \"the move completes within 100 ms and survives a refresh\" (quality of that behavior).",
+      "codeSnippets": [
+        {
+          "code": "### Non-functional Requirement: Drag performance & persistence\n**Quality goal:** Moving a card feels instant and is never lost.\n\n#### Acceptance Criteria\n1. WHEN a user drops a card on another list THE SYSTEM SHALL render it in the new list within 100 ms.\n2. WHEN the page is refreshed after a move THE SYSTEM SHALL show the card in its new list and position.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "requirements.md, a measurable non-functional requirement"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: User Stories & Acceptance Criteria",
+    "order": 5,
+    "content": {
+      "instructions": "You will write the heart of a `requirements.md` for the task management app: **4 user stories with 2 acceptance criteria each.** You will draft them here in the platform editor, then paste them into a real Kiro spec.\n\n**Two formats you must use:**\n\n**1. The user story format**, every story is one sentence:\n> **As a** [role], **I want to** [action], **so that** [benefit].\n\nThe three parts matter: the **role** (who), the **action** (what), and the **benefit** (why, this is what stops you building the wrong thing).\n\n**2. The Given / When / Then acceptance-criteria format**, each criterion is testable:\n> **Given** [starting context], **When** [the user does something], **Then** [the system responds in a specific, checkable way].\n\n**First, identify the roles.** Who uses the task app? At minimum there is a **board owner** (creates and manages boards) and a **team member** (works on cards inside a board). Some boards also have a **commenter/collaborator**. Pick the role that fits each story.\n\n**Cover these four core features, one story each:**\n1. **Board management** (create / rename / delete a board)\n2. **Card creation** (add a card to a list)\n3. **Commenting** (comment on a card)\n4. **Drag-and-drop** (move a card between lists)\n\n**In Kiro:** open the **Specs** panel -> **+** -> name it `task-board`. Kiro opens `requirements.md`. Work in **Supervised mode** so you approve what the agent writes. Paste your drafted stories, then ask Kiro: *\"Review my acceptance criteria, are any of them vague or not testable? Suggest fixes.\"* You stay the author; Kiro is your reviewer.",
+      "guidanceSteps": [
+        "Step 1: In the editor below, fill in the template, replace every [bracketed] placeholder with real content for the task app.",
+        "Step 2: For each of the 4 features, write one user story as \"As a [role], I want to [action], so that [benefit].\" Make the benefit a real reason, not \"so that I can use the feature.\"",
+        "Step 3: Under each story, write 2 acceptance criteria in Given/When/Then form. At least one criterion per story should cover an edge case (empty input, no permission, refresh).",
+        "Step 4: Read each criterion and ask \"could a tester run this and get a clear pass/fail?\" If not, make it more specific.",
+        "Step 5: In Kiro, open Specs -> + -> name it \"task-board\", paste your stories into requirements.md, and approve the file in Supervised mode.",
+        "Step 6: Ask Kiro to review your criteria for vagueness, then revise based on its feedback, but you decide what to accept."
+      ],
+      "starterCode": "# Requirements Document — Task Board\n\n## Introduction\nA task management app where users organize work on boards made of lists and cards.\n\n## Roles\n- Board owner: creates and manages boards\n- Team member: works on cards inside a board\n- Commenter: leaves comments on cards\n\n## Requirements\n\n### Requirement 1: Board management\n**User Story:** As a [role], I want to [action], so that [benefit].\n\n#### Acceptance Criteria\n1. Given [context], When [action], Then [specific, checkable result].\n2. // TODO: add a second Given/When/Then criterion (cover an edge case)\n\n### Requirement 2: Card creation\n**User Story:** As a [role], I want to [action], so that [benefit].\n\n#### Acceptance Criteria\n1. // TODO: Given / When / Then\n2. // TODO: Given / When / Then\n\n### Requirement 3: Commenting\n**User Story:** As a [role], I want to [action], so that [benefit].\n\n#### Acceptance Criteria\n1. // TODO: Given / When / Then\n2. // TODO: Given / When / Then\n\n### Requirement 4: Drag-and-drop\n**User Story:** As a [role], I want to [action], so that [benefit].\n\n#### Acceptance Criteria\n1. // TODO: Given / When / Then\n2. // TODO: Given / When / Then\n",
+      "language": "pseudocode",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "A good benefit explains WHY the user wants the action. \"so that I can track who is doing what\" is a real benefit; \"so that I can create cards\" is just restating the action.",
+        "Strong Given/When/Then criteria are concrete: name the input, the trigger, and the exact visible result. \"Then the card appears at the bottom of the To Do list\" beats \"Then it works\".",
+        "Make one criterion per story an edge case: empty title, a non-member trying to view a board, or a refresh after a drag. Edge cases are where vague specs break.",
+        "If you are stuck on roles, ask: who is allowed to do this action? Only an owner can delete a board; any member can create a card."
+      ],
+      "expectedOutput": "A completed requirements.md with 4 user stories, each with 2 testable Given/When/Then criteria. Example of one finished requirement:\n\n### Requirement 4: Drag-and-drop\n**User Story:** As a team member, I want to drag a card from one list to another, so that I can update its status as work progresses.\n\n#### Acceptance Criteria\n1. Given a board with a card in the \"To Do\" list, When the team member drags the card and drops it on the \"Doing\" list, Then the card appears in the \"Doing\" list and is removed from \"To Do\".\n2. Given a card was just moved to \"Doing\", When the team member refreshes the page, Then the card is still shown in the \"Doing\" list in the same position.\n\nChecklist:\n- 4 user stories, all in \"As a [role], I want to [action], so that [benefit]\" form\n- A real benefit on every story (the \"so that\" is a reason, not a restatement)\n- 2 Given/When/Then criteria per story (8 total), each specific and testable\n- At least one edge-case criterion across the set (empty input / permission / refresh)",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Requirements & User Stories",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Requirements & User Stories",
+      "description": "Tests functional vs non-functional classification, user story format, and testable acceptance criteria.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Is this a functional or non-functional requirement, and why?",
+          "codeSnippet": {
+            "code": "A user can drag a card from one list to another to change its status.",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "Classify this requirement"
+          },
+          "options": [
+            "Non-functional, it talks about the user",
+            "Functional, it describes a specific action the system performs (moving a card)",
+            "Non-functional, dragging is about performance",
+            "Neither, it is just a user story"
+          ],
+          "correctAnswer": 1,
+          "explanation": "It describes an action with an observable result (a card moves lists), so it is a functional requirement, what the system does.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this non-functional requirement?",
+          "codeSnippet": {
+            "code": "#### Non-functional Requirement\nThe task board should be fast and feel snappy.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "Nothing, it is fine",
+            "It is not measurable; \"fast\" and \"snappy\" have no number or condition, so you cannot test pass/fail",
+            "Non-functional requirements are not allowed",
+            "It must be written as a user story"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NFRs must be measurable. Fix it with a number: \"A card moves within 100 ms of being dropped.\" Then it can pass or fail a test.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "This user story is missing one of its three parts. Which?",
+          "codeSnippet": {
+            "code": "As a team member, I want to add a card to a list.",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "What is missing?"
+          },
+          "options": [
+            "The role",
+            "The action",
+            "The benefit (the \"so that ...\" reason)",
+            "Nothing is missing"
+          ],
+          "correctAnswer": 2,
+          "explanation": "A complete user story is \"As a [role], I want to [action], so that [benefit].\" This one has the role and action but no benefit, so it never explains WHY the feature matters.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Which acceptance criterion is specific and testable?",
+          "codeSnippet": {
+            "code": "A) Then the comment should be handled correctly.\nB) Given a card is open, When a member submits a non-empty comment, Then the comment appears under the card with the author's name and a timestamp.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Pick the testable one"
+          },
+          "options": [
+            "A, it is shorter",
+            "B, it names the context, the trigger, and an exact, checkable result",
+            "Both are equally testable",
+            "Neither is testable"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B follows Given/When/Then with a concrete, observable outcome a tester can verify. A is vague (\"handled correctly\") and cannot pass or fail.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Which Kiro spec file holds the user stories and acceptance criteria?",
+          "codeSnippet": {
+            "code": ".kiro/specs/task-board/\n├── ___\n├── design.md\n└── tasks.md",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "requirements.md",
+            "stories.md",
+            "spec.md",
+            "readme.md"
+          ],
+          "correctAnswer": 0,
+          "explanation": "requirements.md is the first file of a Kiro spec, it holds the user stories and their acceptance criteria. design.md and tasks.md come after.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "A requirement says \"Only members of a board can view its cards.\" How is this classified?",
+          "codeSnippet": {
+            "code": "Requirement: Only members of a board can view its cards.",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "Classify it"
+          },
+          "options": [
+            "Functional, it is about viewing cards",
+            "Non-functional, it is a security/access constraint on an existing behavior",
+            "It is not a requirement at all",
+            "Both functional and non-functional are wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Viewing cards is the behavior; \"only members can\" is a security constraint on how safely that behavior works, a non-functional requirement.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Software Development Life Cycle (SDLC)",
+    "order": 7,
+    "content": {
+      "text": "## Every app travels through the same five phases\n\nWhether you build solo or in a team of fifty, software moves through a repeatable cycle. These are the classic **SDLC phases**:\n\n| Phase | Question it answers | For the task app |\n| ----- | ------------------- | ---------------- |\n| **1. Requirements** | What are we building, and for whom? | \"Users need boards, cards, comments, drag-and-drop.\" |\n| **2. Design** | How will it be structured? | Data model (Board List Card), API, screens |\n| **3. Implementation** | Build it | Write the board, card, and comment code |\n| **4. Testing** | Does it work and meet the criteria? | Verify a dropped card moves and survives refresh |\n| **5. Deployment** | Ship it to users | Put the app online; monitor and maintain it |\n\nThe cycle is **iterative**, not a one-way street: testing reveals a missing requirement, you loop back, refine, and go around again. The requirements work you did this lecture is **Phase 1**, and it feeds everything downstream. Garbage in Phase 1 becomes garbage in Phase 5.\n\n## Where requirements fit\n\nNotice that the user stories and acceptance criteria from your hands-on are **Phase 1 artifacts**. In a Kiro spec:\n\n- **Requirements phase** -> `requirements.md` (user stories + acceptance criteria)\n- **Design phase** -> `design.md` (architecture, data flow, testing strategy)\n- **Implementation + Testing phase** -> `tasks.md` (numbered build plan Kiro executes)\n\nThe whole point of the spec workflow is that **each phase produces a written artifact the next phase builds on**, and the next step shows where AI plugs into each one.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "AI in the Lifecycle: Requirements & Design",
+    "order": 8,
+    "content": {
+      "text": "## The AI Development Life Cycle (AI DLC) = the SDLC, with an agent in every phase\n\nThe **AI DLC** is not a different cycle. It is the same five phases, but an AI agent like Kiro is a participant in each one. Your job shifts from *doing every step by hand* to **directing the agent and reviewing its work.** Let us walk the first two phases using the task app.\n\n### Phase 1: Requirements (with AI)\n\nWhat the agent does: drafts user stories from a rough idea, suggests acceptance criteria, and **finds the gaps you missed**.\n\n- You: \"Users need to manage cards on a board.\"\n- Kiro: drafts stories for create/move/comment/delete and asks *\"What happens when two people move the same card at once? Should deleting a board delete its cards?\"*\n- **You stay in charge:** the agent proposes; you decide what is in scope. A vague go-ahead produces a vague spec.\n\n Do **not** let the agent invent requirements you have not approved. In Phase 1 the agent is a brainstorming partner and editor, **you own the decisions.** This is exactly the review posture you practiced in the hands-on.\n\n### Phase 2: Design (with AI)\n\nWhat the agent does: turns the approved `requirements.md` into a `design.md`, proposing a data model, the screens, the API, and a testing strategy.\n\n- Kiro reads your task-board requirements and proposes: `Board` has many `List`s; a `List` has many `Card`s; a `Card` has many `Comment`s.\n- It sketches the drag-and-drop data flow: drop event -> update card's `listId` and `position` -> save -> re-render.\n- You review the design against your acceptance criteria: *does this design actually let a moved card survive a refresh?*\n\n Because the design is generated **from** your requirements, weak requirements produce a weak design. This is why Phase 1 is the highest-use work you will do all module.",
+      "codeSnippets": [
+        {
+          "code": "# Design Document — Task Board (excerpt)\n\n## Data Model\n- Board (id, name, ownerId)\n- List  (id, boardId, name, position)\n- Card  (id, listId, title, position)\n- Comment (id, cardId, authorId, text, createdAt)\n\n## Drag-and-drop data flow\n1. User drops card on a new list\n2. Update card.listId and card.position\n3. Persist the change\n4. Re-render both lists\n_Satisfies: drag-and-drop story, \"survives refresh\" criterion_",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "design.md, generated from requirements.md"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "AI in the Lifecycle: Implementation, Testing & Deployment",
+    "order": 9,
+    "content": {
+      "text": "## Phases 3–5: the agent builds, but the criteria are the judge\n\n### Phase 3: Implementation (with AI)\n\nWhat the agent does: turns `design.md` into a `tasks.md` (a numbered, checkbox build plan) then executes the tasks one at a time. Each task references the requirement it satisfies.\n\n- Kiro writes the board/list/card/comment code task by task.\n- In **Supervised mode** you approve each diff; in **Autopilot mode** the agent applies changes and you review after.\n- Because each task carries a `_Requirements:_` back-reference, you can always trace a line of code back to the user story that asked for it.\n\n### Phase 4: Testing (with AI)\n\nWhat the agent does: writes tests **against your acceptance criteria**, the Given/When/Then statements become the test cases almost directly.\n\n- Your criterion \"When the page is refreshed after a move, Then the card is still in the new list\" becomes a test that moves a card, reloads, and asserts its position.\n- This is the **payoff** of writing testable criteria in Phase 1: they convert straight into tests. Vague criteria cannot be tested, by AI or anyone.\n\n### Phase 5: Deployment (with AI)\n\nWhat the agent does: helps with build, environment configuration, and deploy commands; can run **hooks** (e.g. lint or security checks on save) and reach external systems through **MCP**.\n\n Across all five phases the constant is the same: **the AI accelerates the work; your requirements and your review define whether the result is correct.** The agent is fast, not wise. You supply the judgement.\n\n| Phase | What AI does | What stays yours |\n| ----- | ------------ | ---------------- |\n| Requirements | Drafts stories, finds gaps | Deciding scope |\n| Design | Proposes architecture | Approving the design |\n| Implementation | Writes code task-by-task | Reviewing each diff |\n| Testing | Generates tests from criteria | Defining what \"correct\" means |\n| Deployment | Runs build/deploy steps | Owning the release |",
+      "codeSnippets": [
+        {
+          "code": "# Implementation Plan — Task Board (excerpt)\n\n- [ ] 1. Build the card model and list rendering\n    - Create Card model (id, listId, title, position)\n    - Render cards inside their list\n    - _Requirements: 2.1, 2.2_\n\n- [ ] 2. Implement drag-and-drop with persistence\n    - Update card.listId and position on drop\n    - Persist so the move survives a refresh\n    - _Requirements: 4.1, 4.2_",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "tasks.md, each task references a requirement"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Two Ways to Write Testable Criteria: Given/When/Then & EARS",
+    "order": 10,
+    "content": {
+      "text": "## Same goal, two notations\n\nYou wrote your acceptance criteria in **Given/When/Then**, the BDD (Behaviour-Driven Development) format. Kiro's own `requirements.md` files use a closely related notation called **EARS** (Easy Approach to Requirements Syntax). Both exist to do the **same job: make a requirement specific and testable.** Knowing both lets you read any spec.\n\n### Given / When / Then (what you wrote)\n\n> **Given** a card in the \"To Do\" list, **When** the member drops it on \"Doing\", **Then** the card appears in \"Doing\".\n\n- **Given** = the starting context / precondition\n- **When** = the trigger / event\n- **Then** = the expected, checkable result\n\n### EARS (what Kiro generates)\n\n> **WHEN** a user drops a card on another list **THE SYSTEM SHALL** render it in that list within 100 ms.\n\nEARS always pairs a trigger keyword with **THE SYSTEM SHALL** + a behavior. Common keywords:\n\n| Keyword | Use for |\n| ------- | ------- |\n| `WHEN <event>` | a triggered behavior |\n| `IF <condition> THEN` | a conditional / error path |\n| `WHILE <state>` | continuous behavior during a state |\n| `WHERE <feature>` | behavior tied to an optional feature |\n\nAll are followed by `THE SYSTEM SHALL <specific behavior>`.\n\n### They map almost one-to-one\n\n| Given/When/Then | EARS |\n| --------------- | ---- |\n| Given context, When event, Then result | WHEN event THE SYSTEM SHALL result |\n| Given context, When invalid input, Then error | IF invalid input THEN THE SYSTEM SHALL error |\n\n**Why this matters for you:** write your thinking in whichever format is clearer, but recognise that when Kiro fills in a `requirements.md`, it will phrase criteria in EARS. The discipline is identical, a precise trigger and a precise, observable result. Vague is vague in either notation.\n\n The format is not what makes a criterion good, **specificity** is. \"WHEN something happens THE SYSTEM SHALL work\" is EARS-shaped and still useless.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-11",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: From One-Line Idea to a Complete Spec",
+    "order": 11,
+    "content": {
+      "text": "## \"Build me a Trello-style task board\" a spec Kiro can build\n\nWatch a single sentence become a structured spec. This is the exact loop you will run all module: an idea becomes `requirements.md`, then `design.md`, then `tasks.md`, then code, each phase building on the last.\n\n**The idea (one line):** *\"I want a task board where my team can move cards between lists and comment on them.\"*\n\n**Step 1. In Kiro, create the spec.** Specs panel -> **+** -> name it `task-board`. Kiro scaffolds the folder:\n\n```text\n.kiro/specs/task-board/\n├── requirements.md      < user stories + acceptance criteria (Phase 1)\n├── design.md            < data model + drag-and-drop flow + testing (Phase 2)\n└── tasks.md             < numbered build plan, each refs a requirement (Phase 3)\n```\n\n**Step 2. Requirements phase.** You and Kiro turn the idea into user stories. The agent suggests the edge cases you forgot (empty titles, non-members, refresh persistence). You approve the scope. The result is the `requirements.md` below.\n\n**Step 3. Design phase.** Kiro reads the approved requirements and generates `design.md`: the Board -> List -> Card -> Comment data model and the drop -> update -> persist -> re-render flow (you saw this in Step 8).\n\n**Step 4. Implementation & Testing phase.** Kiro generates `tasks.md` (Step 9) and executes it task by task in Supervised mode; each acceptance criterion becomes a test.\n\n**Step 5. Deployment phase.** Kiro helps build and deploy; you own the release.\n\n**The whole chain traces back to Phase 1.** Every task, every test, every line of code points back to a user story you wrote. That is why requirements engineering is the foundation of the entire AI development life cycle, and why you started the module here.",
+      "codeSnippets": [
+        {
+          "code": "# Requirements Document — Task Board\n\n## Introduction\nA task management app where a team organizes work on boards of lists and cards,\nmoves cards as work progresses, and discusses tasks via comments.\n\n## Requirements\n\n### Requirement 1: Board management\n**User Story:** As a board owner, I want to create, rename, and delete boards, so that I can organize work by project.\n\n#### Acceptance Criteria\n1. WHEN an owner submits a board with a non-empty name THE SYSTEM SHALL create the board and open it.\n2. IF a non-owner attempts to delete a board THEN THE SYSTEM SHALL reject the action and keep the board.\n\n### Requirement 2: Card creation\n**User Story:** As a team member, I want to add a card to a list, so that I can track a task.\n\n#### Acceptance Criteria\n1. WHEN a member submits a card with a non-empty title THE SYSTEM SHALL add it to the bottom of the chosen list.\n2. IF the title is empty THEN THE SYSTEM SHALL block creation and show \"Title is required\".\n\n### Requirement 3: Commenting\n**User Story:** As a collaborator, I want to comment on a card, so that the team can discuss the task in context.\n\n#### Acceptance Criteria\n1. WHEN a member submits a non-empty comment THE SYSTEM SHALL show it under the card with the author and a timestamp.\n2. WHILE a card has no comments THE SYSTEM SHALL display \"No comments yet\".\n\n### Requirement 4: Drag-and-drop\n**User Story:** As a team member, I want to drag a card from one list to another, so that I can update its status.\n\n#### Acceptance Criteria\n1. WHEN a member drops a card on another list THE SYSTEM SHALL move it there and render within 100 ms.\n2. WHEN the page is refreshed after a move THE SYSTEM SHALL keep the card in its new list and position.\n\n## Non-functional Requirements\n1. WHILE a board holds up to 500 cards THE SYSTEM SHALL remain scrollable and responsive.\n2. WHEN a user opens a board THE SYSTEM SHALL show only boards they are a member of.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": ".kiro/specs/task-board/requirements.md, the complete artifact"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-12",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Requirements & the AI DLC",
+    "order": 12,
+    "content": {
+      "title": "End-of-Lecture Quiz: Requirements & the AI DLC",
+      "description": "Tests the SDLC phases, where AI fits each phase, and the link between criteria and tests.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "multiple-choice-code",
+          "question": "In the AI DLC, which SDLC phase produces this artifact?",
+          "codeSnippet": {
+            "code": ".kiro/specs/task-board/design.md\n- Board has many Lists; a List has many Cards\n- Drop event -> update card.listId -> persist -> re-render",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which phase?"
+          },
+          "options": [
+            "Requirements phase",
+            "Design phase",
+            "Deployment phase",
+            "Testing phase"
+          ],
+          "correctAnswer": 1,
+          "explanation": "design.md (data model + data flow + architecture) is the Design phase artifact, generated from the approved requirements.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "Why does a testable acceptance criterion make the Testing phase easier for an AI agent?",
+          "codeSnippet": {
+            "code": "Criterion: When the page is refreshed after a move,\nThen the card is still in the new list and position.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Criteria become tests"
+          },
+          "options": [
+            "It does not, tests are unrelated to criteria",
+            "A specific Given/When/Then criterion converts almost directly into a test: do the action, then assert the exact result",
+            "Because AI only tests vague requirements",
+            "Because the criterion replaces the need for any code"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Testable criteria name a trigger and an observable result, so they map straight onto a test case. Vague criteria cannot be turned into tests.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Across every AI DLC phase, what stays the human's responsibility?",
+          "codeSnippet": {
+            "code": "Requirements -> Design -> Implementation -> Testing -> Deployment\n   (the AI agent assists in every phase)",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "Who owns what?"
+          },
+          "options": [
+            "Nothing, the agent fully automates the cycle",
+            "Defining requirements, approving decisions, and reviewing the agent's output",
+            "Only writing the deploy command",
+            "Only naming the spec folder"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The agent accelerates each phase, but the human owns scope, decisions, and review. The AI is fast, not wise.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "A teammate lets Kiro invent requirements without approval. Why is that risky in Phase 1?",
+          "codeSnippet": {
+            "code": "Prompt: \"Build whatever task features you think are good.\"",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "Spot the risk"
+          },
+          "options": [
+            "No risk, the agent always knows best",
+            "Unapproved requirements flow into design, code, and tests; a wrong Phase 1 corrupts every later phase",
+            "It is risky only because it is slow",
+            "Phase 1 does not affect later phases"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Requirements are the foundation. If the agent invents scope you never approved, the error propagates through design, implementation, and testing.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "How do Given/When/Then and EARS relate?",
+          "codeSnippet": {
+            "code": "Given an empty title, When submitted, Then block and show error.\nIF the title is empty THEN THE SYSTEM SHALL block and show an error.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Two notations"
+          },
+          "options": [
+            "They are unrelated; only one is valid",
+            "They are two notations for the same goal, a precise trigger and a precise, testable result",
+            "EARS is for design only",
+            "Given/When/Then cannot express errors"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Both formats exist to make criteria specific and testable. They map almost one-to-one; Kiro's requirements.md uses EARS.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which file does Kiro execute task-by-task during the Implementation phase?",
+          "codeSnippet": {
+            "code": ".kiro/specs/task-board/\n├── requirements.md\n├── design.md\n└── ___",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "tasks.md",
+            "build.md",
+            "run.md",
+            "plan.md"
+          ],
+          "correctAnswer": 0,
+          "explanation": "tasks.md is the numbered, checkbox implementation plan; each task references a requirement and Kiro executes them one at a time.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You learned the highest-use skill in AI-assisted development: turning a fuzzy idea into precise, testable requirements. From here on, every feature you ship with Kiro starts the same way, a clear `requirements.md` that the design, code, and tests all trace back to. Define the problem well, and the agent builds the right thing fast.",
+      "reviewQuestions": [
+        "What is the one-question test that tells a functional requirement apart from a non-functional one?",
+        "Why must every non-functional requirement include a number or a precise condition?",
+        "What are the three parts of a user story, and which part stops you building the wrong thing?",
+        "What are the three parts of a Given/When/Then acceptance criterion?",
+        "Name the five SDLC phases in order.",
+        "In a Kiro spec, which file belongs to the Requirements phase, which to Design, and which to Implementation?",
+        "In the AI DLC, what does the agent do in the Testing phase, and what stays your responsibility?",
+        "How do Given/When/Then and EARS relate to each other?",
+        "Why is a mistake in Phase 1 (requirements) the most expensive kind to leave uncorrected?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write 2 more user stories for the task app (e.g. assigning a member to a card, setting a due date), each with 2 Given/When/Then criteria.",
+        "**Exercise 2:** Take 3 vague requirements (\"fast\", \"secure\", \"easy\") and rewrite each as a measurable non-functional requirement with a number or condition.",
+        "**Exercise 3:** Convert your 4 hands-on user stories' acceptance criteria from Given/When/Then into EARS (WHEN/IF ... THE SYSTEM SHALL ...).",
+        "**Exercise 4:** For one feature, list which artifact (requirements.md / design.md / tasks.md) each of the five SDLC phases would produce.",
+        "**Exercise 5:** In Kiro, create a spec for a different domain (e.g. a habit tracker) and draft its requirements.md with 3 user stories."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Identify a conflict between two requirements for the task app (e.g. \"instant drag response\" vs \"every move is saved to the server before it shows\") and propose how to resolve it.",
+        "**Challenge 2:** Write a non-functional requirement for each of the six \"-ility\" categories (performance, scalability, reliability, security, usability, availability) for the task app, all measurable.",
+        "**Challenge 3:** Draft a complete three-file Kiro spec (requirements.md, design.md outline, tasks.md outline) for the commenting feature alone, with every task referencing a requirement."
+      ],
+      "explorationQuestions": [
+        "If an AI agent can draft requirements for you, why is learning to write them yourself still essential?",
+        "Where is the line between the agent \"finding gaps you missed\" (good) and the agent \"inventing scope you never approved\" (bad)?",
+        "Could you ever have too many non-functional requirements? What is the cost of over-specifying?",
+        "Which SDLC phase do you think benefits most from AI, and which least? Why?"
+      ],
+      "keyPoints": [
+        "**Functional requirement:** what the system *does*, an action with an observable result you can test.",
+        "**Non-functional requirement:** how *well* the system does it, a measurable quality constraint (performance, security, usability, ...).",
+        "**Measurable beats adjective:** \"fast\" is useless; \"moves within 100 ms\" is testable. Always attach a number or condition to an NFR.",
+        "**User story format:** \"As a [role], I want to [action], so that [benefit]\", the benefit is what keeps you from building the wrong thing.",
+        "**Given/When/Then:** a testable acceptance criterion names the context, the trigger, and the exact, checkable result.",
+        "**The SDLC has five phases:** Requirements -> Design -> Implementation -> Testing -> Deployment, and it loops.",
+        "**The AI DLC is the SDLC with an agent in every phase:** the agent accelerates; you own scope, decisions, and review.",
+        "**A Kiro spec is three files:** requirements.md (Phase 1), design.md (Phase 2), tasks.md (Phase 3), each builds on the last.",
+        "**Criteria become tests:** testable Given/When/Then (or EARS) criteria convert almost directly into test cases.",
+        "**EARS is Kiro's notation:** WHEN/IF ... THE SYSTEM SHALL ...; it maps one-to-one with Given/When/Then. Specificity, not format, is what makes a criterion good.",
+        "**Phase 1 is the highest use:** weak requirements produce a weak design, weak code, and weak tests, fix mistakes while they are still a sentence."
+      ]
+    }
+  }
+]

@@ -1,0 +1,419 @@
+[
+  {
+    "id": "module-2-week-2-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Orphaned Order Problem",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------------------|---------------------------------|\n| 15 min | Part 1A: Relationship Types (Theory) | Lecture |\n| 25 min | Part 1B: Hands-On 1 — Intro to Foreign Keys | Guided coding in pgAdmin |\n| 10 min | Break | — |\n| 15 min | Part 2A: ON DELETE + Many-to-Many (Theory) | Lecture |\n| 25 min | Part 2B: Exercise — Create orders + Test FK | Independent practice |\n| 20 min | Part 2C: Hands-On 2 — Junction Table | Guided coding in pgAdmin |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Scenario\n\nOpen pgAdmin, connect to **revoshop_db**, and run this query in the Query Tool:\n\n```sql\n-- Imagine this data was inserted without any constraint\nSELECT * FROM orders WHERE user_id = 9999;\n```\n\nSuppose the result shows:\n\n| id | user_id | total_price | created_at |\n|----|---------|-------------|---------------------|\n| 1 | 9999 | 150.00 | 2024-01-10 09:30:00 |\n| 2 | 9999 | 75.50 | 2024-01-11 14:00:00 |\n\nBut when you check the users table:\n\n```sql\nSELECT * FROM users WHERE id = 9999;\n```\n\n> **Result: 0 rows.** User 9999 does not exist.\n\n**Discussion (5 min):** What problem does this create for the application?\n\n- The application tries to display the order owner's name, it gets nothing.\n- Your analytics query tries to JOIN orders with users, it silently drops those rows.\n- A customer service rep looks up order #1, no customer record found.\n\nThis is called **orphaned data**: rows that reference something that no longer exists (or never existed). How do we prevent this at the database level?\n\n---\n\n## Recap from Lecture 3\n\n- **INSERT INTO** populates tables with new rows\n- **SELECT ... WHERE** filters the data you read back\n- **UPDATE ... WHERE** modifies existing rows safely\n- **DELETE ... WHERE** removes rows (dangerous without WHERE!)\n- Lecture 3 focused on talking to data *inside* a single table, today we connect tables *to each other*",
+      "learningObjectives": [
+        "Identify the three core relationship types: One-to-One, One-to-Many, Many-to-Many",
+        "Define a FOREIGN KEY constraint and explain what referential integrity means",
+        "Create a table that references another table using FOREIGN KEY syntax",
+        "Observe the error PostgreSQL raises when a FK constraint is violated",
+        "Choose between ON DELETE CASCADE and ON DELETE RESTRICT based on business requirements",
+        "Model a Many-to-Many relationship using a junction table"
+      ],
+      "context": "In every real-world application, data does not live in isolation, users place orders, orders contain products, products belong to categories. Foreign keys are the mechanism that enforces these connections at the database level, making orphaned data impossible.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Relationship Types: One-to-One, One-to-Many, Many-to-Many",
+    "order": 2,
+    "content": {
+      "text": "## The Three Ways Tables Relate\n\nReal databases are not a collection of independent tables. They are a network of related tables. Understanding the *shape* of a relationship is the first step to designing a correct schema.\n\n---\n\n### One-to-One (1:1)\n\nEach row in Table A corresponds to **at most one** row in Table B, and vice versa.\n\n**Bookstore example:**\n- A user has one profile (shipping address, preferences).\n- A profile belongs to one user.\n\n```\nusers ──────────── user_profiles\n  id ←──────────── user_id (UNIQUE)\n```\n\n**When to use 1:1:** Split a large table to isolate rarely-accessed columns (e.g., keep login info in `users` and heavy profile data in `user_profiles`).\n\n---\n\n### One-to-Many (1:M) Most common\n\nOne row in Table A corresponds to **many** rows in Table B. Each row in Table B belongs to **one** row in Table A.\n\n**Bookstore example:**\n- One **user** can place many **orders**.\n- Each **order** belongs to exactly one **user**.\n- One **category** can contain many **products**.\n- Each **product** belongs to exactly one **category**.\n\n```\nusers ──────────── orders\n  id ←──────────── user_id\n\ncategories ──────── products\n  id ←─────────── category_id\n```\n\nThe foreign key (e.g., `user_id`) lives in the **\"many\" side**, the `orders` table.\n\n---\n\n### Many-to-Many (M:M)\n\nMany rows in Table A correspond to many rows in Table B.\n\n**Bookstore example:**\n- One **order** can contain many **products**.\n- One **product** can appear in many **orders**.\n\nYou **cannot** model this directly with just two tables. You need a third table called a **junction table** (also called an associative table or bridge table).\n\n```\norders ──── order_items ──── products\n  id ←───── order_id\n             product_id ────→ id\n```\n\nThe junction table holds *pairs*, each row means \"order X contains product Y\".\n\n---\n\n### Summary Comparison\n\n| Type | Example | FK lives in |\n|------|---------|-------------|\n| One-to-One | user user_profile | either table (+ UNIQUE) |\n| One-to-Many | user orders | the \"many\" side (orders) |\n| Many-to-Many | orders products | junction table (order_items) |\n\n**Common mistake:** Trying to store multiple values in one column (e.g., `product_ids = \"1,2,3\"`) to fake a Many-to-Many. This breaks normalization and makes queries very hard. Always use a junction table.",
+      "codeSnippets": [
+        {
+          "code": "-- One-to-Many: users orders\n-- The FK user_id in orders points to users.id\n-- One user row can match MANY order rows\n\nSELECT u.name, COUNT(o.id) AS total_orders\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.name;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Visualizing a One-to-Many relationship via JOIN"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Foreign Keys: Enforcing Referential Integrity",
+    "order": 3,
+    "content": {
+      "text": "## What Is a Foreign Key?\n\nA **Foreign Key (FK)** is a column (or group of columns) in one table that references the **primary key** of another table. It enforces a rule:\n\n> *\"Every value in this column must match an existing value in the referenced table, or be NULL.\"*\n\nThis rule is called **referential integrity**.\n\n---\n\n### FK Syntax\n\nThere are two equivalent ways to declare a foreign key in PostgreSQL:\n\n**Inline (short version):**\n\n```sql\nCREATE TABLE orders (\n  id          SERIAL PRIMARY KEY,\n  user_id     INT NOT NULL REFERENCES users(id),\n  total_price NUMERIC(10, 2) NOT NULL,\n  created_at  TIMESTAMP DEFAULT NOW()\n);\n```\n\n**Table constraint (explicit version):**\n\n```sql\nCREATE TABLE orders (\n  id          SERIAL PRIMARY KEY,\n  user_id     INT NOT NULL,\n  total_price NUMERIC(10, 2) NOT NULL,\n  created_at  TIMESTAMP DEFAULT NOW(),\n  CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id)\n);\n```\n\n**Note:** The explicit version lets you name the constraint (`fk_orders_user`), which makes error messages and migrations easier to read.\n\n---\n\n### What PostgreSQL Enforces Automatically\n\nOnce the FK is in place, PostgreSQL will:\n\n| Action attempted | What PostgreSQL does |\n|-----------------|----------------------|\n| INSERT a row with `user_id = 9999` (no such user) | no Raises FK violation error |\n| DELETE a user who has existing orders | no Raises FK violation error (default) |\n| UPDATE `user_id` to a non-existent value | no Raises FK violation error |\n| INSERT a row with `user_id = 1` (user exists) | yes Allowed |\n\n---\n\n### Checking Existing Constraints\n\n```sql\n-- List all FK constraints in your database\nSELECT\n  tc.table_name,\n  kcu.column_name,\n  ccu.table_name  AS foreign_table,\n  ccu.column_name AS foreign_column\nFROM information_schema.table_constraints AS tc\nJOIN information_schema.key_column_usage AS kcu\n  ON tc.constraint_name = kcu.constraint_name\nJOIN information_schema.constraint_column_usage AS ccu\n  ON ccu.constraint_name = tc.constraint_name\nWHERE tc.constraint_type = 'FOREIGN KEY';\n```\n\n**Order of creation matters:** You must create the **referenced** table first. If `orders` references `users`, you must CREATE `users` before CREATE `orders`.",
+      "codeSnippets": [
+        {
+          "code": "-- This will FAIL if user_id 9999 does not exist in users\nINSERT INTO orders (user_id, total_price)\nVALUES (9999, 150.00);\n\n-- PostgreSQL error:\n-- ERROR:  insert or update on table \"orders\" violates foreign key constraint \"orders_user_id_fkey\"\n-- DETAIL:  Key (user_id)=(9999) is not present in table \"users\".",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "FK violation. PostgreSQL blocks the insert"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "ON DELETE Options: What Happens When the Parent Is Deleted?",
+    "order": 4,
+    "content": {
+      "text": "## Controlling Delete Behaviour\n\nWhen you delete a **parent** row (e.g., a user), what should happen to the **child** rows (e.g., that user's orders)? PostgreSQL gives you four options via the `ON DELETE` clause.\n\n---\n\n### ON DELETE RESTRICT (default)\n\nBlocks the delete if any child row references the parent.\n\n```sql\nCONSTRAINT fk_orders_user\n  FOREIGN KEY (user_id) REFERENCES users(id)\n  ON DELETE RESTRICT\n```\n\nGood: **Use when:** You never want to lose child data accidentally. The application must explicitly delete children first.\n\n**Example scenario:** An e-commerce system, you should never silently delete a user who has order history. Force the developer to handle this intentionally.\n\n---\n\n### ON DELETE CASCADE\n\nAutomatically deletes child rows when the parent is deleted.\n\n```sql\nCONSTRAINT fk_orders_user\n  FOREIGN KEY (user_id) REFERENCES users(id)\n  ON DELETE CASCADE\n```\n\n**Use when:** Child rows have no meaning without the parent. Example: user_sessions, user_tokens, or user_preferences, if the user account is deleted, these should disappear too.\n\n**Danger:** If you cascade on `orders`, deleting a user will silently wipe all their order history. This is usually wrong in a business context.\n\n---\n\n### ON DELETE SET NULL\n\nSets the FK column to NULL when the parent is deleted.\n\n```sql\nCONSTRAINT fk_products_category\n  FOREIGN KEY (category_id) REFERENCES categories(id)\n  ON DELETE SET NULL\n```\n\nGood: **Use when:** The child can exist without a parent (nullable FK). Example: if a category is deleted, keep the products but mark their `category_id` as NULL, they can be recategorised later.\n\n---\n\n### ON DELETE SET DEFAULT\n\nSets the FK column to its default value when the parent is deleted. Rarely used.\n\n---\n\n### Quick Decision Guide\n\n| Scenario | Use |\n|----------|-----|\n| User deletes account — delete all their sessions/tokens | CASCADE |\n| User deletes account — keep order history for finance | RESTRICT |\n| Category deleted — products become uncategorised | SET NULL |\n| Order deleted — order_items should disappear too | CASCADE |\n\n**Default is RESTRICT** when you omit `ON DELETE`. This is the safest default, it forces intentional decisions rather than silent data loss.",
+      "codeSnippets": [
+        {
+          "code": "-- CASCADE: deleting a user removes all their sessions\nCREATE TABLE user_sessions (\n  id         SERIAL PRIMARY KEY,\n  user_id    INT NOT NULL,\n  token      TEXT NOT NULL,\n  expires_at TIMESTAMP,\n  CONSTRAINT fk_sessions_user\n    FOREIGN KEY (user_id) REFERENCES users(id)\n    ON DELETE CASCADE\n);\n\n-- RESTRICT (default): protect order history\nCREATE TABLE orders (\n  id          SERIAL PRIMARY KEY,\n  user_id     INT NOT NULL,\n  total_price NUMERIC(10, 2) NOT NULL,\n  CONSTRAINT fk_orders_user\n    FOREIGN KEY (user_id) REFERENCES users(id)\n    ON DELETE RESTRICT\n);",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "CASCADE vs RESTRICT, different tables, different needs"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Creating the orders Table with a Foreign Key",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, you will create the **orders** table inside **revoshop_db** and add a FOREIGN KEY constraint that links each order to a valid user. You will then test the constraint by inserting both valid and invalid data.",
+      "guidanceSteps": [
+        "Step 1: Open pgAdmin, connect to revoshop_db, and open the Query Tool.",
+        "Step 2: Run the CREATE TABLE statement for orders with the FK constraint naming convention.",
+        "Step 3: Insert a valid order using an existing user_id, confirm it succeeds.",
+        "Step 4: Attempt to insert an order with user_id = 9999, read and explain the error message.",
+        "Step 5: Try to DELETE a user who has an order, observe the RESTRICT behaviour.",
+        "Step 6: Discuss what ON DELETE CASCADE would have done differently in step 5."
+      ],
+      "starterCode": "-- Step 1: Confirm the users table exists and has at least one row\nSELECT id, name, email FROM users LIMIT 5;\n\n-- Step 2: Create the orders table with a named FK constraint\nCREATE TABLE orders (\n  id          SERIAL PRIMARY KEY,\n  user_id     INT NOT NULL,\n  total_price NUMERIC(10, 2) NOT NULL CHECK (total_price >= 0),\n  status      VARCHAR(20) DEFAULT 'pending',\n  created_at  TIMESTAMP DEFAULT NOW(),\n  CONSTRAINT fk_orders_user\n    FOREIGN KEY (user_id) REFERENCES users(id)\n    ON DELETE RESTRICT\n);\n\n-- Step 3: Insert a valid order (replace 1 with a real user id from your users table)\nINSERT INTO orders (user_id, total_price, status)\nVALUES (1, 250.00, 'pending');\n\nSELECT * FROM orders;\n\n-- Step 4: Try inserting an order with a non-existent user\n-- TODO: Write an INSERT that references user_id = 9999\n-- Observe the error PostgreSQL returns\n\n-- Step 5: Try deleting the user that has orders\n-- TODO: Write a DELETE statement for the user you inserted in Step 3\n-- What error do you get?",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "The FK constraint name follows the pattern: fk_<child_table>_<parent_table>",
+        "PostgreSQL's error message for FK violations tells you exactly which table and column caused the problem, read it carefully.",
+        "RESTRICT and NO ACTION behave similarly for immediate constraints; the key difference is deferred constraints (advanced topic)."
+      ],
+      "expectedOutput": "-- After Step 3 (successful insert):\n id | user_id | total_price | status  | created_at\n----+---------+-------------+---------+----------------------------\n  1 |       1 |      250.00 | pending | 2024-01-12 10:00:00\n\n-- After Step 4 (FK violation):\nERROR:  insert or update on table \"orders\" violates foreign key constraint \"fk_orders_user\"\nDETAIL:  Key (user_id)=(9999) is not present in table \"users\".\n\n-- After Step 5 (RESTRICT blocks delete):\nERROR:  update or delete on table \"users\" violates foreign key constraint \"fk_orders_user\" on table \"orders\"\nDETAIL:  Key (id)=(1) is still referenced from table \"orders\"."
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Relationships & Foreign Keys",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Relationships & Foreign Keys",
+      "description": "Test your understanding of relationship types, FK constraints, and ON DELETE behaviour.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does PostgreSQL return when you run this INSERT?",
+          "codeSnippet": {
+            "code": "-- users table has ids: 1, 2, 3\n-- orders.user_id has FK REFERENCES users(id)\n\nINSERT INTO orders (user_id, total_price)\nVALUES (99, 500.00);",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "INSERT 0 1 (success)",
+            "FK violation error, user_id 99 not in users",
+            "NULL is inserted for user_id",
+            "The row is inserted and user_id becomes NULL"
+          ],
+          "correctAnswer": 1,
+          "explanation": "PostgreSQL raises a foreign key violation error because user_id = 99 does not exist in the users table. The insert is rejected entirely.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this table definition?",
+          "codeSnippet": {
+            "code": "CREATE TABLE orders (\n  id          SERIAL PRIMARY KEY,\n  user_id     INT NOT NULL,\n  total_price NUMERIC(10, 2),\n  FOREIGN KEY (user_id) REFERENCES users(id)\n);\n\nCREATE TABLE users (\n  id    SERIAL PRIMARY KEY,\n  name  VARCHAR(100) NOT NULL,\n  email VARCHAR(150) UNIQUE NOT NULL\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "FOREIGN KEY syntax is incorrect",
+            "orders is created before users, the referenced table must exist first",
+            "user_id should be VARCHAR, not INT",
+            "SERIAL cannot be used with REFERENCES"
+          ],
+          "correctAnswer": 1,
+          "explanation": "PostgreSQL requires the referenced table (users) to exist before the referencing table (orders) is created. Creating orders first causes an error because users does not exist yet.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "A user account is deleted. The system should keep the user's order history for financial auditing. Which ON DELETE option should the orders.user_id FK use?",
+          "codeSnippet": {
+            "code": "-- Which option to choose?\nCONSTRAINT fk_orders_user\n  FOREIGN KEY (user_id) REFERENCES users(id)\n  ON DELETE ???",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "CASCADE",
+            "RESTRICT",
+            "SET NULL",
+            "SET DEFAULT"
+          ],
+          "correctAnswer": 1,
+          "explanation": "RESTRICT prevents deleting the user while orders still reference them, protecting the financial history. If the business wants to allow user deletion while keeping orders, SET NULL would be used, but RESTRICT is the safest default for audit data.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which relationship type describes the connection between orders and products in a bookstore?",
+          "codeSnippet": {
+            "code": "-- An order can contain many products\n-- A product can appear in many orders\n-- Example:\n-- Order #1 [Product A, Product B, Product C]\n-- Order #2 [Product B, Product D]\n--   Product B appears in both orders",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "One-to-One",
+            "One-to-Many",
+            "Many-to-Many",
+            "Many-to-One"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Because one order can have many products AND one product can appear in many orders, this is a Many-to-Many relationship. It requires a junction table (order_items) to model correctly.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "In a One-to-Many relationship between users and orders, where does the foreign key column belong?",
+          "codeSnippet": {
+            "code": "-- One user many orders\n-- Which table gets the FK column?\n\n-- Option A:\nCREATE TABLE users (\n  id      SERIAL PRIMARY KEY,\n  order_id INT REFERENCES orders(id)  -- FK in users\n);\n\n-- Option B:\nCREATE TABLE orders (\n  id      SERIAL PRIMARY KEY,\n  user_id INT REFERENCES users(id)   -- FK in orders\n);",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A. FK goes in the \"one\" side (users)",
+            "Option B. FK goes in the \"many\" side (orders)",
+            "Both tables need the FK column",
+            "Neither, use a junction table"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In a One-to-Many relationship, the FK always lives in the \"many\" side. Each order stores which user it belongs to (user_id). Putting the FK in users would limit each user to one order.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Many-to-Many Relationships & Junction Tables",
+    "order": 7,
+    "content": {
+      "text": "## Modelling Many-to-Many\n\nYou cannot represent a Many-to-Many directly in two tables. The solution is a **junction table** (also called a bridge table, associative table, or linking table).\n\n---\n\n### The Problem Without a Junction Table\n\nImagine trying to store which products are in which orders **without** a junction table:\n\n```\norders                          products\n──────────────────              ────────────────\nid | product_ids                id | name\n───────────────                 ────────────\n 1 | \"5, 7, 12\"  ← ❌ BAD     5 | Python Book\n 2 | \"5\"                        7 | SQL Course\n                                12| Flask Guide\n```\n\nStoring comma-separated IDs in a column breaks the **First Normal Form** (1NF): each column must hold one atomic value. This makes queries, updates, and joins a nightmare.\n\n---\n\n### The Solution: Junction Table\n\nThe **order_items** table creates one row for each (order, product) pair:\n\n```\norders          order_items              products\n──────────      ──────────────────────   ─────────────\nid              order_id | product_id    id | name\n 1         ──→     1     |     5    ←──   5 | Python Book\n 2         ──→     1     |     7    ←──   7 | SQL Course\n                   1     |    12    ←──  12 | Flask Guide\n                   2     |     5    ←──\n```\n\n---\n\n### Junction Table Structure\n\nA minimal junction table needs:\n1. **FK to the first table** (`order_id`)\n2. **FK to the second table** (`product_id`)\n3. **Composite PRIMARY KEY**, the combination of both FKs is unique\n\n```sql\nCREATE TABLE order_items (\n  order_id   INT NOT NULL,\n  product_id INT NOT NULL,\n  quantity   INT NOT NULL DEFAULT 1,\n  PRIMARY KEY (order_id, product_id),           -- composite PK\n  CONSTRAINT fk_oi_order\n    FOREIGN KEY (order_id)   REFERENCES orders(id)   ON DELETE CASCADE,\n  CONSTRAINT fk_oi_product\n    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT\n);\n```\n\n**Why different ON DELETE for each FK?**\n- If an order is deleted -> delete its items too (CASCADE, items are meaningless without the order)\n- If a product is deleted -> RESTRICT, don't allow deleting a product that appears in order history\n\n---\n\n### The Composite Primary Key Explained\n\n`PRIMARY KEY (order_id, product_id)` means:\n- Order 1 + Product 5 can appear once (correct)\n- Order 1 + Product 5 appearing a second time -> (wrong) duplicate PK error\n- This prevents accidentally adding the same product to the same order twice\n\n**Common mistake:** Using a SERIAL `id` column as the PK on the junction table and forgetting to add a UNIQUE constraint on (order_id, product_id). This allows duplicates.",
+      "codeSnippets": [
+        {
+          "code": "-- Full junction table for revoshop\nCREATE TABLE order_items (\n  order_id   INT NOT NULL,\n  product_id INT NOT NULL,\n  quantity   INT NOT NULL DEFAULT 1 CHECK (quantity > 0),\n  PRIMARY KEY (order_id, product_id),\n  CONSTRAINT fk_oi_order\n    FOREIGN KEY (order_id)   REFERENCES orders(id)   ON DELETE CASCADE,\n  CONSTRAINT fk_oi_product\n    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT\n);",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "order_items, junction table with composite PK"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Querying Across Related Tables",
+    "order": 8,
+    "content": {
+      "text": "## Using JOIN to Navigate Relationships\n\nForeign keys define *structure*. JOIN is how you *query* across that structure. Now that orders references users and order_items references both orders and products, you can answer real business questions.\n\n---\n\n### Basic Pattern: JOIN follows the FK\n\n```sql\n-- One-to-Many: one user → many orders\nSELECT u.name, o.id AS order_id, o.total_price\nFROM   orders o\nJOIN   users  u ON u.id = o.user_id;\n```\n\n---\n\n### Three-table JOIN: user order products\n\n```sql\nSELECT\n  u.name          AS customer,\n  o.id            AS order_id,\n  p.name          AS product,\n  oi.quantity\nFROM   orders      o\nJOIN   users       u  ON u.id  = o.user_id\nJOIN   order_items oi ON oi.order_id   = o.id\nJOIN   products    p  ON p.id  = oi.product_id\nORDER BY o.id, p.name;\n```\n\n---\n\n### Business Questions You Can Now Answer\n\n| Question | Tables to JOIN |\n|----------|----------------|\n| Which products did user Alice buy? | users orders order_items products |\n| How many orders does each user have? | users orders (GROUP BY) |\n| What is the most ordered product? | order_items products (GROUP BY, ORDER BY COUNT) |\n| Which orders contain Product X? | order_items orders |\n\n---\n\n### LEFT JOIN vs INNER JOIN with FKs\n\n```sql\n-- INNER JOIN: only users who have at least one order\nSELECT u.name, COUNT(o.id) AS order_count\nFROM   users  u\nJOIN   orders o ON o.user_id = u.id\nGROUP BY u.name;\n\n-- LEFT JOIN: all users, including those with zero orders\nSELECT u.name, COUNT(o.id) AS order_count\nFROM   users  u\nLEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.name;\n```\n\n**Note:** Because FK constraints guarantee every `order.user_id` matches a real user, an INNER JOIN on orders -> users will never silently drop rows. This is one of the hidden benefits of referential integrity.",
+      "codeSnippets": [
+        {
+          "code": "-- \"Show me every product in order #1\"\nSELECT p.name, oi.quantity\nFROM   order_items oi\nJOIN   products    p  ON p.id = oi.product_id\nWHERE  oi.order_id = 1;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Query products inside a specific order"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Referential Integrity Patterns & Best Practices",
+    "order": 9,
+    "content": {
+      "text": "## Designing FK Relationships That Hold Up in Production\n\nKnowing the syntax is the starting point. These patterns help you make the right decisions when designing schemas for real applications.\n\n---\n\n### Pattern 1: Name Every Constraint\n\nAlways name your FK constraints explicitly:\n\n```sql\n-- ❌ Anonymous constraint — hard to identify in error messages\nuser_id INT REFERENCES users(id)\n\n-- ✅ Named constraint — clear in error output and migrations\nCONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id)\n```\n\nConvention: `fk_<child_table>_<parent_table>` (e.g., `fk_order_items_order`, `fk_order_items_product`)\n\n---\n\n### Pattern 2: Index Your FK Columns\n\nPostgreSQL automatically indexes PRIMARY KEY columns but **not** FK columns. Without an index, every JOIN on a FK column does a full table scan.\n\n```sql\n-- After creating the table, add indexes on FK columns\nCREATE INDEX idx_orders_user_id      ON orders(user_id);\nCREATE INDEX idx_order_items_order   ON order_items(order_id);\nCREATE INDEX idx_order_items_product ON order_items(product_id);\n```\n\n**Careful:** This is one of the most common performance issues in beginner-built databases.\n\n---\n\n### Pattern 3: Nullable vs NOT NULL FKs\n\n| FK nullable? | Meaning | Example |\n|-------------|---------|---------|\n| NOT NULL | Child must always belong to a parent | orders.user_id (every order needs an owner) |\n| NULL allowed | Child can be \"unlinked\" from parent | products.category_id (uncategorised products) |\n\n```sql\n-- nullable FK — allows uncategorised products\ncategory_id INT REFERENCES categories(id) ON DELETE SET NULL\n```\n\n---\n\n### Pattern 4: Cascades Are One Direction Only\n\nCASCADE only goes **downward** (parent -> child). Deleting a child never affects the parent.\n\n```\nusers (parent)\n  └── orders (child)\n        └── order_items (grandchild)\n```\n\nIf orders -> order_items uses CASCADE: deleting order #1 also deletes all rows in order_items for order #1. (correct)\nIf users -> orders uses CASCADE: deleting user #1 deletes all their orders, and (by chain) all their order_items. Think carefully before cascading through multiple levels.\n\n---\n\n### Pattern 5: Check Your FK Diagram Before Writing SQL\n\nDraw the ER (Entity-Relationship) diagram first, even if it's just on paper. Identify:\n- Which table is the \"parent\" (holds the PK)?\n- Which table is the \"child\" (holds the FK)?\n- What happens on DELETE?\n\nOnly then write the SQL. This prevents table creation order mistakes and wrong ON DELETE choices.",
+      "codeSnippets": [
+        {
+          "code": "-- Add FK indexes after table creation (often forgotten)\nCREATE INDEX idx_orders_user_id      ON orders(user_id);\nCREATE INDEX idx_order_items_order   ON order_items(order_id);\nCREATE INDEX idx_order_items_product ON order_items(product_id);\n\n-- Verify with:\nSELECT indexname, indexdef\nFROM   pg_indexes\nWHERE  tablename IN ('orders', 'order_items');",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Adding indexes on FK columns for query performance"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete Revoshop Schema with Relationships",
+    "order": 10,
+    "content": {
+      "text": "## Putting It All Together: revoshop_db with Full FK Relationships\n\nThis is the complete relational schema for revoshop. Every table is linked, every FK is named, and ON DELETE choices are deliberate.\n\n### Entity Map\n\n```\ncategories (1) ──────→ (M) products\nusers      (1) ──────→ (M) orders\norders     (M) ─── order_items ─── (M) products\n```\n\n### Business Rules Encoded in the Schema\n\n| Rule | Enforced by |\n|------|-------------|\n| Every product belongs to a category | products.category_id FK (SET NULL on delete) |\n| Every order belongs to a user | orders.user_id FK (RESTRICT on delete) |\n| Order history survives even if user account is deleted | orders.user_id SET NULL (alternative design) |\n| Deleting an order removes its line items | order_items.order_id CASCADE |\n| Products in order history are protected from deletion | order_items.product_id RESTRICT |",
+      "codeSnippets": [
+        {
+          "code": "-- ============================================================\n-- revoshop_db — complete schema with all relationships\n-- ============================================================\n\n-- 1. Parent tables first (no FKs)\nCREATE TABLE categories (\n  id   SERIAL PRIMARY KEY,\n  name VARCHAR(100) NOT NULL UNIQUE\n);\n\nCREATE TABLE users (\n  id         SERIAL PRIMARY KEY,\n  name       VARCHAR(100) NOT NULL,\n  email      VARCHAR(150) NOT NULL UNIQUE,\n  created_at TIMESTAMP DEFAULT NOW()\n);\n\n-- 2. Child tables that reference parents\nCREATE TABLE products (\n  id          SERIAL PRIMARY KEY,\n  name        VARCHAR(150) NOT NULL,\n  price       NUMERIC(10, 2) NOT NULL CHECK (price >= 0),\n  stock       INT NOT NULL DEFAULT 0 CHECK (stock >= 0),\n  category_id INT,\n  CONSTRAINT fk_products_category\n    FOREIGN KEY (category_id) REFERENCES categories(id)\n    ON DELETE SET NULL         -- keep products if category is removed\n);\n\nCREATE TABLE orders (\n  id          SERIAL PRIMARY KEY,\n  user_id     INT NOT NULL,\n  total_price NUMERIC(10, 2) NOT NULL CHECK (total_price >= 0),\n  status      VARCHAR(20) NOT NULL DEFAULT 'pending',\n  created_at  TIMESTAMP DEFAULT NOW(),\n  CONSTRAINT fk_orders_user\n    FOREIGN KEY (user_id) REFERENCES users(id)\n    ON DELETE RESTRICT         -- protect financial history\n);\n\n-- 3. Junction table last (references both orders and products)\nCREATE TABLE order_items (\n  order_id   INT NOT NULL,\n  product_id INT NOT NULL,\n  quantity   INT NOT NULL DEFAULT 1 CHECK (quantity > 0),\n  unit_price NUMERIC(10, 2) NOT NULL,  -- price at time of purchase\n  PRIMARY KEY (order_id, product_id),\n  CONSTRAINT fk_oi_order\n    FOREIGN KEY (order_id)   REFERENCES orders(id)   ON DELETE CASCADE,\n  CONSTRAINT fk_oi_product\n    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT\n);\n\n-- 4. Indexes on FK columns\nCREATE INDEX idx_products_category  ON products(category_id);\nCREATE INDEX idx_orders_user        ON orders(user_id);\nCREATE INDEX idx_order_items_order  ON order_items(order_id);\nCREATE INDEX idx_order_items_product ON order_items(product_id);\n\n-- ============================================================\n-- Sample data\n-- ============================================================\nINSERT INTO categories (name) VALUES ('Books'), ('Online Courses'), ('Software');\n\nINSERT INTO users (name, email) VALUES\n  ('Alice',   'alice@example.com'),\n  ('Bob',     'bob@example.com');\n\nINSERT INTO products (name, price, stock, category_id) VALUES\n  ('Python Crash Course',   45.00, 100, 1),\n  ('SQL Mastery Guide',     35.00,  50, 1),\n  ('Flask in Action',       55.00,  75, 2);\n\nINSERT INTO orders (user_id, total_price, status) VALUES\n  (1, 80.00, 'completed'),   -- Alice buys 2 items\n  (2, 55.00, 'pending');     -- Bob buys 1 item\n\nINSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES\n  (1, 1, 1, 45.00),  -- Alice: 1x Python Crash Course\n  (1, 2, 1, 35.00),  -- Alice: 1x SQL Mastery Guide\n  (2, 3, 1, 55.00);  -- Bob:   1x Flask in Action\n\n-- ============================================================\n-- Verify the full picture\n-- ============================================================\nSELECT\n  u.name          AS customer,\n  o.id            AS order_id,\n  o.status,\n  p.name          AS product,\n  oi.quantity,\n  oi.unit_price\nFROM   orders      o\nJOIN   users       u  ON u.id  = o.user_id\nJOIN   order_items oi ON oi.order_id   = o.id\nJOIN   products    p  ON p.id  = oi.product_id\nORDER BY o.id, p.name;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Complete revoshop schema, parent -> child -> junction"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-11",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build the orders Table & Test Foreign Key Constraints",
+    "order": 11,
+    "content": {
+      "problemStatement": "You are setting up the relational schema for **revoshop_db**. The users and products tables already exist. Your task is to independently create the **orders** table with a proper FOREIGN KEY constraint, test how PostgreSQL enforces it, and then build the **order_items** junction table that connects orders to products.",
+      "requirements": [
+        "Create the orders table with the columns: id (PK), user_id (FK -> users.id, NOT NULL), total_price (NUMERIC, CHECK ≥ 0), status (VARCHAR, default \"pending\"), created_at (TIMESTAMP, default NOW())",
+        "Name the FK constraint using the convention: fk_orders_user",
+        "Use ON DELETE RESTRICT on the orders.user_id FK",
+        "Insert at least one valid order using an existing user_id",
+        "Attempt to insert an order with a non-existent user_id (e.g., 9999) and paste the error message as a SQL comment in your file",
+        "Attempt to DELETE the user who has an order, paste the error message as a SQL comment",
+        "Create the order_items junction table with columns: order_id and product_id (composite PK), quantity (INT, CHECK > 0)",
+        "Define order_id as a FK referencing orders(id) with ON DELETE CASCADE",
+        "Define product_id as a FK referencing products(id) with ON DELETE RESTRICT"
+      ],
+      "starterCode": "-- ============================================================\n-- Exercise: revoshop_db — orders + order_items tables\n-- ============================================================\n\n-- Step 1: Verify base tables exist\nSELECT id, name FROM users LIMIT 3;\nSELECT id, name FROM products LIMIT 3;\n\n-- Step 2: Create the orders table\n-- TODO: Write CREATE TABLE orders with FK constraint\n-- Remember: users table must exist first!\nCREATE TABLE orders (\n  -- YOUR CODE HERE\n);\n\n-- Step 3: Insert a valid order\n-- TODO: Insert an order for an existing user_id\nINSERT INTO orders (user_id, total_price, status)\nVALUES (/* YOUR VALUES HERE */);\n\n-- Step 4: Test the FK violation\n-- TODO: Try inserting an order with user_id = 9999\n-- Paste the error you receive as a comment below:\n-- ERROR: ...\n\n-- Step 5: Test the RESTRICT behaviour\n-- TODO: Try deleting the user who owns the order above\n-- Paste the error you receive as a comment below:\n-- ERROR: ...\n\n-- Step 6: Create the order_items junction table\n-- TODO: Write CREATE TABLE order_items with:\n--   - order_id FK (CASCADE on delete)\n--   - product_id FK (RESTRICT on delete)\n--   - composite PRIMARY KEY\nCREATE TABLE order_items (\n  -- YOUR CODE HERE\n);\n\n-- Step 7: Verify structure\nSELECT column_name, data_type, is_nullable\nFROM information_schema.columns\nWHERE table_name IN ('orders', 'order_items')\nORDER BY table_name, ordinal_position;",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "The referenced table (users) must exist before you can write REFERENCES users(id).",
+        "Constraint naming pattern: CONSTRAINT fk_<child>_<parent> FOREIGN KEY (<col>) REFERENCES <parent>(<pk>)",
+        "For the composite PK: PRIMARY KEY (order_id, product_id), write this as a table-level constraint, not inline.",
+        "ON DELETE CASCADE means deleting the order removes its order_items rows automatically.",
+        "You can check your FK constraints with: SELECT constraint_name, table_name FROM information_schema.table_constraints WHERE constraint_type = 'FOREIGN KEY';"
+      ],
+      "expectedOutput": "-- After valid INSERT into orders:\nINSERT 0 1\n\n-- After invalid INSERT (user_id = 9999):\nERROR:  insert or update on table \"orders\" violates foreign key constraint \"fk_orders_user\"\nDETAIL:  Key (user_id)=(9999) is not present in table \"users\".\n\n-- After trying to DELETE user who has orders:\nERROR:  update or delete on table \"users\" violates foreign key constraint \"fk_orders_user\" on table \"orders\"\nDETAIL:  Key (id)=(1) is still referenced from table \"orders\".\n\n-- order_items structure (Step 7 verify):\n table_name  | column_name | data_type | is_nullable\n-------------+-------------+-----------+------------\n order_items | order_id    | integer   | NO\n order_items | product_id  | integer   | NO\n order_items | quantity    | integer   | NO\n orders      | id          | integer   | NO\n orders      | user_id     | integer   | NO\n orders      | total_price | numeric   | NO\n orders      | status      | character | YES\n orders      | created_at  | timestamp | YES"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Modelling Many-to-Many, The order_items Junction Table",
+    "order": 12,
+    "content": {
+      "instructions": "Together with the instructor, you will model a Many-to-Many relationship by creating the **order_items** junction table and inserting sample data that represents a real order containing multiple products. You will then write a three-table JOIN to see the complete picture.",
+      "guidanceSteps": [
+        "Step 1: Review the schema, confirm orders and products tables exist with sample data.",
+        "Step 2: Create the order_items junction table with composite PK and both FK constraints.",
+        "Step 3: Insert sample order_items rows to simulate two orders each containing multiple products.",
+        "Step 4: Write a JOIN query across orders, order_items, and products to display \"what is in each order\".",
+        "Step 5: Test the CASCADE, delete one order and confirm its order_items rows disappear.",
+        "Step 6: Attempt to delete a product that appears in order_items, observe the RESTRICT error."
+      ],
+      "starterCode": "-- ============================================================\n-- Step 1: Confirm base data\n-- ============================================================\nSELECT id, name FROM orders;\nSELECT id, name, price FROM products;\n\n-- ============================================================\n-- Step 2: Create the junction table\n-- ============================================================\nCREATE TABLE order_items (\n  order_id   INT NOT NULL,\n  product_id INT NOT NULL,\n  quantity   INT NOT NULL DEFAULT 1 CHECK (quantity > 0),\n  unit_price NUMERIC(10, 2) NOT NULL,\n  PRIMARY KEY (order_id, product_id),\n  CONSTRAINT fk_oi_order\n    FOREIGN KEY (order_id)   REFERENCES orders(id)   ON DELETE CASCADE,\n  CONSTRAINT fk_oi_product\n    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT\n);\n\n-- ============================================================\n-- Step 3: Insert realistic order line items\n-- ============================================================\n-- Order 1 contains 3 products\nINSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES\n  (1, 1, 1, 45.00),   -- 1x Python Crash Course\n  (1, 2, 2, 35.00),   -- 2x SQL Mastery Guide\n  (1, 3, 1, 55.00);   -- 1x Flask in Action\n\n-- Order 2 contains 1 product\nINSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES\n  (2, 2, 1, 35.00);   -- 1x SQL Mastery Guide\n\n-- ============================================================\n-- Step 4: JOIN across three tables\n-- ============================================================\nSELECT\n  u.name          AS customer,\n  o.id            AS order_id,\n  p.name          AS product,\n  oi.quantity,\n  oi.unit_price,\n  (oi.quantity * oi.unit_price) AS line_total\nFROM   orders      o\nJOIN   users       u  ON u.id  = o.user_id\nJOIN   order_items oi ON oi.order_id   = o.id\nJOIN   products    p  ON p.id  = oi.product_id\nORDER  BY o.id, p.name;\n\n-- ============================================================\n-- Step 5: Test CASCADE — delete order 1, check order_items\n-- ============================================================\nDELETE FROM orders WHERE id = 1;\nSELECT * FROM order_items WHERE order_id = 1;  -- should return 0 rows\n\n-- ============================================================\n-- Step 6: Test RESTRICT — try to delete a product in order_items\n-- ============================================================\n-- TODO: Attempt to delete a product that order 2 still references\n-- What error do you see?",
+      "language": "sql",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "The composite PRIMARY KEY (order_id, product_id) prevents inserting the same product twice in the same order, try it and see the error.",
+        "After Step 5, run SELECT * FROM order_items to confirm the CASCADE removed rows for order_id = 1.",
+        "unit_price stores the price *at the time of purchase*, this is intentional. If the product price changes later, the historical order remains correct."
+      ],
+      "expectedOutput": "-- Step 4 JOIN result:\n customer | order_id |        product         | quantity | unit_price | line_total\n----------+----------+------------------------+----------+------------+------------\n Alice    |        1 | Flask in Action        |        1 |      55.00 |      55.00\n Alice    |        1 | Python Crash Course    |        1 |      45.00 |      45.00\n Alice    |        1 | SQL Mastery Guide      |        2 |      35.00 |      70.00\n Bob      |        2 | SQL Mastery Guide      |        1 |      35.00 |      35.00\n\n-- Step 5 after DELETE orders WHERE id = 1:\n order_id | product_id | quantity | unit_price\n----------+------------+----------+------------\n(0 rows)   ← CASCADE deleted all order_items for order 1\n\n-- Step 6 RESTRICT error:\nERROR:  update or delete on table \"products\" violates foreign key constraint \"fk_oi_product\" on table \"order_items\"\nDETAIL:  Key (id)=(<product_id>) is still referenced from table \"order_items\"."
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you moved from isolated tables to a connected relational database, enforcing referential integrity with foreign keys is what separates a real database from a collection of spreadsheets. In the next lecture, you will use these relationships to write multi-table JOIN queries that answer real business questions about your revoshop data.",
+      "reviewQuestions": [
+        "What is the difference between a primary key and a foreign key?",
+        "In a One-to-Many relationship, which table holds the foreign key, the \"one\" side or the \"many\" side?",
+        "Why can't you model a Many-to-Many relationship with just two tables?",
+        "What does \"referential integrity\" mean, and which SQL feature enforces it?",
+        "What error does PostgreSQL raise when you try to INSERT a row with a FK value that doesn't exist in the parent table?",
+        "When would you choose ON DELETE CASCADE over ON DELETE RESTRICT?",
+        "What is a composite primary key, and when is it used?",
+        "Why should you add an index on foreign key columns?",
+        "What happens to order_items rows when you delete an order, if the FK uses ON DELETE CASCADE?",
+        "What is the naming convention for FK constraints used in this lecture?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a reviews table to revoshop_db where each review belongs to one user and one product. Include: id, user_id (FK), product_id (FK), rating (INT, 1–5), comment (TEXT), created_at. Choose appropriate ON DELETE options.",
+        "**Exercise 2:** Insert 5 reviews for different user/product combinations. Then write a query that shows the reviewer's name, product name, and rating.",
+        "**Exercise 3:** Try inserting a duplicate row into order_items (same order_id + product_id). Observe the composite PK error. Then add a quantity column and write an UPDATE instead.",
+        "**Exercise 4:** Write a query that returns each user's name alongside the total number of orders they have placed. Include users with zero orders using LEFT JOIN.",
+        "**Exercise 5:** Identify all FK constraints in revoshop_db using the information_schema.table_constraints query from Step 3. Verify that all constraints are named using the fk_<child>_<parent> convention."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Design the schema for a library system with books, authors, and borrowers. A book can have multiple authors (M:M) and a borrower can borrow many books (M:M). Write all CREATE TABLE statements in the correct order with appropriate FK constraints and ON DELETE choices.",
+        "**Challenge 2:** The business wants to allow \"soft delete\" for users, instead of deleting users, they mark a deleted_at column. How does this affect the need for FK constraints on orders? Rewrite the orders table to support this approach (hint: what happens to ON DELETE RESTRICT when you never actually DELETE the parent row?).",
+        "**Challenge 3:** Write a single SQL query that returns the top 3 best-selling products by total quantity sold across all orders, including the product name and total quantity. Use order_items and products.",
+        "**Challenge 4:** Investigate what happens when you try to DROP a table that is referenced by a FK in another table. How do you safely drop all revoshop tables in the correct order?"
+      ],
+      "explorationQuestions": [
+        "PostgreSQL supports DEFERRABLE foreign key constraints, what does \"deferrable\" mean and when would you use it?",
+        "Some developers argue that FKs should only be enforced at the application layer, not the database layer. What are the arguments for and against this approach?",
+        "How does a Many-to-Many junction table in a relational database compare to how you would model the same relationship in a document database (e.g., MongoDB)?",
+        "What is the difference between ON DELETE RESTRICT and ON DELETE NO ACTION in PostgreSQL?",
+        "How does adding a UNIQUE constraint to a junction table column change its behaviour, and when would you want that?"
+      ],
+      "keyPoints": [
+        "**One-to-One:** each row in Table A matches at most one row in Table B. FK goes in either table with a UNIQUE constraint.",
+        "**One-to-Many:** the most common relationship. FK always lives in the \"many\" side (e.g., orders.user_id references users.id).",
+        "**Many-to-Many:** requires a junction table (e.g., order_items) with FKs to both parent tables and a composite PRIMARY KEY.",
+        "**FOREIGN KEY:** enforces referential integrity. PostgreSQL blocks any INSERT or UPDATE that creates an orphaned reference.",
+        "**ON DELETE RESTRICT (default):** blocks parent deletion when child rows exist, protects data you don't want silently deleted.",
+        "**ON DELETE CASCADE:** automatically removes child rows when the parent is deleted, use only when child data is meaningless without the parent.",
+        "**ON DELETE SET NULL:** sets the FK column to NULL on parent deletion, use for optional relationships (nullable FK).",
+        "**Table creation order matters:** always create the referenced (parent) table before the referencing (child) table.",
+        "**Name your constraints:** use fk_<child>_<parent> convention so error messages and migrations are readable.",
+        "**Index FK columns:** PostgreSQL does not auto-index FK columns, add indexes manually to keep JOINs fast.",
+        "**Composite PK on junction tables:** PRIMARY KEY (order_id, product_id) prevents duplicate entries in the M:M relationship.",
+        "**unit_price in order_items:** store the price at purchase time, not a reference to the current product price, order history must be immutable."
+      ]
+    }
+  }
+]

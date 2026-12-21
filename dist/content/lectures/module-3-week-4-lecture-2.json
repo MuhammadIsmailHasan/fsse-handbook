@@ -1,0 +1,584 @@
+[
+  {
+    "id": "module-3-week-4-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Why Does Clicking a Link Reload the Whole Page?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Link Theory -> Hands-On 1 (Nav Bar) -> Hands-On 2 (Active Styling) -> Hands-On 3 (SearchBar) -> Hands-On 4 (Full Products Page)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|---------------------------------|\n| 20 min | Part 1A: Link vs anchor | Theory + live reload demo |\n| 35 min | Part 1B: Hands-On (Nav + Active) | Guided coding (live preview) |\n| 10 min | Break | — |\n| 25 min | Part 2A: useRouter & SearchParams| Theory + programmatic nav |\n| 25 min | Part 2B: Hands-On (Products Page)| Guided coding (live preview) |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen any classic multi-page website, click a link in the navbar, and watch closely: the screen goes **blank white for a moment**, then the whole page paints back in. That flash is the browser **throwing away the entire app** and downloading a fresh HTML document, a **full page reload**. Every script re-runs, every bit of React state is wiped.\n\nNow open Gmail, Notion, or Linear and click between sections. **No flash.** The content swaps instantly and the rest of the UI stays put. That is **client-side navigation**, only the part that changed is re-rendered, nothing reloads. In Next.js you get that behaviour for free by swapping a plain `<a href>` for the `<Link>` component.\n\n**Discussion (5 min):** When you click `<a href=\"/products\">`, the browser does a full reload. When you click a Next.js `<Link href=\"/products\">`, it does an instant in-app transition. Why does that difference matter for a real app, what does the user gain, and what does your app *keep* (that an `<a>` would destroy)?\n\n**Recap from Lecture 1:** You built the RevoShop route structure, `page.tsx` files for `/`, `/products`, `/products/[id]`, `/categories`, `/orders`, plus root and nested `layout.tsx` files. Those routes exist, but nothing links them together yet. Today we wire them up with a navigation bar and learn to move between them, both by clicking and from code.",
+      "learningObjectives": [
+        "Explain why Next.js <Link> gives an instant client-side transition while a plain <a> triggers a full page reload",
+        "Build a navigation bar with <Link> to all five RevoShop routes (Home, Products, Categories, Orders, Dashboard)",
+        "Use usePathname() to read the current route and apply active styling so the current section is highlighted",
+        "Use useRouter() (router.push / router.replace) to navigate programmatically from a SearchBar on Enter",
+        "Use useSearchParams() to read a query parameter (?search=) on the products page and display it as a filter label"
+      ],
+      "context": "Navigation is what turns a pile of separate routes into an app users can actually move through. Every real product has a nav bar, highlights where you are, and navigates from code after actions like search or login, these are the exact patterns you will use to connect RevoShop together.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "<Link> vs <a>: Client-Side Navigation",
+    "order": 2,
+    "content": {
+      "text": "Both `<a>` and `<Link>` take the user to a new URL. The difference is **how** they get there.\n\n## A plain anchor = full page reload\n\n`<a href=\"/products\">` is the browser's native link. Clicking it tells the browser: *throw everything away and load a brand-new document from the server.* The whole JavaScript bundle re-downloads, React re-mounts from scratch, and every piece of in-memory state is **lost**. You see the white flash.\n\n{{snippet:0}}\n\n## Next.js <Link> = instant client-side transition\n\n`<Link href=\"/products\">` renders a real `<a>` under the hood (so it is accessible and right-clickable), but it **intercepts the click**. Instead of a full reload, Next.js:\n\n1. Keeps the app running, no reload, no white flash.\n2. Renders only the new `page.tsx` for that route.\n3. **Keeps the layouts mounted** (your Header/Footer from Lecture 1 stay put).\n4. **Preserves React state** in components that don't unmount.\n\n| | `<a href>` | `<Link href>` |\n| - | ---------- | ------------- |\n| Navigation | Full page reload | Client-side transition |\n| White flash | Yes | No |\n| React state | Wiped | Preserved |\n| Layouts | Re-mounted | Stay mounted |\n| Speed | Slower (re-downloads) | Instant |\n\n{{snippet:1}}\n\n**Import it from `next/link`:** `import Link from 'next/link';`. The `href` prop is required, and for internal routes it should be an **app path** (`/products`), not a full URL.\n\n**Rule of thumb:** use `<Link>` for **internal** routes (anywhere inside your app). Use a plain `<a>` only for **external** links (`https://...`) or things like `mailto:`.",
+      "codeSnippets": [
+        {
+          "code": "// WRONG Plain anchor — FULL page reload, React state is wiped, white flash\nexport default function NavBar() {\n  return (\n    <nav>\n      <a href=\"/\">Home</a>\n      <a href=\"/products\">Products</a>\n    </nav>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Before, <a> reloads the whole page"
+        },
+        {
+          "code": "// CORRECT Next.js <Link> — instant client-side transition, no reload\nimport Link from 'next/link';\n\nexport default function NavBar() {\n  return (\n    <nav>\n      <Link href=\"/\">Home</Link>\n      <Link href=\"/products\">Products</Link>\n    </nav>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "After, <Link> transitions instantly"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "usePathname(): Knowing Where You Are",
+    "order": 3,
+    "content": {
+      "text": "A nav bar that just links is only half the job. A good nav bar also **shows you where you are**, the current section is highlighted so you never feel lost. To do that, the nav needs to know the **current URL**.\n\n## The hook: usePathname()\n\nNext.js gives you a hook from `next/navigation` that returns the current path as a string:\n\n```\nconst pathname = usePathname();\n// on /products        ->  pathname === \"/products\"\n// on /categories      ->  pathname === \"/categories\"\n```\n\nYou compare `pathname` to each link's `href` and apply \"active\" styling when they match.\n\n{{snippet:0}}\n\n## Two things to know\n\n- `usePathname` is a **Client Component hook**. The file using it must start with the directive `'use client';` at the very top. (Without it, you get an error, hooks only run in Client Components.)\n- It returns **only the path**, not the query string. On `/products?search=laptop`, `usePathname()` is still `\"/products\"`. (Reading `?search=` is a different hook (`useSearchParams`) covered after the break.)\n\n**Active match gotcha:** comparing with `===` means `/products` is active *only* on exactly `/products`. On `/products/42` (a product detail), `pathname === '/products'` is `false`. If you want the Products tab highlighted on detail pages too, check `pathname.startsWith('/products')` instead.\n\n The active styling is just a conditional className: if this link is the current path, add the highlighted classes; otherwise use the muted classes.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport Link from 'next/link';\nimport { usePathname } from 'next/navigation';\n\nexport default function NavBar() {\n  const pathname = usePathname(); // current path, e.g. \"/products\"\n\n  const isActive = (href) => pathname === href;\n\n  return (\n    <nav className=\"flex gap-4\">\n      <Link\n        href=\"/products\"\n        className={isActive('/products')\n          ? 'font-semibold text-black underline'   // active\n          : 'text-gray-500'}                        // inactive\n      >\n        Products\n      </Link>\n    </nav>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "usePathname() drives active styling"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Build the Navigation Bar (5 Routes)",
+    "order": 4,
+    "content": {
+      "instructions": "Let's build the RevoShop navigation bar with a link to **all five routes**: Home, Products, Categories, Orders, and Dashboard. In a real Next.js app each item is a `<Link href=\"...\">` imported from `next/link`, that's exactly the code shown in the snippets.\n\nBecause this single-file preview can't run real route transitions, we use a tiny `Link` stand-in: clicking it sets a `currentPath` state (instead of changing the browser URL) so you can *see* the in-app transition with **no page reload**. The content area below the nav shows which \"page\" you are on. The whole point: build the nav from a single `NAV_LINKS` array so all five routes render.",
+      "guidanceSteps": [
+        "Step 1: Look at NAV_LINKS, each entry is { href, label } for one route. Four are filled in.",
+        "Step 2: Add the missing Dashboard link ({ href: \"/dashboard\", label: \"Dashboard\" }) so all 5 routes appear.",
+        "Step 3: Read the Link stand-in, clicking calls onNavigate(href) instead of reloading (this is what real <Link> does).",
+        "Step 4: Note the brand \"RevoShop\" on the left and the five links mapped from NAV_LINKS on the right.",
+        "Step 5: Click Run Code, then click the nav links, the page label changes instantly with NO reload/flash."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Stand-in for next/link's <Link>. In a real app:\n//   import Link from 'next/link';\n//   <Link href={href}>{children}</Link>\n// Here, clicking does a client-side \"transition\" by updating state (no reload).\nfunction Link({ href, onNavigate, children }) {\n  return (\n    <a\n      href={href}\n      onClick={(e) => { e.preventDefault(); onNavigate(href); }}\n      className=\"text-gray-500 hover:text-black cursor-pointer\"\n    >\n      {children}\n    </a>\n  );\n}\n\nconst NAV_LINKS = [\n  { href: '/',           label: 'Home' },\n  { href: '/products',   label: 'Products' },\n  { href: '/categories', label: 'Categories' },\n  { href: '/orders',     label: 'Orders' },\n  // TODO Step 2: add the Dashboard link -> { href: '/dashboard', label: 'Dashboard' }\n];\n\nexport default function App() {\n  const [currentPath, setCurrentPath] = useState('/');\n\n  return (\n    <div className=\"font-sans\">\n      <header className=\"flex items-center gap-6 border-b px-6 py-3\">\n        <span className=\"font-bold text-lg\">RevoShop</span>\n        <nav className=\"flex gap-4 text-sm\">\n          {NAV_LINKS.map((link) => (\n            <Link key={link.href} href={link.href} onNavigate={setCurrentPath}>\n              {link.label}\n            </Link>\n          ))}\n        </nav>\n      </header>\n      <main className=\"p-8\">\n        <p className=\"text-gray-400 text-sm\">Client-side transition — no page reload</p>\n        <h1 className=\"text-2xl font-bold\">You are on: {currentPath}</h1>\n      </main>\n    </div>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "A new nav item = a new object in NAV_LINKS. Copy the shape of the others: { href, label }.",
+        "The nav renders by mapping over NAV_LINKS, once Dashboard is in the array it appears automatically.",
+        "In a real project each item is <Link href=\"/dashboard\">Dashboard</Link> from next/link, no onNavigate needed."
+      ],
+      "expectedOutput": "A top navigation bar with the brand and FIVE links after you add Dashboard:\n\n┌──────────────────────────────────────────────────────────┐\n│ RevoShop  Home  Products  Categories  Orders  Dashboard  │  < NavBar (5 Links)\n├──────────────────────────────────────────────────────────┤\n│ Client-side transition — no page reload                  │\n│ You are on: /                                            │  < changes on click, no reload\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- Brand \"RevoShop\" on the left\n- Five links render: Home, Products, Categories, Orders, Dashboard\n- Clicking a link changes \"You are on: <path>\" instantly — NO white flash / reload"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Active Route Styling with usePathname()",
+    "order": 5,
+    "content": {
+      "instructions": "Now make the nav bar **highlight the current section**. In a real app you'd read the current route with `const pathname = usePathname();` from `next/navigation` and compare it to each link's `href`, that real code is in the snippets.\n\nIn this single-file preview, `currentPath` state *is* our `usePathname()`: it holds the current route, and clicking a link updates it. Your job is to write the `isActive` check and apply the active classes so the link matching the current path is bold/underlined and the rest stay muted.",
+      "guidanceSteps": [
+        "Step 1: Note pathname = currentPath, this stands in for const pathname = usePathname().",
+        "Step 2: Complete isActive(href): return true when href equals pathname (use ===).",
+        "Step 3: In the className, pick the active classes when isActive(link.href) is true, else the muted classes.",
+        "Step 4: Click Run Code, then click around, the current tab should always be the highlighted one.",
+        "Step 5: Notice clicking Products highlights Products; clicking Orders moves the highlight to Orders."
+      ],
+      "starterCode": "import { useState } from 'react';\n\nconst NAV_LINKS = [\n  { href: '/',           label: 'Home' },\n  { href: '/products',   label: 'Products' },\n  { href: '/categories', label: 'Categories' },\n  { href: '/orders',     label: 'Orders' },\n  { href: '/dashboard',  label: 'Dashboard' },\n];\n\nexport default function App() {\n  const [currentPath, setCurrentPath] = useState('/products');\n\n  // In a real app this comes from the hook:  const pathname = usePathname();\n  const pathname = currentPath;\n\n  // TODO Step 2: return true when this link's href is the current path\n  const isActive = (href) => false;\n\n  return (\n    <div className=\"font-sans\">\n      <header className=\"flex items-center gap-6 border-b px-6 py-3\">\n        <span className=\"font-bold text-lg\">RevoShop</span>\n        <nav className=\"flex gap-4 text-sm\">\n          {NAV_LINKS.map((link) => (\n            <a\n              key={link.href}\n              href={link.href}\n              onClick={(e) => { e.preventDefault(); setCurrentPath(link.href); }}\n              className={isActive(link.href)\n                /* TODO Step 3: active classes (highlighted) */\n                ? 'cursor-pointer'\n                /* inactive classes (muted) */\n                : 'text-gray-500 hover:text-black cursor-pointer'}\n            >\n              {link.label}\n            </a>\n          ))}\n        </nav>\n      </header>\n      <main className=\"p-8\">\n        <h1 className=\"text-2xl font-bold\">{pathname}</h1>\n        <p className=\"text-gray-500\">Current section is highlighted in the nav above</p>\n      </main>\n    </div>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "isActive can be a one-liner: const isActive = (href) => href === pathname;",
+        "Active classes example: \"font-semibold text-black underline underline-offset-4 cursor-pointer\".",
+        "usePathname() returns only the path, not the query string, on /products?search=x it is still \"/products\".",
+        "Want Products active on /products/42 too? Use pathname.startsWith(link.href) instead of ===."
+      ],
+      "expectedOutput": "The nav bar with the current route highlighted (starts on /products):\n\n┌──────────────────────────────────────────────────────────┐\n│ RevoShop  Home  [Products]  Categories  Orders  Dashboard│  < Products active (bold/underline)\n├──────────────────────────────────────────────────────────┤\n│ /products                                                │\n│ Current section is highlighted in the nav above          │\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- isActive returns true only for the link matching the current path\n- The active link is visually distinct (bold + underline + dark text)\n- Inactive links are muted gray\n- Clicking a different link moves the highlight to that link"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: SearchBar with router.push() & useSearchParams()",
+    "order": 6,
+    "content": {
+      "instructions": "Sometimes you navigate **from code**, not from a click, e.g. after a search or a form submit. That's `useRouter()`: `const router = useRouter();` then `router.push('/products?search=laptop')`.\n\nWe'll build a **SearchBar**: type a query, press **Enter**, and it navigates to `/products?search=<query>`. The products page then reads that `?search=` value with `useSearchParams()` and shows a **\"Filtering by\"** label plus the matching products. The real Next.js hooks are in the snippets; here we simulate the URL with a `url` state so the push + read cycle renders live.",
+      "guidanceSteps": [
+        "Step 1: Read onKeyDown, pressing Enter calls navigate(`/products?search=${query}`). This stands in for router.push(...).",
+        "Step 2: Complete the push target so it includes the typed query in the ?search= parameter (TODO).",
+        "Step 3: searchParam stands in for useSearchParams().get(\"search\"), it is parsed from the simulated url.",
+        "Step 4: Show the \"Filtering by\" label only when there IS a search value (TODO).",
+        "Step 5: Click Run Code, type \"laptop\", press Enter, the URL, the filter label, and the filtered list all update."
+      ],
+      "starterCode": "import { useState } from 'react';\n\nconst PRODUCTS = [\n  { id: 1, name: 'Laptop Stand', price: 'Rp 250.000', inStock: true },\n  { id: 2, name: 'Wireless Mouse', price: 'Rp 150.000', inStock: true },\n  { id: 3, name: 'USB-C Hub', price: 'Rp 320.000', inStock: false },\n];\n\nexport default function App() {\n  // Simulated browser URL. router.push(x) sets it; useSearchParams reads from it.\n  const [url, setUrl] = useState('/products');\n  const [query, setQuery] = useState('');\n\n  // Stands in for: const router = useRouter(); router.push(target);\n  const navigate = (target) => setUrl(target);\n\n  // Stands in for: const params = useSearchParams(); params.get('search');\n  const searchParam = url.includes('?search=')\n    ? decodeURIComponent(url.split('?search=')[1])\n    : '';\n\n  const visible = searchParam\n    ? PRODUCTS.filter((p) => p.name.toLowerCase().includes(searchParam.toLowerCase()))\n    : PRODUCTS;\n\n  const onKeyDown = (e) => {\n    if (e.key === 'Enter') {\n      // TODO Step 2: push to /products?search=<query>\n      navigate('/products');\n    }\n  };\n\n  return (\n    <div className=\"font-sans p-6\">\n      <p className=\"text-gray-400 font-mono text-xs mb-3\">localhost:3000{url}</p>\n      <input\n        value={query}\n        onChange={(e) => setQuery(e.target.value)}\n        onKeyDown={onKeyDown}\n        placeholder=\"Search products...\"\n        className=\"w-full border rounded-lg px-3 py-2 mb-3\"\n      />\n      {/* TODO Step 4: when searchParam is set, show a \"Filtering by\" label */}\n      <div className=\"grid gap-3\">\n        {visible.map((p) => (\n          <div key={p.id} className=\"border rounded-lg p-4\">\n            <h2 className=\"font-semibold\">{p.name}</h2>\n            <p className=\"text-gray-600 text-sm\">{p.price}</p>\n            <span className={p.inStock\n              ? 'text-xs text-green-700 bg-green-100 rounded px-2 py-0.5'\n              : 'text-xs text-red-700 bg-red-100 rounded px-2 py-0.5'}>\n              {p.inStock ? 'In stock' : 'Out of stock'}\n            </span>\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Use a template literal for the push target: navigate(`/products?search=${query}`).",
+        "In a real app: const router = useRouter(); router.push(`/products?search=${query}`).",
+        "Show the label conditionally: {searchParam && <span>Filtering by: \"{searchParam}\"</span>}.",
+        "useSearchParams().get(\"search\") returns null when ?search= is absent, guard before using it.",
+        "router.push adds a history entry (Back works); router.replace swaps it (no extra Back step)."
+      ],
+      "expectedOutput": "After typing \"laptop\" and pressing Enter, the URL gains ?search=laptop, the filter label appears, and the list narrows to one product:\n\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000/products?search=laptop                    │\n├──────────────────────────────────────────────────────────┤\n│ [ laptop                                          ]      │  < SearchBar\n│ Filtering by: \"laptop\"                                   │  < label from useSearchParams()\n│ ┌──────────────────────────────────────────────────────┐ │\n│ │ Laptop Stand                                         │ │\n│ │ Rp 250.000        In stock                           │ │  < filtered ProductCard\n│ └──────────────────────────────────────────────────────┘ │\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- Pressing Enter pushes to /products?search=<query> (URL line updates)\n- \"Filtering by: <query>\" label shows only when a search value is present\n- The product list filters to names matching the query (laptop -> Laptop Stand)\n- Clearing the search shows all products again"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Link & Active Styling",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Link & Active Styling",
+      "description": "Check your understanding of <Link> vs <a>, client-side navigation, and usePathname()-driven active styling.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "What happens when the user clicks this link?",
+          "codeSnippet": {
+            "code": "import Link from 'next/link';\n\n<Link href=\"/products\">Products</Link>",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "A full page reload to /products",
+            "An instant client-side transition with no reload",
+            "Nothing. Link is not a real element",
+            "It opens /products in a new tab"
+          ],
+          "correctAnswer": 1,
+          "explanation": "<Link> intercepts the click and does a client-side transition, no full reload, layouts stay mounted, state is preserved.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This nav causes a white flash and wipes React state on every click. Why?",
+          "codeSnippet": {
+            "code": "export default function NavBar() {\n  return (\n    <nav>\n      <a href=\"/products\">Products</a>\n      <a href=\"/orders\">Orders</a>\n    </nav>\n  );\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "It is missing a key prop",
+            "Plain <a> triggers a full page reload; use <Link> for internal routes",
+            "The nav needs a useState hook",
+            "href must be an absolute URL"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A plain <a> does native navigation = full reload. For internal routes use next/link <Link> to get a client-side transition.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which hook reads the current route so you can highlight the active link?",
+          "codeSnippet": {
+            "code": "'use client';\nimport { ______ } from 'next/navigation';\n\nconst pathname = ______();\n// \"/products\" when the user is on the products page",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the hook"
+          },
+          "options": [
+            "useRouter",
+            "useSearchParams",
+            "usePathname",
+            "useState"
+          ],
+          "correctAnswer": 2,
+          "explanation": "usePathname() returns the current path string. useRouter is for navigating; useSearchParams reads the query string.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "The user is on /products?search=laptop. What does pathname log?",
+          "codeSnippet": {
+            "code": "'use client';\nimport { usePathname } from 'next/navigation';\n\nconst pathname = usePathname();\nconsole.log(pathname);",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "/products?search=laptop",
+            "/products",
+            "laptop",
+            "search=laptop"
+          ],
+          "correctAnswer": 1,
+          "explanation": "usePathname() returns only the path (\"/products\") never the query string. Reading ?search= needs useSearchParams().",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "On /products/42, is the Products tab highlighted with this check?",
+          "codeSnippet": {
+            "code": "const pathname = usePathname();  // \"/products/42\"\nconst isActive = (href) => pathname === href;\n\nisActive('/products');",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Yes, startsWith is used",
+            "No, \"/products/42\" !== \"/products\", so it returns false",
+            "Yes, === ignores the trailing segment",
+            "It throws an error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "With ===, only an exact match counts. \"/products/42\" !== \"/products\". Use pathname.startsWith(\"/products\") to also match detail pages.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "A file uses usePathname() but crashes with a hooks error. What line is missing at the top?",
+          "codeSnippet": {
+            "code": "______\nimport { usePathname } from 'next/navigation';\n\nexport default function NavBar() {\n  const pathname = usePathname();\n  return <nav>{pathname}</nav>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the missing directive"
+          },
+          "options": [
+            "'use server';",
+            "'use client';",
+            "'use strict';",
+            "import 'react';"
+          ],
+          "correctAnswer": 1,
+          "explanation": "usePathname (and other next/navigation hooks) only run in Client Components. The file must start with the 'use client'; directive.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "useRouter(): Navigating From Code",
+    "order": 8,
+    "content": {
+      "text": "`<Link>` handles navigation the user **clicks**. But often you must navigate **after something happens**, a search submitted, a login succeeded, a form saved. There is no link to click; your code decides to move. That is `useRouter()`.\n\n## Getting the router\n\n```\n'use client';\nimport { useRouter } from 'next/navigation';\n\nconst router = useRouter();\n```\n\n**Careful:** In the App Router, `useRouter` is imported from `next/navigation` (**not** the old `next/router`). It is a Client Component hook, so the file needs `'use client';`.\n\n{{snippet:0}}\n\n## The two methods you'll use most\n\n| Method | What it does | When to use |\n| ------ | ------------ | ----------- |\n| `router.push('/path')` | Navigate **and add** a history entry | Normal navigation — Back button returns to the previous page |\n| `router.replace('/path')` | Navigate **and replace** the current entry | After login/redirects — you don't want Back to return to the form |\n\n```\nrouter.push('/products?search=laptop');     // adds to history → Back works\nrouter.replace('/dashboard');                // replaces → Back skips this step\n```\n\n{{snippet:1}}\n\n## The SearchBar pattern\n\nThe classic use: a search input that navigates on **Enter**. You build the URL with the query and push it. The destination page then reads the query from the URL, it does **not** receive it as a prop.\n\n**Always encode user input** into a query string. A search for `a b` or `r&d` would break the URL; `encodeURIComponent(query)` makes it safe. (`URLSearchParams` does this for you, see the next step.)",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { useState } from 'react';\nimport { useRouter } from 'next/navigation';\n\nexport default function SearchBar() {\n  const router = useRouter();\n  const [query, setQuery] = useState('');\n\n  const onKeyDown = (e) => {\n    if (e.key === 'Enter') {\n      // navigate from code to /products?search=<query>\n      router.push(`/products?search=${encodeURIComponent(query)}`);\n    }\n  };\n\n  return (\n    <input\n      value={query}\n      onChange={(e) => setQuery(e.target.value)}\n      onKeyDown={onKeyDown}\n      placeholder=\"Search products...\"\n    />\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "SearchBar, router.push on Enter"
+        },
+        {
+          "code": "// push vs replace\nrouter.push('/products');     // history: [..., /products] Back returns here\nrouter.replace('/products');  // history: [..., /products] previous entry overwritten\n\n// After a successful login you usually REPLACE the /login page,\n// so the Back button does not send the user back to the form:\nrouter.replace('/dashboard');",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "push adds history, replace overwrites it"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "useSearchParams(): Reading the Query String",
+    "order": 9,
+    "content": {
+      "text": "`router.push('/products?search=laptop')` got the value **into** the URL. Now the products page must read it **back out**. The hook for that is `useSearchParams()`.\n\n## Reading a parameter\n\n`useSearchParams()` returns a read-only object that works like the browser's `URLSearchParams`. Call `.get('key')` to pull a value:\n\n```\nconst params = useSearchParams();\nconst search = params.get('search');\n// on /products?search=laptop   ->  search === \"laptop\"\n// on /products                 ->  search === null   (key absent)\n```\n\n**`.get()` returns `null` when the parameter is missing.** Always guard before using it: show the \"Filtering by\" label and filter the list **only when** `search` is truthy; otherwise show all products.\n\n{{snippet:0}}\n\n## The full round-trip\n\nThis is the pattern the whole second half of the lecture builds toward:\n\n```\nSearchBar  --router.push('/products?search=laptop')-->  URL changes\nURL  --useSearchParams().get('search')-->  ProductsPage reads \"laptop\"\nProductsPage  -->  shows \"Filtering by: laptop\" + filtered products\n```\n\n{{snippet:1}}\n\nThe URL is the **single source of truth** for the search. That's why this is better than passing props: the user can **bookmark** or **share** `/products?search=laptop` and get the same filtered view, and the Back button naturally returns to the previous search.\n\n Like the other navigation hooks, `useSearchParams` is a Client Component hook, the file needs `'use client';`.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { useSearchParams } from 'next/navigation';\n\nconst ALL = [\n  { id: 1, name: 'Laptop Stand', price: 'Rp 250.000' },\n  { id: 2, name: 'Wireless Mouse', price: 'Rp 150.000' },\n];\n\nexport default function ProductsPage() {\n  const params = useSearchParams();\n  const search = params.get('search'); // string | null\n\n  const visible = search\n    ? ALL.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))\n    : ALL;\n\n  return (\n    <main>\n      <h1>Products</h1>\n      {search && <p>Filtering by: \"{search}\"</p>}\n      {visible.map((p) => <div key={p.id}>{p.name} — {p.price}</div>)}\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Read ?search= and filter the list"
+        },
+        {
+          "code": "// Building the query safely with URLSearchParams (handles encoding for you)\nconst params = new URLSearchParams({ search: 'r&d laptop' });\nrouter.push(`/products?${params.toString()}`);\n// -> /products?search=r%26d+laptop   (the & and space are encoded, URL stays valid)",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "URLSearchParams encodes user input"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The RevoShop Products Page with Search",
+    "order": 10,
+    "content": {
+      "text": "Here is the complete navigation system for RevoShop, combining everything: a `<Link>` nav bar with active styling, a `SearchBar` that pushes the query into the URL, and a products page that reads it back with `useSearchParams()`. This is the target your hands-on reproduces.\n\n## How it renders at `/products?search=laptop`\n\n```text\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000/products?search=laptop                    │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop  Home  [Products]  Categories  Orders  Dashboard│  < NavBar (Products active)\n├──────────────────────────────────────────────────────────┤\n│ [ Search products...                              ]      │  < SearchBar (router.push)\n│ Filtering by: \"laptop\"                                   │  < label (useSearchParams)\n│ ┌──────────────────────────────────────────────────────┐ │\n│ │ Laptop Stand                                         │ │\n│ │ Rp 250.000                                           │ │  < ProductCard (filtered)\n│ │ In stock                                             │ │\n│ └──────────────────────────────────────────────────────┘ │\n└──────────────────────────────────────────────────────────┘\n```\n\nThe **NavBar** uses `usePathname()` to highlight Products. The **SearchBar** calls `router.push('/products?search=laptop')` on Enter. The **ProductsPage** reads `?search=` with `useSearchParams()`, shows the filter label, and renders only the matching cards. With no `?search=`, the page shows \"Showing all products\" and the full list.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport Link from 'next/link';\nimport { usePathname } from 'next/navigation';\n\nconst NAV = [\n  { href: '/', label: 'Home' },\n  { href: '/products', label: 'Products' },\n  { href: '/categories', label: 'Categories' },\n  { href: '/orders', label: 'Orders' },\n  { href: '/dashboard', label: 'Dashboard' },\n];\n\nexport default function NavBar() {\n  const pathname = usePathname();\n  return (\n    <header className=\"flex items-center gap-6 border-b px-6 py-3\">\n      <span className=\"font-bold text-lg\">RevoShop</span>\n      <nav className=\"flex gap-4 text-sm\">\n        {NAV.map(({ href, label }) => (\n          <Link\n            key={href}\n            href={href}\n            className={pathname === href\n              ? 'font-semibold text-black underline underline-offset-4'\n              : 'text-gray-500 hover:text-black'}\n          >\n            {label}\n          </Link>\n        ))}\n      </nav>\n    </header>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "NavBar. Link + usePathname active styling"
+        },
+        {
+          "code": "'use client';\nimport { useState } from 'react';\nimport { useRouter, useSearchParams } from 'next/navigation';\n\nexport default function ProductsPage({ products }) {\n  const router = useRouter();\n  const search = useSearchParams().get('search'); // string | null\n  const [query, setQuery] = useState(search ?? '');\n\n  const visible = search\n    ? products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))\n    : products;\n\n  return (\n    <main className=\"p-6\">\n      <input\n        value={query}\n        onChange={(e) => setQuery(e.target.value)}\n        onKeyDown={(e) => {\n          if (e.key === 'Enter')\n            router.push(`/products?search=${encodeURIComponent(query)}`);\n        }}\n        placeholder=\"Search products...\"\n        className=\"w-full border rounded-lg px-3 py-2\"\n      />\n      {search\n        ? <p className=\"my-2 text-indigo-600\">Filtering by: \"{search}\"</p>\n        : <p className=\"my-2 text-gray-500\">Showing all products</p>}\n      <div className=\"grid gap-3\">\n        {visible.map((p) => (\n          <div key={p.id} className=\"border rounded-lg p-4\">\n            <h2 className=\"font-semibold\">{p.name}</h2>\n            <p className=\"text-gray-600 text-sm\">{p.price}</p>\n          </div>\n        ))}\n      </div>\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "ProductsPage, router.push + useSearchParams"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Navigation Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Navigation Mastery",
+      "description": "Test your mastery of <Link>, usePathname(), useRouter() (push/replace), and useSearchParams().",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "multiple-choice-code",
+          "question": "Complete the SearchBar so Enter navigates to /products with the typed query.",
+          "codeSnippet": {
+            "code": "'use client';\nimport { useRouter } from 'next/navigation';\n\nconst router = useRouter();\n\nconst onKeyDown = (e) => {\n  if (e.key === 'Enter') {\n    router.____(`/products?search=${query}`);\n  }\n};",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the method"
+          },
+          "options": [
+            "get",
+            "push",
+            "navigate",
+            "go"
+          ],
+          "correctAnswer": 1,
+          "explanation": "router.push(url) navigates to the URL and adds a history entry. There is no router.navigate / router.go in next/navigation.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "The user is on /products?search=mouse. What does this render?",
+          "codeSnippet": {
+            "code": "'use client';\nimport { useSearchParams } from 'next/navigation';\n\nconst search = useSearchParams().get('search');\nreturn <p>Filtering by: {search}</p>;",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Filtering by: search",
+            "Filtering by: mouse",
+            "Filtering by: null",
+            "Filtering by: /products"
+          ],
+          "correctAnswer": 1,
+          "explanation": ".get('search') reads the value of the search parameter from the URL, which is \"mouse\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "After a successful login you do NOT want Back to return to the /login form. Which call fits?",
+          "codeSnippet": {
+            "code": "// inside the login success handler:\nrouter.____('/dashboard');",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "router.push('/dashboard')",
+            "router.replace('/dashboard')",
+            "router.back()",
+            "router.refresh()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "replace() overwrites the current history entry, so the Back button skips the login page. push() would leave /login in history.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "This page crashes when there is no ?search= in the URL. What is the bug?",
+          "codeSnippet": {
+            "code": "'use client';\nimport { useSearchParams } from 'next/navigation';\n\nconst search = useSearchParams().get('search'); // null when absent\nconst visible = products.filter(\n  (p) => p.name.includes(search.toLowerCase())\n);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "useSearchParams must be called with a key",
+            "search is null when ?search= is absent, calling .toLowerCase() on null throws; guard with if (search)",
+            "filter cannot be used on products",
+            "It must use router.push first"
+          ],
+          "correctAnswer": 1,
+          "explanation": ".get() returns null when the param is missing. Calling null.toLowerCase() throws. Guard: const visible = search ? products.filter(...) : products.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "Why is putting the search in the URL (?search=) better than storing it only in useState?",
+          "codeSnippet": {
+            "code": "// Option A: router.push('/products?search=laptop')  -> in the URL\n// Option B: const [search, setSearch] = useState('laptop') -> in memory only",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "There is no difference",
+            "The URL version is bookmarkable/shareable and survives Back/refresh; state-only is lost on reload",
+            "useState is not allowed in Next.js",
+            "The URL version is slower but prettier"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A URL query parameter is shareable, bookmarkable, and restored on refresh or Back. State-only search is lost the moment the page reloads.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which import is correct for useRouter in the App Router?",
+          "codeSnippet": {
+            "code": "'use client';\n// App Router (app/ directory):\nimport { useRouter } from '______';",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the module"
+          },
+          "options": [
+            "next/router",
+            "next/navigation",
+            "react-router-dom",
+            "next/link"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In the App Router, useRouter, usePathname, and useSearchParams all come from 'next/navigation'. 'next/router' is the old Pages Router API.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build the RevoShop Navigation + Search",
+    "order": 12,
+    "content": {
+      "instructions": "Build the complete RevoShop products screen with navigation and search. It has three parts working together:\n\n1. A **NavBar** with a link to all five routes (Home, Products, Categories, Orders, Dashboard) where the **current route is highlighted** (Products is active here).\n2. A **SearchBar** input: typing a query and pressing **Enter** navigates to `/products?search=<query>`.\n3. The **products area** reads `?search=` and shows either \"Showing all products\" (no search) or a **\"Filtering by: <query>\"** label plus only the matching product cards.\n\nBecause Sandpack runs a single file, simulate the URL with a `url` state: clicking a nav link or pressing Enter updates `url` (standing in for `<Link>` / `router.push`), and you derive the active route and the search value by parsing `url` (standing in for `usePathname` / `useSearchParams`). The real Next.js hooks are shown in the Step 10 snippets, mirror that structure. Match the two states in the target wireframe: the plain `/products` view and the `/products?search=laptop` filtered view.",
+      "guidanceSteps": [
+        "A NavBar with all five links: Home, Products, Categories, Orders, Dashboard (brand \"RevoShop\" on the left)",
+        "The link matching the current route is visually highlighted (active styling); the rest are muted",
+        "A SearchBar input that, on Enter, navigates to /products?search=<query> (update the simulated url)",
+        "Derive the search value from the url (stands in for useSearchParams().get(\"search\"))",
+        "When there is no search: show \"Showing all products\" and the full product list",
+        "When there is a search: show a \"Filtering by: <query>\" label and only the matching product cards",
+        "Each product card shows the name, price (e.g. \"Rp 250.000\"), and an \"In stock\" / \"Out of stock\" badge",
+        "Use Tailwind classes so the screen visually resembles the target wireframe"
+      ],
+      "starterCode": "import { useState } from 'react';\n\nconst NAV_LINKS = [\n  { href: '/',           label: 'Home' },\n  { href: '/products',   label: 'Products' },\n  { href: '/categories', label: 'Categories' },\n  { href: '/orders',     label: 'Orders' },\n  { href: '/dashboard',  label: 'Dashboard' },\n];\n\nconst PRODUCTS = [\n  { id: 1, name: 'Laptop Stand',   price: 'Rp 250.000', inStock: true },\n  { id: 2, name: 'Wireless Mouse', price: 'Rp 150.000', inStock: true },\n  { id: 3, name: 'USB-C Hub',      price: 'Rp 320.000', inStock: false },\n];\n\nexport default function App() {\n  // Simulated browser URL: nav links + the SearchBar both update this.\n  const [url, setUrl] = useState('/products');\n  const [query, setQuery] = useState('');\n\n  // Stands in for usePathname(): the path part of the url, without the query string.\n  const pathname = url.split('?')[0];\n\n  // Stands in for useSearchParams().get('search').\n  const search = url.includes('?search=')\n    ? decodeURIComponent(url.split('?search=')[1])\n    : '';\n\n  // TODO 1: const isActive = (href) => ... compare href to pathname\n\n  // TODO 2: const visible = search ? PRODUCTS.filter(...) : PRODUCTS\n\n  const onKeyDown = (e) => {\n    if (e.key === 'Enter') {\n      // TODO 3: navigate to /products?search=<query>  (setUrl(...))\n    }\n  };\n\n  return (\n    <div className=\"font-sans\">\n      {/* TODO 4: NavBar — brand \"RevoShop\" + the five NAV_LINKS,\n                  active link highlighted via isActive(link.href).\n                  Clicking a link should setUrl(link.href). */}\n\n      <main className=\"p-6\">\n        <input\n          value={query}\n          onChange={(e) => setQuery(e.target.value)}\n          onKeyDown={onKeyDown}\n          placeholder=\"Search products...\"\n          className=\"w-full border rounded-lg px-3 py-2 mb-3\"\n        />\n\n        {/* TODO 5: if search -> \"Filtering by: <search>\", else -> \"Showing all products\" */}\n\n        {/* TODO 6: render a card for each product in \"visible\":\n                    name, price, and an In stock / Out of stock badge */}\n      </main>\n    </div>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "isActive: const isActive = (href) => href === pathname;",
+        "Active link classes: \"font-semibold text-black underline underline-offset-4\"; inactive: \"text-gray-500\".",
+        "On Enter: setUrl(`/products?search=${encodeURIComponent(query)}`).",
+        "Filter: const visible = search ? PRODUCTS.filter((p) => p.name.toLowerCase().includes(search.toLowerCase())) : PRODUCTS;",
+        "Label: {search ? <p>Filtering by: \"{search}\"</p> : <p>Showing all products</p>}.",
+        "Badge: green \"In stock\" when p.inStock, red \"Out of stock\" otherwise."
+      ],
+      "expectedOutput": "Two states of the RevoShop products page.\n\nState 1 — /products (no search): nav with Products active, \"Showing all products\", full list.\nState 2 — /products?search=laptop (after typing \"laptop\" + Enter): filter label + one card.\n\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000/products?search=laptop                    │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop  Home  [Products]  Categories  Orders  Dashboard│  < NavBar (Products active)\n├──────────────────────────────────────────────────────────┤\n│ [ laptop                                          ]      │  < SearchBar (router.push)\n│ Filtering by: \"laptop\"                                   │  < label (useSearchParams)\n│ ┌──────────────────────────────────────────────────────┐ │\n│ │ Laptop Stand                                         │ │\n│ │ Rp 250.000                                           │ │  < ProductCard (filtered)\n│ │ In stock                                             │ │\n│ └──────────────────────────────────────────────────────┘ │\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- NavBar shows all five links; the current route (Products) is highlighted\n- Pressing Enter in the SearchBar navigates to /products?search=<query>\n- No search -> \"Showing all products\" + all 3 cards\n- With search -> \"Filtering by: <query>\" + only matching cards (laptop -> Laptop Stand)\n- Each card shows name, price (Rp ...), and an In stock / Out of stock badge"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You turned a set of separate routes into a navigable app: <Link> for instant client-side transitions, usePathname() to highlight where the user is, useRouter() to navigate from code, and useSearchParams() to read the query string. The SearchBar round-trip (push a value into the URL, read it back on the page) is the same pattern you will use for filters, pagination, and tabs throughout the rest of the course.",
+      "reviewQuestions": [
+        "Why does a plain <a href> reload the whole page while <Link> does not?",
+        "Which module do you import Link, usePathname, useRouter, and useSearchParams from in the App Router?",
+        "What does usePathname() return on /products?search=laptop?",
+        "How do you decide whether a nav link is the active one?",
+        "When would you use router.replace() instead of router.push()?",
+        "How does a value get from the SearchBar into the URL and back onto the products page?",
+        "What does useSearchParams().get(\"search\") return when ?search= is absent, and why must you guard for it?",
+        "Why is keeping the search in the URL better than keeping it only in useState?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a \"Cart\" link to the nav bar and confirm it highlights on /cart.",
+        "**Exercise 2:** Make the Products tab stay active on /products/[id] using pathname.startsWith.",
+        "**Exercise 3:** Add a \"Clear\" button next to the SearchBar that pushes back to /products (no query).",
+        "**Exercise 4:** Add a second query param ?sort=price and read both with useSearchParams.",
+        "**Exercise 5:** Change the SearchBar to navigate with router.replace and observe the Back-button difference."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Pre-fill the SearchBar input from the URL on load so /products?search=laptop shows \"laptop\" already typed.",
+        "**Challenge 2:** Build a NavBar component that takes its links as a prop and works for any app, not just RevoShop.",
+        "**Challenge 3:** Combine search + a category filter so /products?search=laptop&category=accessories filters by both."
+      ],
+      "explorationQuestions": [
+        "How does prefetching links (Next.js does this for <Link> in the viewport) make navigation feel instant?",
+        "When is putting state in the URL the wrong choice (e.g. sensitive data, very large values)?",
+        "How would you keep the SearchBar input and the URL in sync as the user navigates Back and Forward?"
+      ],
+      "keyPoints": [
+        "**<Link> over <a>:** use <Link> from next/link for internal routes, instant client-side transition, no reload, state preserved; <a> only for external links.",
+        "**Full reload vs transition:** a plain <a> throws the app away and re-downloads; <Link> swaps only the page and keeps layouts mounted.",
+        "**usePathname():** returns the current path string (no query), compare it to each link href for active styling.",
+        "**Active styling:** isActive(href) => pathname === href; use startsWith to also match nested detail routes.",
+        "**Client Component hooks:** usePathname, useRouter, and useSearchParams need the \"use client\"; directive at the top of the file.",
+        "**useRouter():** router.push(url) navigates from code and adds history; router.replace(url) overwrites the current entry.",
+        "**push vs replace:** push for normal navigation (Back works); replace after login/redirects (Back skips the form).",
+        "**SearchBar pattern:** on Enter, router.push(`/products?search=${encodeURIComponent(query)}`), encode user input.",
+        "**useSearchParams():** .get(\"search\") reads a query value; it returns null when the key is absent, always guard.",
+        "**URL as source of truth:** a search in the URL is bookmarkable, shareable, and survives refresh and Back, better than useState alone.",
+        "**App Router imports:** Link from next/link; usePathname/useRouter/useSearchParams from next/navigation (not next/router).",
+        "**Round-trip:** SearchBar pushes the value into the URL; the products page reads it back with useSearchParams and renders the filtered view."
+      ]
+    }
+  }
+]

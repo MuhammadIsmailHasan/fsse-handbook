@@ -1,0 +1,524 @@
+[
+  {
+    "id": "module-2-week-1-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Why Would Anyone Use a Black Screen?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Terminal Basics & Navigation] -> [Part 1B: File Management Hands-on] -> [Part 2A: Power Features & Safety] -> [Part 2B: File Organisation Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------|---------------------------------|\n| 25 min | Part 1A: Terminal Basics & Navigation | Instructor-guided demo |\n| 25 min | Part 1B: File Management Hands-on | Guided coding |\n| 10 min | Break | — |\n| 25 min | Part 2A: Power Features & Safety | Theory + live demos |\n| 25 min | Part 2B: File Organisation Exercise | Independent practice |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\nYou are a developer hired at a new company. On your first day, you need to:\n\n- Deploy a fix to a **remote Linux server** that has no graphical desktop\n- Run a script that processes **10,000 files** at once, clicking each one would take hours\n- Automate a task that runs **every night at midnight**, no one will be there to click\n\n**Discussion (5 min):** Why would anyone use a black screen with text when we have nice graphical interfaces? Think about speed, automation, remote servers, and scripting. What can the terminal do that a GUI cannot?\n\n**Recap from Lecture 2 (VS Code & Markdown):**\n- How do you open a project folder in VS Code from the terminal?\n- What keyboard shortcut opens the integrated terminal panel inside VS Code?\n- Which Markdown syntax creates a fenced code block with syntax highlighting?",
+      "learningObjectives": [
+        "Explain why developers use the terminal over a graphical interface for key tasks",
+        "Navigate the filesystem using pwd, ls, cd, and relative vs. absolute paths",
+        "Create, copy, move, and delete files and folders using CLI commands",
+        "Set up a complete project folder structure from scratch using only the terminal",
+        "Write down a sequence of CLI commands to solve a file organisation problem before executing it"
+      ],
+      "context": "Every backend server in the world runs Linux and has no graphical interface, the only way to control it is through the terminal. Mastering CLI navigation and file management is not optional for a backend developer; it is the bedrock skill that makes everything else. Git, Python environments, database tools, and deployment, possible.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What Is the Terminal? Shell, Prompt & Your First Commands",
+    "order": 2,
+    "content": {
+      "text": "## Terminal vs. Shell vs. CLI\n\nThese three terms are often used interchangeably, but they mean different things:\n\n| Term | What It Is | Example |\n|------|-----------|---------|\n| **Terminal** | The window / application that displays text | Terminal.app, Windows Terminal, VS Code Terminal |\n| **Shell** | The program that interprets your commands | bash, zsh, fish, PowerShell |\n| **CLI** | Command-Line Interface — any text-based interface | The shell running inside the terminal |\n\n> **Analogy:** The terminal is the window frame; the shell is the engine inside it. When you type a command, the terminal shows you what you typed and the shell decides what to do with it.\n\n---\n\n## Reading the Prompt\n\nBefore typing any command, read the prompt, it tells you who you are, where you are, and which machine you are on:\n\n```\nvicky@macbook:~/projects/week-1-lab$\n│      │          │                 └─ Cursor (you type here)\n│      │          └─ Current directory (~ means home folder)\n│      └─ Computer hostname\n└─ Username\n```\n\n| Prompt character | Meaning |\n|:---:|---|\n| `$` | Regular user — normal permissions |\n| `#` | Root / superuser — maximum permissions (**be careful**) |\n\n---\n\n## The Two Commands You Run First in Any Terminal Session\n\n`pwd`, **P**rint **W**orking **D**irectory: shows exactly where you are right now.\n\n`ls`, **L**i**s**t: shows what is inside the current directory.\n\n> **Common mistake:** Typing commands without first checking where you are. Always run `pwd` and `ls` when you open a terminal to orient yourself before doing anything else.\n\n---\n\n## `ls` Flags: Seeing More Detail\n\n| Command | What It Shows |\n|---------|--------------|\n| `ls` | File and folder names only |\n| `ls -l` | Long format — permissions, size, owner, and date |\n| `ls -a` | All files, including hidden ones (names starting with `.`) |\n| `ls -la` | Long format AND hidden files (the most useful combination) |\n\nHidden files (like `.gitignore` and `.env`) are invisible to `ls` without the `-a` flag, many critical configuration files are hidden by default.",
+      "codeSnippets": [
+        {
+          "code": "# Check where you are\npwd\n# Output: /Users/vicky/projects/week-1-lab\n\n# List files (basic)\nls\n# Output: README.md  src  docs  tests\n\n# List files with details and hidden files\nls -la\n# Output:\n# total 16\n# drwxr-xr-x  5 vicky staff  160 May 29 09:00 .\n# drwxr-xr-x 12 vicky staff  384 May 29 08:55 ..\n# -rw-r--r--  1 vicky staff  512 May 29 09:00 .gitignore\n# -rw-r--r--  1 vicky staff 1024 May 29 09:00 README.md\n# drwxr-xr-x  2 vicky staff   64 May 29 09:00 docs\n# drwxr-xr-x  2 vicky staff   64 May 29 09:00 src\n# drwxr-xr-x  2 vicky staff   64 May 29 09:00 tests",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "pwd and ls, your orientation commands"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Navigating the Filesystem: cd, Paths & mkdir",
+    "order": 3,
+    "content": {
+      "text": "## Absolute vs. Relative Paths\n\nEvery file and folder has an **address** in the filesystem. There are two ways to write that address:\n\n| Path Type | Starts With | Example | When to Use |\n|-----------|------------|---------|-------------|\n| **Absolute** | `/` (root) | `/Users/vicky/projects/app` | When you need to be unambiguous about location |\n| **Relative** | Current directory | `./src` or `../docs` | When navigating relative to where you already are |\n\n**Special path shortcuts:**\n\n| Symbol | Meaning |\n|:------:|---------|\n| `~` | Your home directory (`/Users/your-username`) |\n| `.` | The current directory |\n| `..` | The parent directory (one level up) |\n| `/` | The root of the entire filesystem |\n\n---\n\n## `cd`: Change Directory\n\n`cd` moves you from one directory to another. It is the most-used navigation command.\n\n| Command | What It Does |\n|---------|-------------|\n| `cd projects` | Enter the `projects` folder (relative) |\n| `cd ~/projects` | Go to `projects` in your home folder (absolute) |\n| `cd ..` | Go up one level to the parent folder |\n| `cd ../..` | Go up two levels |\n| `cd -` | Go back to the previous directory (like browser back) |\n| `cd ~` | Go directly to your home folder from anywhere |\n\n> **Tab completion:** Start typing a folder name and press **Tab**, the shell auto-completes the name. Press Tab twice to see all matches if there are multiple options. This is one of the most important productivity habits to build.\n\n---\n\n## `mkdir`: Make Directory\n\n`mkdir` creates one or more new folders.\n\n| Command | What It Does |\n|---------|-------------|\n| `mkdir src` | Create a single folder named `src` |\n| `mkdir src docs tests` | Create three folders at once |\n| `mkdir -p src/utils/helpers` | Create nested folders in one command (no error if they already exist) |\n\n> **Common mistake:** Forgetting the `-p` flag when creating nested directories. Without it, `mkdir src/utils/helpers` fails if `src` does not already exist.\n\n---\n\n## `touch`: Create an Empty File\n\n`touch filename` creates an empty file if it does not exist, or updates the modification timestamp if it does.\n\n```bash\ntouch README.md           # create a single file\ntouch .gitignore .env     # create multiple files at once\ntouch src/app.py          # create a file inside an existing folder\n```",
+      "codeSnippets": [
+        {
+          "code": "# Starting from the home directory\ncd ~\npwd\n# /Users/vicky\n\n# Move into a project folder using relative path\ncd projects/week-1-lab\npwd\n# /Users/vicky/projects/week-1-lab\n\n# Go up one level\ncd ..\npwd\n# /Users/vicky/projects\n\n# Go back to where you just were\ncd -\npwd\n# /Users/vicky/projects/week-1-lab\n\n# Create a project structure in one sequence\nmkdir -p backend/src backend/tests backend/docs\ntouch backend/README.md backend/.gitignore backend/src/app.py\n\n# Confirm the structure was created\nls -la backend/\n# drwxr-xr-x  vicky  docs\n# drwxr-xr-x  vicky  src\n# drwxr-xr-x  vicky  tests\n# -rw-r--r--  vicky  .gitignore\n# -rw-r--r--  vicky  README.md",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "cd, mkdir, and touch, navigation and creation in sequence"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Managing Files: cp, mv & rm",
+    "order": 4,
+    "content": {
+      "text": "## Copying Files and Folders: `cp`\n\n`cp source destination` copies a file from one location to another. The original is preserved.\n\n| Command | What It Does |\n|---------|-------------|\n| `cp file.txt backup.txt` | Copy a file and give the copy a new name |\n| `cp file.txt docs/` | Copy a file into the `docs` folder |\n| `cp -r src/ src-backup/` | Copy an entire folder (the `-r` flag means recursive) |\n\n> **Watch out:** If the destination file already exists, `cp` silently overwrites it. Double-check the destination with `ls` before copying.\n\n---\n\n## Moving and Renaming: `mv`\n\n`mv source destination` moves a file or folder. When source and destination are in the same folder, it renames without moving.\n\n| Command | What It Does |\n|---------|-------------|\n| `mv old-name.txt new-name.txt` | Rename a file |\n| `mv report.txt docs/` | Move a file into `docs/` |\n| `mv notes/ archive/notes/` | Move a folder into another folder |\n| `mv *.py src/` | Move all `.py` files into `src/` at once |\n\n> **`mv` is also how you rename:** there is no dedicated rename command, `mv` does double duty. Moving a file to the same directory with a different name IS renaming.\n\n---\n\n## Deleting Files and Folders: `rm`\n\n`rm filename` permanently deletes a file. There is no Recycle Bin or Undo. Deleted files are gone.\n\n| Command | What It Does |\n|---------|-------------|\n| `rm file.txt` | Delete a single file |\n| `rm file1.txt file2.txt` | Delete multiple files at once |\n| `rm -r folder/` | Delete an entire folder and its contents |\n| `rm -i file.txt` | Interactive mode — prompts you to confirm before deleting |\n\n> **DANGER (`rm -rf`:** The `-f` flag means \"force\") it deletes without asking and suppresses all error messages. Combined with `-r`, this can delete your entire project or, if you are in the wrong directory, your entire home folder. **Always double-check your path with `pwd` and `ls` before running `rm -r`.**\n\n---\n\n## Safe Deletion Habit\n\nBefore deleting a folder, always run these two checks:\n\n```bash\npwd                  # confirm you are in the right place\nls folder-to-delete  # confirm it only contains what you expect to delete\nrm -r folder-to-delete\n```",
+      "codeSnippets": [
+        {
+          "code": "# Scenario: reorganise a flat project folder\nls\n# app.py  config.txt  notes.txt  test_app.py  utils.py  README.md\n\n# Create destination folders\nmkdir src tests docs\n\n# Move Python source files into src/\nmv app.py utils.py src/\n\n# Move test files into tests/\nmv test_app.py tests/\n\n# Move documentation into docs/\nmv notes.txt docs/\n\n# Copy README into docs/ as well (keep original in root)\ncp README.md docs/README_backup.md\n\n# Verify the result\nls\n# config.txt  README.md  docs/  src/  tests/\n\nls src/\n# app.py  utils.py\n\nls tests/\n# test_app.py\n\nls docs/\n# notes.txt  README_backup.md",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "cp, mv, reorganising a project folder step by step"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Build a Project Folder Structure From Scratch",
+    "order": 5,
+    "content": {
+      "instructions": "Build a complete developer project folder structure using only terminal commands. You will create nested directories, create files, move them around, and verify every step with `ls`, no mouse or graphical file manager allowed at any point.",
+      "guidanceSteps": [
+        "Step 1: Open your terminal (or VS Code integrated terminal), run `pwd` to confirm your location, and `cd ~` to start from the home directory",
+        "Step 2: Create the top-level project folder and navigate into it: `mkdir cli-project && cd cli-project`",
+        "Step 3: Create the full folder structure in one command: `mkdir -p src tests docs config`",
+        "Step 4: Create starter files in the correct locations: `touch src/app.py src/utils.py tests/test_app.py docs/notes.md README.md .gitignore`",
+        "Step 5: Move `config.md` from root into the `docs/` folder and rename the copy, use the exact mv and cp sequence shown",
+        "Step 6: Run `ls -la` inside each subfolder to verify the structure matches the expected output exactly"
+      ],
+      "starterCode": "# Step 1 — Orient yourself\npwd\ncd ~\n\n# Step 2 — Create project root and enter it\nmkdir cli-project\ncd cli-project\n\n# Step 3 — Create all subdirectories at once\nmkdir -p src tests docs config\n\n# Step 4 — Create files in their correct locations\ntouch src/app.py src/utils.py\ntouch tests/test_app.py\ntouch docs/notes.md\ntouch README.md .gitignore config/settings.txt\n\n# Step 5 — Copy README into docs as a backup\ncp README.md docs/README_backup.md\n\n# Step 6 — Verify the full structure\nls -la\nls src/\nls tests/\nls docs/",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If `mkdir cli-project && cd cli-project` feels unfamiliar, the `&&` chains two commands, the second only runs if the first succeeds",
+        "Run `ls` after every major step, it takes 1 second and confirms you are in the right place before the next command",
+        "If you mistype a folder name, use `mv wrong-name correct-name` to rename it rather than deleting and recreating",
+        "Tab completion is your friend, type the first 2-3 letters of a folder name and press Tab to auto-complete"
+      ],
+      "expectedOutput": "cli-project/\n├── .gitignore\n├── README.md\n├── config/\n│   └── settings.txt\n├── docs/\n│   ├── README_backup.md\n│   └── notes.md\n├── src/\n│   ├── app.py\n│   └── utils.py\n└── tests/\n    └── test_app.py"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Navigation & File Management",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Navigation & File Management",
+      "description": "Test your understanding of terminal navigation, paths, and file management commands from Part 1.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "After running these commands in sequence, what does `pwd` output?",
+          "codeSnippet": {
+            "code": "cd ~\nmkdir projects\ncd projects\ncd ..",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "/Users/vicky/projects",
+            "/Users/vicky",
+            "/Users",
+            "/"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`cd ~` goes to the home directory `/Users/vicky`. `cd projects` enters the new folder. `cd ..` goes back up one level to the parent, `/Users/vicky`.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This command fails with \"No such file or directory\". What is the problem?",
+          "codeSnippet": {
+            "code": "mkdir backend/src/utils",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong, this command is valid",
+            "Missing the -p flag: `backend` and `backend/src` do not exist yet",
+            "`mkdir` cannot create folders with slashes in the name",
+            "The path must be absolute, relative paths are not supported"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without `-p`, `mkdir` can only create a folder if its parent already exists. Since `backend/` and `backend/src/` do not exist yet, the command fails. The fix is `mkdir -p backend/src/utils`.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which command renames `old-name.txt` to `new-name.txt` in the same directory?",
+          "codeSnippet": {
+            "code": "# You are inside ~/projects and want to rename a file.\n# old-name.txt exists here.\n# Which command achieves the rename?\n\n# Option A:\nrename old-name.txt new-name.txt\n\n# Option B:\nmv old-name.txt new-name.txt\n\n# Option C:\ncp old-name.txt new-name.txt && rm old-name.txt\n\n# Option D: Both B and C work — B is just faster",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A, the `rename` command",
+            "Option B, `mv` used in the same directory acts as rename",
+            "Option C, copy then delete is the only way",
+            "Option D, both B and C work correctly"
+          ],
+          "correctAnswer": 3,
+          "explanation": "Both B and C produce the correct result, but `mv` (Option B) is faster, atomic, and the standard approach. `rename` is not universally available on all systems. Option D is correct because both achieve the goal, though B is always preferred.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which flag is missing to make this command work correctly?",
+          "codeSnippet": {
+            "code": "# You want to copy the entire \"src\" folder into \"backup\"\ncp src/ backup/\n# Error: src is a directory (not copied)",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the missing flag"
+          },
+          "options": [
+            "`-f` (force)",
+            "`-a` (all)",
+            "`-r` (recursive)",
+            "`-p` (preserve)"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`cp` requires the `-r` (recursive) flag to copy a directory and all its contents. Without it, `cp` refuses to copy directories and shows an error.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What is the difference between `.` and `..` in a file path?",
+          "codeSnippet": {
+            "code": "# Current location: /Users/vicky/projects/week-1-lab\n\nls .          # list current directory\nls ..         # list ???\ncd ../..      # go to ???",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "`.` is the root directory; `..` is the current directory",
+            "`.` is the current directory; `..` is the parent directory one level up",
+            "Both `.` and `..` refer to the current directory, they are interchangeable",
+            "`.` hides a file; `..` is a hidden file marker"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`.` always refers to the current directory. `..` refers to its parent (one level up). So `ls ..` lists `/Users/vicky/projects/` and `cd ../..` moves to `/Users/vicky/`.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Viewing File Contents: cat, head, tail & grep",
+    "order": 7,
+    "content": {
+      "text": "## Reading Files Without Opening an Editor\n\nYou often need to quickly check a file's contents from the terminal (a log file, a config, or a script) without opening VS Code. These commands let you do that instantly.\n\n---\n\n## `cat`: Print the Whole File\n\n`cat filename` prints the entire contents of a file to the terminal. Best for short files.\n\n```bash\ncat README.md         # print the README\ncat .gitignore        # check what files are ignored\ncat src/app.py        # read a Python file\n```\n\n> **Avoid using cat on large files**, if a log file has 50,000 lines, `cat` floods your terminal and becomes unreadable. Use `head` or `tail` instead.\n\n---\n\n## `head` and `tail`: Read Partial Files\n\n| Command | What It Shows |\n|---------|--------------|\n| `head filename` | First 10 lines (default) |\n| `head -n 20 filename` | First 20 lines |\n| `tail filename` | Last 10 lines (default) |\n| `tail -n 5 filename` | Last 5 lines |\n| `tail -f logfile.txt` | Stream new lines as they are added (live log watch) |\n\n> **`tail -f` is invaluable for debugging:** run your server in one terminal tab and `tail -f server.log` in another to watch errors appear in real time as requests come in.\n\n---\n\n## `grep`: Search Inside Files\n\n`grep pattern filename` searches for a pattern and prints every line containing it.\n\n| Command | What It Does |\n|---------|-------------|\n| `grep \"error\" app.log` | Find all lines containing the word \"error\" |\n| `grep -i \"warning\" app.log` | Case-insensitive search |\n| `grep -n \"def \" src/app.py` | Show line numbers alongside matches |\n| `grep -r \"TODO\" src/` | Search all files inside `src/` recursively |\n\n> **`grep -r \"TODO\"`** is a standard command developers run before shipping code, it finds every unresolved TODO comment in the entire project in one second.",
+      "codeSnippets": [
+        {
+          "code": "# Check the first few lines of a config file\nhead -n 5 config/settings.txt\n# Output:\n# DATABASE_URL=postgresql://localhost/mydb\n# SECRET_KEY=change-me-in-production\n# DEBUG=True\n# PORT=5000\n# LOG_LEVEL=INFO\n\n# Watch a log file update in real time (Ctrl+C to stop)\ntail -f logs/server.log\n# 2026-05-29 09:10:01 INFO  Starting server on port 5000\n# 2026-05-29 09:10:15 INFO  GET /users 200\n# 2026-05-29 09:10:22 ERROR Database connection timeout\n\n# Find all function definitions in a Python file\ngrep -n \"def \" src/app.py\n# 12:def create_user(data):\n# 28:def get_user(user_id):\n# 45:def update_user(user_id, data):\n# 67:def delete_user(user_id):\n\n# Find all TODO comments across the whole project\ngrep -r \"TODO\" src/\n# src/app.py:34:    # TODO: add input validation\n# src/utils.py:12:  # TODO: handle edge case for empty list",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "cat, head, tail, grep, reading and searching files"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Chaining Commands & Terminal Power Features",
+    "order": 8,
+    "content": {
+      "text": "## Pipes: Connecting Commands Together\n\nThe pipe operator `|` sends the output of one command as the input to another. This is what makes the terminal exponentially more powerful than a GUI, you can chain simple tools into complex workflows.\n\n```bash\nls -la | grep \".py\"       # list only Python files\ncat app.log | grep \"ERROR\" | tail -n 10  # last 10 errors in a log\n```\n\n---\n\n## Output Redirection: `>` and `>>`\n\n| Operator | What It Does |\n|:--------:|-------------|\n| `>` | Redirect output to a file — **overwrites** if it exists |\n| `>>` | Redirect output to a file — **appends** to the end |\n\n```bash\nls -la > file-list.txt       # save directory listing to a file\necho \"new entry\" >> log.txt  # append a line without erasing the file\n```\n\n> **`>` overwrites silently.** Using `>` on a file that already has content deletes everything in it. Use `>>` when you want to keep existing content.\n\n---\n\n## Command Chaining: `&&` and `;`\n\n| Operator | Behaviour |\n|:--------:|-----------|\n| `&&` | Run the next command **only if** the previous one succeeded |\n| `;` | Run the next command regardless of whether the previous succeeded |\n\n```bash\nmkdir new-project && cd new-project    # only cd if mkdir worked\nnpm install ; npm run build            # run build even if install had warnings\n```\n\n---\n\n## Productivity Shortcuts\n\n| Shortcut | What It Does |\n|---------|-------------|\n| **Tab** | Auto-complete file/folder names |\n| **Tab Tab** | Show all possible completions |\n| ** / arrows** | Scroll through command history |\n| `history` | Print your full command history |\n| `!!` | Re-run the last command |\n| `Ctrl+C` | Kill the currently running command |\n| `Ctrl+L` or `clear` | Clear the terminal screen |\n| `Ctrl+A` | Jump to the start of the current line |\n| `Ctrl+E` | Jump to the end of the current line |\n\n> **`!!` is useful for permissions errors:** if you run a command and get \"Permission denied\", run `sudo !!` to re-run it with admin privileges.",
+      "codeSnippets": [
+        {
+          "code": "# Pipe: find Python files larger than a certain size\nls -la src/ | grep \".py\"\n# -rw-r--r--  1 vicky staff  2048 May 29 app.py\n# -rw-r--r--  1 vicky staff   512 May 29 utils.py\n\n# Redirect: save a directory listing to a file for later reference\nls -la > directory-snapshot.txt\ncat directory-snapshot.txt\n# (same output as ls -la, now saved to a file)\n\n# Chain with &&: create a folder and immediately enter it\nmkdir -p projects/new-api && cd projects/new-api && pwd\n# /Users/vicky/projects/new-api\n\n# Append to a file without overwriting\necho \"# Week 1 Lab Notes\" > notes.txt\necho \"- Learned terminal navigation\" >> notes.txt\necho \"- Built project structure with mkdir\" >> notes.txt\ncat notes.txt\n# # Week 1 Lab Notes\n# - Learned terminal navigation\n# - Built project structure with mkdir",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Pipes, redirection, and command chaining in practice"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Terminal Safety: Protecting Your Work",
+    "order": 9,
+    "content": {
+      "text": "## Why Terminal Safety Matters\n\nThe terminal does exactly what you tell it, no warnings, no Recycle Bin, no undo. A single mistaken command can delete hours of work or, on a server, take down a service. These habits take 5 seconds each and prevent disasters.\n\n---\n\n## The Three Checks Before Deleting\n\nAlways run these three commands before any `rm -r` or destructive operation:\n\n```bash\npwd        # 1. Confirm you are in the right directory\nls         # 2. Confirm the folder/file you are about to delete is what you expect\nrm -r folder-name   # 3. Only then delete\n```\n\n---\n\n## `rm -rf`: The Most Dangerous Command\n\n`rm -rf` combines three behaviours:\n- `-r`, recursive (deletes folders and all their contents)\n- `-f`, force (no confirmation prompts, suppresses all errors)\n\n> **Never run `rm -rf` on a path you did not just verify with `ls`.** A typo in the path (for example `rm -rf / home/vicky` (space after `/`) instead of `rm -rf /home/vicky`) starts deleting the root of the filesystem.\n\n---\n\n## Spaces in File and Folder Names\n\nSpaces in names cause problems because the shell splits on spaces, it reads `My Project` as two separate arguments: `My` and `Project`.\n\n**How to handle names with spaces:**\n\n| Method | Example |\n|--------|---------|\n| Quotes | `cd \"My Project\"` |\n| Backslash escape | `cd My\\ Project` |\n| Avoid spaces entirely | `cd my-project` **recommended** |\n\n> **Professional convention:** name all project files and folders using **lowercase-with-hyphens** or **lowercase_with_underscores**, no spaces, no capital letters. This avoids quoting headaches everywhere: in the terminal, in scripts, and in URLs.\n\n---\n\n## `rm -i`: Interactive Deletion\n\nThe `-i` flag makes `rm` prompt you before each deletion. Use it when you are not 100% certain what you are deleting:\n\n```bash\nrm -i *.txt\n# remove test-notes.txt? y\n# remove old-backup.txt? n\n# remove log.txt? y\n```",
+      "codeSnippets": [
+        {
+          "code": "# Safe deletion workflow — always in this order\n\n# 1. Check where you are\npwd\n# /Users/vicky/projects/week-1-lab\n\n# 2. List the folder you plan to delete\nls temp-files/\n# junk1.txt  junk2.txt  scratch.py\n\n# 3. If it looks right, delete it\nrm -r temp-files/\n\n# 4. Confirm it is gone\nls\n# src/  tests/  docs/  README.md\n# (temp-files/ is not listed — successfully deleted)\n\n# WRONG — never do this:\n# rm -rf ~/ deletes your entire home folder\n# rm -rf . deletes everything in the current directory\n# rm -rf * deletes all files in the current directory\n\n# SAFE alternative for uncertain cases:\nrm -i *.txt\n# remove notes.txt? y\n# remove important-data.txt? n",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Safe deletion: the three-check habit and rm -i"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Developer's First Day on a New Project",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: Onboarding to a Backend Project\n\nYou just joined a team. A senior engineer has sent you these instructions:\n\n> \"Clone the repo, set up your project structure, move the seed data files into the correct folder, and check the server log for any errors before starting your work.\"\n\nYou open your terminal. No GUI. No mouse. Just commands. The full workflow below is what a real developer executes in order, and it uses every command taught in this lecture.\n\n**Notice how the workflow builds on itself:**\n- First: orient (pwd, ls)\n- Then: create structure (mkdir, touch)\n- Then: organise (mv, cp)\n- Then: verify (ls, cat, grep)\n- Finally: redirect output for later reference (>)\n\nThis is the mental model: **Orient -> Create -> Organise -> Verify -> Document.**",
+      "codeSnippets": [
+        {
+          "code": "# === A Developer's Terminal Session: New Project Onboarding ===\n\n# 1. Orient yourself\npwd\n# /Users/vicky\ncd ~/projects\nls\n# (existing projects listed here)\n\n# 2. Create the new project structure\nmkdir -p quickbite-api/src quickbite-api/tests quickbite-api/docs quickbite-api/data/raw\ncd quickbite-api\ntouch README.md .gitignore requirements.txt\ntouch src/app.py src/models.py src/routes.py\ntouch tests/test_app.py tests/conftest.py\n\n# 3. The senior engineer dropped seed data files in the project root\nls\n# README.md  .gitignore  requirements.txt\n# users.csv restaurants.csv orders.csv these need to move\n# src/  tests/  docs/  data/\n\n# 4. Move all .csv files into data/raw/ at once\nmv *.csv data/raw/\n\n# 5. Verify they moved correctly\nls data/raw/\n# orders.csv  restaurants.csv  users.csv\n\n# 6. Check the requirements file for the stack\ncat requirements.txt\n# flask==3.0.0\n# flask-sqlalchemy==3.1.0\n# psycopg2-binary==2.9.9\n# pytest==8.0.0\n\n# 7. Search for any TODO comments left by the previous developer\ngrep -r \"TODO\" src/\n# src/routes.py:15:  # TODO: add authentication middleware\n# src/models.py:8:   # TODO: add index on email column\n\n# 8. Save the project structure to a file for the README\nls -la > docs/project-structure.txt\ncat docs/project-structure.txt\n\n# 9. Check the server log for errors (tail -f would be used when server is running)\ntail -n 20 logs/server.log 2>/dev/null || echo \"No log file yet — server has not been started\"\n\n# Final structure check\nls -la\n# .gitignore\n# README.md\n# requirements.txt\n# data/\n# docs/\n# src/\n# tests/",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Full developer onboarding session, all CLI commands in context"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Terminal & CLI Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Terminal & CLI Mastery",
+      "description": "Test your understanding of all terminal commands, piping, chaining, safety habits, and viewing file contents from the full lecture.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this command sequence produce?",
+          "codeSnippet": {
+            "code": "mkdir -p project/src && cd project && touch README.md && ls",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "An error, you cannot chain `mkdir`, `cd`, and `touch` with `&&`",
+            "Lists the contents of `project/`: `README.md` and `src/`",
+            "Lists the contents of `project/src/`: an empty directory",
+            "Creates the files but does not list anything"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`mkdir -p project/src` creates both `project/` and `project/src/`. `cd project` enters it. `touch README.md` creates the file there. `ls` lists the current directory contents: `README.md` and `src/`. `&&` ensures each command only runs if the previous succeeded.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This command is intended to delete a temporary folder. What is the safety problem?",
+          "codeSnippet": {
+            "code": "rm -rf temp /home/vicky/important-project",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the danger"
+          },
+          "options": [
+            "Nothing is wrong, `rm -rf` with multiple paths is valid syntax",
+            "The `-rf` flags are in the wrong order, should be `-fr`",
+            "`rm -rf` will delete both `temp` AND `/home/vicky/important-project`, two separate paths",
+            "`rm` cannot delete folders, only `rmdir` can"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`rm -rf path1 path2` deletes **both** paths. This is a common mistake where a developer accidentally includes a second path. Always double-check that you have only one target path when using `rm -rf`.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which command shows only the last 5 lines of `server.log`?",
+          "codeSnippet": {
+            "code": "# You need to check the most recent entries in a log file.\n# server.log has 10,000 lines.\n# Which command is the right tool?\n\n# Option A:\ncat server.log\n\n# Option B:\nhead -n 5 server.log\n\n# Option C:\ntail -n 5 server.log\n\n# Option D:\ngrep -n 5 server.log",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A, `cat` prints the whole file including the last 5 lines",
+            "Option B, `head -n 5` shows the first 5 lines",
+            "Option C, `tail -n 5` shows the last 5 lines",
+            "Option D, `grep -n 5` filters to line 5"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`tail -n 5 server.log` prints the last 5 lines of the file, exactly what you need for checking recent log entries. `cat` on a 10,000-line file is impractical; `head` shows the beginning; `grep -n 5` is not valid syntax for this purpose.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "What is the difference between `>` and `>>` in this context?",
+          "codeSnippet": {
+            "code": "echo \"first entry\" > log.txt\necho \"second entry\" > log.txt\ncat log.txt\n# ???\n\necho \"third entry\" >> log.txt\ncat log.txt\n# ???",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Redirection operators"
+          },
+          "options": [
+            "`>` appends to the file; `>>` overwrites it",
+            "`>` creates a new file only; `>>` works on existing files only",
+            "`>` overwrites the file each time; `>>` appends without overwriting",
+            "Both `>` and `>>` append, the difference is file permissions"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`>` overwrites, after the two `>` commands, `log.txt` contains only \"second entry\". `>>` appends, after the `>>` command, `log.txt` contains \"second entry\" and \"third entry\". This is why `>` is dangerous on files you want to keep.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What does this pipe command do?",
+          "codeSnippet": {
+            "code": "ls -la src/ | grep \".py\"",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Deletes all `.py` files from the `src/` directory",
+            "Lists all files in `src/` and then filters to show only lines containing \".py\"",
+            "Creates a `.py` file inside `src/` named after the grep output",
+            "Searches the contents of all `.py` files for a pattern"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The pipe `|` sends the output of `ls -la src/` to `grep`. `grep \".py\"` then filters that output, showing only lines that contain \".py\". The result is a list of only the Python files in `src/` with their details.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "A developer wants to find all Python files with a TODO comment across the entire project. Which command is correct?",
+          "codeSnippet": {
+            "code": "# Project structure:\n# my-project/\n# ├── src/app.py contains: # TODO: add auth\n# ├── src/models.py no TODOs\n# └── tests/test_app.py contains: # TODO: add more tests\n\n# Which command finds all TODOs?",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Recursive grep"
+          },
+          "options": [
+            "`grep \"TODO\" src/app.py`",
+            "`grep \"TODO\" src/`",
+            "`grep -r \"TODO\" .`",
+            "`cat src/ | grep \"TODO\"`"
+          ],
+          "correctAnswer": 2,
+          "explanation": "`grep -r \"TODO\" .` searches recursively (`-r`) through all files starting from the current directory (`.`). This finds TODOs in all files across all subfolders. Option A only checks one file; Option B fails because you cannot `grep` a directory without `-r`; Option C pipes a directory listing, not file contents.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Plan Then Execute, File Organisation by Type",
+    "order": 12,
+    "content": {
+      "problemStatement": "A developer left a project folder in a complete mess, all files dumped in a single directory with no organisation. Your job is to organise it into a proper structure by file type using only terminal commands.\n\n**Critical rule: write down your full sequence of commands BEFORE executing any of them.** On paper or in a separate text file, list every command you plan to run in order. Only once your plan is complete should you execute them one by one. This habit (plan before you type) is what separates careful developers from those who accidentally delete their own work.\n\n**Starting state:** The folder `messy-project/` contains the following files all in one flat directory:\n`app.py`, `utils.py`, `models.py`, `test_app.py`, `test_models.py`, `schema.sql`, `seed.sql`, `README.md`, `NOTES.md`, `config.txt`, `requirements.txt`",
+      "requirements": [
+        "Write down the complete sequence of CLI commands on paper or in a separate file BEFORE executing any of them",
+        "Create subfolders: `src/`, `tests/`, `database/`, `docs/`",
+        "Move all `.py` source files (not test files) into `src/`",
+        "Move all `test_*.py` files into `tests/`",
+        "Move all `.sql` files into `database/`",
+        "Move all `.md` documentation files into `docs/`",
+        "Leave `config.txt` and `requirements.txt` in the project root",
+        "After executing all commands, run `ls -la` inside each subfolder and verify the contents match the expected output exactly, no errors, no misplaced files"
+      ],
+      "starterCode": "# STEP 1 — Write your plan first (do NOT execute yet)\n# List your commands here as comments before running them:\n\n# mkdir ...\n# mv ...\n# mv ...\n# mv ...\n# mv ...\n# ls ...\n\n# STEP 2 — Set up the starting state for the exercise\nmkdir messy-project\ncd messy-project\ntouch app.py utils.py models.py\ntouch test_app.py test_models.py\ntouch schema.sql seed.sql\ntouch README.md NOTES.md\ntouch config.txt requirements.txt\n\n# STEP 3 — Execute your planned commands here\n# (replace this comment with your planned sequence)",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Plan the `mkdir` commands first, all destination folders must exist before you can `mv` files into them",
+        "You can move multiple files with one `mv` command: `mv file1.py file2.py src/` moves both at once",
+        "Use `mv test_*.py tests/` to move all files matching the `test_*.py` pattern in a single command",
+        "Run `ls messy-project/` after your plan is written and before executing, confirm the starting state matches what is described",
+        "After executing each `mv`, run `ls` on the destination folder immediately to confirm the files arrived, catch mistakes early, not at the end"
+      ],
+      "expectedOutput": "Expected structure after all commands:\n\nmessy-project/\n├── config.txt\n├── requirements.txt\n├── database/\n│   ├── schema.sql\n│   └── seed.sql\n├── docs/\n│   ├── NOTES.md\n│   └── README.md\n├── src/\n│   ├── app.py\n│   ├── models.py\n│   └── utils.py\n└── tests/\n    ├── test_app.py\n    └── test_models.py"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you gained the core skill that every backend developer relies on: commanding the filesystem without a mouse. Every server you deploy, every Python environment you create, and every Git operation you run will happen in this same terminal, and you now know exactly how to navigate it, create structure, move files around, inspect content, and do it all safely. From here, every tool we add (Git, Python, PostgreSQL) builds directly on top of what you learned today.",
+      "reviewQuestions": [
+        "What is the difference between a terminal and a shell?",
+        "What does `pwd` print, and why should you run it when you first open a terminal?",
+        "What is the difference between an absolute path and a relative path? Give an example of each.",
+        "What does `mkdir -p` do that plain `mkdir` cannot?",
+        "How do you rename a file using the terminal? Which command do you use?",
+        "What flag does `cp` require to copy an entire folder?",
+        "Why is `rm -rf` considered dangerous, and what habit should you follow before running it?",
+        "What does the `|` (pipe) operator do? Give a real example of when you would use it.",
+        "What is the difference between `>` and `>>` when redirecting output?",
+        "How do you search for all occurrences of a word across every file in a project directory?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Open your terminal and recreate today's `cli-project` folder structure from memory, no notes. Time yourself. Aim for under 60 seconds using tab completion and chained commands.",
+        "**Exercise 2:** Use `grep -r \"import\"` inside any existing Python project folder on your machine to list all import statements across all files. Pipe the output to `> imports.txt` and check the result.",
+        "**Exercise 3:** Use `tail -f` on VS Code's extension log file to watch it update in real time while you install or uninstall an extension.",
+        "**Exercise 4:** Create a Markdown file using only terminal commands (`touch`, `echo \"content\" >>`, and `cat`) without opening VS Code at any point. Write a three-line README and verify with `cat`.",
+        "**Exercise 5:** Take any existing folder on your computer with mixed file types and write a plan (on paper first) to organise it into subfolders. Execute the plan and verify the result."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a sequence of terminal commands that counts the total number of `.py` files inside a project directory and all its subdirectories. Research: `find . -name \"*.py\" | wc -l`.",
+        "**Challenge 2:** Use `grep -rn \"def \" src/ > function-index.txt` to create an index of all function definitions in a Python project. Open the file in VS Code and explain what each column of output means.",
+        "**Challenge 3:** Explore the `find` command, it is more powerful than `ls` for searching. Run `find . -name \"*.md\"` inside a project and explain what it returns. How is it different from `ls -la | grep \".md\"`?",
+        "**Challenge 4:** Research what `chmod` does and why file permissions (the `rwxr-xr-x` columns in `ls -la`) matter on a shared Linux server. Write a short note explaining what `chmod 755` and `chmod 644` do."
+      ],
+      "explorationQuestions": [
+        "Every major cloud platform (AWS, GCP, Azure) is managed primarily through a CLI. Why do you think cloud providers invest heavily in CLI tools even though they also offer graphical dashboards?",
+        "What would happen to a developer's workflow if the terminal did not support tab completion or command history? How much slower would it be?",
+        "Shell scripting (writing `.sh` files full of terminal commands) is how many automated tasks are managed on servers. Can you imagine a task from today's lecture that could be automated with a script?",
+        "Git is a command-line tool at its core, and every graphical Git app (GitHub Desktop, VS Code Source Control) is just a wrapper around the same terminal commands. What are the advantages of learning the underlying CLI before using a graphical wrapper?"
+      ],
+      "keyPoints": [
+        "**Terminal ≠ shell:** the terminal is the window; the shell (bash, zsh) is the interpreter inside it. You interact with the shell through the terminal.",
+        "**Always orient first:** run `pwd` and `ls` when you open any terminal session, know where you are before you do anything.",
+        "**Absolute paths start with `/`; relative paths start from your current location:** `cd ~/projects` is absolute; `cd ../docs` is relative.",
+        "**`mkdir -p` is the safe default:** it creates all intermediate directories and does not error if they already exist, use it instead of plain `mkdir` for nested paths.",
+        "**`mv` renames and moves:** there is no separate rename command. `mv old.txt new.txt` in the same directory renames the file.",
+        "**`cp -r` is required for folders:** without `-r`, `cp` refuses to copy directories.",
+        "**`rm` is permanent, no undo:** always run `pwd` + `ls` before any `rm -r`. Use `rm -i` when uncertain.",
+        "**`>` overwrites; `>>` appends:** accidentally using `>` on a file with content deletes everything. When in doubt, use `>>` or redirect to a new filename.",
+        "**Pipe `|` connects commands:** `ls | grep \".py\"` passes the output of `ls` as input to `grep`, this is the foundation of shell scripting.",
+        "**`grep -r \"pattern\" .` searches the whole project:** one of the most useful commands for navigating unfamiliar code and finding TODOs before shipping.",
+        "**Plan before you type:** for destructive or multi-step operations, write the command sequence first. This prevents irreversible mistakes.",
+        "**Tab completion is essential:** typing the first 2-3 letters and pressing Tab saves time and prevents typos in long path names."
+      ]
+    }
+  }
+]

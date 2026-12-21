@@ -1,0 +1,552 @@
+[
+  {
+    "id": "module-3-week-6-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Who Checks the Whole App After Every Change?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Why E2E + Playwright Setup -> Hands-On 1 (install) -> Hands-On 2 (first test) -> Hands-On 3 (locators) -> Core API + Locator Strategy theory\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------|---------------------------------|\n| 20 min | Part 1A: Why E2E + Playwright anatomy | Theory + live demo |\n| 45 min | Part 1B: Hands-On (install, first test, locators) | Guided coding |\n| 10 min | Break | — |\n| 25 min | Part 2A: Core API + Locator strategy | Theory + data-testid plan |\n| 10 min | Part 2B: Real-world spec walkthrough | Reference example |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOver the last five weeks RevoShop went from a single HTML page to a full Next.js app: a product catalog, a cart, a checkout, login and register forms, protected routes, and an admin dashboard wired to the Module 2 Flask backend. It works. But here is the uncomfortable question: **after you change one component, how do you currently verify the whole thing still works?**\n\nAlmost everyone answers the same way, *\"I open the browser, click Home, click Products, add something to the cart, log in, check the dashboard...\"* Manually. Every single time. It takes five to ten minutes if you are thorough, and most people are not, so regressions slip through.\n\nNow watch this 30-second demo: a Playwright test opens a real browser, loads `localhost:3000`, checks the heading, clicks **Products**, confirms the URL changed, adds an item to the cart, and verifies the cart badge, **with no human touching the mouse**. It runs in the time it takes to read this paragraph, and it can run on every commit, forever.\n\n**Discussion (5 min):** Multiply your manual click-through (say 7 minutes) by how many times you change code in a week (20? 50?). How many hours of manual testing could one Playwright suite replace? What kinds of bugs would it catch that a unit test never could? (Answer: anything that only breaks when *real pages, routing, and navigation* run together, exactly the integration seams unit tests skip.)\n\n**Recap from Week 5:** You connected forms to the backend. POST with a JSON body, branching on 201 / 400 / 500, and ProtectedRoute guarding pages on the client. Those flows are precisely what E2E tests exercise from the outside: fill the form, click submit, assert the page reacted. Today you build the tool that watches all of it for you.",
+      "learningObjectives": [
+        "Explain why E2E testing is the application-wide safety net and where it sits in the testing pyramid",
+        "Install Playwright with npm init playwright@latest, identify the generated files, run npx playwright test, and open the HTML report",
+        "Write a first real test: navigate to the home page, assert the heading is visible with expect(locator).toBeVisible(), click the Products link, and assert the URL changed with expect(page).toHaveURL()",
+        "Compare locator strategies (getByRole, getByText, getByPlaceholder, getByTestId, locator) and pick the most resilient",
+        "Add data-testid attributes across shared / customer / admin UI and refactor a test to use getByTestId()"
+      ],
+      "context": "Every team that ships frequently relies on automated E2E tests so a one-line change cannot silently break checkout. Playwright is the modern standard, fast, cross-browser, and built to be resilient. This lecture turns your manual click-through into a script a machine runs for you.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why End-to-End Testing: The Whole-App Safety Net",
+    "order": 2,
+    "content": {
+      "text": "Not all tests check the same thing. The classic **testing pyramid** sorts them by scope and cost:\n\n| Layer | What it tests | Speed | Example |\n|-------|---------------|-------|---------|\n| **Unit** | one function / component in isolation | milliseconds | \"formatPrice(120000) returns 'Rp 120.000'\" |\n| **Integration** | a few pieces wired together | fast | \"the cart hook updates the badge count\" |\n| **End-to-End (E2E)** | the **real app** in a **real browser**, like a user | seconds | \"log in, add to cart, checkout, see confirmation\" |\n\nYou write **many** unit tests, **some** integration tests, and a **focused set** of E2E tests for the critical user journeys. E2E sits at the top: fewer tests, but each one covers the most ground.\n\n{{snippet:0}}\n\n## What only E2E can catch\n\nA unit test mocks everything around the unit. That is its strength and its blind spot. E2E uses **no mocks for the app itself**, it drives the actual pages, the actual router, the actual navigation. So it catches the bugs that *only appear when the whole thing runs together*:\n\n- The **Products** link points to `/product` (typo), every unit test passes; the nav is broken.\n- A layout change hides the \"Add to cart\" button behind another element, the click silently does nothing.\n- A route guard redirects logged-in users to `/login` by mistake, the page renders fine in isolation but is unreachable.\n\n**Rule of thumb:** if a bug would make a user say *\"the site is broken\"* rather than *\"this number is wrong,\"* it is an E2E bug.\n\n## Why Playwright\n\nPlaywright is Microsoft's open-source browser-automation framework. It became the default E2E choice because it solves the things that made older tools (Selenium, early Cypress) painful:\n\n- **Auto-waiting**: it waits for elements to be visible/clickable *before* acting, so you almost never write `sleep(2000)`. This kills the #1 source of flaky tests.\n- **Cross-browser**: one test runs on Chromium, Firefox, and WebKit (Safari engine).\n- **Real isolation**: each test gets a fresh browser context (clean cookies/storage), so tests do not leak into each other.\n- **Great tooling**: a code generator, a trace viewer, a VS Code extension, and an HTML report out of the box.\n\n**E2E is not a replacement for unit tests.** It is slower and tests less precisely *where* a bug is. The goal is a thin layer of E2E tests over your most important flows, on top of a solid base of unit tests, not E2E for everything.",
+      "codeSnippets": [
+        {
+          "code": "// A single E2E test covers ground no unit test can:\n// real browser real routing real navigation\ntest('a shopper can reach the product catalog', async ({ page }) => {\n  await page.goto('http://localhost:3000');\n  await expect(page.getByRole('heading')).toBeVisible();\n  await page.getByRole('link', { name: 'Products' }).click();\n  await expect(page).toHaveURL(/\\/products/);\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "One E2E test = a whole user journey"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Setting Up Playwright: What npm init Creates",
+    "order": 3,
+    "content": {
+      "text": "You add Playwright to an **existing** Next.js project with one command, run from the project root:\n\n```\nnpm init playwright@latest\n```\n\nIt asks a few questions (TypeScript or JavaScript, which folder for tests, whether to add a GitHub Actions workflow, whether to install browsers) and then scaffolds everything. Accept the defaults.\n\n## The files it generates\n\n| File / folder | What it is |\n|---------------|-----------|\n| `playwright.config.ts` | the main config — which browsers, the base URL, retries, the reporter |\n| `tests/` | **your** test files live here, named `*.spec.ts` |\n| `tests-examples/` | a sample `demo-todo-app.spec.ts` to learn from (you can delete it later) |\n| `.github/workflows/playwright.yml` | optional CI config so tests run on every push |\n| `package.json` | gains `@playwright/test` as a dev dependency |\n\nIt also downloads the **browser binaries** (Chromium, Firefox, WebKit) the first time, that is why the install takes a minute.\n\n{{snippet:0}}\n\n## Running tests and reading the report\n\n```\nnpx playwright test              # run every test, headless, all browsers\nnpx playwright test --headed     # watch the browser do it\nnpx playwright show-report       # open the HTML report in your browser\n```\n\nThe **HTML report** is the payoff: every test listed pass/fail, with timing, a step-by-step trace, screenshots, and (on failure) exactly which line and assertion broke. When a test fails in CI, this report tells you why without re-running anything.\n\n## The config file you will touch most\n\n```\n// playwright.config.ts (trimmed)\nexport default defineConfig({\n  testDir: './tests',\n  use: {\n    baseURL: 'http://localhost:3000',   // so page.goto('/') hits your Next.js app\n    trace: 'on-first-retry',\n  },\n});\n```\n\n**Note:** Setting `baseURL` lets you write `page.goto('/')` and `page.goto('/products')` instead of the full `http://localhost:3000/...` every time.\n\n## The VS Code extension\n\nInstall **\"Playwright Test for VSCode\"** (by Microsoft). It adds a Testing sidebar where you can run a single test with a click, set breakpoints, and use *\"Pick locator\"* to point at an element and get the recommended locator generated for you. It is the fastest way to write resilient locators.\n\n**Your Next.js dev server must be running** (`npm run dev` on `localhost:3000`) for tests that hit `localhost:3000` to pass. A test that \"cannot connect\" almost always means the app is not up.",
+      "codeSnippets": [
+        {
+          "code": "your-nextjs-project/\n├── app/                         ← your Next.js app (unchanged)\n├── tests/\n│   └── example.spec.ts          ← write your tests here\n├── tests-examples/\n│   └── demo-todo-app.spec.ts    ← sample to learn from\n├── playwright.config.ts         ← browsers, baseURL, reporter\n├── .github/workflows/playwright.yml\n└── package.json                 ← + @playwright/test",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Generated project structure"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Install Playwright & Run the Example Test",
+    "order": 4,
+    "content": {
+      "instructions": "Add Playwright to your Next.js project and confirm the whole toolchain works end to end: scaffold it, run the bundled example test, open the HTML report, install the VS Code extension, and finally prove Playwright can open *your* app on `localhost:3000`. These are terminal commands, run them in your real project (this step is not executed in the browser; the expected terminal output is shown below).",
+      "guidanceSteps": [
+        "Step 1: In your Next.js project root, run npm init playwright@latest and accept the defaults (TypeScript, tests/ folder, install browsers).",
+        "Step 2: Open the generated files, read playwright.config.ts and tests-examples/demo-todo-app.spec.ts so you recognize the structure.",
+        "Step 3: Run npx playwright test, the bundled example runs headless across browsers and reports pass/fail.",
+        "Step 4: Run npx playwright show-report to open the HTML report; click a test to see its step-by-step trace.",
+        "Step 5: Install the \"Playwright Test for VSCode\" extension and confirm the Testing sidebar lists your tests.",
+        "Step 6: Start your app with npm run dev, then add a tiny smoke test that does page.goto(\"http://localhost:3000\") and run it, confirm Playwright opens your real app."
+      ],
+      "starterCode": "# Run these in your Next.js project root.\n\n# 1) Scaffold Playwright (accept the defaults)\nnpm init playwright@latest\n\n# 2) Run the bundled example test (headless, all browsers)\nnpx playwright test\n\n# 3) Open the HTML report\nnpx playwright show-report\n\n# 4) (in another terminal) start your app so tests can reach it\nnpm run dev\n\n# 5) Smoke test against YOUR app — create tests/smoke.spec.ts:\n#    import { test, expect } from '@playwright/test';\n#    test('app is up', async ({ page }) => {\n#      await page.goto('http://localhost:3000');\n#      await expect(page).toHaveTitle(/RevoShop/);\n#    });\nnpx playwright test smoke",
+      "language": "bash",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "If npm init playwright@latest is not recognized, make sure you are on Node 18+ and inside the project folder.",
+        "The first run downloads browser binaries, that is the slow part, not a hang.",
+        "A test that \"cannot connect to localhost:3000\" means your Next.js dev server is not running, start npm run dev first.",
+        "npx playwright show-report opens the last run; re-run npx playwright test to refresh it."
+      ],
+      "expectedOutput": "Terminal after a successful run:\n\n  $ npx playwright test\n\n  Running 3 tests using 3 workers\n    3 passed (4.2s)\n\n  To open last HTML report run:\n    npx playwright show-report\n\n  $ npx playwright show-report\n  Serving HTML report at http://localhost:9323 ... press Ctrl+C to quit.\n\nThe HTML report opens in the browser:\n\n┌──────────────────────────────────────────────┐\n│ Playwright Test Report                       │\n├──────────────────────────────────────────────┤\n│ ✓ example.spec.ts › has title        1.1s    │  < click a row for the trace\n│ ✓ example.spec.ts › get started link 1.4s    │\n│ ✓ smoke.spec.ts  › app is up         0.9s    │\n└──────────────────────────────────────────────┘\n\nChecklist:\n- npm init playwright@latest created playwright.config.ts, tests/, and tests-examples/\n- npx playwright test shows \"X passed\" in green\n- npx playwright show-report opens an HTML report you can click into\n- The VS Code Testing sidebar lists your tests\n- The smoke test reaches your running app on localhost:3000"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Write Your First Real Playwright Test",
+    "order": 5,
+    "content": {
+      "instructions": "Write the test that mirrors your manual click-through: open the home page, confirm the heading is there, click **Products**, and confirm the URL changed to `/products`. The code you write at the top is **exactly** what you would write in a real `tests/home.spec.ts`. A tiny harness at the bottom simulates the RevoShop browser so you can click **Run Code** and watch the assertions pass here, in your real project you delete the harness and run `npx playwright test`.\n\nComplete the three TODOs using `expect(locator).toBeVisible()`, `.click()`, and `expect(page).toHaveURL()`.",
+      "guidanceSteps": [
+        "Step 1: Read the harness banner, getByRole, click, goto, toBeVisible, and toHaveURL all behave like real Playwright here.",
+        "Step 2: TODO 1, assert the heading \"Welcome to RevoShop\" is visible with expect(page.getByRole(\"heading\", { name: \"Welcome to RevoShop\" })).toBeVisible().",
+        "Step 3: TODO 2, click the Products link with await page.getByRole(\"link\", { name: \"Products\" }).click().",
+        "Step 4: TODO 3, assert the new URL with await expect(page).toHaveURL(\"/products\").",
+        "Step 5: Note every Playwright action and assertion is awaited, forgetting await is the most common beginner bug.",
+        "Step 6: Click Run Code, you should see \"PASS\" with three \"ok\" lines, one per assertion/action."
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// WRITE YOUR TEST HERE — this is real Playwright code.\ntest('home page heading is visible and Products link navigates', async ({ page }) => {\n  await page.goto('http://localhost:3000');\n\n  // TODO 1: assert the heading \"Welcome to RevoShop\" is visible\n  //         use expect(page.getByRole('heading', { name: '...' })).toBeVisible()\n\n  // TODO 2: click the \"Products\" link in the nav\n  //         use page.getByRole('link', { name: 'Products' }).click()\n\n  // TODO 3: assert the URL changed to /products\n  //         use expect(page).toHaveURL('/products')\n});\n\nrunTests();\n\n// ============================================================\n// HARNESS — simulates the RevoShop browser so this runs in the\n// editor. In your REAL project, delete everything below and run:\n//   npx playwright test\n// ============================================================\nconst SITE = {\n  '/': [\n    { role: 'heading', name: 'Welcome to RevoShop', testid: 'home-heading' },\n    { role: 'link', name: 'Home', testid: 'nav-home', href: '/' },\n    { role: 'link', name: 'Products', testid: 'nav-products', href: '/products' },\n    { role: 'link', name: 'Categories', testid: 'nav-categories', href: '/categories' },\n    { role: 'link', name: 'Login', testid: 'nav-login', href: '/login' }\n  ],\n  '/products': [\n    { role: 'heading', name: 'Products', testid: 'products-heading' },\n    { role: 'link', name: 'Home', testid: 'nav-home', href: '/' },\n    { testid: 'product-card', name: 'Laptop Stand' }\n  ]\n};\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\nfunction makePage() {\n  let url = 'about:blank';\n  function here() { return SITE[url] || []; }\n  function loc(find, desc) {\n    return {\n      _find: find,\n      _desc: desc,\n      async click() {\n        const el = find()[0];\n        if (!el) throw new Error('click failed, no match: ' + desc);\n        if (el.href) { url = el.href; }\n      }\n    };\n  }\n  return {\n    _url: function () { return url; },\n    async goto(path) { url = String(path).replace('http://localhost:3000', ''); if (url === '') { url = '/'; } },\n    getByRole(role, opts) {\n      const name = opts && opts.name;\n      return loc(function () { return here().filter(function (e) { return e.role === role && (!name || e.name === name); }); }, 'getByRole(' + role + ', ' + JSON.stringify(name) + ')');\n    },\n    getByText(t) { return loc(function () { return here().filter(function (e) { return e.name === t; }); }, 'getByText(' + JSON.stringify(t) + ')'); },\n    getByTestId(id) { return loc(function () { return here().filter(function (e) { return e.testid === id; }); }, 'getByTestId(' + JSON.stringify(id) + ')'); },\n    getByPlaceholder(p) { return loc(function () { return here().filter(function (e) { return e.placeholder === p; }); }, 'getByPlaceholder(' + JSON.stringify(p) + ')'); },\n    locator(sel) { return loc(function () { return here().filter(function (e) { return e.css === sel; }); }, 'locator(' + JSON.stringify(sel) + ')'); }\n  };\n}\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      const els = target._find ? target._find() : [];\n      if (els.length === 0) { throw new Error('NOT visible: ' + target._desc); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toHaveURL(expected) {\n      const actual = target._url ? target._url() : '(not a page)';\n      const ok = expected instanceof RegExp ? expected.test(actual) : actual.endsWith(String(expected).replace('http://localhost:3000', ''));\n      if (!ok) { throw new Error('URL expected ' + expected + ' but was ' + actual); }\n      console.log('   ok  page URL is now ' + actual);\n    }\n  };\n}\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: await expect(page.getByRole(\"heading\", { name: \"Welcome to RevoShop\" })).toBeVisible();",
+        "TODO 2: await page.getByRole(\"link\", { name: \"Products\" }).click();",
+        "TODO 3: await expect(page).toHaveURL(\"/products\");",
+        "Every Playwright call is async, put await in front of goto, click, and expect.",
+        "toBeVisible() goes on a LOCATOR (page.getByRole...); toHaveURL() goes on the PAGE (expect(page))."
+      ],
+      "expectedOutput": "Console after Run Code (all three TODOs completed):\n\n   ok  getByRole(heading, \"Welcome to RevoShop\") is visible\n   ok  page URL is now /products\nPASS  home page heading is visible and Products link navigates\n\nIn your real project, the same test runs with:\n  npx playwright test home.spec.ts\nand appears as a green row in npx playwright show-report.\n\nChecklist:\n- page.goto opens the home page\n- expect(locator).toBeVisible() confirms the heading is on screen\n- .click() on the Products link navigates\n- expect(page).toHaveURL(\"/products\") confirms the route changed\n- The test logs PASS (not FAIL)"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Add data-testid & Refactor to getByTestId",
+    "order": 6,
+    "content": {
+      "instructions": "Locators based on visible text break the moment a designer renames \"Products\" to \"Shop\" or translates the UI. A dedicated `data-testid` attribute is a contract between the app and the test that **survives styling and copy changes**. In your real components you would add attributes like `<Link href=\"/products\" data-testid=\"nav-products\">` and `<h1 data-testid=\"home-heading\">`. Those testids already exist in the harness here.\n\nYour job: take the same first test and **refactor all three locators to use `getByTestId()`** instead of role/text. The behavior is identical; the test is now resilient.",
+      "guidanceSteps": [
+        "Step 1: In a real component, add data-testid=\"home-heading\" to the <h1> and data-testid=\"nav-products\" to the Products <Link> (already wired in the harness).",
+        "Step 2: TODO 1, replace getByRole(\"heading\", ...) with page.getByTestId(\"home-heading\").",
+        "Step 3: TODO 2, replace getByRole(\"link\", { name: \"Products\" }) with page.getByTestId(\"nav-products\").",
+        "Step 4: TODO 3, leave the URL assertion as expect(page).toHaveURL(\"/products\") (it does not target an element).",
+        "Step 5: Notice the test no longer depends on the words \"Welcome to RevoShop\" or \"Products\", rename them freely and it still passes.",
+        "Step 6: Click Run Code, expect PASS with two getByTestId \"ok\" lines plus the URL line."
+      ],
+      "starterCode": "import { test, expect } from '@playwright/test';\n\n// REFACTOR the three locators to use getByTestId() instead of role/text.\ntest('home → products (resilient, testid-based)', async ({ page }) => {\n  await page.goto('http://localhost:3000');\n\n  // TODO 1: refactor to page.getByTestId('home-heading')\n  await expect(page.getByRole('heading', { name: 'Welcome to RevoShop' })).toBeVisible();\n\n  // TODO 2: refactor to page.getByTestId('nav-products')\n  await page.getByRole('link', { name: 'Products' }).click();\n\n  // TODO 3: keep the URL assertion as-is\n  await expect(page).toHaveURL('/products');\n});\n\nrunTests();\n\n// ============================================================\n// HARNESS — RevoShop components already carry data-testid here.\n// In your REAL project, delete everything below and run:\n//   npx playwright test\n// ============================================================\nconst SITE = {\n  '/': [\n    { role: 'heading', name: 'Welcome to RevoShop', testid: 'home-heading' },\n    { role: 'link', name: 'Home', testid: 'nav-home', href: '/' },\n    { role: 'link', name: 'Products', testid: 'nav-products', href: '/products' },\n    { role: 'link', name: 'Categories', testid: 'nav-categories', href: '/categories' },\n    { role: 'link', name: 'Login', testid: 'nav-login', href: '/login' }\n  ],\n  '/products': [\n    { role: 'heading', name: 'Products', testid: 'products-heading' },\n    { role: 'link', name: 'Home', testid: 'nav-home', href: '/' },\n    { testid: 'product-card', name: 'Laptop Stand' }\n  ]\n};\nconst _tests = [];\nfunction test(name, fn) { _tests.push({ name: name, fn: fn }); }\nfunction makePage() {\n  let url = 'about:blank';\n  function here() { return SITE[url] || []; }\n  function loc(find, desc) {\n    return {\n      _find: find,\n      _desc: desc,\n      async click() {\n        const el = find()[0];\n        if (!el) throw new Error('click failed, no match: ' + desc);\n        if (el.href) { url = el.href; }\n      }\n    };\n  }\n  return {\n    _url: function () { return url; },\n    async goto(path) { url = String(path).replace('http://localhost:3000', ''); if (url === '') { url = '/'; } },\n    getByRole(role, opts) {\n      const name = opts && opts.name;\n      return loc(function () { return here().filter(function (e) { return e.role === role && (!name || e.name === name); }); }, 'getByRole(' + role + ', ' + JSON.stringify(name) + ')');\n    },\n    getByText(t) { return loc(function () { return here().filter(function (e) { return e.name === t; }); }, 'getByText(' + JSON.stringify(t) + ')'); },\n    getByTestId(id) { return loc(function () { return here().filter(function (e) { return e.testid === id; }); }, 'getByTestId(' + JSON.stringify(id) + ')'); },\n    getByPlaceholder(p) { return loc(function () { return here().filter(function (e) { return e.placeholder === p; }); }, 'getByPlaceholder(' + JSON.stringify(p) + ')'); },\n    locator(sel) { return loc(function () { return here().filter(function (e) { return e.css === sel; }); }, 'locator(' + JSON.stringify(sel) + ')'); }\n  };\n}\nfunction expect(target) {\n  return {\n    async toBeVisible() {\n      const els = target._find ? target._find() : [];\n      if (els.length === 0) { throw new Error('NOT visible: ' + target._desc); }\n      console.log('   ok  ' + target._desc + ' is visible');\n    },\n    async toHaveURL(expected) {\n      const actual = target._url ? target._url() : '(not a page)';\n      const ok = expected instanceof RegExp ? expected.test(actual) : actual.endsWith(String(expected).replace('http://localhost:3000', ''));\n      if (!ok) { throw new Error('URL expected ' + expected + ' but was ' + actual); }\n      console.log('   ok  page URL is now ' + actual);\n    }\n  };\n}\nasync function runTests() {\n  for (const t of _tests) {\n    const page = makePage();\n    try { await t.fn({ page: page }); console.log('PASS  ' + t.name); }\n    catch (e) { console.log('FAIL  ' + t.name + '  ->  ' + e.message); }\n  }\n}",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: await expect(page.getByTestId(\"home-heading\")).toBeVisible();",
+        "TODO 2: await page.getByTestId(\"nav-products\").click();",
+        "getByTestId takes the value of the data-testid attribute as a plain string, no { name } object.",
+        "The URL assertion does not change, it targets the page, not an element.",
+        "Resilience test: in the SITE data, rename \"Welcome to RevoShop\" to anything, the getByTestId version still passes, the getByRole version would not."
+      ],
+      "expectedOutput": "Console after Run Code (refactored to getByTestId):\n\n   ok  getByTestId(\"home-heading\") is visible\n   ok  page URL is now /products\nPASS  home → products (resilient, testid-based)\n\nThe test now ignores wording and styling entirely — only the\ndata-testid contract matters.\n\nChecklist:\n- Heading located by getByTestId(\"home-heading\")\n- Products link located by getByTestId(\"nav-products\")\n- URL assertion unchanged: expect(page).toHaveURL(\"/products\")\n- Test still logs PASS after the refactor\n- Renaming the visible text would no longer break this test"
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Setup & First Test",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Setup & First Test",
+      "description": "Check your understanding of Playwright setup, the core API, async/await, and the first test you wrote.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Which command scaffolds Playwright into an existing project?",
+          "codeSnippet": {
+            "code": "# in your Next.js project root\n______",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the command"
+          },
+          "options": [
+            "npm install playwright-runner",
+            "npm init playwright@latest",
+            "npx playwright new",
+            "npm run playwright init"
+          ],
+          "correctAnswer": 1,
+          "explanation": "npm init playwright@latest scaffolds the config, the tests folder, an example, and downloads the browsers.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This test sometimes fails with \"element not found\" even though the page works. What is the bug?",
+          "codeSnippet": {
+            "code": "test('go to products', async ({ page }) => {\n  page.goto('http://localhost:3000');\n  page.getByRole('link', { name: 'Products' }).click();\n  await expect(page).toHaveURL('/products');\n});",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "getByRole is not a real Playwright method",
+            "goto and click are not awaited, they must have await in front",
+            "toHaveURL must take a RegExp, never a string",
+            "The test function cannot be async"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Playwright actions are async. Without await, the click can run before the navigation finishes, causing race conditions. Await goto and click.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which assertion correctly checks that a heading is on screen?",
+          "codeSnippet": {
+            "code": "const heading = page.getByRole('heading', { name: 'Welcome to RevoShop' });\n// ???",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "expect(heading).toExist()",
+            "await expect(heading).toBeVisible()",
+            "assert(heading.visible === true)",
+            "heading.shouldBeVisible()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "await expect(locator).toBeVisible() is the Playwright web-first assertion; it auto-waits until the element is visible or times out.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "After this code runs, what does expect(page).toHaveURL(\"/products\") check?",
+          "codeSnippet": {
+            "code": "await page.goto('http://localhost:3000');\nawait page.getByRole('link', { name: 'Products' }).click();\nawait expect(page).toHaveURL('/products');",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "That the page contains the text \"/products\"",
+            "That the browser navigated and the current URL ends with /products",
+            "That a link with href /products exists somewhere",
+            "That the page title is \"products\""
+          ],
+          "correctAnswer": 1,
+          "explanation": "toHaveURL asserts on the page's current URL after navigation, proving the click actually changed the route.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Why must your Next.js dev server be running for this test to pass?",
+          "codeSnippet": {
+            "code": "await page.goto('http://localhost:3000');",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Playwright bundles its own copy of your app",
+            "page.goto opens a REAL browser pointed at a REAL server, nothing serves localhost:3000 unless npm run dev is up",
+            "The HTML report needs the server",
+            "Browsers cannot run headless without a server"
+          ],
+          "correctAnswer": 1,
+          "explanation": "E2E uses a real browser against a real running app. If npm run dev is not serving localhost:3000, goto cannot connect and the test fails.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Which command opens the HTML report after a test run?",
+          "codeSnippet": {
+            "code": "npx playwright test\n______",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the command"
+          },
+          "options": [
+            "npx playwright open",
+            "npx playwright show-report",
+            "npx playwright report --html",
+            "npm run report"
+          ],
+          "correctAnswer": 1,
+          "explanation": "npx playwright show-report serves the generated HTML report so you can inspect each test, its trace, and any failures.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Core Playwright API: page, Locators, Actions, Assertions",
+    "order": 8,
+    "content": {
+      "text": "Almost every Playwright test is built from four kinds of building block. Learn these and you can read and write the vast majority of tests.\n\n## 1. The test wrapper\n\n```\nimport { test, expect } from '@playwright/test';\n\ntest('a clear description of what should happen', async ({ page }) => {\n  // ... your steps\n});\n```\n\n- `test(name, fn)` registers a test. The name shows up in the report, make it a sentence.\n- The callback is **async** and receives a **fixture object**; `{ page }` destructures a **fresh page** (clean browser context) for this test only.\n\n## 2. `page`: the browser tab\n\n`page` is your handle on the tab. The action you start with almost every time:\n\n```\nawait page.goto('http://localhost:3000/products');\n```\n\n## 3. Locators: *describe* an element (do not grab it yet)\n\nA **locator** is a lazy description of \"the element(s) matching this query.\" It does not run until you act on or assert it, which is what makes auto-waiting work.\n\n```\nconst addBtn = page.getByTestId('add-to-cart-button'); // nothing happens yet\nawait addBtn.click();                                  // NOW it finds + waits + clicks\n```\n\n## 4. Actions and assertions\n\n| Kind | Examples | Notes |\n|------|----------|-------|\n| **Actions** | `.click()`, `.fill('text')`, `.check()`, `.selectOption()` | always `await` them |\n| **Assertions** | `await expect(locator).toBeVisible()`, `.toHaveText()`, `.toHaveCount(3)`, `await expect(page).toHaveURL()`, `.toHaveTitle()` | \"web-first\" — they **auto-retry** until true or timeout |\n\n**Two homes for expect.** Element assertions take a **locator**: `expect(page.getByTestId('cart-count')).toHaveText('1')`. Page-level assertions take the **page**: `expect(page).toHaveURL('/products')`. Mixing them up is a common mistake.\n\n{{snippet:0}}\n\n## Auto-waiting: the reason you do not write sleeps\n\n`await expect(locator).toBeVisible()` does not check once and fail. It **polls** for up to the timeout (5s by default), so a button that appears after a fetch is handled automatically. This is why Playwright tests are far less flaky than older tools where you sprinkled `waitFor(2000)` everywhere.\n\n**Mental model:** *locator = a question you have not asked yet; action/assertion = asking it, with patience built in.*",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\ntest('add to cart updates the badge', async ({ page }) => {\n  await page.goto('http://localhost:3000/products');     // page action\n  const addBtn = page.getByTestId('add-to-cart-button'); // locator (lazy)\n  await addBtn.first().click();                          // action (awaited)\n  await expect(page.getByTestId('cart-count'))           // element assertion\n    .toHaveText('1');                                    // auto-waits until it is \"1\"\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "All four building blocks in one test"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Locator Strategy: Resilient vs Brittle",
+    "order": 9,
+    "content": {
+      "text": "A test is only as reliable as how it **finds** elements. Playwright gives you several locator methods; the choice decides whether your suite survives a redesign or breaks every sprint.\n\n## The locator toolbox\n\n| Method | Finds by | Example |\n|--------|----------|---------|\n| `getByRole()` | accessibility role + accessible name | `getByRole('button', { name: 'Add to cart' })` |\n| `getByText()` | visible text content | `getByText('Welcome to RevoShop')` |\n| `getByPlaceholder()` | input placeholder | `getByPlaceholder('Search products...')` |\n| `getByLabel()` | associated `<label>` | `getByLabel('Email')` |\n| `getByTestId()` | the `data-testid` attribute | `getByTestId('add-to-cart-button')` |\n| `locator()` | a raw CSS (or XPath) selector | `locator('.btn-primary')` |\n\n## The resilience ranking\n\n```\nMOST resilient  →  getByRole / getByTestId        (semantic + intentional)\n                   getByLabel / getByPlaceholder  (tied to user-facing labels)\n                   getByText                       (breaks if copy changes)\nLEAST resilient →  locator('.css-class')           (breaks if styling changes)\n```\n\n{{snippet:0}}\n\n**Why `locator('.btn-primary')` is fragile:** class names exist for *styling*, not testing. The day someone renames `btn-primary` to `button-main`, swaps Tailwind classes, or a CSS-in-JS tool generates a hashed class like `.css-1x9f3k`, every CSS-based test silently fails, even though the app works perfectly. You are coupling tests to *how it looks*, not *what it is*.\n\n**Why `getByRole` and `getByTestId` win:**\n- `getByRole` mirrors how a screen-reader user perceives the page, a `button` is a `button` regardless of its classes. It also nudges you toward accessible markup.\n- `getByTestId` is an **explicit contract**: `data-testid=\"add-to-cart-button\"` exists *only* for tests. Designers can restyle and rename freely; as long as the testid stays, the test holds.\n\n**Prefer `getByRole` for things with a natural role and name (buttons, links, headings).** Reach for `getByTestId` when there is no good role/name, when the text is dynamic, or when you want a rock-solid hook that copy changes cannot disturb. Avoid `locator('.class')` except as a last resort.\n\n**Picking testids well:** name them for *what the element is*, not where it sits, `add-to-cart-button`, not `bottom-right-blue-button`. Keep them kebab-case and unique.",
+      "codeSnippets": [
+        {
+          "code": "// WRONG Brittle: tied to styling — breaks when the class changes\nawait page.locator('.nav__link--products').click();\n\n// Better, but breaks if the copy changes \"Products\" \"Shop\"\nawait page.getByRole('link', { name: 'Products' }).click();\n\n// CORRECT Most resilient: an explicit test contract\nawait page.getByTestId('nav-products').click();",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Same click, three levels of resilience"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "A data-testid Map for the Whole App",
+    "order": 10,
+    "content": {
+      "text": "To test RevoShop end to end you need stable hooks on the elements your journeys touch. Rather than sprinkle testids randomly, plan them in **three groups** that match who sees each part of the app. Add each `data-testid` once, in the component, and every future test can rely on it.\n\n## Shared (the nav: on every page)\n\n| testid | Element |\n|--------|---------|\n| `nav-home` | Home link |\n| `nav-products` | Products link |\n| `nav-categories` | Categories link |\n| `nav-login` | Login link |\n| `nav-register` | Register link |\n| `nav-logout` | Logout button |\n| `nav-username` | Logged-in user label |\n\n## Customer-facing (the shopping flow)\n\n| testid | Element |\n|--------|---------|\n| `product-card` | A single product card (use `.first()` / `.nth()` / `toHaveCount`) |\n| `search-bar` | The product search input |\n| `add-to-cart-button` | Add-to-cart button on a card |\n| `cart-count` | The cart badge count in the header |\n| `cart-page` | The cart page container |\n| `checkout-page` | The checkout page container |\n\n## Admin-only (the dashboard)\n\n| testid | Element |\n|--------|---------|\n| `admin-dashboard` | Dashboard root |\n| `new-product-button` | Open the create-product form |\n| `edit-product-button` | Edit a product |\n| `delete-product-button` | Delete a product |\n| `dashboard-orders` | Orders section |\n| `dashboard-categories` | Categories section |\n| `new-category-button` | Open the create-category form |\n| `edit-category-button` | Edit a category |\n| `delete-category-button` | Delete a category |\n\n## How to add one\n\n```\n// Shared nav\n<Link href=\"/products\" data-testid=\"nav-products\">Products</Link>\n\n// Customer card\n<button data-testid=\"add-to-cart-button\" onClick={...}>Add to cart</button>\n\n// Admin action\n<button data-testid=\"delete-product-button\" onClick={...}>Delete</button>\n```\n\n{{snippet:0}}\n\n**Repeated elements** (like `product-card`) intentionally share one testid, you then select among them with `.first()`, `.nth(1)`, or assert how many exist with `await expect(page.getByTestId('product-card')).toHaveCount(3)`.\n\n**Keep testids out of styling logic.** They are inert attributes, never use them in CSS selectors or component logic, or you couple your tests and your app again. Their only job is to be a stable target for `getByTestId`.",
+      "codeSnippets": [
+        {
+          "code": "// Selecting among many cards that share data-testid=\"product-card\"\nconst cards = page.getByTestId('product-card');\nawait expect(cards).toHaveCount(3);          // there are three cards\nawait cards.first().getByTestId('add-to-cart-button').click();\nawait expect(page.getByTestId('cart-count')).toHaveText('1');",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Working with a repeated testid"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-11",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Complete navigation.spec.ts",
+    "order": 11,
+    "content": {
+      "text": "Here is what your first real spec file looks like once everything from this lecture comes together, a small, focused suite that guards RevoShop's core navigation. Notice how every locator is a `getByTestId`, every action and assertion is awaited, and `test.describe` + `beforeEach` remove repetition.\n\n```text\nFile: tests/navigation.spec.ts\n\n  navigation\n   ✓ home page shows the heading\n   ✓ Products link navigates to /products\n   ✓ the catalog renders product cards\n   ✓ a shopper can add an item to the cart\n```\n\n## What this demonstrates\n\n- **`test.describe`** groups related tests under one heading in the report.\n- **`test.beforeEach`** runs `page.goto('/')` before every test, so each starts from the home page on a clean context. (With `baseURL` set in the config, `'/'` is enough.)\n- Each test is **one user intention**, named as a sentence, when one fails, the report tells you exactly which behavior broke.\n- Every element is reached through a **`data-testid`** from the map in the previous step, so the suite is immune to copy and styling changes.\n\nThis is the template you will extend in the next lectures: more journeys (login, checkout, admin CRUD), the same building blocks.",
+      "codeSnippets": [
+        {
+          "code": "import { test, expect } from '@playwright/test';\n\ntest.describe('navigation', () => {\n  test.beforeEach(async ({ page }) => {\n    await page.goto('/'); // baseURL in playwright.config.ts = http://localhost:3000\n  });\n\n  test('home page shows the heading', async ({ page }) => {\n    await expect(page.getByTestId('home-heading')).toBeVisible();\n  });\n\n  test('Products link navigates to /products', async ({ page }) => {\n    await page.getByTestId('nav-products').click();\n    await expect(page).toHaveURL(/\\/products/);\n  });\n\n  test('the catalog renders product cards', async ({ page }) => {\n    await page.getByTestId('nav-products').click();\n    await expect(page.getByTestId('product-card')).toHaveCount(3);\n  });\n\n  test('a shopper can add an item to the cart', async ({ page }) => {\n    await page.getByTestId('nav-products').click();\n    await page.getByTestId('product-card').first()\n      .getByTestId('add-to-cart-button').click();\n    await expect(page.getByTestId('cart-count')).toHaveText('1');\n  });\n});",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "tests/navigation.spec.ts, a complete first suite"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-12",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Locators & the Core API",
+    "order": 12,
+    "content": {
+      "title": "End-of-Lecture Quiz: Locators & the Core API",
+      "description": "Confirm you can choose resilient locators, use the core API correctly, and reason about data-testid conventions.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Which locator is the MOST resilient to UI styling and copy changes?",
+          "codeSnippet": {
+            "code": "// Target: the \"Add to cart\" button on a product card\n// Option A: page.locator('.btn.btn-primary')\n// Option B: page.getByText('Add to cart')\n// Option C: page.getByTestId('add-to-cart-button')",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A. CSS class is precise",
+            "Option B, visible text never changes",
+            "Option C, data-testid is an explicit, style-independent contract",
+            "They are all equally resilient"
+          ],
+          "correctAnswer": 2,
+          "explanation": "data-testid exists only for tests, so restyling (A breaks) and copy changes (B breaks) cannot affect it. getByTestId is the most resilient.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This assertion throws \"locator.toHaveURL is not a function\". Why?",
+          "codeSnippet": {
+            "code": "await expect(page.getByTestId('nav-products'))\n  .toHaveURL('/products');",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "toHaveURL is spelled wrong",
+            "toHaveURL is a PAGE assertion, use expect(page).toHaveURL(), not a locator",
+            "getByTestId returns nothing here",
+            "You must pass a RegExp to toHaveURL"
+          ],
+          "correctAnswer": 1,
+          "explanation": "URL assertions belong to the page: expect(page).toHaveURL(\"/products\"). Element assertions like toBeVisible belong to a locator.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Fill in the assertion that confirms exactly three product cards render.",
+          "codeSnippet": {
+            "code": "await expect(page.getByTestId('product-card')).______(3);",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "toHaveLength",
+            "toHaveCount",
+            "toEqual",
+            "toBeVisible"
+          ],
+          "correctAnswer": 1,
+          "explanation": "toHaveCount(n) asserts how many elements a locator matches, perfect for a repeated data-testid like product-card.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "What is the role of beforeEach in this suite?",
+          "codeSnippet": {
+            "code": "test.beforeEach(async ({ page }) => {\n  await page.goto('/');\n});",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "It runs once before the whole file",
+            "It runs before EVERY test, giving each a fresh start on the home page",
+            "It runs only if a test fails",
+            "It replaces the need for test()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "beforeEach runs before each test in the describe block, so every test begins from page.goto(\"/\") on a clean browser context.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "Many product cards share data-testid=\"product-card\". How do you click the FIRST card's add-to-cart button?",
+          "codeSnippet": {
+            "code": "const cards = page.getByTestId('product-card');\n// click the first card's add-to-cart button:",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "cards.getByTestId(\"add-to-cart-button\").click()",
+            "cards.first().getByTestId(\"add-to-cart-button\").click()",
+            "cards[0].click()",
+            "cards.one().click()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "cards.first() narrows to the first matching card, then you scope getByTestId inside it. Plain index access (cards[0]) does not work on locators.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which line locates a button by its accessible role and name?",
+          "codeSnippet": {
+            "code": "// <button>Add to cart</button>\nconst btn = ______;",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "page.getByRole('button', { name: 'Add to cart' })",
+            "page.getByCss('button:Add to cart')",
+            "page.findButton('Add to cart')",
+            "page.locator('button').text('Add to cart')"
+          ],
+          "correctAnswer": 0,
+          "explanation": "getByRole(\"button\", { name: \"Add to cart\" }) finds the element by its ARIA role and accessible name, semantic and resilient.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-6-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You turned your manual click-through into something a machine runs for you. Playwright is installed, the example suite and HTML report work, and you wrote a first real test that navigates the home page, asserts a heading is visible, clicks Products, and confirms the URL changed, then refactored it to resilient getByTestId locators backed by an app-wide data-testid map. This is the safety net for everything you built across Modules 2 and 3; the next lectures extend it to the login, checkout, and admin journeys.",
+      "reviewQuestions": [
+        "Where does E2E testing sit in the testing pyramid, and what kind of bug does it catch that a unit test cannot?",
+        "What does npm init playwright@latest generate, and what is each main file for?",
+        "What is the difference between npx playwright test and npx playwright show-report?",
+        "What are the four core building blocks of a Playwright test (test wrapper, page, locators, actions/assertions)?",
+        "Why must every Playwright action and assertion be awaited?",
+        "Why is expect(locator).toBeVisible() on a locator but expect(page).toHaveURL() on the page?",
+        "Rank getByRole, getByTestId, getByText, and locator(\".class\") from most to least resilient, and explain why.",
+        "Why does class-based locator(\".btn-primary\") break when the app still works?",
+        "How do you select among several elements that share one data-testid like product-card?",
+        "What is the purpose of test.describe and test.beforeEach in a spec file?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Run npm init playwright@latest in a fresh folder and explore every generated file, then delete tests-examples.",
+        "**Exercise 2:** Write a test that goes to /products and asserts the search-bar is visible with getByTestId.",
+        "**Exercise 3:** Add data-testid=\"nav-login\" and write a test that clicks it and asserts toHaveURL(\"/login\").",
+        "**Exercise 4:** Add data-testid to all seven shared nav elements in your real RevoShop Header component.",
+        "**Exercise 5:** Use npx playwright test --headed to watch a test drive the browser, then open show-report and read the trace."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a single test that visits home, products, and categories in sequence, asserting toHaveURL at each step.",
+        "**Challenge 2:** Add testids to three product cards and assert toHaveCount(3), then click the second card with .nth(1).",
+        "**Challenge 3:** Use the VS Code extension \"Pick locator\" tool to generate a locator for an element, then compare it to what you would have written by hand."
+      ],
+      "explorationQuestions": [
+        "When is getByRole a better choice than getByTestId, and when is the reverse true?",
+        "How could setting baseURL in playwright.config.ts simplify every test in the suite?",
+        "How would you decide which user journeys deserve an E2E test versus relying on unit tests alone?"
+      ],
+      "keyPoints": [
+        "**E2E = whole-app safety net:** drives the real app in a real browser to catch routing, navigation, and integration bugs unit tests miss.",
+        "**Testing pyramid:** many unit tests, some integration, a focused set of E2E for the critical journeys.",
+        "**Setup in one command:** npm init playwright@latest scaffolds playwright.config.ts, tests/, an example, and downloads the browsers.",
+        "**Run & report:** npx playwright test runs the suite; npx playwright show-report opens the HTML report with traces and failures.",
+        "**Four building blocks:** the test() wrapper, the page handle, lazy locators, and awaited actions/assertions.",
+        "**Always await:** every Playwright action and assertion is async, missing await causes flaky race conditions.",
+        "**Two homes for expect:** element assertions take a locator (toBeVisible); page assertions take the page (toHaveURL).",
+        "**Auto-waiting:** web-first assertions poll until true or timeout, so you rarely need manual sleeps.",
+        "**Resilience ranking:** getByRole / getByTestId beat getByText, which beats CSS locator(\".class\").",
+        "**CSS selectors are brittle:** class names are for styling, they break tests when the UI is restyled even though the app works.",
+        "**data-testid is a contract:** an inert attribute that exists only for tests, immune to copy and style changes; name it for what the element is.",
+        "**Plan testids in groups:** shared nav, customer-facing flow, and admin-only dashboard, add each once in the component."
+      ]
+    }
+  }
+]

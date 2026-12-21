@@ -1,0 +1,570 @@
+[
+  {
+    "id": "module-3-week-4-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: A Route Config File vs a Folder Structure",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Routing Theory -> Hands-On 1 (5 Routes) -> Hands-On 2 (Dynamic Segments) -> Hands-On 3 (Layouts) -> Hands-On 4 (Full Route Map)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|---------------------------------|\n| 20 min | Part 1A: File-based Routing | Theory + folderURL mapping |\n| 30 min | Part 1B: Hands-On (Routes) | Guided coding (live preview) |\n| 10 min | Break | — |\n| 25 min | Part 2A: Layouts & Backend Map | Theory + nested layouts |\n| 25 min | Part 2B: Hands-On (Route Map) | Guided coding (live preview) |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nImagine you are joining a traditional React project. To find out what pages exist, you open a 200-line `router.tsx` file where **every single route is registered by hand**, `<Route path=\"/products\" element={<Products />} />`, `<Route path=\"/products/:id\" element={<ProductDetail />} />`, and so on. Add a page? Edit the config. Rename a page? Edit the config. Move a page? Edit the config.\n\nNow imagine a different project. There is **no route config file at all**. To add the `/products` page you just create the file `app/products/page.tsx`. The URL *is* the folder path. That is **Next.js App Router file-based routing**, the folder structure is the routing configuration.\n\n**Discussion (5 min):** Which project would you rather maintain as it grows to 50 pages, the one with a hand-written route list you must keep in sync, or the one where creating a folder *is* creating the route? What can go wrong with a manual route config that simply cannot happen with folders?\n\n**Recap from Week 3:** You built React components (Header, Footer, ProductCard, ProductGrid) and composed them inside a single page. This week we give those pages **real URLs** and a **shared layout** so the Header and Footer appear on every page automatically.",
+      "learningObjectives": [
+        "Explain how Next.js App Router turns the app/ folder structure into the routing configuration",
+        "Create page.tsx files that map directly to backend resources (/products, /products/:id, /categories, /orders)",
+        "Use dynamic segments ([id]) and read the params prop to render resource-specific pages",
+        "Build a root app/layout.tsx that wraps every page with a shared Header and Footer",
+        "Add a nested app/products/layout.tsx that stays mounted while navigating between product routes"
+      ],
+      "context": "Routing is the backbone of every multi-page web app. In a fullstack project, your frontend routes mirror your backend resources one-to-one, so understanding file-based routing is the bridge between the UI you build now and the REST API you built in Module 2.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "File-based Routing: The Folder Structure IS the Config",
+    "order": 2,
+    "content": {
+      "text": "In the **App Router** (Next.js 13+), routing lives inside the special `app/` directory. There is no route table to maintain. Next.js reads your folders and files and builds the routes for you.\n\n{{snippet:0}}\n\n## The one rule that explains everything\n\n> A folder becomes a **URL segment**. A `page.tsx` file inside that folder makes the route **publicly accessible** and defines what renders there.\n\n| File on disk | URL it serves |\n| ------------ | ------------- |\n| `app/page.tsx` | `/` (home) |\n| `app/products/page.tsx` | `/products` |\n| `app/categories/page.tsx` | `/categories` |\n| `app/orders/page.tsx` | `/orders` |\n\n**A folder with no `page.tsx` is not a route.** `app/products/` on its own serves nothing, you need `app/products/page.tsx` for `/products` to load. The file name **must** be `page.tsx` (not `products.tsx` or `index.tsx`).\n\n{{snippet:1}}\n\n## Every page is just a component\n\nA `page.tsx` is a normal React component with a **default export**. Whatever it returns is what the user sees at that URL.\n\n**Mental model:** instead of \"register this component at this path,\" you think \"put this component in the folder whose name matches the path.\" The file system *is* the source of truth.",
+      "codeSnippets": [
+        {
+          "code": "// WRONG Traditional React (react-router-dom) — every route hand-registered\nimport { createBrowserRouter } from 'react-router-dom';\n\nconst router = createBrowserRouter([\n  { path: '/', element: <Home /> },\n  { path: '/products', element: <Products /> },\n  { path: '/products/:id', element: <ProductDetail /> },\n  { path: '/categories', element: <Categories /> },\n  { path: '/orders', element: <Orders /> },\n]);\n// Add/rename/move a page you must edit this file every time.",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Before, manual route config"
+        },
+        {
+          "code": "// CORRECT Next.js App Router — the folders ARE the routes\n// app/page.tsx                  -> /\n// app/products/page.tsx         -> /products\n// app/products/[id]/page.tsx    -> /products/123\n// app/categories/page.tsx       -> /categories\n// app/orders/page.tsx           -> /orders\n\n// app/products/page.tsx\nexport default function ProductsPage() {\n  return <h1>Products</h1>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "After, file-based routing"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Dynamic Segments & the params Prop",
+    "order": 3,
+    "content": {
+      "text": "A product list lives at `/products`, but a *single* product lives at `/products/42`, and the `42` changes for every product. You cannot create a folder for every possible id. This is what **dynamic segments** solve.\n\n## Square brackets = a variable part of the URL\n\nWrap a folder name in square brackets to make it dynamic:\n\n| File on disk | Matches URLs like |\n| ------------ | ----------------- |\n| `app/products/[id]/page.tsx` | `/products/1`, `/products/42`, `/products/abc` |\n| `app/categories/[id]/page.tsx` | `/categories/5`, `/categories/shoes` |\n\nThe folder name inside the brackets (`id`) becomes the **name of the parameter**.\n\n## Reading the value with the `params` prop\n\nNext.js passes a `params` object to the page component. The key matches the bracket name:\n\n```\napp/products/[id]/page.tsx   →   params.id\napp/categories/[slug]/page.tsx →  params.slug\n```\n\n{{snippet:0}}\n\n**The key must match the folder name exactly.** A folder named `[id]` gives you `params.id`, not `params.productId`. Rename the folder and the param name changes with it.\n\n Each of these routes maps to a backend endpoint you already know: `/products` -> `GET /products`, `/products/[id]` -> `GET /products/:id`, `/categories` -> `GET /categories`, `/orders` -> `GET /orders`. The URL the user sees and the API the page calls line up one-to-one.",
+      "codeSnippets": [
+        {
+          "code": "// app/products/[id]/page.tsx\n// The page receives a \"params\" prop. The key (id) matches the [id] folder.\nexport default function ProductDetailPage({ params }) {\n  return (\n    <main>\n      <h1>Product Detail</h1>\n      <p>Showing product #{params.id}</p>\n    </main>\n  );\n}\n// Visiting /products/42  ->  params.id === \"42\"",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Dynamic segment, reading params.id"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: File-based Routing, Create 5 Routes",
+    "order": 4,
+    "content": {
+      "instructions": "We will create five routes that map directly to the RevoShop backend's resources, each as its own `page.tsx` in the matching `app/` folder:\n\n- `app/page.tsx` -> `/` (home)\n- `app/products/page.tsx` -> `/products` (product list)\n- `app/products/[id]/page.tsx` -> `/products/:id` (product detail)\n- `app/categories/page.tsx` -> `/categories` (category list)\n- `app/orders/page.tsx` -> `/orders` (order list)\n\nEach page returns a minimal component with a heading. In this preview we render a **route map** that lists every route and its file path, so you can *see* the folder->URL mapping render live. The real per-file code is shown in the lecture snippets, in a Next.js project each block below is its own `page.tsx` file.",
+      "guidanceSteps": [
+        "Step 1: Look at the ROUTES array, each entry is one page.tsx file (its url + the file path on disk).",
+        "Step 2: Note how each url maps to a backend resource (/products -> GET /products, etc.).",
+        "Step 3: Add the missing /orders route to the array so all 5 resources are covered.",
+        "Step 4: Each page component returns just a <h1> heading, that is a valid minimal page.tsx.",
+        "Step 5: Click Run Code and confirm all 5 routes render in the map, each with the correct file path."
+      ],
+      "starterCode": "// In a real Next.js app, each route below is a separate page.tsx file.\n// Here we render them as a \"route map\" so you can SEE the folder -> URL mapping.\n\nconst ROUTES = [\n  { url: '/',           file: 'app/page.tsx',              heading: 'Home',          backend: 'GET /' },\n  { url: '/products',   file: 'app/products/page.tsx',     heading: 'Products',      backend: 'GET /products' },\n  { url: '/categories', file: 'app/categories/page.tsx',   heading: 'Categories',    backend: 'GET /categories' },\n  // TODO Step 3: add the /orders route -> file 'app/orders/page.tsx', heading 'Orders', backend 'GET /orders'\n];\n\nexport default function RouteMap() {\n  return (\n    <main className=\"p-8 font-sans\">\n      <h1 className=\"text-2xl font-bold mb-1\">RevoShop Routes</h1>\n      <p className=\"text-gray-500 mb-6\">Each card is one page.tsx file</p>\n      <div className=\"grid gap-3\">\n        {ROUTES.map((r) => (\n          <div key={r.url} className=\"border rounded-lg p-4\">\n            <h2 className=\"text-lg font-semibold\">{r.heading}</h2>\n            <p className=\"text-blue-600 font-mono text-sm\">{r.url}</p>\n            <p className=\"text-gray-400 font-mono text-xs\">{r.file}</p>\n            <p className=\"text-green-600 font-mono text-xs\">→ {r.backend}</p>\n          </div>\n        ))}\n      </div>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "A new route = a new object in the ROUTES array. Copy the shape of the others.",
+        "The file path mirrors the url: /orders lives at app/orders/page.tsx.",
+        "In a real project each page.tsx just needs: export default function OrdersPage() { return <h1>Orders</h1>; }"
+      ],
+      "expectedOutput": "A \"RevoShop Routes\" page listing FOUR route cards after you add /orders:\n\n┌──────────────────────────────────────────────┐\n│ RevoShop Routes                                │\n│ Each card is one page.tsx file                 │\n│ ┌──────────────────────────────────────────┐  │\n│ │ Home                                       │  │\n│ │ /                  app/page.tsx            │  │\n│ │ → GET /                                    │  │\n│ └──────────────────────────────────────────┘  │\n│ ┌──────────────────────────────────────────┐  │\n│ │ Products           app/products/page.tsx  │  │  < + Categories + Orders\n│ │ → GET /products                            │  │\n│ └──────────────────────────────────────────┘  │\n└──────────────────────────────────────────────┘\n\nChecklist:\n- Four cards render: Home, Products, Categories, Orders\n- Each card shows the url, the file path, and the backend endpoint\n- The /orders card appears only after you complete the TODO"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Nested Routes & Dynamic Segments",
+    "order": 5,
+    "content": {
+      "instructions": "Now we add the **dynamic segment** `app/products/[id]/page.tsx` and a second one, `app/categories/[id]/page.tsx`. Both read the `params` prop and display the `id`.\n\nIn a Next.js app the page signature is `function Page({ params }) { ... }` and you read `params.id`. In this single-file preview we *simulate* visiting `/products/42` and `/categories/7` by passing a `params` object into each page component, so you can see exactly what `params.id` resolves to.",
+      "guidanceSteps": [
+        "Step 1: Read ProductDetailPage, it takes ({ params }) and shows params.id, just like the real app/products/[id]/page.tsx.",
+        "Step 2: Note the simulated visit: <ProductDetailPage params={{ id: \"42\" }} /> stands in for visiting /products/42.",
+        "Step 3: Build CategoryDetailPage the same way (app/categories/[id]/page.tsx). TODO in the code.",
+        "Step 4: Render it with a simulated visit to /categories/7.",
+        "Step 5: Click Run Code, confirm one page shows product #42 and the other shows category #7."
+      ],
+      "starterCode": "// app/products/[id]/page.tsx  — the [id] folder gives us params.id\nfunction ProductDetailPage({ params }) {\n  return (\n    <div className=\"border rounded-lg p-4 mb-4\">\n      <p className=\"text-xs text-gray-400 font-mono\">app/products/[id]/page.tsx</p>\n      <h1 className=\"text-xl font-bold\">Product Detail</h1>\n      <p>Showing product #{params.id}</p>\n      <p className=\"text-green-600 font-mono text-sm\">→ GET /products/{params.id}</p>\n    </div>\n  );\n}\n\n// TODO Step 3: build CategoryDetailPage for app/categories/[id]/page.tsx.\n//   It should read params.id and show \"Category #<id>\" + \"GET /categories/<id>\".\n\nexport default function App() {\n  return (\n    <main className=\"p-8 font-sans\">\n      {/* Simulated visit to /products/42 */}\n      <ProductDetailPage params={{ id: '42' }} />\n      {/* TODO Step 4: render CategoryDetailPage with params={{ id: '7' }} */}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Copy ProductDetailPage and rename it, change \"Product\" to \"Category\" and the endpoint to /categories/.",
+        "The param key is always \"id\" because both dynamic folders are named [id].",
+        "Render the second page inside App with params={{ id: \"7\" }} to simulate /categories/7."
+      ],
+      "expectedOutput": "Two stacked detail cards, one per dynamic route:\n\n┌──────────────────────────────────────────────┐\n│ app/products/[id]/page.tsx                     │\n│ Product Detail                                 │\n│ Showing product #42                            │\n│ → GET /products/42                             │\n└──────────────────────────────────────────────┘\n┌──────────────────────────────────────────────┐\n│ app/categories/[id]/page.tsx                   │\n│ Category Detail                                │\n│ Showing category #7                            │\n│ → GET /categories/7                            │\n└──────────────────────────────────────────────┘\n\nChecklist:\n- ProductDetailPage reads params.id and shows #42\n- CategoryDetailPage reads params.id and shows #7\n- Each card shows its matching backend endpoint (/products/42, /categories/7)"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Pages & Layouts",
+    "order": 6,
+    "content": {
+      "instructions": "Time to introduce `layout.tsx`. A layout **wraps** the pages below it and renders shared UI around them via the `children` prop.\n\n- `app/layout.tsx` (the **root layout**) wraps **every** page -> put `<Header />` and `<Footer />` here so they appear on every route.\n- `app/products/layout.tsx` (a **nested layout**) wraps only the product routes (`/products` and `/products/[id]`) -> put a product-specific **breadcrumb** here.\n\nThe key behaviour to observe: when you navigate **between product routes**, the nested layout stays **mounted**, only the `page.tsx` content swaps out. In this preview we compose the layouts by hand (`RootLayout` wrapping `ProductsLayout` wrapping the page) so you can see the nesting render exactly as the real app/ folder would produce it.",
+      "guidanceSteps": [
+        "Step 1: Read RootLayout, it renders <Header />, then {children}, then <Footer />. This is app/layout.tsx.",
+        "Step 2: Read ProductsLayout, it renders a breadcrumb, then {children}. This is app/products/layout.tsx.",
+        "Step 3: Add <Footer /> inside RootLayout (TODO) so every page gets a footer.",
+        "Step 4: Note the nesting: RootLayout > ProductsLayout > ProductsPage. Header/Footer + breadcrumb wrap the page.",
+        "Step 5: Click Run Code, confirm Header, breadcrumb, page content, and Footer all render in order."
+      ],
+      "starterCode": "function Header() {\n  return (\n    <header className=\"flex justify-between items-center border-b px-6 py-3\">\n      <span className=\"font-bold text-lg\">RevoShop</span>\n      <nav className=\"flex gap-4 text-sm text-gray-600\">\n        <span>Home</span><span className=\"font-semibold text-black\">Products</span>\n        <span>Categories</span><span>Orders</span>\n      </nav>\n    </header>\n  );\n}\n\nfunction Footer() {\n  return <footer className=\"border-t px-6 py-3 text-center text-gray-400 text-sm\">Footer — app/layout.tsx</footer>;\n}\n\n// app/layout.tsx — the ROOT layout wraps EVERY page\nfunction RootLayout({ children }) {\n  return (\n    <div>\n      <Header />\n      {children}\n      {/* TODO Step 3: render <Footer /> here so every page has a footer */}\n    </div>\n  );\n}\n\n// app/products/layout.tsx — NESTED layout, only product routes\nfunction ProductsLayout({ children }) {\n  return (\n    <div>\n      <p className=\"px-6 pt-3 text-sm text-gray-500\">RevoShop › Products</p>\n      {children}\n    </div>\n  );\n}\n\nfunction ProductsPage() {\n  return <h1 className=\"px-6 py-4 text-2xl font-bold\">Products</h1>;\n}\n\nexport default function App() {\n  return (\n    <RootLayout>\n      <ProductsLayout>\n        <ProductsPage />\n      </ProductsLayout>\n    </RootLayout>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "A layout always renders {children}, that is where the wrapped page (or nested layout) appears.",
+        "The Footer goes inside RootLayout, AFTER {children}, so it sits at the bottom of every page.",
+        "Order of nesting on screen: Header (root) -> breadcrumb (products) -> page heading -> Footer (root)."
+      ],
+      "expectedOutput": "The full RevoShop product page with both layouts wrapping it:\n\n┌──────────────────────────────────────────────┐\n│ RevoShop      Home Products Categories Orders  │  < Header (app/layout.tsx)\n├──────────────────────────────────────────────┤\n│ RevoShop › Products                            │  < breadcrumb (app/products/layout.tsx)\n│ Products                                       │  < ProductsPage (page.tsx)\n├──────────────────────────────────────────────┤\n│ Footer — app/layout.tsx                        │  < Footer (app/layout.tsx)\n└──────────────────────────────────────────────┘\n\nChecklist:\n- Header renders at the top (from the root layout)\n- Breadcrumb \"RevoShop › Products\" renders below it (from the nested layout)\n- The page heading \"Products\" renders inside both layouts\n- Footer renders at the bottom (only after you complete the TODO)"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Routes & Dynamic Segments",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Routes & Dynamic Segments",
+      "description": "Check your understanding of file-based routing, page.tsx files, and dynamic segments.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "What URL does this file serve in the App Router?",
+          "codeSnippet": {
+            "code": "app/categories/page.tsx\n\nexport default function CategoriesPage() {\n  return <h1>Categories</h1>;\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "/category",
+            "/categories",
+            "/app/categories",
+            "/categories/page"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A folder becomes a URL segment and page.tsx makes it a route. app/categories/page.tsx serves /categories.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "Why does visiting /products return a 404 with this setup?",
+          "codeSnippet": {
+            "code": "// File on disk:\napp/products/products.tsx\n\nexport default function Products() {\n  return <h1>Products</h1>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "The component is missing a default export",
+            "The file must be named page.tsx, not products.tsx",
+            "Folders cannot be named \"products\"",
+            "It needs a route config entry"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A route only becomes accessible when the folder contains a file named exactly page.tsx. products.tsx is ignored as a route.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which folder makes the page receive params.id for URLs like /products/42?",
+          "codeSnippet": {
+            "code": "app/products/____/page.tsx\n\nexport default function Page({ params }) {\n  return <p>Product #{params.id}</p>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the folder name"
+          },
+          "options": [
+            "{id}",
+            "(id)",
+            "[id]",
+            ":id"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Square brackets define a dynamic segment. The folder [id] produces params.id. Parentheses are route groups; braces and :id are not App Router syntax.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "A user visits /products/99. What does this page render?",
+          "codeSnippet": {
+            "code": "// app/products/[id]/page.tsx\nexport default function ProductDetail({ params }) {\n  return <p>Showing product #{params.id}</p>;\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Showing product #id",
+            "Showing product #[id]",
+            "Showing product #99",
+            "Showing product #undefined"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The [id] segment captures 99 from the URL, so params.id is \"99\" and the page renders \"Showing product #99\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Which backend endpoint naturally matches the route app/orders/page.tsx?",
+          "codeSnippet": {
+            "code": "app/orders/page.tsx   ->   /orders\n\n// Frontend route mirrors the backend resource",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "GET /order",
+            "GET /orders",
+            "GET /api/v1/getOrders",
+            "POST /orders/list"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Frontend routes mirror backend resources one-to-one: /orders maps to GET /orders.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "In a dynamic page, the params key name is decided by what?",
+          "codeSnippet": {
+            "code": "// Folder: app/categories/[slug]/page.tsx\nexport default function Page({ params }) {\n  return <p>{params.____}</p>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the param key"
+          },
+          "options": [
+            "id",
+            "slug",
+            "param",
+            "category"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The param key matches the bracket folder name exactly. [slug] gives params.slug.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Root & Nested Layouts: Shared UI That Persists",
+    "order": 8,
+    "content": {
+      "text": "A `page.tsx` defines what is **unique** to a route. A `layout.tsx` defines what is **shared** by everything below it. Layouts let you write the Header and Footer **once** instead of importing them into every page.\n\n## The root layout: `app/layout.tsx`\n\nEvery App Router app has exactly one root layout. It wraps **every** route and is the right home for site-wide chrome: `<Header />`, `<Footer />`, fonts, and the `<html>`/`<body>` tags. A layout always renders a `children` prop, that is where the active page (or a nested layout) is injected.\n\n{{snippet:0}}\n\n## Nested layouts: `app/products/layout.tsx`\n\nDrop a `layout.tsx` inside a folder and it wraps only the routes in that folder. `app/products/layout.tsx` wraps `/products` **and** `/products/[id]`, perfect for a product-section breadcrumb or sidebar.\n\nLayouts **nest**: the root layout wraps the products layout, which wraps the page.\n\n```\nRootLayout (Header + Footer)\n  └─ ProductsLayout (breadcrumb)\n       └─ page.tsx  (the actual route)\n```\n\n{{snippet:1}}\n\n## The superpower: layouts stay mounted on navigation\n\nWhen you navigate **within** a shared layout (say from `/products` to `/products/42`) Next.js keeps the layout **mounted** and only swaps the `page.tsx` content. The `Header`, `Footer`, and product `breadcrumb` are **not re-rendered or re-mounted**; any state they hold (scroll position, an open menu) is preserved.\n\n**This is the behaviour your hands-on must verify:** moving between `/products` and `/products/[id]` should keep the nested layout mounted, the surrounding UI does not flash or reset, only the inner page changes.",
+      "codeSnippets": [
+        {
+          "code": "// app/layout.tsx — the ROOT layout (wraps every page)\nimport Header from './Header';\nimport Footer from './Footer';\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"en\">\n      <body>\n        <Header />\n        {children}   {/* the active page renders here */}\n        <Footer />\n      </body>\n    </html>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Root layout"
+        },
+        {
+          "code": "// app/products/layout.tsx — NESTED layout (only product routes)\nexport default function ProductsLayout({ children }) {\n  return (\n    <section>\n      <nav className=\"text-sm text-gray-500\">RevoShop › Products</nav>\n      {children}   {/* /products OR /products/[id] renders here */}\n    </section>\n  );\n}\n// Navigating /products -> /products/42 keeps THIS layout mounted;\n// only {children} changes.",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Nested layout, stays mounted"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Routes Map One-to-One to Backend Endpoints",
+    "order": 9,
+    "content": {
+      "text": "The reason we chose exactly these five routes is that they mirror the **RevoShop REST API** you built in Module 2. In a fullstack app, the frontend route and the backend endpoint are two sides of the same resource.\n\n## The resource map\n\n| Frontend route | File | Backend endpoint it will call |\n| -------------- | ---- | ----------------------------- |\n| `/` | `app/page.tsx` | (landing — usually no fetch) |\n| `/products` | `app/products/page.tsx` | `GET /products` |\n| `/products/[id]` | `app/products/[id]/page.tsx` | `GET /products/:id` |\n| `/categories` | `app/categories/page.tsx` | `GET /categories` |\n| `/orders` | `app/orders/page.tsx` | `GET /orders` |\n\nNotice how the dynamic segment lines up perfectly: the `[id]` in the URL is the **same id** you pass to `GET /products/:id`. The `params.id` your page reads is exactly the path parameter the backend expects.\n\n{{snippet:0}}\n\n**Why this matters now:** this lecture only builds the *routes and layouts*, empty page shells. **Next lecture** each page will `fetch()` from its matching endpoint and render real data. Getting the route structure right today is what makes that wiring trivial tomorrow.\n\n Keep route names and resource names aligned (`/products` <-> `products` resource). Mismatched names (`/items` calling `GET /products`) are a classic source of confusion in fullstack apps.",
+      "codeSnippets": [
+        {
+          "code": "// Tomorrow's version of app/products/[id]/page.tsx:\n// the [id] from the URL is the same id sent to the backend.\nexport default async function ProductDetail({ params }) {\n  const res = await fetch(`https://api.revoshop.com/products/${params.id}`);\n  const product = await res.json();\n  return <h1>{product.name}</h1>;\n}\n// /products/42  ->  GET /products/42  ->  renders that product",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Route param -> backend path param"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete RevoShop Route Structure",
+    "order": 10,
+    "content": {
+      "text": "Here is the full RevoShop App Router structure, the folder tree, the layouts, and how they compose at runtime. This is the target your hands-on reproduces.\n\n## The folder tree\n\n```\napp/\n├── layout.tsx              ← root layout: Header + Footer (wraps EVERY page)\n├── page.tsx                ← /\n├── products/\n│   ├── layout.tsx          ← nested layout: product breadcrumb\n│   ├── page.tsx            ← /products\n│   └── [id]/\n│       └── page.tsx        ← /products/:id   (params.id)\n├── categories/\n│   └── page.tsx            ← /categories\n└── orders/\n    └── page.tsx            ← /orders\n```\n\n## How it renders at `/products`\n\n```text\n┌────────────────────────────────────────────────────────────────┐\n│ localhost:3000   /products                                     │\n├────────────────────────────────────────────────────────────────┤\n│ RevoShop        Home   Products   Categories   Orders          │  < Header (app/layout.tsx)\n├────────────────────────────────────────────────────────────────┤\n│ RevoShop > Products                                            │  < breadcrumb (app/products/layout.tsx)\n│ Products                                                       │\n│ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐    │\n│ │     /      │ │ /products  │ │/categories │ │  /orders   │    │\n│ │    Home    │ │   Active   │ │    Page    │ │    Page    │    │  < route cards\n│ └────────────┘ └────────────┘ └────────────┘ └────────────┘    │\n│ ┌──────────────────────────────────────────────────────────┐   │\n│ │                      /products/[id]                      │   │\n│ │               Dynamic segment - params.id                │   │  < dynamic route\n│ └──────────────────────────────────────────────────────────┘   │\n├────────────────────────────────────────────────────────────────┤\n│              Footer - app/layout.tsx                           │  < Footer (app/layout.tsx)\n└────────────────────────────────────────────────────────────────┘\n```\n\nThe **root layout** paints the Header and Footer on every page. The **nested products layout** adds the breadcrumb only on `/products` and `/products/[id]`. When the user clicks from the product list into a product detail, the Header, Footer, and breadcrumb stay put, only the middle content swaps.",
+      "codeSnippets": [
+        {
+          "code": "// app/layout.tsx  — root layout, wraps EVERY route\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"en\">\n      <body>\n        <header className=\"flex justify-between border-b px-6 py-3\">\n          <span className=\"font-bold\">RevoShop</span>\n          <nav className=\"flex gap-4 text-sm\">\n            <a href=\"/\">Home</a><a href=\"/products\">Products</a>\n            <a href=\"/categories\">Categories</a><a href=\"/orders\">Orders</a>\n          </nav>\n        </header>\n        {children}\n        <footer className=\"border-t px-6 py-3 text-center text-sm text-gray-400\">\n          Footer — app/layout.tsx\n        </footer>\n      </body>\n    </html>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "app/layout.tsx, root layout"
+        },
+        {
+          "code": "// app/products/layout.tsx  — nested layout, only product routes\nexport default function ProductsLayout({ children }) {\n  return (\n    <section>\n      <nav className=\"px-6 pt-3 text-sm text-gray-500\">RevoShop › Products</nav>\n      {children}\n    </section>\n  );\n}\n\n// app/products/[id]/page.tsx — dynamic detail page\nexport default function ProductDetail({ params }) {\n  return <h1 className=\"px-6 py-4 text-xl font-bold\">Product #{params.id}</h1>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Nested layout + dynamic page"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Routing & Layouts Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Routing & Layouts Mastery",
+      "description": "Test your mastery of pages, dynamic segments, root layouts, nested layouts, and layout persistence.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Where should <Header /> and <Footer /> go so they appear on EVERY page?",
+          "codeSnippet": {
+            "code": "app/\n├── layout.tsx        // <-- ?\n├── page.tsx\n└── products/\n    └── page.tsx",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "In every page.tsx individually",
+            "In app/layout.tsx (the root layout)",
+            "In app/products/layout.tsx",
+            "In a route config file"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The root layout app/layout.tsx wraps every route, so site-wide chrome like Header and Footer belongs there, written once.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This layout renders nothing for its pages. What is missing?",
+          "codeSnippet": {
+            "code": "export default function ProductsLayout() {\n  return (\n    <section>\n      <nav>RevoShop › Products</nav>\n    </section>\n  );\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "It must accept and render { children }",
+            "It must be named page.tsx",
+            "It needs a params prop",
+            "It must export a const, not a function"
+          ],
+          "correctAnswer": 0,
+          "explanation": "A layout must accept { children } and render it, that is where the wrapped page appears. Without {children}, pages never show.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Navigating from /products to /products/42, what happens to the nested products layout (breadcrumb)?",
+          "codeSnippet": {
+            "code": "// app/products/layout.tsx wraps BOTH:\n//   /products        (app/products/page.tsx)\n//   /products/[id]   (app/products/[id]/page.tsx)",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "It unmounts and a fresh copy mounts",
+            "It stays mounted; only the page content (children) changes",
+            "It reloads the whole browser tab",
+            "It is removed because [id] is dynamic"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Both routes share the same nested layout, so Next.js keeps it mounted and swaps only {children}. State in the layout is preserved.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Complete the dynamic page so it shows the id from the URL.",
+          "codeSnippet": {
+            "code": "// app/products/[id]/page.tsx\nexport default function ProductDetail({ params }) {\n  return <p>Product #{______}</p>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "params",
+            "params.id",
+            "props.id",
+            "id"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The [id] folder exposes params.id. params alone is an object; params.id is the captured value.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "Given this nesting, in what order does the UI render top-to-bottom?",
+          "codeSnippet": {
+            "code": "<RootLayout>      {/* Header ... Footer */}\n  <ProductsLayout>  {/* breadcrumb ... */}\n    <ProductsPage /> {/* <h1>Products</h1> */}\n  </ProductsLayout>\n</RootLayout>",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Products -> breadcrumb -> Header -> Footer",
+            "Header -> breadcrumb -> Products -> Footer",
+            "Footer -> Products -> breadcrumb -> Header",
+            "breadcrumb -> Header -> Products -> Footer"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Layouts nest outermost-first: root Header, then nested breadcrumb, then the page heading, then the root Footer at the bottom.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Which file is REQUIRED for /categories to be an accessible route?",
+          "codeSnippet": {
+            "code": "app/categories/      // folder exists, but...\n// what file makes /categories load?",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "app/categories/layout.tsx",
+            "app/categories/index.tsx",
+            "app/categories/page.tsx",
+            "app/categories/route.config.tsx"
+          ],
+          "correctAnswer": 2,
+          "explanation": "A folder is only a public route once it contains page.tsx. layout.tsx is optional; index.tsx is the old Pages Router convention.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build the RevoShop Route Map with Layouts",
+    "order": 12,
+    "content": {
+      "instructions": "Reproduce the complete RevoShop routing screen. Compose a **root layout** (Header + Footer) wrapping a **nested products layout** (breadcrumb) wrapping the products page. The products page shows a card for each of the four routes (`/`, `/products`, `/categories`, `/orders`) plus a wide card for the dynamic `/products/[id]` segment.\n\nBecause Sandpack runs a single file, compose the layouts by hand (`RootLayout` -> `ProductsLayout` -> `ProductsPage`), exactly mirroring what the `app/` folder would produce. Verify that the Header, breadcrumb, and Footer come from the **layouts** and the route cards come from the **page**, that separation is the point.",
+      "guidanceSteps": [
+        "A RootLayout component (stands for app/layout.tsx) that renders <Header />, then {children}, then <Footer />",
+        "Header shows \"RevoShop\" and a nav with Home, Products, Categories, Orders (Products highlighted as active)",
+        "A ProductsLayout component (stands for app/products/layout.tsx) that renders the breadcrumb \"RevoShop › Products\", then {children}",
+        "A ProductsPage with a \"Products\" heading and four route cards: / (Home), /products (Active), /categories (Page), /orders (Page)",
+        "A wide card below the four for the dynamic route /products/[id] labelled \"Dynamic segment - params.id\"",
+        "Compose them as RootLayout > ProductsLayout > ProductsPage so the nesting matches the folder tree",
+        "Use Tailwind classes for layout (grid, borders, spacing) so it visually resembles the target"
+      ],
+      "starterCode": "function Header() {\n  // TODO: brand \"RevoShop\" on the left; nav (Home, Products, Categories, Orders) on the right.\n  //       Highlight \"Products\" as the active link.\n  return null;\n}\n\nfunction Footer() {\n  // TODO: a centered footer bar reading \"Footer — app/layout.tsx\"\n  return null;\n}\n\n// app/layout.tsx — ROOT layout (wraps every page)\nfunction RootLayout({ children }) {\n  // TODO: render <Header />, then {children}, then <Footer />\n  return null;\n}\n\n// app/products/layout.tsx — NESTED layout (product routes only)\nfunction ProductsLayout({ children }) {\n  // TODO: render breadcrumb \"RevoShop › Products\", then {children}\n  return null;\n}\n\nconst ROUTES = [\n  { url: '/',           label: 'Home' },\n  { url: '/products',   label: 'Active' },\n  { url: '/categories', label: 'Page' },\n  { url: '/orders',     label: 'Page' },\n];\n\n// app/products/page.tsx\nfunction ProductsPage() {\n  // TODO: <h1>Products</h1>, then a 4-column grid of route cards from ROUTES,\n  //       then one wide card for \"/products/[id]\" — \"Dynamic segment - params.id\".\n  return null;\n}\n\nexport default function App() {\n  return (\n    <RootLayout>\n      <ProductsLayout>\n        <ProductsPage />\n      </ProductsLayout>\n    </RootLayout>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Build bottom-up: get ProductsPage rendering the cards first, then wrap it in the two layouts.",
+        "A layout is just a component that returns some UI plus {children}, never forget to render {children}.",
+        "Use grid grid-cols-4 gap-3 for the four route cards; a separate full-width div for the [id] card.",
+        "Header nav: map over labels or hard-code four <span>s; give \"Products\" font-semibold text-black and the rest text-gray-500.",
+        "Footer and Header live in RootLayout; the breadcrumb lives in ProductsLayout, keep them out of ProductsPage."
+      ],
+      "expectedOutput": "┌────────────────────────────────────────────────────────────────┐\n│ localhost:3000   /products                                     │\n├────────────────────────────────────────────────────────────────┤\n│ RevoShop        Home   Products   Categories   Orders          │  < Header (app/layout.tsx)\n├────────────────────────────────────────────────────────────────┤\n│ RevoShop > Products                                            │  < breadcrumb (app/products/layout.tsx)\n│ Products                                                       │\n│ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐    │\n│ │     /      │ │ /products  │ │/categories │ │  /orders   │    │\n│ │    Home    │ │   Active   │ │    Page    │ │    Page    │    │  < route cards\n│ └────────────┘ └────────────┘ └────────────┘ └────────────┘    │\n│ ┌──────────────────────────────────────────────────────────┐   │\n│ │                      /products/[id]                      │   │\n│ │               Dynamic segment - params.id                │   │  < dynamic route\n│ └──────────────────────────────────────────────────────────┘   │\n├────────────────────────────────────────────────────────────────┤\n│              Footer - app/layout.tsx                           │  < Footer (app/layout.tsx)\n└────────────────────────────────────────────────────────────────┘\n\nChecklist:\n- Header (RevoShop + Home/Products/Categories/Orders) comes from RootLayout, Products active\n- Breadcrumb \"RevoShop › Products\" comes from ProductsLayout\n- Four route cards in one row: / Home, /products Active, /categories Page, /orders Page\n- One wide card for /products/[id]: \"Dynamic segment - params.id\"\n- Footer \"Footer — app/layout.tsx\" comes from RootLayout\n- Nesting is RootLayout > ProductsLayout > ProductsPage"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You replaced the hand-written route config with the file system itself: folders are routes, page.tsx is the page, [id] is a dynamic segment, and layout.tsx wraps shared UI that persists across navigation. Next lecture, each of these route shells starts fetching real data from the RevoShop API, the structure you built today is what makes that wiring straightforward.",
+      "reviewQuestions": [
+        "What file must a folder contain before its URL becomes accessible?",
+        "How does app/products/page.tsx differ from app/products/layout.tsx?",
+        "What does the folder name [id] give you inside the page component?",
+        "Where do you put <Header /> and <Footer /> so they appear on every page?",
+        "What is the difference between the root layout and a nested layout?",
+        "When navigating /products -> /products/42, what stays mounted and what changes?",
+        "Which backend endpoint does app/products/[id]/page.tsx naturally map to?",
+        "Why is file-based routing easier to maintain than a manual route config as the app grows?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add an app/cart/page.tsx route and a card for it in the route map.",
+        "**Exercise 2:** Create a nested app/orders/layout.tsx with an \"Orders\" breadcrumb of its own.",
+        "**Exercise 3:** Add app/categories/[id]/page.tsx that reads params.id and shows \"Category #<id>\".",
+        "**Exercise 4:** Give the Header active-link styling driven by the current route name.",
+        "**Exercise 5:** Sketch the app/ folder tree for a blog: /, /posts, /posts/[slug], /about."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add a third level of nesting (app/products/[id]/reviews/page.tsx) and predict its URL and params.",
+        "**Challenge 2:** Add a loading.tsx beside a page.tsx and explain when Next.js shows it.",
+        "**Challenge 3:** Design the full RevoShop folder tree covering products, categories, orders, and their detail pages with shared layouts."
+      ],
+      "explorationQuestions": [
+        "How would a route group (folder in parentheses) let you share a layout without adding a URL segment?",
+        "What are the trade-offs of a deeply nested layout structure versus a flatter one?",
+        "How does keeping layouts mounted across navigation improve perceived performance for users?"
+      ],
+      "keyPoints": [
+        "**File-based routing:** the app/ folder structure IS the route config, no manual route list to maintain.",
+        "**page.tsx makes a route:** a folder is only accessible once it contains a file named exactly page.tsx.",
+        "**Folder = URL segment:** app/products/page.tsx serves /products; app/orders/page.tsx serves /orders.",
+        "**Dynamic segments:** a folder named [id] captures the URL value and exposes it as params.id.",
+        "**params key matches the folder:** [id] -> params.id, [slug] -> params.slug.",
+        "**Root layout (app/layout.tsx):** wraps every page, the home of Header, Footer, and site chrome.",
+        "**Nested layout (app/products/layout.tsx):** wraps only that section, e.g. a product breadcrumb.",
+        "**Layouts render {children}:** the active page is injected where {children} appears; forget it and pages vanish.",
+        "**Layouts persist:** navigating within a shared layout keeps it mounted and swaps only the page content.",
+        "**Routes mirror the backend:** /products <-> GET /products, /products/[id] <-> GET /products/:id, one-to-one."
+      ]
+    }
+  }
+]

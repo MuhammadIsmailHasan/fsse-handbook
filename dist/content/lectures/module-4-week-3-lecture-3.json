@@ -1,0 +1,522 @@
+[
+  {
+    "id": "module-4-week-3-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Why Does the Dashboard Show Fake Data?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 3 Hours; **Format:** Part 1A: The Integration Gap -> Part 1B: A Typed apiClient & the Error Chain -> Part 2A: Where the JWT Lives + useErrorHandler -> Part 2B: Two Independent Builds\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------------------------------------------------|---------------------|\n| 25 min | Part 1A: The integration gap — env URL, auth header, error handling | Theory + live demo |\n| 25 min | Part 1B: Generate the typed apiClient + the full-stack error chain | Guided Kiro session |\n| 10 min | Break | — |\n| 25 min | Part 2A: Token source per context (cookies vs AuthContext) + useErrorHandler | Theory + walkthrough|\n| 30 min | Part 2B: Replace placeholder data with real apiClient calls (Exercise 1) | Independent build |\n| 30 min | Part 2B: Wire the error chain end to end (Exercise 2) | Independent build |\n| 15 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): open the app and watch the Network tab\n\nOpen the Next.js app from the last lecture and load the **Dashboard**. It renders, but the boards are fake. The Server Component is returning a hardcoded mock array (or an empty `[]`). Open the browser **Network** tab and reload:\n\n```text\nNetwork tab — what you see today        Network tab — what you need\n────────────────────────────────        ────────────────────────────\n(no request to :5000)                    GET  http://localhost:5000/api/boards   200\npage renders MOCK_BOARDS                  Authorization: Bearer eyJhbGci...\n                                          → real boards from PostgreSQL\n```\n\nThere are **zero** real API requests to Flask. The pages render, but nothing is wired to the backend you built and tested in Lectures 1–2.\n\n**Discussion (5 min):** What has to be built *between* the Next.js Server Component and the Flask endpoint to turn that empty Network tab into a real `GET /api/boards`? Name everything you can think of.\n\n### The answer: four integration-layer problems\n\n```text\n1. BASE URL      where is Flask?  → from an environment variable, not hardcoded\n2. AUTH HEADER   who is calling?  → Authorization: Bearer <JWT> from AuthContext\n3. TYPED DATA    what comes back? → a typed response, or a typed error to catch\n4. ERROR CODES   what went wrong? → handle 401 / 403 / 404 / 500 in ONE place\n```\n\nEvery one of these is the *same* in every page and every hook. So you solve them **once** in a shared utility (`lib/apiClient.ts`) and call it everywhere.\n\n### Recap: connecting to your journey\n- Lecture 1: you finished the **Flask backend**, every Blueprint generated, reviewed, and tested.\n- Lecture 2: you built the **frontend pages** that render against mock data.\n- Today: you remove the mocks and wire the two halves together, with a single typed client and one error chain that never leaves a promise unhandled.",
+      "learningObjectives": [
+        "Identify the four integration-layer problems (base URL from env, Authorization header, typed responses, HTTP error handling) and explain why they belong in one shared utility",
+        "Generate lib/apiClient.ts: read the base URL from env vars, attach Authorization: Bearer <token>, return typed data or throw a typed ApiError, and clear the token + redirect to /login on a 401",
+        "Replace placeholder data in Server Components (token from cookies) and Client Component hooks (token from AuthContext) with real apiClient calls",
+        "Wire the error chain: Flask { \"error\": \"...\" } -> apiClient throws ApiError -> useErrorHandler maps the status code to a react-hot-toast message, with an ErrorBoundary for unexpected errors",
+        "Verify the chain end to end by deleting a board in PostgreSQL and confirming a 404 toast appears with no unhandled promise rejection"
+      ],
+      "context": "This is the lecture where the two halves of your full-stack app finally meet. You will not learn a brand-new Kiro skill (you run the same generate -> review -> fix loop) but the deliverable is the thin integration layer that every page depends on. Get apiClient.ts and the error chain right once, and every screen in the app inherits correct auth, correct base URLs, and graceful error handling for free.",
+      "estimatedDuration": 180
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Integration Gap: Four Problems Solved Once",
+    "order": 2,
+    "content": {
+      "text": "## A page should never talk to Flask directly\n\nToday's mistake to avoid: scattering raw `fetch('http://localhost:5000/api/boards')` calls across ten files. The moment the backend moves to production, or the token format changes, or you need to handle a 401, you would edit ten files. Instead, every component calls **one** function (`apiClient`) and that function owns all four integration concerns.\n\n## Problem 1: the base URL comes from the environment\n\nFlask runs at `http://localhost:5000` in development and at a real domain in production. You never hardcode that. Next.js exposes env vars differently depending on *where the code runs*:\n\n| Runs in… | Reads | Why |\n| -------- | ----- | --- |\n| **Client Component** (browser) | `NEXT_PUBLIC_API_BASE_URL` | only `NEXT_PUBLIC_`-prefixed vars are sent to the browser bundle |\n| **Server Component** (Node) | `API_BASE_URL` | server-only env vars stay on the server and are never shipped to the browser |\n\n A server-only secret (a database URL, a service key) must **never** carry the `NEXT_PUBLIC_` prefix, that prefix bakes the value into the browser bundle where anyone can read it.\n\n## Problem 2: every authenticated request carries the JWT\n\nAfter login you hold a JWT. Flask expects it as an HTTP header on every protected route:\n\n`Authorization: Bearer eyJhbG...9...`\n\n`apiClient` accepts an optional `token` and, when present, attaches exactly that header. The component never builds the header itself.\n\n## Problem 3: responses are typed, errors are typed too\n\nA successful call returns typed data your component can render. A failed call should not return `undefined` that silently breaks three lines later, it should **throw** a typed `ApiError` carrying a `statusCode` and a `message`, so the caller can `try/catch` and react.\n\n## Problem 4: the same four status codes, handled once\n\n| Status | Meaning | What the client does |\n| ------ | ------- | -------------------- |\n| **401** Unauthorized | token missing/expired | clear the token, redirect to `/login` |\n| **403** Forbidden | logged in, not allowed | show \"You do not have access\" |\n| **404** Not Found | resource gone | show \"This item no longer exists\" |\n| **500** Server Error | Flask blew up | show \"Something went wrong, try again\" |\n\n Solving these four problems in one utility is the point of an integration layer: write it once, and every `GET`, `POST`, and `PATCH` in the app behaves consistently.",
+      "codeSnippets": [
+        {
+          "code": "# .env.local — Next.js reads these at build/run time\n\n# Sent to the browser bundle (Client Components):\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\n\n# Stays on the server only (Server Components):\nAPI_BASE_URL=http://localhost:5000\n\n# Never prefix a secret with NEXT_PUBLIC_ — it would leak to the browser:\n# DATABASE_URL=postgresql://...   (server-only, NO prefix)",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": ".env.local, public vs server-only env vars"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "A Typed Fetch Wrapper: lib/apiClient.ts",
+    "order": 3,
+    "content": {
+      "text": "## One function, four jobs\n\n`apiClient` is a thin wrapper around `fetch`. It (1) builds the URL from the right env var, (2) attaches the `Authorization` header when a token is passed, (3) returns typed data on success, and (4) throws a typed `ApiError` on failure, with special handling for 401.\n\n## The typed error: lib/errors.ts\n\nThe error is a real class so callers can check `instanceof ApiError` and read `statusCode`:\n\n```typescript\nclass ApiError extends Error {\n  statusCode: number   // 401 | 403 | 404 | 500 | ...\n  message: string      // the human-readable reason from Flask's { \"error\": ... }\n}\n```\n\n## The 401 path differs between Server and Client Components\n\nThis is the one branch that is **not** the same everywhere, and Kiro will get it subtly wrong if you do not call it out:\n\n| Context | On a 401, the wrapper… | Why |\n| ------- | ---------------------- | --- |\n| **Client Component** | clears the token from `AuthContext` and calls `router.push('/login')` | the browser has a router and the in-memory auth state |\n| **Server Component** | there is **no** `useRouter` and no AuthContext on the server — use `redirect('/login')` from `next/navigation`, or rethrow so the page boundary handles it | Server Components cannot call client hooks |\n\n If Kiro generates `router.push('/login')` inside the Server Component path, the build breaks, `useRouter` is a client-only hook. Review for this every time.\n\n## What the prompt to Kiro should say\n\nWhen you ask Kiro to generate the wrapper, spell out all four jobs **and** the 401 split. A vague prompt (\"make a fetch helper\") produces a wrapper with no error typing and no 401 handling. The worked prompt is in the hands-on below.",
+      "codeSnippets": [
+        {
+          "code": "// lib/apiClient.ts (shape — the real version is generated by Kiro)\nimport { ApiError } from './errors';\n\ninterface ApiOptions {\n  token?: string;\n  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';\n  body?: unknown;\n  onUnauthorized?: () => void; // Client: clear token + router.push('/login')\n}\n\nexport async function apiClient<T>(path: string, opts: ApiOptions = {}): Promise<T> {\n  const base =\n    typeof window === 'undefined'\n      ? process.env.API_BASE_URL            // Server Component\n      : process.env.NEXT_PUBLIC_API_BASE_URL; // Client Component\n\n  const headers: Record<string, string> = { 'Content-Type': 'application/json' };\n  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;\n\n  const res = await fetch(`${base}${path}`, {\n    method: opts.method ?? 'GET',\n    headers,\n    body: opts.body ? JSON.stringify(opts.body) : undefined,\n  });\n\n  if (res.status === 401) {\n    opts.onUnauthorized?.();\n    throw new ApiError(401, 'Session expired — please log in again');\n  }\n\n  const payload = await res.json();\n  if (!res.ok) throw new ApiError(res.status, payload.error ?? 'Request failed');\n  return payload.data as T;\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "lib/apiClient.ts, typed wrapper shape"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Full-Stack Error Chain",
+    "order": 4,
+    "content": {
+      "text": "## One error, four hops, no unhandled rejection\n\nAn error that starts in PostgreSQL has to travel cleanly all the way to a toast in the user's browser. Each hop has one job:\n\n1. **PostgreSQL:** the board was deleted, so the query returns nothing.\n2. **Flask:** the global error handler runs `return jsonify({ \"error\": \"Board not found\" }), 404`, which sends an HTTP 404 with a JSON body.\n3. **apiClient:** `!res.ok` triggers `throw new ApiError(404, \"Board not found\")`, a typed exception.\n4. **Page or hook:** `try { ... } catch (e) { handleError(e) }` receives the `ApiError(404)`.\n5. **useErrorHandler:** maps 404 to \"This board no longer exists\".\n6. **react-hot-toast:** shows `toast.error(\"This board no longer exists\")`.\n\n## The three pieces you generate\n\n| Piece | File | Job |\n| ----- | ---- | --- |\n| Typed error | `lib/errors.ts` | the `ApiError` class with `statusCode` + `message` |\n| Status message | `hooks/useErrorHandler.ts` | map a caught `ApiError` to a user-facing message + `toast` |\n| Unexpected-error net | `components/ErrorBoundary.tsx` | catch render-time crashes the chain did not anticipate |\n\n## useErrorHandler: the mapping table in code\n\nThe hook turns a status code into a sentence a user understands. Anything unexpected falls through to a generic message, never a raw stack trace:\n\n| `statusCode` | Toast message |\n| ------------ | ------------- |\n| 401 | \"Your session expired. Please log in again.\" |\n| 403 | \"You do not have access to that.\" |\n| 404 | \"This item no longer exists.\" |\n| 500 | \"Something went wrong on our end. Try again.\" |\n| (other) | \"Unexpected error. Please try again.\" |\n\n## Why an ErrorBoundary on top\n\nThe chain handles errors you *expect* from the API. An `ErrorBoundary` wrapping each page catches the ones you did **not** (a render crash, a null you forgot to guard) and shows a fallback instead of a white screen. `try/catch` handles async API errors; the `ErrorBoundary` handles synchronous render errors. You need both.\n\n The single failure this lecture is graded on: an **unhandled promise rejection**. If any `apiClient` call is awaited without a `try/catch` (or `.catch`), a rejected promise escapes and the chain breaks. Every call site must catch.",
+      "codeSnippets": [
+        {
+          "code": "# Flask global error handler — the start of the chain\n@app.errorhandler(404)\ndef not_found(err):\n    return jsonify({ \"error\": \"Resource not found\" }), 404\n\n@app.errorhandler(500)\ndef server_error(err):\n    return jsonify({ \"error\": \"Internal server error\" }), 500",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Flask, returns { \"error\": ... } with the status code"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Generate the Typed apiClient",
+    "order": 5,
+    "content": {
+      "instructions": "In Kiro's agentic chat (Supervised mode), generate the typed fetch wrapper in `lib/apiClient.ts`, with `design.md` and `#frontend.md` as context. Use this prompt:\n\n\"Generate a typed fetch wrapper for Next.js connecting to a Flask API. It should: read the base URL from NEXT_PUBLIC_API_BASE_URL for Client Components and API_BASE_URL for Server Components, accept an optional JWT token parameter and attach it as Authorization: Bearer <token>, return typed response data or throw a typed ApiError class with statusCode and message fields, and handle 401 responses by clearing the token from AuthContext and redirecting to /login using Next.js router.push() in Client Components.\"\n\nThen **review** the generated wrapper against the checklist below, the 401 path is where Kiro most often slips. The runnable mock below is the same wrapper with `fetch` mocked, so you can watch a good token succeed and an invalid token trigger the 401 path without a live backend. The real wrapper runs in your Kiro app against Flask.",
+      "guidanceSteps": [
+        "In Kiro, open agentic chat in Supervised mode. Type #design.md and #frontend.md to load context, then paste the prompt above.",
+        "Review the diff: does it read API_BASE_URL on the server and NEXT_PUBLIC_API_BASE_URL in the browser? Does it attach Authorization: Bearer <token> only when a token is passed?",
+        "Check the failure path: on !res.ok it must throw a typed ApiError(statusCode, message), not return undefined. Confirm ApiError lives in lib/errors.ts.",
+        "Check the 401 split: router.push(\"/login\") belongs in the CLIENT path only. If Kiro put useRouter in the server path, refine: \"Server Components have no router, use redirect() from next/navigation or rethrow.\"",
+        "Approve the diff. Then run the mock below and read the console: a valid token returns boards; an invalid token fires onUnauthorized and throws ApiError 401."
+      ],
+      "starterCode": "// lib/apiClient.ts — the typed wrapper Kiro generated, with fetch MOCKED so it\n// runs offline here. The real call hits Flask at process.env.API_BASE_URL.\n\n// ----- lib/errors.ts -----\nclass ApiError extends Error {\n  constructor(statusCode, message) {\n    super(message);\n    this.name = 'ApiError';\n    this.statusCode = statusCode;\n  }\n}\n\n// ----- Mocked Flask: pretend the backend answers these routes -----\nasync function mockFetch(url, options) {\n  const auth = options && options.headers && options.headers.Authorization;\n  if (auth === 'Bearer invalid') {\n    return { ok: false, status: 401, json: async () => ({ error: 'Token expired' }) };\n  }\n  if (url.endsWith('/api/boards')) {\n    return { ok: true, status: 200, json: async () => ({ data: [{ id: 1, title: 'Product Launch' }] }) };\n  }\n  return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };\n}\n\n// ----- lib/apiClient.ts -----\nasync function apiClient(path, opts = {}) {\n  const base = process.env.API_BASE_URL || 'http://localhost:5000';\n  const headers = { 'Content-Type': 'application/json' };\n  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;\n\n  const res = await mockFetch(`${base}${path}`, { method: opts.method || 'GET', headers });\n\n  if (res.status === 401) {\n    // CLIENT path: clear token from AuthContext + router.push('/login')\n    if (opts.onUnauthorized) opts.onUnauthorized();\n    throw new ApiError(401, 'Session expired — please log in again');\n  }\n\n  const payload = await res.json();\n  if (!res.ok) throw new ApiError(res.status, payload.error || 'Request failed');\n  return payload.data;\n}\n\n// ----- Try it: a valid token, then an invalid one -----\n(async () => {\n  const boards = await apiClient('/api/boards', { token: 'valid' });\n  console.log('Boards:', JSON.stringify(boards));\n\n  try {\n    await apiClient('/api/boards', {\n      token: 'invalid',\n      onUnauthorized: () => console.log('-> cleared token + redirect to /login'),\n    });\n  } catch (e) {\n    console.log('Caught', e.name, e.statusCode, '-', e.message);\n  }\n})();",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "If the console shows undefined instead of an ApiError on a bad request, the wrapper returned payload.data on a non-ok response. The fix: check !res.ok and throw BEFORE returning data.",
+        "The 401 branch must run onUnauthorized (clear token + redirect) AND throw. If it only redirects, the caller cannot tell the request failed.",
+        "In the real wrapper, swap mockFetch for the global fetch and read base from process.env. Everything else stays identical, that is the point of a shared client."
+      ],
+      "expectedOutput": "Console output:\n\nBoards: [{\"id\":1,\"title\":\"Product Launch\"}]\n-> cleared token + redirect to /login\nCaught ApiError 401 - Session expired — please log in again\n\nWhat this proves:\n- A valid token returns typed data (the boards array)\n- An invalid token fires the 401 path: onUnauthorized() runs (clear token + redirect) and a typed ApiError(401) is thrown\n- The caller catches a TYPED error with statusCode 401 — not an undefined that crashes later"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: apiClient, Env Vars & the 401 Path",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: apiClient, Env Vars & the 401 Path",
+      "description": "Tests env-var selection per context, the typed ApiError contract, and the Server vs Client 401 handling split.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "This wrapper silently breaks callers on a failed request. What is wrong?",
+          "codeSnippet": {
+            "code": "async function apiClient(path, opts = {}) {\n  const res = await fetch(path, { headers: opts.headers });\n  const payload = await res.json();\n  return payload.data;   // returned no matter what the status was\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "It should not await res.json()",
+            "It never checks res.ok, on a 404 or 500 it returns undefined instead of throwing a typed ApiError",
+            "fetch cannot take a headers option",
+            "payload.data must be payload.body"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without a res.ok check the wrapper returns payload.data on every response, so an error status hands the caller undefined that crashes later. It must throw new ApiError(res.status, ...) when !res.ok.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "A Client Component calls apiClient in the browser. Which env var supplies the base URL?",
+          "codeSnippet": {
+            "code": "# .env.local\nNEXT_PUBLIC_API_BASE_URL=http://localhost:5000\nAPI_BASE_URL=http://localhost:5000",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Which one reaches the browser?"
+          },
+          "options": [
+            "API_BASE_URL, it is shorter",
+            "NEXT_PUBLIC_API_BASE_URL, only NEXT_PUBLIC_-prefixed vars are shipped to the browser bundle",
+            "Either one works identically in the browser",
+            "Neither, the browser cannot read env vars at all"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Next.js only exposes env vars prefixed with NEXT_PUBLIC_ to client code. A Client Component must read NEXT_PUBLIC_API_BASE_URL; API_BASE_URL is undefined in the browser.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which two fields must the typed ApiError carry so callers can react correctly?",
+          "codeSnippet": {
+            "code": "class ApiError extends Error {\n  constructor(______, ______) {\n    super(message);\n    this.name = 'ApiError';\n    this.statusCode = statusCode;\n  }\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the constructor"
+          },
+          "options": [
+            "statusCode, message",
+            "url, body",
+            "token, path",
+            "name, stack"
+          ],
+          "correctAnswer": 0,
+          "explanation": "ApiError carries statusCode (so useErrorHandler can map 401/403/404/500) and message (the human-readable reason from Flask's { \"error\": ... }).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "This is the Server Component branch of apiClient. Why does it break the build?",
+          "codeSnippet": {
+            "code": "// runs inside an async Server Component\nif (res.status === 401) {\n  const router = useRouter();\n  router.push('/login');\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "router.push needs an await",
+            "useRouter is a client-only hook, a Server Component has no router; use redirect() from next/navigation or rethrow",
+            "/login must be an absolute URL",
+            "The status check should be res.status !== 401"
+          ],
+          "correctAnswer": 1,
+          "explanation": "useRouter only works in Client Components. The Server 401 path must use redirect() from next/navigation (or rethrow to a boundary). router.push belongs only in the Client path.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "A valid token is passed. What does this log?",
+          "codeSnippet": {
+            "code": "const headers = { 'Content-Type': 'application/json' };\nconst token = 'abc123';\nif (token) headers.Authorization = `Bearer ${token}`;\nconsole.log(headers.Authorization);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Bearer abc123",
+            "abc123",
+            "Authorization: abc123",
+            "undefined"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The template literal builds the exact header value Flask expects: \"Bearer \" followed by the token, i.e. \"Bearer abc123\".",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Where the JWT Lives: Cookies vs AuthContext",
+    "order": 7,
+    "content": {
+      "text": "## Same client, two token sources\n\n`apiClient` always wants a `token`. But *where that token comes from* depends on which kind of component is calling, because a Server Component cannot read your in-memory `AuthContext`, and a Client Component cannot read an httpOnly cookie.\n\n| Caller | Token source | How to read it |\n| ------ | ------------ | -------------- |\n| **Server Component** (`app/page.tsx`, `app/boards/[id]/page.tsx`) | the JWT stored in a cookie at login | `cookies().get('token')` from `next/headers` |\n| **Client Component / hook** (`useDragAndDrop`, `useNotifications`, `CardDetailModal`) | the JWT held in `AuthContext` | `const { token } = useAuth()` |\n\n Storing the token in a cookie (set at login) is what makes it reachable from Server Components, they run before any React state exists.\n\n## The integration points you replace\n\nEach placeholder becomes a real `apiClient` call. Note which context each one runs in, that decides the token source:\n\n| File | Call | Context | Token from |\n| ---- | ---- | ------- | ---------- |\n| `app/page.tsx` | `GET /api/boards` | Server | `cookies()` |\n| `app/boards/[id]/page.tsx` | `GET /api/boards/<id>` | Server | `cookies()` |\n| `hooks/useDragAndDrop.ts` | `PATCH /api/cards/<id>/position` | Client | `AuthContext` |\n| `hooks/useNotifications.ts` | `GET /api/notifications` | Client | `AuthContext` |\n| `CardDetailModal.tsx` | `GET` + `POST /api/cards/<id>/comments` | Client | `AuthContext` |\n\n## Replacing a mock is a three-line change\n\nThe shape of every replacement is the same: delete the mock array, call `apiClient` with the right token, render the typed result. Because the client owns auth and base URLs, the call site stays tiny:\n\n- Delete the placeholder: `const boards = MOCK_BOARDS;`\n- Read the token in the Server Component: `const token = cookies().get('token')?.value;`\n- Make the real, typed call: `const boards = await apiClient('/api/boards', { token });`\n\n**Careful:** Do not sprinkle the base URL or the `Authorization` header at these call sites, that logic already lives inside `apiClient`. The call site only supplies the path and the token.",
+      "codeSnippets": [
+        {
+          "code": "// app/page.tsx — Server Component, token from the cookie\nimport { cookies } from 'next/headers';\nimport { apiClient } from '@/lib/apiClient';\n\nexport default async function Dashboard() {\n  const token = cookies().get('token')?.value;\n  const boards = await apiClient('/api/boards', { token });\n  return <BoardGrid boards={boards} />;\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "app/page.tsx. Server Component reads the cookie"
+        },
+        {
+          "code": "// hooks/useNotifications.ts — Client hook, token from AuthContext\n'use client';\nimport { useAuth } from '@/context/AuthContext';\nimport { apiClient } from '@/lib/apiClient';\n\nexport function useNotifications() {\n  const { token } = useAuth();\n  // poll every 30s, calling apiClient('/api/notifications', { token })\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "useNotifications.ts. Client hook reads AuthContext"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "useErrorHandler & ErrorBoundary",
+    "order": 8,
+    "content": {
+      "text": "## Turning a caught ApiError into a toast\n\nOnce a call site catches an `ApiError`, it should not decide the wording itself, that would scatter copy across the app. Instead it hands the error to `useErrorHandler`, which owns the status-code -> message mapping and fires the `react-hot-toast` notification. The call site stays as small as `catch (e) { handleError(e); }`.\n\n## Two layers of error handling, two different jobs\n\n| Layer | Catches | Mechanism |\n| ----- | ------- | --------- |\n| `try/catch` + `useErrorHandler` | **async** errors from the API (the ApiError chain) | imperative, around each `apiClient` call |\n| `ErrorBoundary` | **synchronous** render-time crashes you did not anticipate | a React component wrapping each page |\n\nYou need both. `try/catch` cannot catch a render crash (it is not running when React renders), and an `ErrorBoundary` cannot catch a rejected promise from an awaited fetch. Together they leave no gap.\n\n## The \"no unhandled rejection\" rule\n\nThe grading bar for this lecture is strict: **no unhandled promise rejection anywhere in the chain**. That means every `apiClient` call is either inside a `try/catch` or has a `.catch`. A bare `await apiClient(...)` at the top level of a hook, with no catch, is the bug, when Flask returns a 404, the rejected promise has nowhere to go.\n\n `react-hot-toast` needs its `<Toaster />` mounted once in the root layout. If you map an error to `toast.error(...)` but never mounted `<Toaster />`, the toast silently never appears, the chain looks broken when only the renderer is missing.",
+      "codeSnippets": [
+        {
+          "code": "// hooks/useErrorHandler.ts — status code user-facing toast\n'use client';\nimport toast from 'react-hot-toast';\nimport { ApiError } from '@/lib/errors';\n\nconst MESSAGES: Record<number, string> = {\n  401: 'Your session expired. Please log in again.',\n  403: 'You do not have access to that.',\n  404: 'This item no longer exists.',\n  500: 'Something went wrong on our end. Try again.',\n};\n\nexport function useErrorHandler() {\n  return (error: unknown) => {\n    if (error instanceof ApiError) {\n      toast.error(MESSAGES[error.statusCode] ?? 'Unexpected error. Please try again.');\n    } else {\n      toast.error('Unexpected error. Please try again.');\n    }\n  };\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "hooks/useErrorHandler.ts, the mapping"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Deleted Board Becomes a Toast",
+    "order": 9,
+    "content": {
+      "text": "## From a row vanishing in PostgreSQL to a friendly toast\n\nHere is the complete chain you will verify in Exercise 2, traced through every file. A teammate deletes board #7 directly in the database. A second later, you open `/boards/7` in the app. Watch the error travel:\n\n1. **PostgreSQL:** `DELETE FROM boards WHERE id = 7;` removes the row.\n2. **Flask** (`GET /api/boards/7`): `Board.query.get(7)` returns `None`, so `abort(404)` reaches the global handler, which returns `{ \"error\": \"Board not found\" }, 404`.\n3. **apiClient** (Server Component fetch): `res.ok === false` and `res.status === 404`, so it runs `throw new ApiError(404, \"Board not found\")`.\n4. **The page or hook:** `try { board = await apiClient('/api/boards/7', { token }) } catch (e) { handleError(e) }`.\n5. **useErrorHandler:** `e instanceof ApiError && e.statusCode === 404` leads to `toast.error(\"This item no longer exists.\")`.\n6. **react-hot-toast** (`<Toaster />` in the root layout): the toast slides in. No white screen and no console rejection.\n\n## What \"verified\" looks like in the browser\n\nWhen the chain is wired correctly, the failure is graceful and visible:\n\nThe page still renders: the Boards heading, the New button, and the board list minus board 7. A react-hot-toast notification reads \"This item no longer exists.\" The browser console is empty, with no \"Unhandled promise rejection\".\n\n## Why each hop matters\n\nDrop any one hop and the user experience collapses: no Flask handler -> a raw HTML 500 page; no `ApiError` -> an `undefined` crash; no `try/catch` -> an unhandled rejection in the console; no `<Toaster />` -> a silent failure. The integration layer is only \"done\" when all six steps connect.",
+      "codeSnippets": [
+        {
+          "code": "// app/boards/[id]/page.tsx — the call site that closes the chain\nimport { cookies } from 'next/headers';\nimport { apiClient } from '@/lib/apiClient';\nimport { ApiError } from '@/lib/errors';\nimport { notFound } from 'next/navigation';\n\nexport default async function BoardPage({ params }: { params: { id: string } }) {\n  const token = cookies().get('token')?.value;\n  try {\n    const board = await apiClient(`/api/boards/${params.id}`, { token });\n    return <BoardView board={board} />;\n  } catch (e) {\n    if (e instanceof ApiError && e.statusCode === 404) notFound(); // Server: 404 page\n    throw e; // anything else bubbles to the ErrorBoundary\n  }\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "app/boards/[id]/page.tsx, catching the 404 in a Server Component"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-10",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Integration & the Error Chain",
+    "order": 10,
+    "content": {
+      "title": "End-of-Lecture Quiz: Integration & the Error Chain",
+      "description": "Tests token source per context, the error-chain order, the no-unhandled-rejection rule, and useErrorHandler mapping.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "A Server Component needs the JWT to call apiClient. Where does it read the token from?",
+          "codeSnippet": {
+            "code": "// app/page.tsx (Server Component)\nconst token = ______;\nconst boards = await apiClient('/api/boards', { token });",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Which token source?"
+          },
+          "options": [
+            "useAuth() from AuthContext",
+            "cookies().get('token')?.value from next/headers",
+            "localStorage.getItem('token')",
+            "process.env.TOKEN"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A Server Component cannot use the client-only AuthContext or localStorage. It reads the JWT from the cookie via cookies() from next/headers. Client hooks use useAuth() instead.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This hook produces an unhandled promise rejection when Flask returns a 404. Why?",
+          "codeSnippet": {
+            "code": "export function useNotifications() {\n  const { token } = useAuth();\n  const data = await apiClient('/api/notifications', { token });\n  return data;\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "apiClient is not imported",
+            "The await is not wrapped in try/catch (or followed by .catch), so a thrown ApiError escapes as an unhandled rejection",
+            "useAuth cannot be called in a hook",
+            "Notifications must use GET, not apiClient"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Every apiClient call must be caught. A bare await with no try/catch lets the rejected promise escape, exactly the unhandled rejection the lecture forbids. Wrap it and call handleError(e) in the catch.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Order the error chain correctly. Which sequence is right?",
+          "codeSnippet": {
+            "code": "A. useErrorHandler maps the status to a message\nB. Flask returns { \"error\": \"...\" } with a 404\nC. react-hot-toast shows the message\nD. apiClient throws ApiError(404)\nE. the page/hook catches it",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Put the hops in order"
+          },
+          "options": [
+            "B -> D -> E -> A -> C",
+            "D -> B -> A -> C -> E",
+            "B -> A -> D -> C -> E",
+            "E -> D -> B -> A -> C"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Flask returns the error (B) -> apiClient throws ApiError (D) -> the page/hook catches it (E) -> useErrorHandler maps it (A) -> react-hot-toast displays it (C).",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "A caught ApiError has statusCode 404. What does handleError pass to toast.error?",
+          "codeSnippet": {
+            "code": "const MESSAGES = {\n  401: 'Your session expired. Please log in again.',\n  404: 'This item no longer exists.',\n  500: 'Something went wrong on our end. Try again.',\n};\nconst statusCode = 404;\nconsole.log(MESSAGES[statusCode] ?? 'Unexpected error. Please try again.');",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Your session expired. Please log in again.",
+            "This item no longer exists.",
+            "Unexpected error. Please try again.",
+            "undefined"
+          ],
+          "correctAnswer": 1,
+          "explanation": "MESSAGES[404] is \"This item no longer exists.\" so the ?? fallback is never used. The user sees a friendly sentence, not a raw 404.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "react-hot-toast maps the error correctly but no toast ever appears. What is most likely missing?",
+          "codeSnippet": {
+            "code": "// app/layout.tsx\nexport default function RootLayout({ children }) {\n  return (\n    <html><body>\n      {children}\n      {/* ??? */}\n    </body></html>\n  );\n}",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "The <Toaster /> component is not mounted in the root layout",
+            "toast.error must be toast.show",
+            "react-hot-toast needs a NEXT_PUBLIC_ env var",
+            "Toasts only work in Server Components"
+          ],
+          "correctAnswer": 0,
+          "explanation": "react-hot-toast renders nothing unless <Toaster /> is mounted once (typically in the root layout). Without it, toast.error() runs but has no surface to render on, a silent failure.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Replace Placeholder Data With Real API Calls",
+    "order": 11,
+    "content": {
+      "instructions": "In Kiro's agentic chat (Supervised mode), replace every placeholder with a real `apiClient` call, using `design.md` and `#frontend.md` as context. Update the **Server Components** to call `apiClient` with the server-side `API_BASE_URL` and the JWT from `cookies()`; update the **Client Component hooks** to call `apiClient` with the token from `AuthContext`. The integration points:\n\n- `app/page.tsx` -> `GET /api/boards` (Server, token from cookies)\n- `app/boards/[id]/page.tsx` -> `GET /api/boards/<id>` (Server, token from cookies)\n- `hooks/useDragAndDrop.ts` -> `PATCH /api/cards/<id>/position` (Client, token from AuthContext)\n- `hooks/useNotifications.ts` -> `GET /api/notifications` (Client, token from AuthContext)\n- `CardDetailModal.tsx` -> `GET /api/cards/<id>/comments` and `POST /api/cards/<id>/comments` (Client, token from AuthContext)\n\nTest each point in the browser with Flask running locally and the Network tab open, confirm a real request fires for each route. The runnable mock below proves the pattern offline: it swaps two mock arrays for `apiClient` calls (one Server-style with a cookie token, one Client-style with an AuthContext token) and logs the typed results.",
+      "guidanceSteps": [
+        "Step 1: In Kiro's agentic chat (Supervised mode), load design.md and #frontend.md, then replace placeholders in app/page.tsx and app/boards/[id]/page.tsx with real apiClient calls using the token from cookies() (Server Components, no \"use client\").",
+        "Step 2: Update hooks/useDragAndDrop.ts to call apiClient for PATCH /api/cards/<id>/position using the token from AuthContext (Client hook).",
+        "Step 3: Update hooks/useNotifications.ts to call apiClient for GET /api/notifications using the token from AuthContext.",
+        "Step 4: Update CardDetailModal.tsx to call apiClient for GET /api/cards/<id>/comments and POST /api/cards/<id>/comments using the token from AuthContext.",
+        "Step 5: Delete every placeholder array (MOCK_BOARDS, empty []) and confirm no call site rebuilds the base URL or Authorization header, that logic should stay inside apiClient.",
+        "Step 6: Try the runnable mock below to see the Server-style vs Client-style apiClient call shapes offline, then with Flask running locally, open the Network tab and confirm a real request fires for each integration point before committing."
+      ],
+      "starterCode": "// Runnable mock of TWO integration points: a Server-style page fetch and a\n// Client-style hook fetch. In Kiro these are real components hitting Flask;\n// here fetch is MOCKED so you can verify the apiClient call shape offline.\n\nclass ApiError extends Error {\n  constructor(statusCode, message) { super(message); this.name = 'ApiError'; this.statusCode = statusCode; }\n}\n\nasync function mockFetch(url) {\n  if (url.endsWith('/api/boards')) {\n    return { ok: true, status: 200, json: async () => ({ data: [{ id: 1, title: 'Product Launch' }, { id: 2, title: 'Marketing' }] }) };\n  }\n  if (url.endsWith('/api/notifications')) {\n    return { ok: true, status: 200, json: async () => ({ data: [{ id: 9, text: 'Ana mentioned you' }] }) };\n  }\n  return { ok: false, status: 404, json: async () => ({ error: 'Not found' }) };\n}\n\nasync function apiClient(path, opts = {}) {\n  const base = process.env.API_BASE_URL || 'http://localhost:5000';\n  const headers = { 'Content-Type': 'application/json' };\n  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;\n  const res = await mockFetch(`${base}${path}`);\n  const payload = await res.json();\n  if (!res.ok) throw new ApiError(res.status, payload.error || 'Request failed');\n  return payload.data;\n}\n\n// --- Server Component style: token from cookies() ---\nasync function Dashboard() {\n  const token = 'cookie-jwt';                  // cookies().get('token')?.value in Kiro\n  const boards = await apiClient('/api/boards', { token });\n  console.log('Dashboard boards:', JSON.stringify(boards));\n}\n\n// --- Client hook style: token from AuthContext ---\nasync function useNotificationsOnce() {\n  const token = 'context-jwt';                 // const { token } = useAuth() in Kiro\n  // TODO: replace the placeholder below with a real apiClient call\n  const notifications = []; // <-- placeholder to delete\n  console.log('Notifications (placeholder):', JSON.stringify(notifications));\n  // After your fix, this should log the fetched notification instead.\n}\n\n(async () => {\n  await Dashboard();\n  await useNotificationsOnce();\n})();",
+      "language": "javascript",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Tell Kiro the context explicitly: \"app/page.tsx is a Server Component, read the token from cookies(), not AuthContext.\" Naming the context prevents Kiro from importing useAuth on the server.",
+        "In useNotificationsOnce, delete the placeholder [] and replace it with: const notifications = await apiClient(\"/api/notifications\", { token });, then wrap it in try/catch.",
+        "Open the Network tab with Flask running. If you see no request, the component is still returning the mock array, search the file for the old MOCK_ constant and remove it.",
+        "Do not add the base URL or Authorization header at the call site. If you catch yourself writing \"Bearer\" in a page, that logic belongs in apiClient."
+      ],
+      "expectedOutput": "Console output after replacing the placeholder:\n\nDashboard boards: [{\"id\":1,\"title\":\"Product Launch\"},{\"id\":2,\"title\":\"Marketing\"}]\nNotifications (placeholder): [{\"id\":9,\"text\":\"Ana mentioned you\"}]\n\nIn the real app, the Network tab (with Flask running) confirms the integration:\n\nGET  http://localhost:5000/api/boards          200   (Server Component, cookie token)\nGET  http://localhost:5000/api/boards/7        200   (Server Component, cookie token)\nGET  http://localhost:5000/api/notifications   200   (Client hook, AuthContext token)\nGET  http://localhost:5000/api/cards/11/comments 200 (Client modal, AuthContext token)\n\nChecklist:\n- Server Components read the token from cookies(); Client hooks read it from useAuth()\n- Every placeholder array is gone — real apiClient calls everywhere\n- No base URL or Authorization header at any call site\n- One reviewed commit per integration point"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise 2: Wire the Error Chain End to End",
+    "order": 12,
+    "content": {
+      "problemStatement": "In Kiro's agentic chat (Supervised mode), build the full-stack error chain so a Flask error reaches the user as a toast, and verify it. Generate three pieces with `design.md` and `#frontend.md` as context:\n\n1. the typed `ApiError` class in `lib/errors.ts` (`statusCode` + `message`),\n2. `hooks/useErrorHandler.ts`, a hook mapping `ApiError` status codes to user-facing `react-hot-toast` messages,\n3. a `components/ErrorBoundary.tsx` wrapping each page for *unexpected* render errors.\n\nThen **test the complete chain**: with Flask running, delete a board directly in PostgreSQL (`DELETE FROM boards WHERE id = 7;`), open `/boards/7` in the app, and confirm the 404 from Flask flows through `apiClient` -> the page's `try/catch` -> `useErrorHandler` -> a toast, **with no unhandled promise rejection** in the console.\n\nThe runnable mock below renders the visible end of the chain: click \"Open deleted board\" to trigger a mocked 404 that travels through `apiClient` -> `useErrorHandler` and shows the toast. Mount `<Toaster />` equivalent is simulated by the inline toast.",
+      "requirements": [
+        "lib/errors.ts exports a typed ApiError class with statusCode and message",
+        "hooks/useErrorHandler.ts maps 401/403/404/500 to distinct user-facing messages, with a generic fallback for anything else",
+        "components/ErrorBoundary.tsx wraps each page and shows a fallback for unexpected (render-time) errors",
+        "<Toaster /> is mounted once in the root layout so react-hot-toast can render",
+        "Every apiClient call site is inside a try/catch (or has a .catch), no unhandled promise rejection",
+        "Deleting a board in PostgreSQL and opening it produces a 404 toast (\"This item no longer exists.\"), not a white screen or a console rejection",
+        "Each piece (errors.ts, useErrorHandler.ts, ErrorBoundary.tsx) is its own reviewed commit"
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Runnable mock of the VISIBLE end of the error chain.\n// In Kiro: Flask 404 -> apiClient throws ApiError -> page catch -> useErrorHandler -> toast.\n// Here fetch is mocked and the toast is rendered inline so you can SEE the result.\n\nclass ApiError extends Error {\n  constructor(statusCode, message) { super(message); this.name = 'ApiError'; this.statusCode = statusCode; }\n}\n\nasync function mockFetchBoard() {\n  // the board was deleted in PostgreSQL -> Flask returns 404 { error: ... }\n  return { ok: false, status: 404, json: async () => ({ error: 'Board not found' }) };\n}\n\nasync function apiClient(path) {\n  const res = await mockFetchBoard();\n  const payload = await res.json();\n  if (!res.ok) throw new ApiError(res.status, payload.error || 'Request failed');\n  return payload.data;\n}\n\nconst MESSAGES = {\n  401: 'Your session expired. Please log in again.',\n  403: 'You do not have access to that.',\n  404: 'This item no longer exists.',\n  500: 'Something went wrong on our end. Try again.',\n};\n\nexport default function App() {\n  const [toast, setToast] = useState('');\n\n  // useErrorHandler equivalent: map a caught ApiError to a message + toast\n  function handleError(error) {\n    if (error instanceof ApiError) {\n      setToast(MESSAGES[error.statusCode] || 'Unexpected error. Please try again.');\n    } else {\n      setToast('Unexpected error. Please try again.');\n    }\n  }\n\n  async function openDeletedBoard() {\n    setToast('');\n    try {\n      const board = await apiClient('/api/boards/7'); // throws ApiError(404)\n      console.log('board', board);\n    } catch (e) {\n      handleError(e); // no unhandled rejection — the catch closes the chain\n    }\n  }\n\n  return (\n    <div style={{ padding: 24, fontFamily: 'sans-serif' }}>\n      <h1>Boards</h1>\n      <p>(the board list, minus the deleted one)</p>\n      <button onClick={openDeletedBoard}\n              style={{ background: '#2563eb', color: '#fff', padding: '8px 14px', borderRadius: 6 }}>\n        Open deleted board\n      </button>\n\n      {toast && (\n        <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',\n                      background: '#fee2e2', border: '1px solid #ef4444', color: '#991b1b',\n                      padding: '10px 16px', borderRadius: 8 }}>\n          ⚠ {toast}\n        </div>\n      )}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "aiMode": "with-ai",
+      "hints": [
+        "Map every status code, then add a fallback: MESSAGES[statusCode] || \"Unexpected error. Please try again.\" A missing fallback shows undefined in the toast for an unmapped code.",
+        "The bug to avoid: a bare await apiClient(...) with no try/catch. Wrap it, handleError(e) in the catch is what stops the unhandled rejection.",
+        "In the real app, mount <Toaster /> once in app/layout.tsx. If the mapping runs but nothing shows, <Toaster /> is missing, the chain is fine, the renderer is not mounted.",
+        "To truly verify, force the error from the database: DELETE FROM boards WHERE id = 7; then open /boards/7. A success-only test never exercises the catch branch."
+      ],
+      "expectedOutput": "Click \"Open deleted board\" and the mocked 404 travels the full chain to a toast:\n\n┌──────────────────────────────────────────────────────────┐\n│  Boards                                                  │  < page still renders\n│  (the board list, minus the deleted one)                 │\n│                                                          │\n│  [ Open deleted board ]                                  │  < trigger button\n│                                                          │\n│            ┌────────────────────────────────────────┐    │\n│            │ ⚠  This item no longer exists.         │    │  < react-hot-toast (404)\n│            └────────────────────────────────────────┘    │\n└──────────────────────────────────────────────────────────┘\n\nConsole:  (empty — no \"Unhandled promise rejection\")\n\nChecklist:\n- Flask 404 → ApiError(404) → page catch → useErrorHandler → toast, all connected\n- The toast reads \"This item no longer exists.\" (the 404 mapping), not a raw error\n- The page still renders; no white screen\n- No unhandled promise rejection in the console (every await is caught)\n- lib/errors.ts, useErrorHandler.ts, and ErrorBoundary.tsx are each a reviewed commit"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You built the thin integration layer that joins your two halves: one typed apiClient that owns base URLs, auth headers, and HTTP errors, and one error chain that carries a failure from PostgreSQL all the way to a friendly toast, with no unhandled rejection. Solve these once, and every screen in the app inherits correct, consistent behavior. That is exactly how production teams keep a Next.js frontend and a Flask backend reliably connected.",
+      "reviewQuestions": [
+        "What four integration-layer problems does apiClient solve, and why solve them in one shared utility instead of in every page?",
+        "Which env var does a Client Component read for the base URL, and which does a Server Component read? Why are they different?",
+        "What two fields does the typed ApiError carry, and why is throwing it better than returning undefined on a failed request?",
+        "How does the 401 path differ between a Server Component and a Client Component, and what breaks if you use router.push on the server?",
+        "Where does a Server Component get the JWT, and where does a Client hook get it?",
+        "Trace the full error chain from a deleted PostgreSQL row to a toast. Name each of the six hops.",
+        "What is the difference between what try/catch + useErrorHandler handles and what an ErrorBoundary handles?",
+        "What exactly is an \"unhandled promise rejection,\" and what one change at a call site prevents it?",
+        "Your error is mapped correctly but no toast appears. What is the most likely cause?",
+        "How do you VERIFY the 404 path rather than assume it, what do you do in the database?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a 403 case to useErrorHandler with the message \"You do not have access to that.\" and trigger it from a forbidden route.",
+        "**Exercise 2:** Add a loading state to the Dashboard so it shows a skeleton while the GET /api/boards call is in flight.",
+        "**Exercise 3:** Wrap a single page in the ErrorBoundary and force a render-time crash to confirm the fallback (not a white screen) appears.",
+        "**Exercise 4:** Extend apiClient to support a POST with a JSON body and use it for POST /api/cards/<id>/comments.",
+        "**Exercise 5:** Add a retry button to the 500 toast that re-runs the failed apiClient call."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add automatic token refresh, on a 401, attempt a refresh-token call once before clearing the token and redirecting to /login.",
+        "**Challenge 2:** Add a request timeout to apiClient (via AbortController) that throws ApiError(408, \"Request timed out\") so the chain handles slow Flask responses.",
+        "**Challenge 3:** Make useErrorHandler deduplicate toasts so a burst of identical 404s from a list of cards shows the message only once.",
+        "**Challenge 4:** Write an automated test that proves no unhandled promise rejection occurs when apiClient throws, fail the test if a rejection escapes."
+      ],
+      "explorationQuestions": [
+        "When would you put fetch logic in a Server Component vs a Client hook, and what does each choice cost you?",
+        "Storing the JWT in an httpOnly cookie vs in AuthContext (memory) is a security trade-off. What does each protect against?",
+        "A request interceptor (attach the header) and a response interceptor (handle 401) are a common pattern in libraries like axios. How does your apiClient reproduce both with plain fetch?",
+        "Toasts are good for transient errors. When is a toast the wrong UI for an error, and what would you use instead?",
+        "How would you centralize logging so every ApiError is reported to a monitoring service without adding code at every call site?"
+      ],
+      "keyPoints": [
+        "**One integration layer, four jobs:** apiClient owns the base URL, the Authorization header, typed responses, and HTTP error handling, solved once, used everywhere.",
+        "**Env var per context:** Client Components read NEXT_PUBLIC_API_BASE_URL; Server Components read API_BASE_URL. Never give a secret the NEXT_PUBLIC_ prefix.",
+        "**Auth is a header, attached centrally:** apiClient adds Authorization: Bearer <token> when a token is passed, the call site never builds it.",
+        "**Throw a typed ApiError, never return undefined:** statusCode + message let the caller try/catch and react; an unchecked res.ok silently breaks downstream.",
+        "**The 401 path splits:** Client clears the token + router.push(\"/login\"); Server uses redirect() or rethrows, useRouter is client-only and breaks the build on the server.",
+        "**Token source follows the context:** Server Components read it from cookies(); Client hooks read it from AuthContext (useAuth()).",
+        "**The error chain has six hops:** PostgreSQL -> Flask { error } -> apiClient throws ApiError -> page/hook catches -> useErrorHandler maps -> react-hot-toast shows.",
+        "**Two error layers, two jobs:** try/catch + useErrorHandler handle async API errors; an ErrorBoundary handles synchronous render crashes. You need both.",
+        "**No unhandled promise rejection:** every awaited apiClient call must be inside a try/catch (or have a .catch), the grading bar for the chain.",
+        "**Mount <Toaster /> once:** react-hot-toast renders nothing without it; a correct mapping with no Toaster is a silent failure.",
+        "**Verify by forcing the error:** delete the board in PostgreSQL and open it, a success-only test never exercises the catch branch.",
+        "**One integration point = one reviewed commit:** generate, review against the frontend checklist, fix, test against Flask, commit, then the next."
+      ]
+    }
+  }
+]

@@ -1,0 +1,607 @@
+[
+  {
+    "id": "module-3-week-1-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Makes a Page Actually Do Something?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Variables & Types -> Hands-On 1 -> Operators & Functions -> Hands-On 2 -> Pure Functions -> Hands-On 3 (3 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------|-----------------------------------|\n| 10 min | Warm-up: Static vs interactive | Discussion + counter demo |\n| 12 min | Part 1A: Variables & Data Types | Lecture |\n| 18 min | Part 1B: Hands-On 1 | Model a product in JS (console) |\n| 12 min | Part 1C: Operators & Functions | Lecture |\n| 18 min | Part 1D: Hands-On 2 | Write 3 pricing functions |\n| 10 min | Break + Mid Quiz | — |\n| 12 min | Part 2A: Pure Functions | Lecture |\n| 20 min | Part 2B: Hands-On 3 | Build an invoice calculator |\n| 10 min | Part 2C: Coercion & Debugging | Lecture + console |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen the **profile page** you built in Lectures 1 and 2 in the live preview. It looks great, but ask yourself: **what can a user actually *do* on this page right now?**\n\nThe honest answer: **nothing.** They can read it and scroll. Every button is decoration. Click them and nothing happens. The page is **static**, pure HTML and CSS describe what it *looks* like, but nothing describes how it *behaves*.\n\nNow look at this tiny counter:\n\n```html\n<button id=\"btn\">Clicked 0 times</button>\n```\n```js\nlet count = 0;\ndocument.getElementById('btn').addEventListener('click', () => {\n  count = count + 1;\n  document.getElementById('btn').textContent = 'Clicked ' + count + ' times';\n});\n```\n\nClick it and the number goes up. **What do you think made that happen?** It wasn't HTML and it wasn't CSS. It was **JavaScript**, the layer that makes pages respond to users.\n\n**Discussion (5 min):** Before any buttons can respond to clicks, JavaScript needs to *store* and *transform* information, a count, a price, a user's name. Today we learn that foundation: how JS stores data (variables & types) and how it transforms data (operators & functions). No DOM yet, we work entirely in the **browser console**, the calculator at the heart of every interactive page.\n\n**Recap questions to get warmed up:**\n- In Lecture 1 your HTML `<button>` did nothing when clicked. Which of the three languages (HTML, CSS, JS) is responsible for *behaviour*?\n- You styled a price with CSS. But how would you *calculate* a 20% discount on that price? Can CSS do math like that?\n- If you wanted to remember how many items are in a cart, where would that number \"live\"?",
+      "learningObjectives": [
+        "Declare variables with let and const correctly, and model data using string, number, boolean, array, and object types",
+        "Use arithmetic, comparison (=== vs ==), logical, and ternary operators, and recognise type coercion surprises",
+        "Write functions using both function declaration and arrow function syntax",
+        "Build pure functions that take parameters and return values without side effects",
+        "Chain return values between functions to compose a small calculator and test it in the browser console"
+      ],
+      "context": "JavaScript is the only programming language the browser runs natively, every interactive feature you have ever used on the web is built on the variables, types, and functions you learn today. These exact fundamentals carry straight into TypeScript (Week 2), React state and event handlers (Week 3), and the data you fetch from APIs (Week 4).",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Variables & Data Types",
+    "order": 2,
+    "content": {
+      "text": "## Variables: Named Boxes for Data\n\nA **variable** is a named box that holds a value so you can use it later. In modern JavaScript you create one with either `let` or `const`:\n\n| Keyword | Can be reassigned? | Use it when… |\n| ------- | ------------------ | ------------ |\n| `const` | no No | The value should never be reassigned (the **default choice**) |\n| `let` | yes Yes | The value will change over time (a counter, a running total) |\n\n```js\nconst name = 'Jane';   // will not be reassigned → const\nlet count = 0;         // will change as the user clicks → let\ncount = count + 1;     // ✅ allowed\n// name = 'Bob';       // ❌ TypeError: Assignment to constant variable\n```\n\n**Rule of thumb:** reach for `const` first. Only switch to `let` when you actually need to reassign. (Avoid the old `var`, it has confusing scoping rules.)\n\n{{snippet:0}}\n\n## The Core Data Types\n\nA *type* is the kind of value a variable holds. These five cover almost everything you'll touch this week:\n\n| Type | Example | What it's for |\n| ---- | ------- | ------------- |\n| **string** | `'Laptop'` | Text — always in quotes |\n| **number** | `15000000` | Any number (no separate int/float) |\n| **boolean** | `true` / `false` | Yes/no, on/off — drives decisions |\n| **array** | `['sale', 'new']` | An **ordered list** of values |\n| **object** | `{ name: 'Laptop' }` | A **labelled collection** of key/value pairs |\n\n## Objects: Modelling a Real Thing\n\nAn **object** groups related data under named **keys**, it's how you represent a real-world thing (a product, a user, an order) as a single value:\n\n```js\nconst product = {\n  name: 'Laptop',        // string\n  price: 15000000,       // number\n  inStock: true,         // boolean\n  tags: ['electronics', 'sale']  // array\n};\n```\n\nYou read and update a field with **dot notation**:\n\n```js\nconsole.log(product.name);   // 'Laptop'  — access\nproduct.price = 13500000;    // update (allowed even though product is const!)\nconsole.log(product.tags[0]);// 'electronics' — first array item\n```\n\n{{snippet:1}}\n\n**Common surprise:** `const product = {...}` only stops you reassigning the *whole* `product` to something else. You can still **change its fields**, `const` freezes the box, not the contents.",
+      "codeSnippets": [
+        {
+          "code": "// Pick const by default; let only when the value changes\nconst taxRate = 0.11;   // never changes const\nlet subtotal = 0;        // accumulates let\nsubtotal = subtotal + 50000;\nconsole.log(subtotal);   // 50000",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - let vs const",
+          "executable": true
+        },
+        {
+          "code": "const product = {\n  name: 'Laptop',\n  price: 15000000,\n  inStock: true,\n  tags: ['electronics', 'sale']\n};\n\nconsole.log(typeof product.name);     // 'string'\nconsole.log(typeof product.price);    // 'number'\nconsole.log(typeof product.inStock);  // 'boolean'\nconsole.log(Array.isArray(product.tags)); // true",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - an object with all five types",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-3",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Model a Product with Variables & Types",
+    "order": 3,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Let's turn a real-world thing (a product in an online store) into JavaScript data. You'll build a `product` object that uses **all five types** (string, number, boolean, array, object), then **access**, **update**, and **log** each field to the console.\n\nThis is pure logic, **no DOM yet**. Write your code in the editor and click **Run Code**; the results appear in the **console output**. By the end you'll also bump into your first **type coercion surprise**.",
+      "guidanceSteps": [
+        "Step 1: Create const product = { ... } with name (string), price (number), inStock (boolean), and tags (array).",
+        "Step 2: ACCESS each field with dot notation and console.log it, e.g. console.log(product.name).",
+        "Step 3: UPDATE two fields: drop the price (product.price = ...) and flip inStock to false. Notice this works even though product is const.",
+        "Step 4: Read the first tag with product.tags[0] and log it.",
+        "Step 5: Log typeof on each field to confirm the types (string, number, boolean, object for the array).",
+        "Step 6: Run the coercion experiment at the bottom, log \"5\" + 1 and 5 + 1 and explain the difference."
+      ],
+      "starterCode": "// HANDS-ON 1 — Model a product with all five data types.\n// Fill in each TODO, then click Run Code and read the console output.\n\n// TODO 1: Create the product object.\n//   name: 'Laptop' (string), price: 15000000 (number),\n//   inStock: true (boolean), tags: ['electronics', 'sale'] (array)\nconst product = {\n\n};\n\n// TODO 2: ACCESS each field and log it\nconsole.log('Name:', product.name);\n// console.log('Price:', ...);\n// console.log('In stock:', ...);\n// console.log('Tags:', ...);\n\n// TODO 3: UPDATE two fields (allowed even though product is const)\n// product.price = 13500000;\n// product.inStock = false;\n// console.log('Updated product:', product);\n\n// TODO 4: Access the FIRST tag in the array\n// console.log('First tag:', product.tags[0]);\n\n// TODO 5: Confirm each type with typeof\n// console.log(typeof product.name, typeof product.price, typeof product.inStock);\n\n// TODO 6: The coercion surprise — predict each result BEFORE running\nconsole.log('\"5\" + 1 =', '5' + 1);  // string concatenation?\nconsole.log('5 + 1   =', 5 + 1);    // real addition?",
+      "language": "javascript",
+      "executionMode": "console",
+      "tailwindEnabled": false,
+      "hints": [
+        "Object syntax is key: value pairs separated by commas inside { }, e.g. name: \"Laptop\", price: 15000000.",
+        "Dot notation reads a field: product.price. Arrays are zero-indexed, so product.tags[0] is the first tag.",
+        "product is const, but you can still change product.price, const freezes the variable binding, not the object contents.",
+        "typeof returns a string: typeof 15000000 is \"number\", typeof true is \"boolean\". typeof an array is \"object\".",
+        "For the coercion line: \"5\" is a string, so \"5\" + 1 glues them into \"51\". 5 + 1 (both numbers) adds to 6."
+      ],
+      "expectedOutput": "The console prints the product's name, price, in-stock status, and tags; then the updated product object with the lower price and inStock: false; then the first tag (\"electronics\"); then the confirmed types (string, number, boolean). Finally the coercion experiment prints \"5\" + 1 = \"51\" (string concatenation) and 5 + 1 = 6 (numeric addition) — your first type-coercion surprise."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Operators & Functions",
+    "order": 4,
+    "content": {
+      "text": "## Operators: How You Transform Data\n\nOperators combine and compare values. You'll use four families constantly:\n\n| Family | Operators | Example | Result |\n| ------ | --------- | ------- | ------ |\n| **Arithmetic** | `+  -  *  /  %` | `15000000 * 0.2` | `3000000` |\n| **Comparison** | `===  !==  >  <  >=  <=` | `price <= budget` | `true`/`false` |\n| **Logical** | `&&` (and) `\\|\\|` (or) `!` (not) | `inStock && affordable` | `true`/`false` |\n| **Ternary** | `cond ? a : b` | `price > 1000 ? 'pricey' : 'cheap'` | one of the two |\n\n### `===` vs `==`: always use `===`\n\n`===` is **strict equality**: it compares value **and** type, with no surprises. `==` is **loose equality**: it silently converts types first, which causes bugs.\n\n```js\n5 === 5      // true\n5 === '5'    // false  ← different types (number vs string)\n5 == '5'     // true   ← ⚠️ == coerces '5' to 5 first — avoid this!\n```\n\n**Rule:** always use `===` and `!==`. They mean exactly what they say.\n\n{{snippet:0}}\n\n### The ternary operator: a one-line if/else\n\n```js\nconst label = price > 1000000 ? 'Premium' : 'Budget';\n```\n\nRead it as: *\"is price > 1000000? if yes -> 'Premium', if no -> 'Budget'.\"*\n\n## Functions: Reusable Blocks of Logic\n\nA **function** is a named, reusable recipe: give it **inputs** (parameters), it does work and hands back an **output** (the `return` value). There are two syntaxes for the same idea:\n\n```js\n// Function DECLARATION\nfunction double(n) {\n  return n * 2;\n}\n\n// ARROW FUNCTION — shorter, same result\nconst double = (n) => {\n  return n * 2;\n};\n\n// Arrow with an implicit return (no braces, no 'return')\nconst double = (n) => n * 2;\n```\n\n| | Function declaration | Arrow function |\n| - | -------------------- | -------------- |\n| Syntax | `function name(args) { }` | `const name = (args) => { }` |\n| Hoisted? | yes usable before its line | no must be defined first |\n| Style | Classic, very readable | Concise — dominant in React |\n\n{{snippet:1}}\n\n**Common mistake:** forgetting `return`. A function with no `return` hands back `undefined`. If your function \"does nothing,\" check that you actually returned the result.",
+      "codeSnippets": [
+        {
+          "code": "const price = 15000000;\nconst budget = 10000000;\n\nconsole.log(price * 0.2);          // 3000000  (arithmetic)\nconsole.log(price <= budget);      // false    (comparison)\nconsole.log(5 === '5');            // false    (strict — different types)\nconsole.log(price > budget ? 'too expensive' : 'ok'); // ternary",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - operators in action",
+          "executable": true
+        },
+        {
+          "code": "// The SAME function written two ways\nfunction addTax(price) {\n  return price * 1.11;\n}\n\nconst addTaxArrow = (price) => price * 1.11;\n\nconsole.log(addTax(100000));      // 111000.00000000001\nconsole.log(addTaxArrow(100000)); // 111000.00000000001",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - declaration vs arrow function",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Write Three Pricing Functions",
+    "order": 5,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Now you'll write three real functions a shopping app actually needs, and practise **both** function syntaxes side by side:\n\n1. `formatPrice(price)`, returns a formatted Rupiah string like `\"Rp 15.000.000\"`.\n2. `calculateDiscount(price, percent)`, returns the discount amount (a number).\n3. `isAffordable(price, budget)`, returns a **boolean** using a comparison operator.\n\nWrite at least one as a `function` declaration and one as an arrow function. Run them in the **console** and confirm each returns the right value.",
+      "guidanceSteps": [
+        "Step 1: Write formatPrice(price) as an arrow function, use price.toLocaleString(\"id-ID\") and prefix \"Rp \".",
+        "Step 2: Write calculateDiscount(price, percent) as a function declaration, return price * (percent / 100).",
+        "Step 3: Write isAffordable(price, budget), return price <= budget so it gives a true/false boolean.",
+        "Step 4: Call each function with sample values and console.log the results.",
+        "Step 5: Use a ternary with isAffordable() to log \"Buy it!\" or \"Save more\" based on the boolean.",
+        "Step 6: Run the code and verify formatPrice returns a STRING, calculateDiscount a NUMBER, and isAffordable a BOOLEAN (check with typeof)."
+      ],
+      "starterCode": "// HANDS-ON 2 — Three pricing functions. Mix both syntaxes.\n\n// TODO 1: formatPrice — ARROW function returning a Rupiah STRING\n//   Hint: price.toLocaleString('id-ID') turns 15000000 into \"15.000.000\"\nconst formatPrice = (price) => {\n  // return 'Rp ' + ...;\n};\n\n// TODO 2: calculateDiscount — FUNCTION DECLARATION returning a NUMBER\n//   discount amount = price * (percent / 100)\nfunction calculateDiscount(price, percent) {\n  // return ...;\n}\n\n// TODO 3: isAffordable — returns a BOOLEAN using a comparison operator\nconst isAffordable = (price, budget) => {\n  // return price <= budget;\n};\n\n// TODO 4: Test each function\nconst price = 15000000;\nconsole.log('Formatted:', formatPrice(price));            // \"Rp 15.000.000\"\nconsole.log('Discount (20%):', calculateDiscount(price, 20)); // 3000000\nconsole.log('Affordable on 10M?', isAffordable(price, 10000000)); // false\n\n// TODO 5: Use a ternary on the boolean\n// const message = isAffordable(price, 20000000) ? 'Buy it!' : 'Save more';\n// console.log(message);\n\n// TODO 6: Confirm the return TYPES\n// console.log(typeof formatPrice(price), typeof calculateDiscount(price, 20), typeof isAffordable(price, 10000000));",
+      "language": "javascript",
+      "executionMode": "console",
+      "tailwindEnabled": false,
+      "hints": [
+        "toLocaleString(\"id-ID\") formats a number with Indonesian thousands separators (dots): 15000000 -> \"15.000.000\".",
+        "calculateDiscount must divide percent by 100 first: 20 percent of price is price * (20 / 100) = price * 0.2.",
+        "A comparison operator (<=) already produces a boolean, so isAffordable just returns price <= budget, no if needed.",
+        "Every function needs a return. If a call logs \"undefined\", you forgot to return the result.",
+        "typeof formatPrice(...) should be \"string\", calculateDiscount \"number\", isAffordable \"boolean\"."
+      ],
+      "expectedOutput": "The console prints: Formatted: Rp 15.000.000 (a string); Discount (20%): 3000000 (a number); Affordable on 10M? false (a boolean). The ternary prints \"Buy it!\" when the budget is 20,000,000. The final typeof line confirms \"string\", \"number\", \"boolean\" — proving each function returns the correct type."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Variables, Types & Operators",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Variables, Types & Operators",
+      "description": "Check your grasp of variables, data types, operators, and function syntax before we move on to pure functions.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this code log to the console?",
+          "codeSnippet": {
+            "code": "console.log('5' + 1);\nconsole.log(5 + 1);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "6 then 6",
+            "\"51\" then 6",
+            "\"51\" then \"51\"",
+            "6 then \"51\""
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"5\" is a string, so + concatenates: \"5\" + 1 = \"51\". 5 + 1 are both numbers, so + adds: 6. This is type coercion, the same operator behaves differently by type.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "product is declared with const. Which of these lines causes an error?",
+          "codeSnippet": {
+            "code": "const product = { name: 'Laptop', price: 15000000 };\nproduct.price = 13500000;   // line A\nproduct = { name: 'Phone' }; // line B",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Line A, you cannot change a field of a const object",
+            "Line B, you cannot reassign a const variable to a new object",
+            "Both lines error",
+            "Neither line errors"
+          ],
+          "correctAnswer": 1,
+          "explanation": "const freezes the variable binding, not the contents. Updating product.price (line A) is fine; reassigning the whole product (line B) throws \"Assignment to constant variable\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which comparison should you use to safely check value AND type with no coercion?",
+          "codeSnippet": {
+            "code": "console.log(5 == '5');\nconsole.log(5 === '5');",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "== because it returns true here",
+            "=== because it compares value and type strictly (returns false)",
+            "They are identical, pick either",
+            "Neither works on numbers"
+          ],
+          "correctAnswer": 1,
+          "explanation": "== coerces \"5\" to 5 and returns true, hiding the type mismatch. === checks type too, so 5 === \"5\" is false. Always prefer === to avoid coercion bugs.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so this arrow function returns the discount amount as a number.",
+          "codeSnippet": {
+            "code": "const calculateDiscount = (price, percent) => {\n  return ___;\n};\n// calculateDiscount(15000000, 20) should be 3000000",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "price * percent",
+            "price * (percent / 100)",
+            "price / percent",
+            "percent / price"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A percentage must be divided by 100 first: 20% of price is price * (20 / 100) = price * 0.2 = 3000000.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What is logged here?",
+          "codeSnippet": {
+            "code": "const price = 15000000;\nconst budget = 20000000;\nconsole.log(price <= budget ? 'Buy it!' : 'Save more');",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Save more",
+            "Buy it!",
+            "true",
+            "false"
+          ],
+          "correctAnswer": 1,
+          "explanation": "15000000 <= 20000000 is true, so the ternary picks the first branch: \"Buy it!\". A ternary is a one-line if/else: condition ? whenTrue : whenFalse.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "This function always logs undefined when called. What is wrong?",
+          "codeSnippet": {
+            "code": "function formatPrice(price) {\n  'Rp ' + price.toLocaleString('id-ID');\n}\nconsole.log(formatPrice(15000000));",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "toLocaleString is not a real method",
+            "The function is missing the return keyword",
+            "price must be declared with let",
+            "You cannot pass a number as an argument"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The function computes the string but never returns it, so the call evaluates to undefined. Add return in front: return \"Rp \" + price.toLocaleString(\"id-ID\").",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Parameters, Return Values & Pure Functions",
+    "order": 7,
+    "content": {
+      "text": "## Parameters In, Return Value Out\n\nA function is a **data transformer**: values go *in* through **parameters**, a result comes *out* through `return`. The clearer that in->out flow, the easier your code is to reason about and reuse.\n\n```js\nfunction subtotal(price, quantity) {  // parameters: price, quantity\n  return price * quantity;             // return value: the product\n}\n\nconst total = subtotal(50000, 3);     // pass ARGUMENTS, capture the RETURN\nconsole.log(total);                    // 150000\n```\n\n- **Parameters** are the named inputs in the definition (`price`, `quantity`).\n- **Arguments** are the actual values you pass when calling (`50000`, `3`).\n- **Return value** is what the call evaluates to, you can store it in a variable.\n\n## Pure Functions: The Gold Standard\n\nA **pure function** follows two rules:\n\n1. **Same input -> same output, every time.** It depends only on its parameters.\n2. **No side effects.** It doesn't change anything outside itself (no modifying global variables, no touching the DOM, no `console.log` as its *job*).\n\n```js\n// ✅ PURE — depends only on inputs, just returns a value\nfunction calculateTax(amount, rate) {\n  return amount * rate;\n}\n\n// ❌ IMPURE — reads & mutates an outside variable (a side effect)\nlet total = 0;\nfunction addToTotal(amount) {\n  total = total + amount;   // changes something OUTSIDE the function\n}\n```\n\nWhy care? Pure functions are **predictable**, **testable in isolation**, and **safe to reuse**, you can call them anywhere without worrying what else might break. This is the foundation of React's whole model later.\n\n{{snippet:0}}\n\n## Composing Functions: Chaining Return Values\n\nBecause a pure function returns a value, you can feed that value straight into the next function, **chaining** small pieces into a bigger calculation:\n\n```js\nconst sub   = subtotal(50000, 3);       // 150000\nconst tax   = calculateTax(sub, 0.11);  // feed sub IN → 16500\nconst grand = sub + tax;                // 166500\n```\n\nEach function does **one job** and hands its result to the next. This is how you build an invoice calculator, small, pure, composable functions.\n\n{{snippet:1}}\n\n**Tip:** name functions for what they *return* (`calculateTax`, `grandTotal`), not for what they *do internally*. The name should read like the value you get back.\n\n**Common mistake:** doing the `console.log` *inside* the function instead of returning a value. Logging is a side effect, return the result and let the **caller** decide whether to log it. That keeps the function pure and reusable.",
+      "codeSnippets": [
+        {
+          "code": "// Each function does ONE job and RETURNS a value (pure)\nconst subtotal = (price, qty) => price * qty;\nconst taxOf    = (amount, rate) => amount * rate;\nconst discountOf = (amount, pct) => amount * (pct / 100);\n\n// Compose by chaining return values\nconst sub   = subtotal(50000, 3);   // 150000\nconst tax   = taxOf(sub, 0.11);     // 16500\nconst disc  = discountOf(sub, 10);  // 15000\nconst grand = sub + tax - disc;     // 151500\nconsole.log(grand);",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - pure, composable functions",
+          "executable": true
+        },
+        {
+          "code": "// WRONG Impure: side effect (mutates outside state, logs internally)\nlet runningTotal = 0;\nfunction badAdd(n) {\n  runningTotal += n;        // side effect!\n  console.log(runningTotal); // side effect!\n}\n\n// CORRECT Pure: same input same output, returns the result\nfunction goodAdd(a, b) {\n  return a + b;\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - pure vs impure",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Build a Pure-Function Invoice Calculator",
+    "order": 8,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Time to put it all together: build a small **invoice calculator** entirely in pure JavaScript (**no DOM**. You'll write four single-job functions) `subtotal`, `tax`, `discount`, and `grandTotal`, and **chain their return values** so the output of one feeds the next.\n\nEvery function must be **pure**: it takes inputs, returns an output, and changes nothing outside itself. Test the whole thing in the **browser console** and watch the numbers flow from one function into the next.",
+      "guidanceSteps": [
+        "Step 1: Write subtotal(price, quantity) -> returns price * quantity.",
+        "Step 2: Write tax(amount, rate) -> returns amount * rate (e.g. rate 0.11 for 11%).",
+        "Step 3: Write discount(amount, percent) -> returns amount * (percent / 100).",
+        "Step 4: Write grandTotal(sub, taxAmount, discountAmount) -> returns sub + taxAmount - discountAmount.",
+        "Step 5: CHAIN them: compute sub first, then pass sub INTO tax() and discount(), then pass all three into grandTotal().",
+        "Step 6: console.log each intermediate value AND the final grand total, then re-run with different numbers to prove the functions are pure (same input -> same output)."
+      ],
+      "starterCode": "// HANDS-ON 3 — A pure-function invoice calculator. No DOM, console only.\n// Each function does ONE job and RETURNS a value. Chain them together.\n\n// TODO 1: subtotal = price * quantity\nconst subtotal = (price, quantity) => {\n  // return ...;\n};\n\n// TODO 2: tax = amount * rate   (rate 0.11 = 11%)\nconst tax = (amount, rate) => {\n  // return ...;\n};\n\n// TODO 3: discount = amount * (percent / 100)\nconst discount = (amount, percent) => {\n  // return ...;\n};\n\n// TODO 4: grandTotal = sub + taxAmount - discountAmount\nconst grandTotal = (sub, taxAmount, discountAmount) => {\n  // return ...;\n};\n\n// TODO 5: CHAIN the return values together\nconst sub  = subtotal(50000, 3);   // price 50.000 x qty 3\n// const taxAmount = tax(sub, 0.11);\n// const discAmount = discount(sub, 10);\n// const grand = grandTotal(sub, taxAmount, discAmount);\n\n// TODO 6: Log every step so you can SEE the chain\nconsole.log('Subtotal:', sub);\n// console.log('Tax (11%):', taxAmount);\n// console.log('Discount (10%):', discAmount);\n// console.log('GRAND TOTAL:', grand);\n\n// Bonus: format it nicely\n// console.log('Total: Rp ' + grand.toLocaleString('id-ID'));",
+      "language": "javascript",
+      "executionMode": "console",
+      "tailwindEnabled": false,
+      "hints": [
+        "subtotal is the foundation, compute it ONCE, then feed it into both tax() and discount().",
+        "tax(sub, 0.11) means 11% of the subtotal; discount(sub, 10) means 10% of the subtotal.",
+        "grandTotal adds the tax and subtracts the discount: sub + taxAmount - discountAmount.",
+        "Keep every function pure: no global variables, no logging inside the function, return the number and log it in the caller.",
+        "Run it twice with the same inputs: a pure function gives the identical result every time, which is exactly why it is testable."
+      ],
+      "expectedOutput": "The console prints each step of the invoice: Subtotal: 150000, Tax (11%): 16500, Discount (10%): 15000, and GRAND TOTAL: 151500 — with the bonus line showing \"Total: Rp 151.500\". Changing the inputs and re-running produces a new but fully predictable result, demonstrating that the four functions are pure and that their return values chain cleanly from one into the next."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Type Coercion Surprises & Debugging in the Console",
+    "order": 9,
+    "content": {
+      "text": "## When JavaScript Guesses Your Intent\n\n**Type coercion** is JavaScript automatically converting a value from one type to another. Sometimes it's helpful; often it's a bug factory, especially around the `+` operator and loose `==`.\n\n| Expression | Result | Why |\n| ---------- | ------ | --- |\n| `'5' + 1` | `'51'` | `+` with a string **concatenates** — 1 becomes \"1\" |\n| `5 + 1` | `6` | both numbers real addition |\n| `'5' - 1` | `4` | `-` has no string meaning \"5\" becomes 5 |\n| `'5' * 2` | `10` | `*` forces numeric conversion |\n| `5 == '5'` | `true` | `==` coerces before comparing |\n| `5 === '5'` | `false` | `===` checks type — no coercion yes |\n\nThe `+` operator is the trickster: it means **add** for numbers but **glue together** for strings. The moment one side is a string, the whole thing becomes string concatenation.\n\n{{snippet:0}}\n\n### Guarding against coercion\n\n```js\nconst input = '5';            // e.g. a value that arrived as text\nconsole.log(input + 1);       // '51'  ← bug!\nconsole.log(Number(input) + 1); // 6   ← convert first\nconsole.log(parseInt('15000', 10)); // 15000 as a number\n```\n\n{{snippet:1}}\n\n Convert text to a number with `Number(x)` or `parseInt(x, 10)` **before** doing math on it. You'll need this constantly in Week 5 when form inputs always arrive as strings.\n\n## The Console Is Your Lab\n\nThe browser console (and the Run Code output here) is where you **test ideas instantly**:\n\n- `console.log(value)`, print anything to inspect it.\n- `console.log('label:', value)`, prefix with a label so output is readable.\n- `typeof value`, ask what type something is when results look wrong.\n- Log **early and often**, drop a `console.log` before and after a calculation to see exactly where a value changes.\n\n```js\nfunction grandTotal(sub, tax, discount) {\n  console.log('inputs:', sub, tax, discount); // peek at the inputs\n  const result = sub + tax - discount;\n  console.log('result:', result);             // peek at the output\n  return result;\n}\n```\n\n**Common mistake:** trusting that a value is a number just because it *looks* like one. `'15000' + 500` is `'15000500'`, not `15500`. When math gives a weird string, check your types with `typeof` first.",
+      "codeSnippets": [
+        {
+          "code": "console.log('5' + 1);   // '51'  (string concatenation)\nconsole.log('5' - 1);   // 4     (- forces numbers)\nconsole.log('5' * 2);   // 10    (* forces numbers)\nconsole.log(5 == '5');  // true  (== coerces — avoid)\nconsole.log(5 === '5'); // false (=== strict — prefer)",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - coercion cheat sheet",
+          "executable": true
+        },
+        {
+          "code": "const fromForm = '15000';            // text, as form inputs always are\nconsole.log(typeof fromForm);        // 'string'\nconsole.log(fromForm + 500);         // '15000500' bug!\nconsole.log(Number(fromForm) + 500); // 15500 convert first",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - convert before doing math",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Shopping-Cart Checkout in Pure JS",
+    "order": 10,
+    "content": {
+      "text": "## The Logic Behind Every \"Checkout\" Button\n\nBefore a checkout button ever updates the screen, the **numbers** have to be right. Every e-commerce site runs the same pure-function pipeline you just built: model the cart as data, then transform it through small functions into a final total.\n\nHere is a **reference-quality** version that ties together everything from today:\n\n- **Data modelling**: the cart is an **array of product objects**, each with the five types.\n- **Pure functions**: `lineTotal`, `cartSubtotal`, `applyTax`, `applyDiscount`, `formatPrice` each take inputs and return outputs, with no side effects.\n- **Composition**: the subtotal feeds the tax and discount functions, which feed the grand total.\n- **Coercion safety**: quantities and prices are real numbers, so `+` always means *add*, never *concatenate*.\n- **Formatting at the edge**: numbers stay numbers through the whole calculation; `formatPrice` turns the *final* value into a display string only at the very end.\n\nNotice the discipline: **all the math is done on numbers**, and conversion to a Rupiah *string* happens once, last. That ordering (calculate in numbers, format at the boundary) is exactly how professional checkout code avoids coercion bugs. In Week 3 this same `cart` array and these same functions become the data and logic behind a real React cart component; only the *display* layer changes.",
+      "codeSnippets": [
+        {
+          "code": "// 1. Model the cart as an array of product objects (all five types)\nconst cart = [\n  { name: 'Laptop',   price: 15000000, qty: 1, inStock: true,  tags: ['electronics'] },\n  { name: 'Mouse',    price: 250000,   qty: 2, inStock: true,  tags: ['accessory'] },\n  { name: 'Keyboard', price: 750000,   qty: 1, inStock: true,  tags: ['accessory'] }\n];",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - cart data model"
+        },
+        {
+          "code": "// 2. Pure functions — input in, value out, no side effects\nconst lineTotal     = (item) => item.price * item.qty;\nconst cartSubtotal  = (items) => items.reduce((sum, item) => sum + lineTotal(item), 0);\nconst applyTax      = (amount, rate) => amount * rate;\nconst applyDiscount = (amount, percent) => amount * (percent / 100);\nconst formatPrice   = (n) => 'Rp ' + n.toLocaleString('id-ID');\n\n// 3. Compose by chaining return values\nconst subtotal = cartSubtotal(cart);          // 16250000\nconst tax      = applyTax(subtotal, 0.11);    // 1787500\nconst discount = applyDiscount(subtotal, 5);  // 812500\nconst grand    = subtotal + tax - discount;   // 17225000\n\n// 4. Format only at the very end (numbers string once)\nconsole.log('Subtotal:', formatPrice(subtotal));\nconsole.log('Tax (11%):', formatPrice(tax));\nconsole.log('Discount (5%):', formatPrice(discount));\nconsole.log('GRAND TOTAL:', formatPrice(grand)); // Rp 17.225.000",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "JS - pure checkout pipeline"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Functions & Pure Logic Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Functions & Pure Logic Mastery",
+      "description": "Confirm you can write functions, chain return values, and reason about pure logic and type coercion.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this chained calculation log?",
+          "codeSnippet": {
+            "code": "const subtotal = (price, qty) => price * qty;\nconst tax = (amount, rate) => amount * rate;\nconst sub = subtotal(50000, 3);\nconsole.log(sub + tax(sub, 0.1));",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "150000",
+            "165000",
+            "15000",
+            "1650000"
+          ],
+          "correctAnswer": 1,
+          "explanation": "subtotal(50000, 3) = 150000. tax(150000, 0.1) = 15000. 150000 + 15000 = 165000. The return value of subtotal feeds straight into tax, that is function chaining.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "Which function is PURE?",
+          "codeSnippet": {
+            "code": "let total = 0;\nfunction a(n) { total += n; return total; }   // A\nfunction b(x, y) { return x * y; }             // B",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "A, it returns a value",
+            "B, it depends only on its inputs and changes nothing outside",
+            "Both are pure",
+            "Neither is pure"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B depends only on x and y and has no side effects -> pure. A mutates the outside variable total, so its output depends on history and it changes external state -> impure.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "code-output",
+          "question": "What is logged here?",
+          "codeSnippet": {
+            "code": "console.log('15000' + 500);\nconsole.log(Number('15000') + 500);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "15500 then 15500",
+            "\"15000500\" then 15500",
+            "15500 then \"15000500\"",
+            "Error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "With a string on the left, + concatenates: \"15000\" + 500 = \"15000500\". Number(\"15000\") converts to a real number first, so 15000 + 500 = 15500. Convert text before doing math.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so grandTotal returns the subtotal plus tax minus discount.",
+          "codeSnippet": {
+            "code": "const grandTotal = (sub, tax, discount) => {\n  return ___;\n};",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "sub + tax + discount",
+            "sub + tax - discount",
+            "sub - tax - discount",
+            "sub * tax / discount"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Tax is added to the subtotal and the discount is subtracted: sub + tax - discount. This composes the three return values into the final total.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "This arrow function should return double its input but returns undefined. What is wrong?",
+          "codeSnippet": {
+            "code": "const double = (n) => {\n  n * 2;\n};\nconsole.log(double(5)); // undefined",
+            "language": "javascript",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Arrow functions cannot do math",
+            "The braces { } need an explicit return: return n * 2;",
+            "n must be declared with const",
+            "You must call it as double[5]"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When an arrow function uses braces { }, it needs an explicit return. Either write return n * 2; or drop the braces for an implicit return: const double = (n) => n * 2;.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why does the checkout pipeline keep values as numbers and only call formatPrice at the very end?",
+          "codeSnippet": {
+            "code": "const subtotal = cartSubtotal(cart);   // number\nconst grand = subtotal + tax - discount; // number\nconsole.log(formatPrice(grand));         // string, last",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "Because formatPrice is slow",
+            "Because formatting early turns numbers into strings, and + would then concatenate instead of add",
+            "Because numbers cannot be logged",
+            "Because toLocaleString only works once"
+          ],
+          "correctAnswer": 1,
+          "explanation": "formatPrice returns a string. If you format early, later arithmetic with + concatenates instead of adding (coercion bug). Calculate in numbers, format to a string only at the boundary.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build a Complete Order Calculator",
+    "order": 12,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "On your own, build a complete **order calculator** in pure JavaScript, **no DOM**, console output only. Model an order as data, then write a set of **pure functions** that transform it into a final, formatted total by **chaining their return values**. This extends the invoice calculator from Hands-On 3 and the checkout pipeline from Step 10 into your own end-to-end build.",
+      "guidanceSteps": [
+        "Model an order item as an object with name (string), price (number), quantity (number), and tags (array)",
+        "Write subtotal(price, quantity) and a formatPrice(price) that returns a Rupiah string with toLocaleString(\"id-ID\")",
+        "Write calculateTax(amount, rate) and calculateDiscount(amount, percent) as pure functions returning numbers",
+        "Write grandTotal(sub, tax, discount) that returns sub + tax - discount",
+        "Use BOTH syntaxes: at least one function declaration AND at least one arrow function",
+        "Chain the return values (subtotal feeds tax and discount, which feed grandTotal) and console.log every step",
+        "Keep every function PURE: no global mutation, no console.log inside the functions (log in the caller instead)",
+        "Use a ternary to log a \"Free shipping\" or \"Add more for free shipping\" message based on whether the grand total passes a threshold"
+      ],
+      "starterCode": "// EXERCISE — A complete, pure-function order calculator. Console only.\n\n// 1) Model one order item (all the right types)\nconst item = {\n  name: 'Laptop',\n  price: 15000000,\n  quantity: 1,\n  tags: ['electronics', 'sale']\n};\n\n// 2) formatPrice — ARROW function returns a Rupiah STRING\nconst formatPrice = (price) => {\n  // return 'Rp ' + price.toLocaleString('id-ID');\n};\n\n// 3) subtotal — FUNCTION DECLARATION price * quantity\nfunction subtotal(price, quantity) {\n  // return ...;\n}\n\n// 4) calculateTax(amount, rate) and calculateDiscount(amount, percent) — pure\n// const calculateTax = (amount, rate) => ...;\n// const calculateDiscount = (amount, percent) => ...;\n\n// 5) grandTotal(sub, tax, discount) sub + tax - discount\n// const grandTotal = (sub, tax, discount) => ...;\n\n// 6) CHAIN the return values and log every step\n// const sub  = subtotal(item.price, item.quantity);\n// const tax  = calculateTax(sub, 0.11);\n// const disc = calculateDiscount(sub, 5);\n// const grand = grandTotal(sub, tax, disc);\n// console.log('Subtotal:', formatPrice(sub));\n// console.log('Tax:', formatPrice(tax));\n// console.log('Discount:', formatPrice(disc));\n// console.log('GRAND TOTAL:', formatPrice(grand));\n\n// 7) Ternary: free shipping over 10,000,000\n// console.log(grand > 10000000 ? 'Free shipping!' : 'Add more for free shipping');",
+      "language": "javascript",
+      "executionMode": "console",
+      "tailwindEnabled": false,
+      "hints": [
+        "Build bottom-up: get subtotal working and logged first, then add tax, discount, and grandTotal one at a time.",
+        "formatPrice should ONLY format, keep all arithmetic on raw numbers and format each value when you log it.",
+        "calculateDiscount divides percent by 100: amount * (percent / 100). calculateTax multiplies by a rate like 0.11.",
+        "Chain the values: compute sub once, then pass it into both calculateTax(sub, ...) and calculateDiscount(sub, ...).",
+        "Pure means no side effects: do not log inside the functions and do not change variables outside them, just return.",
+        "For the ternary, compare the numeric grand total (not the formatted string) against the 10000000 threshold."
+      ],
+      "expectedOutput": "The console prints a full order breakdown — Subtotal, Tax, Discount, and GRAND TOTAL — each shown as a formatted Rupiah string (e.g. \"Rp 15.000.000\"), with the totals correctly chained from the subtotal through the tax and discount functions. A final ternary line prints \"Free shipping!\" or \"Add more for free shipping\" depending on whether the numeric grand total exceeds 10,000,000. Every function is pure, and re-running with different item values produces a new but fully predictable result."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you crossed the line from pages that only *look* like something to pages that can *think*, storing data in variables and objects, transforming it with operators, and composing pure functions that chain return values into a real result. This logic layer is the heart of every interactive app. Next lecture you'll connect it to the page itself with the DOM, and these exact functions and data models carry straight into TypeScript, React state, and API responses in the weeks ahead.",
+      "reviewQuestions": [
+        "When should you use const versus let, and what does const actually protect on an object?",
+        "Name the five core data types and give an example value for each.",
+        "What is the difference between === and ==, and which should you always prefer?",
+        "Write the same function as a function declaration and as an arrow function, what changes?",
+        "What makes a function \"pure\", and why are pure functions easier to test and reuse?",
+        "What is the difference between a parameter and an argument?",
+        "Explain what \"chaining return values\" means with the invoice calculator as an example.",
+        "Why does \"5\" + 1 produce \"51\" while 5 + 1 produces 6?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a quantity field to the product object and write a function that returns the line total (price × quantity).",
+        "**Exercise 2:** Rewrite all three pricing functions from Hands-On 2 in the opposite syntax (arrow <-> declaration).",
+        "**Exercise 3:** Add a calculateShipping(total) pure function that returns 0 over a threshold and a flat fee otherwise.",
+        "**Exercise 4:** Write isOnSale(product) that returns true when the tags array includes \"sale\".",
+        "**Exercise 5:** Convert a string price like \"15000\" from a form into a number and add tax to it correctly."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Extend the invoice calculator to take an ARRAY of items and return the grand total for the whole cart using reduce().",
+        "**Challenge 2:** Write a single composePrice(price) that chains subtotal -> tax -> discount -> format and returns the final string in one call.",
+        "**Challenge 3:** Add input validation: make each function return a clear error value when given a negative price or a non-number, without using the DOM."
+      ],
+      "explorationQuestions": [
+        "Why do form inputs always arrive as strings, and what problems does that cause for math? (Preview of Week 5.)",
+        "How do pure functions make a feature easier to unit-test compared with functions that touch the DOM?",
+        "Arrow functions dominate in React code, what about their syntax makes them convenient for callbacks?",
+        "When would mutating an object actually be the right choice, and when is returning a new object safer?"
+      ],
+      "keyPoints": [
+        "**const vs let:** default to const; use let only when the value is reassigned. const freezes the binding, not an object's contents.",
+        "**Five core types:** string, number, boolean, array, object, objects model real-world things as labelled key/value pairs.",
+        "**Access & update:** read fields with dot notation (product.price) and array items by index (tags[0]); you can update fields of a const object.",
+        "**Operators:** arithmetic (+ - * / %), comparison (=== !== > <), logical (&& || !), and the ternary cond ? a : b.",
+        "**Always use ===:** strict equality compares value and type with no coercion; == silently converts and causes bugs.",
+        "**Two function syntaxes:** function declarations (hoisted) and arrow functions (concise, dominant in React) express the same idea.",
+        "**Parameters in, return out:** parameters are the named inputs; arguments are the values passed; the return value is what the call evaluates to.",
+        "**Pure functions:** same input -> same output, with no side effects, predictable, testable, and safe to reuse.",
+        "**Composition:** chain return values so each small function feeds the next, building an invoice/checkout pipeline.",
+        "**Type coercion:** + concatenates when either side is a string (\"5\" + 1 = \"51\"); convert text with Number() or parseInt() before doing math.",
+        "**Format at the boundary:** keep all arithmetic on numbers and convert to a display string (toLocaleString) only at the very end.",
+        "**The console is your lab:** log early and often, and use typeof to diagnose when a value is not the type you expected."
+      ]
+    }
+  }
+]

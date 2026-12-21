@@ -1,0 +1,523 @@
+[
+  {
+    "id": "module-2-week-4-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The 10,000-User Problem",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Migration Theory] -> [Part 1B: Hands-on. First Migration] -> [Part 2A: Schema Evolution Theory] -> [Part 2B: Hands-on. Add Role Column]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------|----------------------------------------|\n| 20 min | Part 1A: What Are Migrations? | Theory + discussion |\n| 30 min | Part 1B: Hands-on — First Migration | Guided coding — init, migrate, upgrade |\n| 10 min | Break | — |\n| 20 min | Part 2A: Schema Evolution & Rollbacks | Theory + live walkthrough |\n| 30 min | Part 2B: Hands-on — Add Role Column | Guided coding — evolve schema |\n| 10 min | Wrap-up & Q&A | Review + next lecture preview |\n\n---\n\n## The Scenario\n\nImagine your Flask app has been live for six months. You have **10,000 registered users** stored in your `users` table. Your product manager now asks: *\"We need to add a `role` column so we can distinguish admins from regular users.\"*\n\nYou think: *Easy, I'll just ALTER the table.*\n\n```sql\nALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'user';\n```\n\nBut wait, consider these questions before running that SQL:\n\n1. **Teammates:** Your colleague just cloned the repo and ran the app. Their local database doesn't have the `role` column. The app crashes. How do they know what SQL to run?\n2. **Staging server:** Your staging database also needs this change. Do you remember to run it manually on every server?\n3. **Rollback:** Something goes wrong after deployment. How do you revert the schema change without losing data?\n4. **History:** Three months later, a new developer joins. How do they know *when* the `role` column was added and *why*?\n\n**Discussion (5 min):** What problems do you see with the manual ALTER TABLE approach? Have you ever worked on a project where database changes caused confusion or broke something?\n\n---\n\n**Recap from Lecture 3:**\n- We defined `User` and `Product` models using `db.Model`\n- We used `db.create_all()` to create tables and `db.session` for CRUD\n- `db.create_all()` only creates tables that don't exist, it never modifies existing ones\n- Today we solve the **schema evolution** problem professionally",
+      "learningObjectives": [
+        "Explain what database migrations are and why they replace manual ALTER TABLE",
+        "Install and configure Flask-Migrate in a Flask-SQLAlchemy project",
+        "Run flask db init, flask db migrate, flask db upgrade, and flask db downgrade",
+        "Read and interpret an auto-generated Alembic migration file",
+        "Safely evolve a live schema by adding a column without losing existing data"
+      ],
+      "context": "Every production Flask application needs database migrations. Without them, schema changes become a coordination nightmare, teammates fall out of sync, deployments break, and rollbacks require manual SQL. Flask-Migrate solves this by versioning every schema change as a Python file that can be applied, reviewed, committed to Git, and rolled back.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Migrations: Git for Your Database",
+    "order": 2,
+    "content": {
+      "text": "## The Core Problem\n\nWhen you work with code, **Git** tracks every change: who changed what, when, and why. You can roll back to any previous version, share changes with teammates by pushing to GitHub, and apply changes in order.\n\nYour database has the same need, but without migrations, there is no equivalent of Git commits for schema changes. Teams fall back to:\n\n- Emailing SQL scripts to teammates\n- Maintaining a `schema_changes.sql` file that gets out of date\n- Running `ALTER TABLE` manually on each environment\n- Using `db.create_all()` which only creates new tables and never modifies existing ones\n\nMigrations solve all of this.\n\n## What Is a Migration?\n\nA **migration** is a Python file that describes a single schema change, adding a table, dropping a column, changing a data type. Each migration file has two functions:\n\n| Function | What it does |\n|----------|-------------|\n| `upgrade()` | Applies the change (e.g., adds a column) |\n| `downgrade()` | Reverses the change (e.g., drops the column) |\n\nMigrations are stored in a `migrations/` folder in your project and are committed to Git just like code files. Every teammate, every server, and every deployment gets the exact same schema by running the same migrations in the same order.\n\n## The Git Analogy Side-by-Side\n\n| Git | Flask-Migrate |\n|-----|--------------|\n| `git init` | `flask db init` |\n| `git add` + `git commit` | `flask db migrate -m \"message\"` |\n| `git push` / `git pull` | push migration files to GitHub |\n| `git log` | `flask db history` |\n| `git checkout <hash>` | `flask db downgrade <revision>` |\n| Commit hash | Alembic revision ID |\n\n## What Powers Flask-Migrate?\n\nFlask-Migrate is a Flask extension that wraps **Alembic**, the industry-standard migration library for SQLAlchemy. Flask-Migrate adds Flask-friendly CLI commands (`flask db ...`) on top of Alembic.\n\n```\nYour Flask App\n    └── Flask-SQLAlchemy (models → ORM)\n         └── Flask-Migrate (schema version control)\n              └── Alembic (migration engine)\n                   └── SQLAlchemy Core (SQL generation)\n```\n\n**Key distinction:** `db.create_all()` creates tables once. Flask-Migrate tracks every schema change forever."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Setting Up Flask-Migrate",
+    "order": 3,
+    "content": {
+      "text": "## Installation\n\nFlask-Migrate is a separate package. Install it alongside your other dependencies:\n\n```bash\npip install flask-migrate\n```\n\nAdd it to `requirements.txt` so teammates and servers can install it:\n\n```bash\npip freeze > requirements.txt\n```\n\n## Wiring Into Your App\n\nFlask-Migrate needs two things: your `app` object and your `db` object. Add the `Migrate` import and one line of initialization.\n\n### Before (Lecture 3 setup)\n\n```python\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/flaskdb'\ndb = SQLAlchemy(app)\n```\n\n### After (with Flask-Migrate)\n\n```python\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\nfrom flask_migrate import Migrate        # ← add this import\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/flaskdb'\ndb = SQLAlchemy(app)\nmigrate = Migrate(app, db)               # ← wire up Migrate\n```\n\nThat's all the code change. Flask-Migrate auto-registers the `flask db` CLI commands.\n\n## Running flask db init\n\nAfter wiring up Migrate, run this **once** in your project root:\n\n```bash\nflask db init\n```\n\nThis creates a `migrations/` folder in your project:\n\n```\nyour-project/\n├── app.py\n├── models.py\n├── requirements.txt\n└── migrations/               ← created by flask db init\n    ├── alembic.ini           ← Alembic configuration\n    ├── env.py                ← connects Alembic to your SQLAlchemy models\n    ├── script.py.mako        ← template for new migration files\n    └── versions/             ← your migration files live here (empty for now)\n```\n\n**Run `flask db init` only once.** If you run it again, it will warn you that the folder already exists. Commit the entire `migrations/` folder to Git.\n\n**Tip:** You do NOT need `db.create_all()` anymore when using Flask-Migrate. Migrations handle table creation.",
+      "codeSnippets": [
+        {
+          "code": "# app.py — complete setup with Flask-Migrate\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\nfrom flask_migrate import Migrate\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/flaskdb'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\n\ndb = SQLAlchemy(app)\nmigrate = Migrate(app, db)  # must come AFTER db is defined\n\n# Import models so Alembic can detect them\nfrom models import User, Product  # noqa: F401, E402\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app.py. Flask-Migrate setup"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Migration Workflow: init migrate upgrade",
+    "order": 4,
+    "content": {
+      "text": "## The Full Command Reference\n\nOnce Flask-Migrate is set up, you will use these five commands throughout your project's lifetime:\n\n| Command | When to use | What it does |\n|---------|------------|--------------|\n| `flask db init` | Once, when setting up | Creates the `migrations/` folder |\n| `flask db migrate -m \"message\"` | After any model change | Compares models to DB, generates migration file |\n| `flask db upgrade` | After generating a migration | Applies pending migrations to the database |\n| `flask db downgrade` | When you need to revert | Runs the `downgrade()` function of the latest migration |\n| `flask db history` | Any time | Lists all migrations with revision IDs |\n\n## Step-by-Step: The Day-to-Day Workflow\n\nEvery time you change a model, follow this sequence:\n\n```\n1. Edit your model in models.py\n2. flask db migrate -m \"describe your change\"\n3. Review the generated migration file in migrations/versions/\n4. flask db upgrade\n5. git add migrations/versions/<new_file>.py\n6. git commit -m \"add migration: describe your change\"\n```\n\n## Understanding flask db migrate\n\nWhen you run `flask db migrate`, Alembic:\n1. Connects to your database and checks the current schema\n2. Reads your Python model classes\n3. **Detects differences** between what the DB has and what your models define\n4. Generates a migration file describing those differences\n\n```bash\n$ flask db migrate -m \"add role to users\"\nINFO  [alembic.runtime.migration] Context impl PostgresqlImpl.\nINFO  [alembic.runtime.migration] Will assume transactional DDL.\nINFO  [alembic.autogenerate.compare] Detected added column 'users.role'\n  Generating /your-project/migrations/versions/a1b2c3d4_add_role_to_users.py ... done\n```\n\n## Understanding flask db upgrade\n\n`flask db upgrade` executes the `upgrade()` function in all unapplied migrations, in order. Flask-Migrate tracks which migrations have been applied in a special table called `alembic_version` in your database.\n\n```bash\n$ flask db upgrade\nINFO  [alembic.runtime.migration] Running upgrade  -> a1b2c3d4, add role to users\n```\n\n**Common mistake:** Running `flask db migrate` does NOT apply the change. You must also run `flask db upgrade`.\n\n**Another common mistake:** Forgetting to import your models in `app.py` before running `flask db migrate`. If Alembic can't see your model classes, it won't detect any changes.",
+      "codeSnippets": [
+        {
+          "code": "# The day-to-day migration workflow\n\n# Step 1: You edited a model — now generate the migration\n$ flask db migrate -m \"add role to users\"\n# Output: Generating migrations/versions/abc123_add_role_to_users.py ... done\n\n# Step 2: Review the generated file (ALWAYS do this before upgrading)\n$ cat migrations/versions/abc123_add_role_to_users.py\n\n# Step 3: Apply the migration to the database\n$ flask db upgrade\n# Output: Running upgrade -> abc123, add role to users\n\n# Step 4: Verify in pgAdmin — the column should appear\n\n# Step 5: Commit the migration file to Git\n$ git add migrations/versions/abc123_add_role_to_users.py\n$ git commit -m \"add migration: add role to users\"\n\n# If something goes wrong — roll back\n$ flask db downgrade\n# Output: Running downgrade abc123 -> <previous>, add role to users",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Complete migration workflow"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Your First Migration",
+    "order": 5,
+    "content": {
+      "instructions": "Starting from the `User` and `Product` models defined in Lecture 3, set up Flask-Migrate, generate your first migration, apply it, and verify the tables appear in pgAdmin. This replaces the `db.create_all()` approach.",
+      "guidanceSteps": [
+        "Step 1: Install Flask-Migrate and add Migrate to app.py, import Migrate and add migrate = Migrate(app, db) after db is defined",
+        "Step 2: Ensure both User and Product models are imported in app.py so Alembic can detect them",
+        "Step 3: Run flask db init in the terminal, observe the migrations/ folder created",
+        "Step 4: Run flask db migrate -m \"initial tables\", read the output and open the generated file in migrations/versions/",
+        "Step 5: Run flask db upgrade, then open pgAdmin and confirm the users and products tables now exist with all their columns"
+      ],
+      "starterCode": "# app.py — starting point (Lecture 3 version, no Flask-Migrate yet)\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost/flaskdb'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\n\ndb = SQLAlchemy(app)\n\n# TODO 1: Import Migrate from flask_migrate\n# TODO 2: Create migrate = Migrate(app, db) after db is defined\n\n# Import models so Alembic can detect them\nfrom models import User, Product  # noqa: F401, E402\n\nif __name__ == '__main__':\n    app.run(debug=True)\n\n\n# models.py — User and Product from Lecture 3\nfrom app import db\nfrom datetime import datetime\n\nclass User(db.Model):\n    __tablename__ = 'users'\n\n    id            = db.Column(db.Integer, primary_key=True)\n    username      = db.Column(db.String(80), nullable=False)\n    email         = db.Column(db.String(120), nullable=False, unique=True)\n    password_hash = db.Column(db.String(255), nullable=False)\n    created_at    = db.Column(db.DateTime, default=datetime.utcnow)\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'username': self.username,\n            'email': self.email,\n            'created_at': self.created_at.isoformat()\n        }\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id          = db.Column(db.Integer, primary_key=True)\n    name        = db.Column(db.String(100), nullable=False)\n    description = db.Column(db.Text)\n    price       = db.Column(db.Float, nullable=False)\n    in_stock    = db.Column(db.Boolean, default=True)\n    created_at  = db.Column(db.DateTime, default=datetime.utcnow)\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'name': self.name,\n            'description': self.description,\n            'price': self.price,\n            'in_stock': self.in_stock,\n            'created_at': self.created_at.isoformat()\n        }",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Import order matters: import Migrate after SQLAlchemy, then call Migrate(app, db) after db is defined",
+        "flask db init creates the migrations/ folder, you must be in the project root directory when running it",
+        "If flask db migrate shows \"No changes in schema detected\", it means your models are not being imported, check that the import lines are present in app.py",
+        "The generated migration file is in migrations/versions/, look for a file with a random hash prefix followed by \"initial_tables\"",
+        "flask db upgrade does not print anything on success unless there are migrations to apply, check pgAdmin to confirm the tables exist"
+      ],
+      "expectedOutput": "$ flask db init\n  Creating directory /your-project/migrations ...  done\n  Creating directory /your-project/migrations/versions ...  done\n  ...\n  Please edit configuration/connection/logging settings in '/your-project/migrations/alembic.ini'\n  before proceeding.\n\n$ flask db migrate -m \"initial tables\"\nINFO  [alembic.runtime.migration] Context impl PostgresqlImpl.\nINFO  [alembic.autogenerate.compare] Detected added table 'users'\nINFO  [alembic.autogenerate.compare] Detected added table 'products'\n  Generating .../migrations/versions/abc1234_initial_tables.py ... done\n\n$ flask db upgrade\nINFO  [alembic.runtime.migration] Running upgrade  -> abc1234, initial tables\n\n→ In pgAdmin: users and products tables are now visible with all columns"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Migration Fundamentals",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Migration Fundamentals",
+      "description": "Tests understanding of what migrations are, how to set up Flask-Migrate, and the correct command sequence.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "A developer runs flask db migrate but does NOT run flask db upgrade. What is the state of the database after this?",
+          "codeSnippet": {
+            "code": "# Developer runs:\n$ flask db migrate -m \"add email column\"\n# Output: Generating migrations/versions/xyz789_add_email_column.py ... done\n\n# Developer then starts the Flask app WITHOUT running flask db upgrade\n$ flask run",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "The database has the new email column",
+            "The database is unchanged, the migration was generated but not applied",
+            "Flask-Migrate automatically applies migrations when the app starts",
+            "The app crashes because flask db migrate always applies changes"
+          ],
+          "correctAnswer": 1,
+          "explanation": "flask db migrate only generates the migration file. You must separately run flask db upgrade to actually apply the changes to the database.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this Flask-Migrate setup?",
+          "codeSnippet": {
+            "code": "from flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\nfrom flask_migrate import Migrate\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:pw@localhost/db'\n\nmigrate = Migrate(app, db)   # line A\ndb = SQLAlchemy(app)         # line B",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Migrate should be imported before SQLAlchemy",
+            "Migrate is initialized before db is defined, db does not exist yet on line A",
+            "The DATABASE_URI key is spelled incorrectly",
+            "Flask-Migrate does not accept two arguments"
+          ],
+          "correctAnswer": 1,
+          "explanation": "migrate = Migrate(app, db) references db before it is defined on the next line. db must be created first: db = SQLAlchemy(app), then migrate = Migrate(app, db).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which command creates the migrations/ folder in your project for the first time?",
+          "codeSnippet": {
+            "code": "# Which of these commands should you run ONCE when setting up\n# Flask-Migrate in a new project?\n\n# Option A:\n$ flask db migrate -m \"init\"\n\n# Option B:\n$ flask db init\n\n# Option C:\n$ flask db upgrade\n\n# Option D:\n$ flask db create",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "flask db migrate -m \"init\"",
+            "flask db init",
+            "flask db upgrade",
+            "flask db create"
+          ],
+          "correctAnswer": 1,
+          "explanation": "flask db init creates the migrations/ folder structure once. flask db migrate generates migration files, flask db upgrade applies them, and flask db create does not exist.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "A developer adds a new model class but flask db migrate reports \"No changes in schema detected\". What is the most likely cause?",
+          "codeSnippet": {
+            "code": "# app.py\nfrom flask import Flask\nfrom flask_sqlalchemy import SQLAlchemy\nfrom flask_migrate import Migrate\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://...'\ndb = SQLAlchemy(app)\nmigrate = Migrate(app, db)\n\n# models.py (newly created)\nfrom app import db\nclass Category(db.Model):\n    __tablename__ = 'categories'\n    id   = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(80))",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Why no changes detected?"
+          },
+          "options": [
+            "The model class name does not match the table name",
+            "models.py is not imported in app.py. Alembic cannot see the Category model",
+            "flask db upgrade must be run before flask db migrate",
+            "db.Model requires an explicit __tablename__ that matches exactly"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Alembic detects models by inspecting the SQLAlchemy metadata. If models.py is never imported, the Category class is never registered with db, so Alembic sees nothing to migrate. Add \"from models import Category\" to app.py.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Which of these correctly describes the relationship between Flask-Migrate and Alembic?",
+          "codeSnippet": {
+            "code": "# Flask-Migrate architecture\npip install flask-migrate  # installs both flask-migrate AND alembic\n\n# Flask-Migrate provides:\nfrom flask_migrate import Migrate\nmigrate = Migrate(app, db)  # registers \"flask db\" CLI commands\n\n# Under the hood, Alembic handles:\n# - Comparing model metadata vs live database schema\n# - Generating .py migration files\n# - Applying upgrade() / downgrade() functions",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Flask-Migrate replaces Alembic entirely with its own migration engine",
+            "Flask-Migrate is a Flask wrapper around Alembic that adds flask db CLI commands",
+            "Alembic is an older version of Flask-Migrate",
+            "Flask-Migrate and Alembic are completely separate tools that do not interact"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Flask-Migrate wraps Alembic, adding Flask-friendly CLI commands (flask db init/migrate/upgrade/downgrade). Alembic is the underlying migration engine that does the actual schema comparison and file generation.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading Auto-Generated Migration Files",
+    "order": 7,
+    "content": {
+      "text": "## What Does a Migration File Look Like?\n\nWhen you run `flask db migrate`, Alembic generates a Python file in `migrations/versions/`. Understanding this file is critical, you should always read it before running `flask db upgrade`.\n\nHere is a real migration file generated for the `users` and `products` tables:\n\n## Anatomy of a Migration File\n\nEvery migration file has the same structure:\n\n```\nrevision = '<hash>'          ← this migration's unique ID\ndown_revision = None         ← the previous migration (None = first migration)\nbranch_labels = None\ndepends_on = None\n\ndef upgrade():               ← runs when you do flask db upgrade\n    ...\n\ndef downgrade():             ← runs when you do flask db downgrade\n    ...\n```\n\n### The Revision Chain\n\nAlembic links migrations in a chain using revision IDs:\n\n```\nNone ← abc1234 (initial tables) ← def5678 (add role) ← ghi9012 (add last_login)\n        ↑ first migration           ↑ second             ↑ latest\n```\n\nEach migration's `down_revision` points to the previous one. This forms a version history, just like Git commits.\n\n## Key Alembic Operations\n\nInside `upgrade()` and `downgrade()`, Alembic uses `op.*` functions:\n\n| Operation | What it does |\n|-----------|-------------|\n| `op.create_table(...)` | CREATE TABLE |\n| `op.drop_table('name')` | DROP TABLE |\n| `op.add_column('table', column)` | ALTER TABLE ADD COLUMN |\n| `op.drop_column('table', 'column')` | ALTER TABLE DROP COLUMN |\n| `op.alter_column(...)` | ALTER TABLE ALTER COLUMN |\n| `op.create_index(...)` | CREATE INDEX |\n\n**Always review the generated file.** Alembic's auto-detection is good but not perfect. It may miss:\n- Column type changes that look identical (e.g., String(100) -> String(120) in some DBs)\n- Server-side defaults\n- Custom constraints",
+      "codeSnippets": [
+        {
+          "code": "\"\"\"initial tables\n\nRevision ID: abc1234567890\nRevises:\nCreate Date: 2025-09-10 14:23:45.123456\n\n\"\"\"\nfrom alembic import op\nimport sqlalchemy as sa\n\n# revision identifiers, used by Alembic\nrevision = 'abc1234567890'\ndown_revision = None           # this is the first migration\nbranch_labels = None\ndepends_on = None\n\n\ndef upgrade():\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.create_table('users',\n        sa.Column('id', sa.Integer(), nullable=False),\n        sa.Column('username', sa.String(length=80), nullable=False),\n        sa.Column('email', sa.String(length=120), nullable=False),\n        sa.Column('password_hash', sa.String(length=255), nullable=False),\n        sa.Column('created_at', sa.DateTime(), nullable=True),\n        sa.PrimaryKeyConstraint('id'),\n        sa.UniqueConstraint('email')\n    )\n    op.create_table('products',\n        sa.Column('id', sa.Integer(), nullable=False),\n        sa.Column('name', sa.String(length=100), nullable=False),\n        sa.Column('description', sa.Text(), nullable=True),\n        sa.Column('price', sa.Float(), nullable=False),\n        sa.Column('in_stock', sa.Boolean(), nullable=True),\n        sa.Column('created_at', sa.DateTime(), nullable=True),\n        sa.PrimaryKeyConstraint('id')\n    )\n    # ### end Alembic commands ###\n\n\ndef downgrade():\n    # ### commands auto generated by Alembic - please adjust! ###\n    op.drop_table('products')\n    op.drop_table('users')\n    # ### end Alembic commands ###",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Auto-generated migration file, initial tables"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Schema Evolution: Adding Columns Safely",
+    "order": 8,
+    "content": {
+      "text": "## What Is Schema Evolution?\n\nSchema evolution is changing the structure of an existing table in a running application without losing data or breaking the app. The most common operations are:\n\n- Adding a new column\n- Making a column nullable or required\n- Adding an index for performance\n- Renaming a column (requires manual migration. Alembic cannot detect renames)\n\n## Adding a Nullable Column (Easiest Case)\n\nAdding a column with `nullable=True` (the default) is the simplest schema change. Existing rows get `NULL` for the new column, no data is lost.\n\n```python\n# In models.py — add the column to your model\nclass User(db.Model):\n    ...\n    role = db.Column(db.String(50))  # nullable by default → safe for existing rows\n```\n\nThen run the migration workflow:\n\n```bash\nflask db migrate -m \"add role to users\"\nflask db upgrade\n```\n\nExisting rows get `role = NULL`. New rows can set it explicitly. **No data is lost.**\n\n## Adding a Non-Nullable Column (Requires a Default)\n\nIf you add a column with `nullable=False` to a table that already has rows, PostgreSQL will refuse, existing rows cannot have NULL for a required column. You must provide a default:\n\n```python\n# In models.py — non-nullable column requires server_default\nclass User(db.Model):\n    ...\n    role = db.Column(db.String(50), nullable=False, server_default='user')\n```\n\nThe `server_default='user'` tells PostgreSQL to use `'user'` as the value for all existing rows when the column is added. New rows without an explicit role will also default to `'user'`.\n\n**`default` vs `server_default`:**\n\n| | `default='user'` | `server_default='user'` |\n|--|--|--|\n| Where it runs | Python (SQLAlchemy) | PostgreSQL |\n| For existing rows in migration | no does not apply | yes applies |\n| For new inserts | yes applies | yes applies |\n\nWhen adding a non-nullable column to an existing table, always use `server_default`.\n\n## What Alembic Cannot Detect Automatically\n\nAlembic is smart but has limits. These changes require you to **write the migration manually**:\n\n| Change | Why Alembic misses it |\n|--------|-----------------------|\n| Column rename | Looks like drop + add — data would be lost |\n| Table rename | Same as above |\n| Enum value additions | Database-specific behavior |\n| Complex index changes | Some are missed by the comparator |\n\nFor renames, write the migration file manually using `op.alter_column()` or `op.rename_table()`.",
+      "codeSnippets": [
+        {
+          "code": "# Scenario: add 'role' column to existing users table\n\n# 1. Update models.py\nclass User(db.Model):\n    __tablename__ = 'users'\n\n    id            = db.Column(db.Integer, primary_key=True)\n    username      = db.Column(db.String(80), nullable=False)\n    email         = db.Column(db.String(120), nullable=False, unique=True)\n    password_hash = db.Column(db.String(255), nullable=False)\n    created_at    = db.Column(db.DateTime, default=datetime.utcnow)\n    role          = db.Column(db.String(50), nullable=False, server_default='user')  # new\n\n# 2. Generate migration\n# $ flask db migrate -m \"add role to users\"\n# Alembic detects: 'Detected added column users.role'\n\n# 3. Alembic generates this upgrade() function:\ndef upgrade():\n    op.add_column('users',\n        sa.Column('role', sa.String(length=50), nullable=False, server_default='user')\n    )\n\n# 4. And this downgrade() function:\ndef downgrade():\n    op.drop_column('users', 'role')\n\n# 5. Apply\n# $ flask db upgrade\n# Existing rows: role = 'user' (server_default applied)\n# New rows: role = 'user' (server_default is the default)\n# No data lost CORRECT",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Adding role column, safe schema evolution"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "⏪ Migration History & Rollbacks",
+    "order": 9,
+    "content": {
+      "text": "## Viewing Your Migration History\n\n`flask db history` shows all migrations and their revision IDs, from oldest to newest:\n\n```bash\n$ flask db history\nabc1234 -> def5678 (head), add role to users\n<base>  -> abc1234, initial tables\n```\n\n`flask db current` shows which migration the database is currently at:\n\n```bash\n$ flask db current\ndef5678 (head)\n```\n\n`(head)` means the database is fully up to date, all migrations have been applied.\n\n## Rolling Back a Migration\n\n`flask db downgrade` runs the `downgrade()` function of the most recently applied migration:\n\n```bash\n$ flask db downgrade\nINFO  [alembic.runtime.migration] Running downgrade def5678 -> abc1234, add role to users\n```\n\nThe `role` column is dropped. The database is now at revision `abc1234`.\n\nTo roll back multiple steps, specify a target revision:\n\n```bash\nflask db downgrade abc1234   # roll back to this specific revision\nflask db downgrade -1        # roll back exactly one step\nflask db downgrade base      # roll back ALL migrations (empty database)\n```\n\n## The Golden Rules of Migrations\n\n**Rule 1: Never edit a migration file that has already been applied.**\nIf the migration is in production (or on a teammate's machine), changing it will break the revision chain. Instead, create a new migration that corrects the mistake.\n\n**Rule 2: Always commit migration files to Git.**\nMigration files are code. They belong in version control. Without them, your teammates cannot reproduce your schema.\n\n**Rule 3: Review before you upgrade.**\nRead the generated migration file before running `flask db upgrade`. Alembic's autogeneration is a starting point, verify it does what you expect.\n\n**Rule 4: Downgrade is destructive, back up first in production.**\n`flask db downgrade` can drop columns and tables, removing real data. In production, take a database backup before any migration.\n\n## The alembic_version Table\n\nFlask-Migrate tracks the current migration state in a table called `alembic_version` in your database. It contains one row with the current revision ID:\n\n```sql\nSELECT * FROM alembic_version;\n-- version_num\n-- def5678...\n```\n\nNever edit this table manually.",
+      "codeSnippets": [
+        {
+          "code": "# Viewing and navigating migration history\n\n# Show all migrations\n$ flask db history\n<base>  -> abc1234, initial tables\nabc1234 -> def5678 (head), add role to users\n\n# Show current DB state\n$ flask db current\ndef5678 (head)\n\n# Roll back one step (drops the role column)\n$ flask db downgrade\nRunning downgrade def5678 -> abc1234, add role to users\n\n# Verify current state\n$ flask db current\nabc1234\n\n# Re-apply the rolled-back migration\n$ flask db upgrade\nRunning upgrade abc1234 -> def5678, add role to users\n\n# Roll back all the way to an empty database\n$ flask db downgrade base\nRunning downgrade abc1234 -> <base>, initial tables",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Navigating migration history"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: E-Commerce Schema Evolution",
+    "order": 10,
+    "content": {
+      "text": "## Scenario\n\nYou are working on a Flask e-commerce API. Over three sprints, the schema evolves:\n\n- **Sprint 1:** Initial launch, `users` and `products` tables\n- **Sprint 2:** Add user roles and last login tracking\n- **Sprint 3:** Add product category and soft-delete support\n\nHere is the complete migration history and the final model state after three sprints.\n\n### Sprint 1: Initial Schema (Revision: `abc1234`)\n\n`flask db migrate -m \"initial tables\"`\n\nGenerates `op.create_table('users', ...)` and `op.create_table('products', ...)`.\n\n### Sprint 2: User Role & Last Login (Revision: `def5678`)\n\nThe product manager requests:\n- Admins need a separate role: add `role` column defaulting to `'user'`\n- Track when users last logged in: add `last_login` nullable column\n\n`flask db migrate -m \"add role and last login to users\"`\n\n### Sprint 3: Product Category & Soft Delete (Revision: `ghi9012`)\n\nNew requirements:\n- Products need a `category` for filtering\n- Instead of deleting products, mark them as deleted: add `is_deleted` flag\n\n`flask db migrate -m \"add category and soft delete to products\"`\n\nThe final models after all three sprints look like this:",
+      "codeSnippets": [
+        {
+          "code": "# models.py — final state after 3 sprints of migrations\nfrom app import db\nfrom datetime import datetime\n\n\nclass User(db.Model):\n    __tablename__ = 'users'\n\n    id            = db.Column(db.Integer, primary_key=True)\n    username      = db.Column(db.String(80), nullable=False)\n    email         = db.Column(db.String(120), nullable=False, unique=True)\n    password_hash = db.Column(db.String(255), nullable=False)\n    created_at    = db.Column(db.DateTime, default=datetime.utcnow)\n    # Added Sprint 2\n    role          = db.Column(db.String(50), nullable=False, server_default='user')\n    last_login    = db.Column(db.DateTime, nullable=True)\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'username': self.username,\n            'email': self.email,\n            'role': self.role,\n            'last_login': self.last_login.isoformat() if self.last_login else None,\n            'created_at': self.created_at.isoformat()\n        }\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id          = db.Column(db.Integer, primary_key=True)\n    name        = db.Column(db.String(100), nullable=False)\n    description = db.Column(db.Text)\n    price       = db.Column(db.Float, nullable=False)\n    in_stock    = db.Column(db.Boolean, default=True)\n    created_at  = db.Column(db.DateTime, default=datetime.utcnow)\n    # Added Sprint 3\n    category    = db.Column(db.String(80), nullable=True)\n    is_deleted  = db.Column(db.Boolean, nullable=False, server_default='false')\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'name': self.name,\n            'description': self.description,\n            'price': self.price,\n            'in_stock': self.in_stock,\n            'category': self.category,\n            'created_at': self.created_at.isoformat()\n        }",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Final models.py after 3 sprints"
+        },
+        {
+          "code": "# Sprint 2 migration — auto-generated and reviewed\n\"\"\"add role and last login to users\n\nRevision ID: def5678\nRevises: abc1234\nCreate Date: 2025-10-01 09:00:00\n\"\"\"\nfrom alembic import op\nimport sqlalchemy as sa\n\nrevision = 'def5678'\ndown_revision = 'abc1234'\n\n\ndef upgrade():\n    op.add_column('users',\n        sa.Column('role', sa.String(length=50), nullable=False,\n                  server_default=sa.text(\"'user'\"))\n    )\n    op.add_column('users',\n        sa.Column('last_login', sa.DateTime(), nullable=True)\n    )\n\n\ndef downgrade():\n    op.drop_column('users', 'last_login')\n    op.drop_column('users', 'role')",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Sprint 2 migration file"
+        },
+        {
+          "code": "# Production deployment checklist for sprint 2\n\n# 1. Developer generates migration locally\n$ flask db migrate -m \"add role and last login to users\"\n\n# 2. Review generated file — looks correct CORRECT\n# 3. Commit migration file\n$ git add migrations/versions/def5678_add_role_and_last_login_to_users.py\n$ git commit -m \"add migration: role and last_login for users\"\n$ git push origin main\n\n# 4. On the production server (after pulling code):\n$ git pull origin main\n$ flask db upgrade\nINFO  [alembic.runtime.migration] Running upgrade abc1234 -> def5678, add role and last login to users\n\n# 5. Verify: all 10,000 existing users now have role='user', last_login=NULL\n# No data lost, app continues working CORRECT\n\n# If rollback needed:\n$ flask db downgrade\n# role and last_login columns are dropped safely",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Production deployment with migrations"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Migrations Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Migrations Mastery",
+      "description": "Tests understanding of migration files, schema evolution, rollbacks, and best practices.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "A developer adds a non-nullable column WITHOUT a server_default. What happens when flask db upgrade runs on a table with existing rows?",
+          "codeSnippet": {
+            "code": "# models.py\nclass User(db.Model):\n    __tablename__ = 'users'\n    id       = db.Column(db.Integer, primary_key=True)\n    username = db.Column(db.String(80), nullable=False)\n    # Developer adds this:\n    role     = db.Column(db.String(50), nullable=False)  # no server_default!\n\n# Then runs:\n$ flask db migrate -m \"add role\"\n$ flask db upgrade",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Existing rows get role = NULL and the migration succeeds",
+            "PostgreSQL raises an error: cannot add non-nullable column without a default to a non-empty table",
+            "Flask-Migrate automatically adds server_default=\"user\" when it detects nullable=False",
+            "The migration succeeds but new inserts are rejected"
+          ],
+          "correctAnswer": 1,
+          "explanation": "PostgreSQL rejects adding a NOT NULL column to a table with existing rows unless a server_default is provided. Existing rows would need a value for the new column. Fix: add server_default=\"user\" to the column definition.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "Which flask db command should you run to see the current migration version applied to the database?",
+          "codeSnippet": {
+            "code": "# The team has applied these migrations:\n# abc1234 — initial tables\n# def5678 — add role to users\n# ghi9012 — add category to products\n\n# The dev wants to confirm which migration is currently applied.\n# Which command gives this information?\n\n# Option A: flask db history\n# Option B: flask db current\n# Option C: flask db status\n# Option D: flask db show",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "flask db history",
+            "flask db current",
+            "flask db status",
+            "flask db show"
+          ],
+          "correctAnswer": 1,
+          "explanation": "flask db current shows which revision the database is currently at. flask db history shows all migrations. flask db status and flask db show are not valid Flask-Migrate commands.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "A developer wants to rollback the most recent migration. What is wrong with their command?",
+          "codeSnippet": {
+            "code": "# Migration history:\n# abc1234 — initial tables\n# def5678 — add role to users   (currently applied — \"head\")\n\n# Developer wants to undo the \"add role to users\" migration\n$ flask db upgrade -1",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong, flask db upgrade -1 rolls back one step",
+            "The wrong command: flask db upgrade applies migrations; flask db downgrade rolls them back",
+            "You must specify the revision ID, not -1",
+            "Rollbacks require flask db reset, not a step count"
+          ],
+          "correctAnswer": 1,
+          "explanation": "flask db upgrade moves the database forward. To roll back one step, use flask db downgrade or flask db downgrade -1. These are opposite commands.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "A developer realizes a migration file has a bug, it drops the wrong column. The migration has NOT yet been applied to production. What should they do?",
+          "codeSnippet": {
+            "code": "# migrations/versions/abc9999_bug_migration.py\ndef upgrade():\n    op.drop_column('users', 'email')  # BUG: should drop 'temp_column'\n\n# The developer caught this on their local machine.\n# Production has NOT run flask db upgrade yet.\n\n# What is the correct approach?",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "How to fix a bad migration file"
+          },
+          "options": [
+            "Delete the migration file and run flask db migrate again after fixing the model",
+            "Edit the migration file directly to fix the bug, then run flask db upgrade locally to test",
+            "Run flask db downgrade, then re-run flask db migrate to regenerate",
+            "Apply the broken migration and then create a new migration to fix it"
+          ],
+          "correctAnswer": 1,
+          "explanation": "If the migration has NOT been applied yet (not in production, not committed and shared), it is safe to edit the file directly. Fix the bug, then run flask db upgrade locally to test. Never edit a migration that has already been applied to a shared environment.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What does down_revision = None in a migration file indicate?",
+          "codeSnippet": {
+            "code": "\"\"\"initial tables\n\nRevision ID: abc1234567890\nRevises:\nCreate Date: 2025-09-10 14:23:45\n\"\"\"\n\nrevision = 'abc1234567890'\ndown_revision = None          # what does this mean?\nbranch_labels = None\ndepends_on = None",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "This migration has no downgrade() function and cannot be rolled back",
+            "This is the first migration, there is no previous migration to point to",
+            "This migration was generated with an error and should be deleted",
+            "The down_revision must always be set. None is invalid and will cause an error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "down_revision = None means this is the first (base) migration in the chain. There is no previous migration to revert to. Subsequent migrations will have down_revision pointing to this migration's revision ID.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why should migration files always be committed to Git?",
+          "codeSnippet": {
+            "code": "# Developer A creates a migration locally:\n$ flask db migrate -m \"add role to users\"\n# Generates: migrations/versions/def5678_add_role_to_users.py\n\n# Developer A does NOT commit the migration file.\n# Developer B clones the repository.\n\n# What problem does Developer B experience?",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Developer B's database already has the role column, so no problem",
+            "Developer B's database does not have the role column, their app crashes when code tries to access user.role",
+            "Flask-Migrate automatically syncs migration files from the database",
+            "Developer B can re-run flask db migrate to regenerate the same migration file"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without the migration file in Git, Developer B has no way to apply the schema change. Their local database lacks the role column, causing AttributeError or database errors. Migration files must be committed so all developers and all environments stay in sync.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Add role Column & Practice Rollback",
+    "order": 12,
+    "content": {
+      "instructions": "Add a `role` column to the `User` model on a database that already has the `users` table (from Hands-On 1). Generate a migration, inspect the file, apply it, verify in pgAdmin that existing rows are unaffected, then practice a rollback and re-apply. This simulates a real production schema evolution.\n\n**Acceptance criteria:**\n- Correctly adds the `role` column to the `User` model\n- Generates a migration file using `flask db migrate`\n- Successfully applies it with `flask db upgrade`\n- Verifies the column appears in pgAdmin without affecting existing rows",
+      "guidanceSteps": [
+        "Step 1: Insert 2–3 test users into the database first (via a Flask route or psql), so you can confirm existing rows survive the migration",
+        "Step 2: Add role = db.Column(db.String(50), nullable=False, server_default=\"user\") to the User model in models.py",
+        "Step 3: Run flask db migrate -m \"add role to users\" and open the generated file, verify it shows op.add_column for role",
+        "Step 4: Run flask db upgrade, then open pgAdmin, confirm the role column appears and all existing rows show role = \"user\"",
+        "Step 5: Run flask db downgrade, open pgAdmin again and confirm the role column disappeared but all other user data is intact; then re-apply with flask db upgrade"
+      ],
+      "starterCode": "# models.py — starting point (User model from Hands-On 1)\nfrom app import db\nfrom datetime import datetime\n\n\nclass User(db.Model):\n    __tablename__ = 'users'\n\n    id            = db.Column(db.Integer, primary_key=True)\n    username      = db.Column(db.String(80), nullable=False)\n    email         = db.Column(db.String(120), nullable=False, unique=True)\n    password_hash = db.Column(db.String(255), nullable=False)\n    created_at    = db.Column(db.DateTime, default=datetime.utcnow)\n    # TODO: Add role column here\n    # - Type: String(50)\n    # - Required: nullable=False\n    # - Default for existing rows: server_default='user'\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'username': self.username,\n            'email': self.email,\n            # TODO: Add 'role' to this dict after adding the column\n            'created_at': self.created_at.isoformat()\n        }\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n\n    id          = db.Column(db.Integer, primary_key=True)\n    name        = db.Column(db.String(100), nullable=False)\n    description = db.Column(db.Text)\n    price       = db.Column(db.Float, nullable=False)\n    in_stock    = db.Column(db.Boolean, default=True)\n    created_at  = db.Column(db.DateTime, default=datetime.utcnow)\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'name': self.name,\n            'description': self.description,\n            'price': self.price,\n            'in_stock': self.in_stock,\n            'created_at': self.created_at.isoformat()\n        }",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Use server_default=\"user\" (not default=\"user\") so that PostgreSQL fills in the value for existing rows during the migration",
+        "After flask db migrate, look in migrations/versions/ for the new file, open it and confirm you see op.add_column(\"users\", sa.Column(\"role\", ...))",
+        "If the migration file shows \"No changes detected\", check that you saved models.py and that models are imported in app.py",
+        "After flask db upgrade, run SELECT * FROM users; in pgAdmin, all existing rows should show role = \"user\"",
+        "flask db downgrade runs the downgrade() function which calls op.drop_column(\"users\", \"role\"), the column disappears but all other data stays"
+      ],
+      "expectedOutput": "# Step 2 output:\n$ flask db migrate -m \"add role to users\"\nINFO  [alembic.autogenerate.compare] Detected added column 'users.role'\n  Generating .../migrations/versions/def5678_add_role_to_users.py ... done\n\n# Step 4 output:\n$ flask db upgrade\nINFO  [alembic.runtime.migration] Running upgrade abc1234 -> def5678, add role to users\n\npgAdmin check — users table columns:\n  id | username | email | password_hash | created_at | role\n  ── existing rows: role = 'user' ✅  no rows deleted ✅\n\n# Step 5 — rollback:\n$ flask db downgrade\nINFO  [alembic.runtime.migration] Running downgrade def5678 -> abc1234, add role to users\n\npgAdmin check — users table columns:\n  id | username | email | password_hash | created_at\n  ── role column gone ✅  other data intact ✅\n\n$ flask db upgrade\nINFO  [alembic.runtime.migration] Running upgrade abc1234 -> def5678, add role to users\n  ── role column back ✅"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Migrations transform database schema management from a manual, error-prone process into a version-controlled, reproducible workflow. With Flask-Migrate, every schema change is a committed Python file, your team stays in sync, your production deployments are safe, and you can always roll back if something goes wrong. This is how professional backend teams ship schema changes confidently.",
+      "reviewQuestions": [
+        "What problem does `db.create_all()` NOT solve that Flask-Migrate does?",
+        "What are the two functions inside every migration file and what does each do?",
+        "What is the correct command sequence after modifying a model class?",
+        "Why must migration files be committed to Git?",
+        "What is the difference between `default` and `server_default` when adding a non-nullable column?",
+        "What happens if you run `flask db migrate` but forget to import your models in `app.py`?",
+        "What does `flask db history` show and when would you use it?",
+        "When is it safe to edit a migration file, and when is it not?",
+        "What table does Flask-Migrate use internally to track which migrations have been applied?",
+        "What command do you use to roll back ALL migrations to an empty database?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a `bio` column (Text, nullable) to the `User` model, generate a migration, apply it, and verify in pgAdmin.",
+        "**Exercise 2:** Add a `stock_count` column (Integer, non-nullable, server_default=0) to the `Product` model and apply the migration without deleting any existing products.",
+        "**Exercise 3:** Practice the full rollback cycle: apply a migration, then immediately downgrade, then upgrade again, confirm data is preserved through both operations.",
+        "**Exercise 4:** Run `flask db history` on your project and draw the revision chain as a diagram, showing each revision ID and what change it represents.",
+        "**Exercise 5:** Intentionally create a broken migration (e.g., drop the wrong column), catch it by reviewing the file before upgrading, fix it, and apply the corrected version."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Write a manual migration file (without running flask db migrate) that adds a composite unique constraint on (username, email) to the users table using op.create_unique_constraint().",
+        "**Challenge 2:** Simulate a production deployment: insert 10 rows into users, apply a role migration, verify all rows have role=\"user\", roll back, verify the column is gone but rows remain, then re-apply.",
+        "**Challenge 3:** Research what happens when two developers generate migrations from the same base revision simultaneously, this creates a \"branched\" migration head. How does Alembic detect and resolve merge conflicts in migrations?",
+        "**Challenge 4:** Add a created_by column to products that references users.id as a foreign key. Write the migration using op.add_column() and op.create_foreign_key(), what order must the operations run in and why?"
+      ],
+      "explorationQuestions": [
+        "How would you handle a migration in a zero-downtime deployment where the app must keep running while the database is being migrated?",
+        "What are the trade-offs between applying migrations automatically on app startup vs. running them manually as a deployment step?",
+        "How do large teams (10+ developers) avoid migration conflicts when multiple people are modifying models simultaneously?",
+        "When would you choose to write a migration manually instead of using flask db migrate autogeneration?",
+        "How does Flask-Migrate compare to other migration tools you might encounter. Django's makemigrations, Liquibase, or Flyway?"
+      ],
+      "keyPoints": [
+        "**Flask-Migrate = Git for databases:** Every schema change becomes a versioned Python file that can be applied, reviewed, committed, and rolled back.",
+        "**Three-step workflow:** flask db migrate (generate) -> review the file -> flask db upgrade (apply). Never skip the review.",
+        "**flask db init runs once:** Creates the migrations/ folder. Do not run it again on an existing project.",
+        "**server_default vs default:** When adding a non-nullable column to a table with existing rows, use server_default so PostgreSQL fills in the value for existing rows.",
+        "**commit migration files:** Migration files belong in Git alongside your code. Without them, teammates and servers cannot reproduce your schema.",
+        "**flask db downgrade is safe locally:** Use it freely for development and testing. In production, always back up data before downgrading.",
+        "**alembic_version table:** Flask-Migrate tracks the current migration state in this table, never edit it manually.",
+        "**Models must be imported:** Alembic detects schema changes by reading SQLAlchemy metadata. If your models are not imported in app.py when you run flask db migrate, no changes will be detected.",
+        "**Never edit applied migrations:** If a migration has been applied on any shared environment, create a new migration to correct it instead of editing the existing file.",
+        "**down_revision chains migrations:** Each migration points to its predecessor, forming a history that Alembic uses to apply or revert changes in the correct order."
+      ]
+    }
+  }
+]

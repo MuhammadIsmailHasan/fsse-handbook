@@ -1,0 +1,559 @@
+[
+  {
+    "id": "module-2-week-5-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Does Flask Need to Accept Data?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Reading Request Data] -> [Part 1B: Hands-on (POST /products] -> [Part 2A: Hands-on) PUT & Login] -> [Part 2B: Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------------------|---------------------------------|\n| 15 min | Part 1A: request.get_json() + POST/PUT theory | Theory + warm-up demo |\n| 25 min | Part 1B: Hands-on — POST /products | Guided coding |\n| 10 min | Break | — |\n| 20 min | Part 2A: Hands-on — PUT /products/<id> | Guided coding |\n| 20 min | Part 2B: Hands-on — POST /auth/login | Guided coding |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n## Opening Demo: Attempt a POST Request in Postman\n\nOpen Postman and make this request against the Flask app from Lecture 1:\n\n```\nPOST http://localhost:5000/products\nContent-Type: application/json\n\n{\n  \"name\": \"Mechanical Keyboard\",\n  \"price\": 850000,\n  \"stock\": 15\n}\n```\n\n**What happens?** You'll get `405 Method Not Allowed`, because `/products` only accepts GET right now.\n\nNow temporarily add `methods=['POST']` to the existing route and return nothing:\n\n```python\n@app.route('/products', methods=['POST'])\ndef create_product():\n    pass  # returns None → 500 error\n```\n\nFlask accepts the request, but returns 500 because there is no logic yet.\n\n**Discussion (5 min):** The JSON body was sent. Flask received the request. But how does our Python code actually *read* what the client sent?\n\n> Here is the answer:\n> - HTTP requests have a **body**, the JSON data lives there as raw text\n> - Flask needs to **parse** that body and convert it from text into a Python dict\n> - The tool for this is `request.get_json()`\n\n---\n\n## Recap from Lecture 1\n\nIn Lecture 1 you built:\n- `GET /products`, returns all products as a JSON array\n- `GET /products/<id>`, returns one product or 404\n- `to_dict()` on the Product model for JSON serialization\n\n**Today's goal:** Add write operations (create new records (POST) and update existing ones (PUT)) and implement a login endpoint that checks credentials.",
+      "learningObjectives": [
+        "Read incoming request data in Flask using request.get_json()",
+        "Implement POST /products to create a new record and return HTTP 201",
+        "Implement PUT /products/<id> to update existing fields and return HTTP 200",
+        "Implement POST /auth/login with password verification and 401 on failure",
+        "Validate required fields and return 400 Bad Request when fields are missing"
+      ],
+      "context": "Every real-world API needs to accept data from clients, login forms, checkout flows, product creation dashboards. Learning to read, validate, and persist incoming data is the skill that transforms a read-only API into a fully functional backend.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading Request Data with request.get_json()",
+    "order": 2,
+    "content": {
+      "text": "## How Clients Send Data\n\nWhen a client makes a POST or PUT request, it sends data in the **request body**. For REST APIs, that data is almost always JSON.\n\n```\nPOST /products HTTP/1.1\nHost: localhost:5000\nContent-Type: application/json\n\n{\"name\": \"Mechanical Keyboard\", \"price\": 850000, \"stock\": 15}\n```\n\nThe `Content-Type: application/json` header tells the server \"the body is JSON, please parse it that way.\"\n\n## request.get_json()\n\nFlask exposes the incoming request through the `request` object. To parse the JSON body:\n\n```python\nfrom flask import request\n\ndata = request.get_json()\n# data → {\"name\": \"Mechanical Keyboard\", \"price\": 850000, \"stock\": 15}\n```\n\n### What request.get_json() Returns\n\n| Scenario | Return value |\n|----------|-------------|\n| Valid JSON body + `Content-Type: application/json` | Python `dict` |\n| Body is missing | `None` |\n| Body is not valid JSON | `None` |\n| `Content-Type` is wrong | `None` |\n\n> **Always check that `data` is not `None`** before accessing keys. If the client sends a malformed request, `data['name']` will crash with a 500 error.\n\n## Reading Individual Fields\n\nUse `.get()` instead of bracket notation, it returns `None` safely instead of raising `KeyError`:\n\n```python\ndata = request.get_json()\n\nname  = data.get('name')         # \"Mechanical Keyboard\" or None if missing\nprice = data.get('price')        # 850000 or None if missing\nstock = data.get('stock', 0)     # 15, or default to 0 if not provided\n```\n\n## Validating Required Fields\n\nAfter reading the body, check that required fields exist before writing to the database:\n\n```python\nif not data or not data.get('name') or data.get('price') is None:\n    return jsonify({\"error\": \"Missing required fields: name, price\"}), 400\n```\n\n> Use `data.get('price') is None` (not `not data.get('price')`) for numeric fields, because `price=0` is a valid value but is falsy in Python.",
+      "codeSnippets": [
+        {
+          "code": "from flask import Flask, request, jsonify\n\napp = Flask(__name__)\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    # 1. Parse the JSON body\n    data = request.get_json()\n\n    # 2. Guard: body must exist\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    # 3. Guard: required fields must be present\n    if not data.get('name') or data.get('price') is None:\n        return jsonify({\"error\": \"Missing required fields: name, price\"}), 400\n\n    # 4. Read fields safely\n    name  = data.get('name')\n    price = data.get('price')\n    stock = data.get('stock', 0)   # optional — default 0\n\n    # 5. Create, add, commit shown in Hands-On",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Flask POST, parsing and validating request body"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "POST vs PUT: Status Codes and db.session",
+    "order": 3,
+    "content": {
+      "text": "## POST: Create a New Resource\n\n`POST /products` creates a new product. The server assigns the ID.\n\n| | Value |\n|--|-------|\n| URL | `/products` (collection — no ID) |\n| Body | All required fields for the new record |\n| Success status | **201 Created** |\n| Response | The newly created record with its generated ID |\n\n> Why 201 and not 200? The 200 code means \"here is your data.\" The 201 code means \"I just created something new.\" The distinction lets the client know a new resource now exists.\n\n## PUT: Update an Existing Resource\n\n`PUT /products/7` updates the product with id=7.\n\n| | Value |\n|--|-------|\n| URL | `/products/<id>` (specific item) |\n| Body | Fields to update (we implement partial update — only sent fields change) |\n| Success status | **200 OK** |\n| Response | The updated record |\n\n## The Three-Step Pattern for Every Write Operation\n\n```python\n# For new records (POST):\ndb.session.add(new_object)    # 1. stage the new object\ndb.session.commit()           # 2. flush to PostgreSQL — this assigns the ID\nreturn jsonify(new_object.to_dict()), 201\n\n# For updates (PUT):\nexisting_object.field = new_value   # 1. modify the tracked object\ndb.session.commit()                 # 2. flush to PostgreSQL\nreturn jsonify(existing_object.to_dict()), 200\n```\n\n> **No db.session.add() for updates.** SQLAlchemy already tracks objects you fetched with `.query.get()`. Just modify their attributes and commit.\n\n## Partial Update Pattern\n\nA PUT endpoint should update **only the fields sent by the client**, not wipe out fields the client didn't mention:\n\n```python\ndata = request.get_json()\n\nif data.get('name') is not None:\n    product.name = data['name']\nif data.get('price') is not None:\n    product.price = data['price']\nif data.get('stock') is not None:\n    product.stock = data['stock']\n\ndb.session.commit()\n```\n\nThis lets the client send `{\"price\": 790000}` without wiping out `name` and `stock`.",
+      "codeSnippets": [
+        {
+          "code": "# POST — create, return 201\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data    = request.get_json()\n    product = Product(name=data['name'], price=data['price'], stock=data.get('stock', 0))\n    db.session.add(product)\n    db.session.commit()\n    # product.id is now populated by PostgreSQL\n    return jsonify(product.to_dict()), 201   # 201 Created\n\n# PUT — partial update, return 200\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\n    data = request.get_json()\n    if data.get('name')  is not None: product.name  = data['name']\n    if data.get('price') is not None: product.price = data['price']\n    if data.get('stock') is not None: product.stock = data['stock']\n\n    db.session.commit()\n    return jsonify(product.to_dict()), 200   # 200 OK",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "POST returns 201, PUT uses partial update and returns 200"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Error Handling for Write Endpoints",
+    "order": 4,
+    "content": {
+      "text": "## Why Write Endpoints Need Extra Care\n\nGET endpoints can only go wrong in a few ways (ID not found). Write endpoints fail at more points: missing body, missing fields, database constraint violations, commit failures. Good error handling turns all of these into informative HTTP responses instead of unhandled 500 crashes.\n\n## The Guard Clause Pattern\n\nValidate everything at the top of the function, exit early if anything is wrong. Database logic only runs after all guards pass:\n\n```python\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n    if not data.get('name') or data.get('price') is None:\n        return jsonify({\"error\": \"Missing required fields: name, price\"}), 400\n    # ↑ all guards passed — safe to write below\n    ...\n```\n\n## try/except for Database Errors\n\nWrap the commit in a try/except to handle unexpected database failures:\n\n```python\ntry:\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\nexcept Exception as e:\n    db.session.rollback()   # ← reset the session to a clean state\n    return jsonify({\"error\": \"Database error\", \"detail\": str(e)}), 500\n```\n\n> `db.session.rollback()` is critical. When a commit fails, the SQLAlchemy session enters a broken state. Without rollback, all subsequent requests that share the same session will also fail.\n\n## Status Code Summary for Write Endpoints\n\n| Scenario | Code |\n|----------|------|\n| POST success — record created | 201 |\n| PUT success — record updated | 200 |\n| Missing or invalid body | 400 |\n| Missing required field | 400 |\n| Record not found (PUT) | 404 |\n| Authentication failed | 401 |\n| Database constraint violated | 500 (or 409) |",
+      "codeSnippets": [
+        {
+          "code": "# Complete POST with guard clauses + try/except rollback\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n    if not data.get('name') or data.get('price') is None:\n        return jsonify({\"error\": \"Missing required fields: name, price\"}), 400\n\n    try:\n        product = Product(\n            name  = data['name'],\n            price = data['price'],\n            stock = data.get('stock', 0),\n        )\n        db.session.add(product)\n        db.session.commit()\n        return jsonify(product.to_dict()), 201\n    except Exception as e:\n        db.session.rollback()\n        return jsonify({\"error\": \"Database error\", \"detail\": str(e)}), 500",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Guard clauses + rollback pattern"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: POST /products, Create a New Product",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, implement `POST /products` on the Flask app from Lecture 1. By the end:\n\n- Flask reads the JSON body with `request.get_json()`\n- The endpoint validates that `name` and `price` are present, returns 400 if missing\n- A new `Product` row is inserted into PostgreSQL via SQLAlchemy\n- The response returns the created product with **HTTP 201**\n- You verify the new row appears in pgAdmin",
+      "guidanceSteps": [
+        "Step 1: Open app.py, add request to the flask import line.",
+        "Step 2: Add @app.route('/products', methods=['POST']) with a create_product() function. The GET and POST handlers must be separate decorated functions.",
+        "Step 3: Call data = request.get_json(). Add guard clauses: return 400 if data is None, or if name or price is missing.",
+        "Step 4: Read name, price, stock from data. Instantiate Product, call db.session.add(), then db.session.commit().",
+        "Step 5: Return jsonify(product.to_dict()), 201. Run the server. In Postman set method=POST, URL=http://localhost:5000/products, Body->raw->JSON. Send the payload below and then refresh pgAdmin to confirm the row was inserted."
+      ],
+      "starterCode": "# app.py — add below your existing GET routes from Lecture 1\n\nfrom flask import Flask, request, jsonify\nfrom models import db, Product\n\n# ── existing routes (do not remove) ───────────────────────────────────────────\n@app.route('/products', methods=['GET'])\ndef get_products():\n    products = Product.query.all()\n    return jsonify([p.to_dict() for p in products]), 200\n\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200\n\n# ── NEW: add this route ────────────────────────────────────────────────────────\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n\n    # TODO 1: Guard — return 400 if body is missing or name/price absent\n    # if not data or not data.get('name') or data.get('price') is None:\n    #     return jsonify({\"error\": \"Missing required fields: name, price\"}), 400\n\n    # TODO 2: Read fields\n    # name  = data.get('name')\n    # price = data.get('price')\n    # stock = data.get('stock', 0)\n\n    # TODO 3: Create Product, add to session, commit\n    # product = Product(name=name, price=price, stock=stock)\n    # db.session.add(product)\n    # db.session.commit()\n\n    # TODO 4: Return 201 Created\n    # return jsonify(product.to_dict()), 201\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Use data.get('price') is None (not \"not data.get('price')\") because price=0 is valid but falsy.",
+        "Product(name=name, price=price, stock=stock), keyword arguments matching your model column names.",
+        "db.session.commit() must be called BEFORE you access product.id, the ID is assigned by PostgreSQL during commit.",
+        "In Postman: Body -> raw -> JSON. Send {\"name\": \"Wireless Mouse\", \"price\": 150000, \"stock\": 50}.",
+        "Verify in pgAdmin: right-click products table -> View/Edit Data -> All Rows."
+      ],
+      "expectedOutput": "# Postman: POST http://localhost:5000/products\n# Body: {\"name\": \"Wireless Mouse\", \"price\": 150000, \"stock\": 50}\n\n# Response — HTTP 201 Created:\n{\n  \"id\": 3,\n  \"name\": \"Wireless Mouse\",\n  \"price\": 150000.0,\n  \"stock\": 50\n}\n\n# pgAdmin — products table now has a new row with id=3\n\n# Missing field test:\n# Body: {\"name\": \"Keyboard\"}\n# Response — HTTP 400:\n{\"error\": \"Missing required fields: name, price\"}"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: POST Endpoints & request.get_json()",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: POST Endpoints & request.get_json()",
+      "description": "Test your understanding of reading request bodies, validating input, and returning correct status codes for write operations.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does request.get_json() return when the client sends a POST request with no body?",
+          "codeSnippet": {
+            "code": "# Client sends:\n# POST /products HTTP/1.1\n# Content-Type: application/json\n# (no body)\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    print(data)   # what prints here?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "{} (empty dict)",
+            "None",
+            "\"\" (empty string)",
+            "[] (empty list)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "request.get_json() returns None when there is no body, when the body is not valid JSON, or when Content-Type is not application/json. Always check for None before accessing keys.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this POST endpoint?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data  = request.get_json()\n    name  = data['name']      # line A\n    price = data['price']     # line B\n\n    product = Product(name=name, price=price)\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "The status code should be 200, not 201",
+            "data['name'] raises KeyError if the client omits the field; use data.get() and validate first",
+            "db.session.add() must be called after commit()",
+            "jsonify() cannot be called inside a route function"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Using dict['key'] raises KeyError if the key is absent. If the client sends a body without \"name\", this endpoint crashes with 500. Always use .get() and validate required fields before accessing them.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which status code is correct for a successful POST /products that creates a new product?",
+          "codeSnippet": {
+            "code": "# Four options for a successful create response:\n# A: return jsonify(product.to_dict()), 200\n# B: return jsonify(product.to_dict()), 201\n# C: return jsonify(product.to_dict()), 204\n# D: return jsonify(product.to_dict()), 202",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200 OK",
+            "201 Created",
+            "204 No Content",
+            "202 Accepted"
+          ],
+          "correctAnswer": 1,
+          "explanation": "201 Created is the correct status code when a POST request successfully creates a new resource. 200 means \"here is existing data\". 204 means success with no response body. 202 means the request is accepted but not yet processed.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly reads the \"stock\" field, defaulting to 0 when the client does not send it?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data  = request.get_json()\n    name  = data.get('name')\n    price = data.get('price')\n    stock = ___________________",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "data['stock']",
+            "data.get('stock', 0)",
+            "data.get('stock') or 0",
+            "request.args.get('stock', 0)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "data.get('stock', 0) returns the value if the key exists, or 0 if absent. Option C also works but fails when stock is explicitly sent as 0 (falsy). request.args reads query parameters, not the request body.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "In what order must these three lines appear to correctly save a new Product to the database?",
+          "codeSnippet": {
+            "code": "# Line A: db.session.commit()\n# Line B: db.session.add(product)\n# Line C: product = Product(name=name, price=price)\n\n# Which order is correct?\n# Option 1: C B A\n# Option 2: B C A\n# Option 3: A C B\n# Option 4: C A B",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "C -> B -> A (create -> add -> commit)",
+            "B -> C -> A (add -> create -> commit)",
+            "A -> C -> B (commit -> create -> add)",
+            "C -> A -> B (create -> commit -> add)"
+          ],
+          "correctAnswer": 0,
+          "explanation": "You must (C) create the object first, then (B) add it to the session so SQLAlchemy tracks it, then (A) commit to flush to PostgreSQL. Committing before adding or adding before creating will fail.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-7",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: PUT /products/<id>, Update an Existing Product",
+    "order": 7,
+    "content": {
+      "instructions": "Building on the POST endpoint, implement `PUT /products/<id>` together with the instructor. This endpoint:\n\n- Fetches the existing `Product` by ID, returns **404** if not found\n- Reads the request body with `request.get_json()`\n- Updates **only the fields present** in the body (partial update)\n- Commits the changes to PostgreSQL\n- Returns the updated product with **HTTP 200**\n\nStudents test in Postman by updating the product created in Hands-On 1.",
+      "guidanceSteps": [
+        "Step 1: Add @app.route('/products/<int:id>', methods=['PUT']) with an update_product(id) function.",
+        "Step 2: Fetch the product with Product.query.get(id). If None, return 404 with an error message.",
+        "Step 3: Call data = request.get_json(). If None, return 400.",
+        "Step 4: For each field (name, price, stock), check \"if data.get('field') is not None\" before assigning, this is the partial update pattern.",
+        "Step 5: Call db.session.commit() and return jsonify(product.to_dict()), 200. Test in Postman: send PUT with only {\"price\": 125000} and confirm name and stock are unchanged."
+      ],
+      "starterCode": "# app.py — add below the POST /products route\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    # TODO 1: Fetch product — return 404 if not found\n    product = Product.query.get(id)\n    # if product is None:\n    #     return jsonify({\"error\": f\"Product {id} not found\"}), 404\n\n    # TODO 2: Parse request body — return 400 if None\n    data = request.get_json()\n    # if not data:\n    #     return jsonify({\"error\": \"Request body must be JSON\"}), 400\n\n    # TODO 3: Partial update — only update fields present in the body\n    # if data.get('name') is not None:\n    #     product.name = data['name']\n    # if data.get('price') is not None:\n    #     product.price = data['price']\n    # if data.get('stock') is not None:\n    #     product.stock = data['stock']\n\n    # TODO 4: Commit and return updated product with 200\n    # db.session.commit()\n    # return jsonify(product.to_dict()), 200\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Product.query.get(id) returns None if no row with that id exists.",
+        "Use \"data.get('price') is not None\" (not \"if data.get('price')\") because price=0 is valid but falsy.",
+        "You do NOT need db.session.add() for updates. SQLAlchemy already tracks objects fetched with .query.get().",
+        "Test partial update: send PUT /products/1 with {\"price\": 125000}, name and stock should be unchanged.",
+        "Test missing product: send PUT /products/9999, you should receive a 404 response."
+      ],
+      "expectedOutput": "# Postman: PUT http://localhost:5000/products/1\n# Body: {\"price\": 125000}\n\n# Response — HTTP 200 OK:\n{\n  \"id\": 1,\n  \"name\": \"Wireless Mouse\",\n  \"price\": 125000.0,\n  \"stock\": 50\n}\n# Only price changed — name and stock are unchanged.\n\n# Postman: PUT http://localhost:5000/products/9999\n# Response — HTTP 404:\n{\"error\": \"Product 9999 not found\"}"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-8",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: POST /auth/login, Authenticate a User",
+    "order": 8,
+    "content": {
+      "instructions": "Implement `POST /auth/login` together with the instructor. This is the first endpoint where the server **checks credentials** before returning data.\n\nThe endpoint:\n1. Reads `email` and `password` from the request body using `request.get_json()`\n2. Queries the database with `User.query.filter_by(email=email).first()`\n3. Compares the submitted password against the stored `password_hash` using `check_password_hash`\n4. On match: returns `{id, username, email, role}` with **HTTP 200**\n5. On no match or email not found: returns `{\"error\": \"Invalid email or password\"}` with **HTTP 401**\n\nStudents test **both success and failure** cases in Postman.\n\n> **Security note:** We always return the same error message for \"email not found\" and \"wrong password\". This prevents attackers from discovering valid emails through differing error messages (user enumeration).",
+      "guidanceSteps": [
+        "Step 1: Add the User model to models.py (code provided in starter). Run the flask shell command to seed a test user.",
+        "Step 2: In app.py, import check_password_hash from werkzeug.security and import User from models.",
+        "Step 3: Define @app.route('/auth/login', methods=['POST']) with a login() function.",
+        "Step 4: Read email and password from the JSON body. Return 400 if either is missing.",
+        "Step 5: Query user = User.query.filter_by(email=email).first(). Then: if user is None or not check_password_hash(user.password_hash, password) -> return 401. Otherwise return jsonify(user.to_dict()), 200. Test success and failure in Postman."
+      ],
+      "starterCode": "# ── models.py — add the User model ──────────────────────────────────────────\n\nfrom werkzeug.security import generate_password_hash, check_password_hash\n\nclass User(db.Model):\n    __tablename__ = 'users'\n\n    id            = db.Column(db.Integer, primary_key=True)\n    username      = db.Column(db.String(50), nullable=False)\n    email         = db.Column(db.String(120), nullable=False, unique=True)\n    password_hash = db.Column(db.String(200), nullable=False)\n    role          = db.Column(db.String(20), default='customer')\n\n    def to_dict(self):\n        return {\n            'id':       self.id,\n            'username': self.username,\n            'email':    self.email,\n            'role':     self.role,\n            # password_hash intentionally excluded\n        }\n\n    def set_password(self, raw_password):\n        self.password_hash = generate_password_hash(raw_password)\n\n    def check_password(self, raw_password):\n        return check_password_hash(self.password_hash, raw_password)\n\n\n# ── Seed a test user (run once in flask shell) ───────────────────────────────\n# $ flask shell\n# >>> from models import db, User\n# >>> u = User(username='alice', email='alice@example.com', role='admin')\n# >>> u.set_password('secret123')\n# >>> db.session.add(u)\n# >>> db.session.commit()\n\n\n# ── app.py — add the login route ─────────────────────────────────────────────\n\nfrom werkzeug.security import check_password_hash\nfrom models import db, Product, User\n\n@app.route('/auth/login', methods=['POST'])\ndef login():\n    data = request.get_json()\n\n    # TODO 1: Read email and password — return 400 if either is missing\n    # email    = data.get('email')    if data else None\n    # password = data.get('password') if data else None\n    # if not email or not password:\n    #     return jsonify({\"error\": \"email and password are required\"}), 400\n\n    # TODO 2: Query user by email\n    # user = User.query.filter_by(email=email).first()\n\n    # TODO 3: Check credentials — same error for missing user AND wrong password\n    # if user is None or not check_password_hash(user.password_hash, password):\n    #     return jsonify({\"error\": \"Invalid email or password\"}), 401\n\n    # TODO 4: Return user data on success\n    # return jsonify(user.to_dict()), 200\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "check_password_hash(stored_hash, submitted_password) returns True if the password matches.",
+        "user.check_password(password) also works if you use the helper method defined on the model.",
+        "User.query.filter_by(email=email).first() queries by column value, not primary key. Returns None if not found.",
+        "Combine the two failure checks into one \"if\" (user is None OR password does not match) return the same 401 message for both.",
+        "In Postman test success: {\"email\": \"alice@example.com\", \"password\": \"secret123\"} -> expect 200.",
+        "In Postman test failure: {\"email\": \"alice@example.com\", \"password\": \"wrong\"} -> expect 401."
+      ],
+      "expectedOutput": "# Postman: POST http://localhost:5000/auth/login\n\n# SUCCESS — correct credentials:\n# Body: {\"email\": \"alice@example.com\", \"password\": \"secret123\"}\n# Response — HTTP 200 OK:\n{\n  \"id\": 1,\n  \"username\": \"alice\",\n  \"email\": \"alice@example.com\",\n  \"role\": \"admin\"\n}\n\n# FAILURE — wrong password:\n# Body: {\"email\": \"alice@example.com\", \"password\": \"wrongpassword\"}\n# Response — HTTP 401 Unauthorized:\n{\"error\": \"Invalid email or password\"}\n\n# FAILURE — email not found:\n# Body: {\"email\": \"nobody@example.com\", \"password\": \"anypassword\"}\n# Response — HTTP 401 Unauthorized:\n{\"error\": \"Invalid email or password\"}"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why the Login Endpoint Works This Way",
+    "order": 9,
+    "content": {
+      "text": "## filter_by vs get: Querying by Non-PK Columns\n\n`Product.query.get(id)` works because `id` is the primary key. For any other column (like `email`), use `filter_by`:\n\n```python\n# ✅ Primary key — use .get()\nproduct = Product.query.get(5)\n\n# ✅ Other column — use filter_by(...).first()\nuser = User.query.filter_by(email=email).first()\n# .first() returns the first match or None (never raises an exception)\n```\n\n## Why check_password_hash: Not Direct Comparison\n\nPasswords are stored as **hashes**, a one-way transformation. The plain password is never stored:\n\n```python\n# What's in the database:\n# password_hash = \"pbkdf2:sha256:260000$abc123...long_hash_string\"\n\n# Direct comparison — WRONG and always False:\nif user.password_hash == submitted_password:   # ❌ never matches\n    ...\n\n# Hash comparison — CORRECT:\nif check_password_hash(user.password_hash, submitted_password):   # ✅\n    ...\n```\n\n`check_password_hash` hashes the submitted password with the same algorithm and salt, then compares the results.\n\n> **Never store plain-text passwords.** Even if the database is leaked, hashed passwords cannot be reversed into the original password (with a good algorithm like bcrypt/pbkdf2).\n\n## Why One Error Message for Both Failures\n\nReturning different messages for \"email not found\" vs \"wrong password\" is a security vulnerability:\n\n```python\n# ❌ Leaks information — attacker can enumerate valid emails\nif user is None:\n    return jsonify({\"error\": \"Email not found\"}), 401\nif not check_password_hash(user.password_hash, password):\n    return jsonify({\"error\": \"Wrong password\"}), 401\n\n# ✅ Safe — same message regardless of which check failed\nif user is None or not check_password_hash(user.password_hash, password):\n    return jsonify({\"error\": \"Invalid email or password\"}), 401\n```\n\nAn attacker who gets \"Email not found\" knows to try a different email. Combined into one check, they learn nothing about which accounts exist.\n\n## 401 vs 400 for Failed Login\n\n| Code | When to use |\n|------|------------|\n| 400 Bad Request | The request itself is malformed — missing email or password field |\n| 401 Unauthorized | The request is well-formed, but credentials are wrong |\n\nReturn 400 only for structural problems (missing fields). Return 401 when fields are present but credentials do not match.",
+      "codeSnippets": [
+        {
+          "code": "# Complete, secure login endpoint\n@app.route('/auth/login', methods=['POST'])\ndef login():\n    data     = request.get_json()\n    email    = data.get('email')    if data else None\n    password = data.get('password') if data else None\n\n    # 400: structural problem — required field missing\n    if not email or not password:\n        return jsonify({\"error\": \"email and password are required\"}), 400\n\n    # Query by email (not primary key)\n    user = User.query.filter_by(email=email).first()\n\n    # 401: combined check — same message for both failure reasons\n    if user is None or not check_password_hash(user.password_hash, password):\n        return jsonify({\"error\": \"Invalid email or password\"}), 401\n\n    # 200: authenticated — return user data (never the password hash)\n    return jsonify(user.to_dict()), 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Secure login, guard clauses, hash check, single error message"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Complete Write API for an E-Commerce App",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: Product Management + Authentication\n\nYou're building the backend for an admin dashboard. The admin can log in, create products, and update product details. Here is the complete production-quality implementation combining all three endpoints from today.",
+      "codeSnippets": [
+        {
+          "code": "# models.py — User and Product with all helper methods\nfrom flask_sqlalchemy import SQLAlchemy\nfrom werkzeug.security import generate_password_hash, check_password_hash\nfrom datetime import datetime\n\ndb = SQLAlchemy()\n\nclass User(db.Model):\n    __tablename__ = 'users'\n    id            = db.Column(db.Integer, primary_key=True)\n    username      = db.Column(db.String(50), nullable=False)\n    email         = db.Column(db.String(120), nullable=False, unique=True)\n    password_hash = db.Column(db.String(200), nullable=False)\n    role          = db.Column(db.String(20), default='customer')\n\n    def to_dict(self):\n        return {'id': self.id, 'username': self.username,\n                'email': self.email, 'role': self.role}\n\n    def set_password(self, raw): self.password_hash = generate_password_hash(raw)\n    def check_password(self, raw): return check_password_hash(self.password_hash, raw)\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id         = db.Column(db.Integer, primary_key=True)\n    name       = db.Column(db.String(100), nullable=False)\n    price      = db.Column(db.Float, nullable=False)\n    stock      = db.Column(db.Integer, default=0)\n    created_at = db.Column(db.DateTime, default=datetime.utcnow)\n\n    def to_dict(self):\n        return {'id': self.id, 'name': self.name, 'price': self.price,\n                'stock': self.stock, 'created_at': self.created_at.isoformat()}",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "models.py. User and Product"
+        },
+        {
+          "code": "# app.py — complete write API\nfrom flask import Flask, request, jsonify\nfrom models import db, User, Product\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://localhost/shopdb'\napp.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False\ndb.init_app(app)\n\n\n@app.route('/auth/login', methods=['POST'])\ndef login():\n    data     = request.get_json()\n    email    = data.get('email')    if data else None\n    password = data.get('password') if data else None\n    if not email or not password:\n        return jsonify({\"error\": \"email and password are required\"}), 400\n    user = User.query.filter_by(email=email).first()\n    if user is None or not user.check_password(password):\n        return jsonify({\"error\": \"Invalid email or password\"}), 401\n    return jsonify(user.to_dict()), 200\n\n\n@app.route('/products', methods=['GET'])\ndef get_products():\n    return jsonify([p.to_dict() for p in Product.query.all()]), 200\n\n\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    return jsonify(product.to_dict()), 200\n\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n    if not data.get('name') or data.get('price') is None:\n        return jsonify({\"error\": \"Missing required fields: name, price\"}), 400\n    try:\n        product = Product(name=data['name'], price=data['price'],\n                          stock=data.get('stock', 0))\n        db.session.add(product)\n        db.session.commit()\n        return jsonify(product.to_dict()), 201\n    except Exception as e:\n        db.session.rollback()\n        return jsonify({\"error\": \"Database error\", \"detail\": str(e)}), 500\n\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    if product is None:\n        return jsonify({\"error\": f\"Product {id} not found\"}), 404\n    data = request.get_json()\n    if not data:\n        return jsonify({\"error\": \"Request body must be JSON\"}), 400\n    if data.get('name')  is not None: product.name  = data['name']\n    if data.get('price') is not None: product.price = data['price']\n    if data.get('stock') is not None: product.stock = data['stock']\n    try:\n        db.session.commit()\n        return jsonify(product.to_dict()), 200\n    except Exception as e:\n        db.session.rollback()\n        return jsonify({\"error\": \"Database error\", \"detail\": str(e)}), 500\n\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app.py, complete auth + product write API"
+        },
+        {
+          "code": "# Postman test sequence — complete workflow\n\n# 1. Login\nPOST http://localhost:5000/auth/login\nBody: {\"email\": \"alice@example.com\", \"password\": \"secret123\"}\n→ 200 {\"id\": 1, \"username\": \"alice\", \"email\": \"alice@example.com\", \"role\": \"admin\"}\n\n# 2. Create a product\nPOST http://localhost:5000/products\nBody: {\"name\": \"Ergonomic Chair\", \"price\": 2500000, \"stock\": 10}\n→ 201 {\"id\": 4, \"name\": \"Ergonomic Chair\", \"price\": 2500000.0, \"stock\": 10, ...}\n\n# 3. Update only the price\nPUT http://localhost:5000/products/4\nBody: {\"price\": 2250000}\n→ 200 {\"id\": 4, \"name\": \"Ergonomic Chair\", \"price\": 2250000.0, \"stock\": 10, ...}\n\n# 4. Wrong password\nPOST http://localhost:5000/auth/login\nBody: {\"email\": \"alice@example.com\", \"password\": \"wrong\"}\n→ 401 {\"error\": \"Invalid email or password\"}\n\n# 5. Update non-existent product\nPUT http://localhost:5000/products/9999\nBody: {\"price\": 100}\n→ 404 {\"error\": \"Product 9999 not found\"}\n\n# 6. POST with missing required field\nPOST http://localhost:5000/products\nBody: {\"name\": \"Laptop\"}\n→ 400 {\"error\": \"Missing required fields: name, price\"}",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Postman test sequence, end-to-end verification"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: POST, PUT & Auth Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: POST, PUT & Auth Mastery",
+      "description": "Comprehensive check covering POST, PUT, request.get_json(), authentication flow, partial updates, and error handling.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What status code and body does this endpoint return when called with an empty JSON body {}?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data or not data.get('name') or data.get('price') is None:\n        return jsonify({\"error\": \"Missing required fields: name, price\"}), 400\n    product = Product(name=data['name'], price=data['price'])\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "201 Created with an empty product",
+            "400 Bad Request with {\"error\": \"Missing required fields: name, price\"}",
+            "500 Internal Server Error",
+            "200 OK with {\"error\": \"Missing required fields: name, price\"}"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An empty body {} is truthy (so 'not data' is False), but data.get('name') returns None (falsy), so the guard triggers and returns 400.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "The client sends {\"price\": 0} to PUT /products/1. The code checks \"if data.get('price')\". Will the price be updated to 0?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    data    = request.get_json()\n\n    if data.get('price'):          # this check\n        product.price = data['price']\n\n    db.session.commit()\n    return jsonify(product.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Bug: falsy value check"
+          },
+          "options": [
+            "Yes, data.get(\"price\") returns 0, which is truthy",
+            "No, 0 is falsy in Python, so the if block is skipped and price is not updated",
+            "Yes. SQLAlchemy automatically detects and saves any changed attribute",
+            "No. PUT endpoints require all fields, so price=0 is invalid input"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In Python, 0 is falsy. \"if data.get('price')\" evaluates to \"if 0\" which is False, the block is skipped. The correct check is \"if data.get('price') is not None\" to distinguish between absent (None) and zero (valid).",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "What is the security problem with this login endpoint?",
+          "codeSnippet": {
+            "code": "@app.route('/auth/login', methods=['POST'])\ndef login():\n    data     = request.get_json()\n    email    = data.get('email')\n    password = data.get('password')\n\n    user = User.query.filter_by(email=email).first()\n\n    if user is None:\n        return jsonify({\"error\": \"Email not found\"}), 401\n    if not check_password_hash(user.password_hash, password):\n        return jsonify({\"error\": \"Wrong password\"}), 401\n\n    return jsonify(user.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the security issue"
+          },
+          "options": [
+            "filter_by() should use get() instead for querying by email",
+            "The status code should be 403, not 401",
+            "Different error messages for missing email vs wrong password enable user enumeration attacks",
+            "check_password_hash() arguments are in the wrong order"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Returning \"Email not found\" vs \"Wrong password\" as separate messages lets an attacker discover which emails are registered. Always return the same message for both failures: \"Invalid email or password\".",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly queries a user by email for the login endpoint?",
+          "codeSnippet": {
+            "code": "@app.route('/auth/login', methods=['POST'])\ndef login():\n    data  = request.get_json()\n    email = data.get('email')\n\n    user = ______________________________\n\n    if user is None or not user.check_password(data.get('password')):\n        return jsonify({\"error\": \"Invalid email or password\"}), 401\n    return jsonify(user.to_dict()), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the query"
+          },
+          "options": [
+            "User.query.get(email)",
+            "User.query.filter_by(email=email).first()",
+            "User.query.filter(email).first()",
+            "User.query.find_by(email=email)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "filter_by(email=email).first() filters by column value (not primary key) and returns the first match or None. query.get() only works with primary keys. filter() without keyword arguments and find_by() do not work in SQLAlchemy.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What is the value of product.id immediately after db.session.commit() when inserting a brand new product?",
+          "codeSnippet": {
+            "code": "product = Product(name=\"Standing Desk\", price=3500000, stock=5)\nprint(f\"Before add:    {product.id}\")   # Line A\n\ndb.session.add(product)\nprint(f\"Before commit: {product.id}\")   # Line B\n\ndb.session.commit()\nprint(f\"After commit:  {product.id}\")   # Line C",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "A: None, B: None, C: None",
+            "A: None, B: None, C: a positive integer (e.g. 4)",
+            "A: 0, B: 0, C: 0",
+            "A: 1, B: 1, C: 1"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The ID is assigned by PostgreSQL during the INSERT. Before commit, the object has no database ID (None). After commit, SQLAlchemy refreshes the object from the database, so product.id is now a real integer.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why is db.session.rollback() called inside the except block of a write endpoint?",
+          "codeSnippet": {
+            "code": "try:\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\nexcept Exception as e:\n    db.session.rollback()   # why?\n    return jsonify({\"error\": \"Database error\"}), 500",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "To delete the product from the database if the insert failed",
+            "To revert the session to its last committed state so future requests do not inherit a broken transaction",
+            "To close the database connection after an error",
+            "To automatically retry the commit with different data"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When a commit fails, the SQLAlchemy session enters a broken state. All subsequent requests that use the same session will also fail. rollback() resets the session to a clean state, allowing future requests to proceed normally.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: POST /orders and PUT /orders/<id>",
+    "order": 12,
+    "content": {
+      "problemStatement": "You have built POST and PUT for products, and a login endpoint. Now apply the same patterns independently to an `Order` model.\n\nThe `Order` model is defined in the starter code with columns: `id`, `user_id`, `product_id`, `quantity`, `status` (default `'pending'`), and `total`. Your task is to implement all five endpoints listed in the criteria below.\n\nTest every endpoint in Postman. After each POST or PUT, open pgAdmin and verify the data was saved or updated correctly before moving to the next.",
+      "requirements": [
+        "Correctly implements POST /products to create a new product (re-verify from Hands-On 1)",
+        "Correctly implements PUT /products/<id> to update an existing product (re-verify from Hands-On 2)",
+        "Correctly implements POST /auth/login, returns user data on success (200), returns {\"error\": \"Invalid email or password\"} on failure (401) (re-verify from Hands-On 3)",
+        "Implements POST /orders: reads user_id, product_id, quantity, and total from the request body, validates all four are present (returns 400 if missing), creates a new Order row, and returns the created order as JSON with HTTP 201",
+        "Implements PUT /orders/<id>: fetches the existing order (returns 404 if not found), updates only the fields present in the body (status, quantity, total), commits, and returns the updated order with HTTP 200"
+      ],
+      "starterCode": "# models.py — add the Order model below your Product model\n\nclass Order(db.Model):\n    __tablename__ = 'orders'\n\n    id         = db.Column(db.Integer, primary_key=True)\n    user_id    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)\n    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)\n    quantity   = db.Column(db.Integer, nullable=False, default=1)\n    total      = db.Column(db.Float, nullable=False)\n    status     = db.Column(db.String(50), default='pending')\n\n    def to_dict(self):\n        return {\n            'id':         self.id,\n            'user_id':    self.user_id,\n            'product_id': self.product_id,\n            'quantity':   self.quantity,\n            'total':      self.total,\n            'status':     self.status,\n        }\n\n\n# app.py — add these two routes below your product routes\n\n@app.route('/orders', methods=['POST'])\ndef create_order():\n    data = request.get_json()\n\n    # TODO 1: Validate all required fields are present\n    #         required: user_id, product_id, quantity, total\n    #         return 400 if any are missing\n\n    # TODO 2: Create Order instance, add to session, commit\n    #         return the new order as JSON with 201\n\n    pass\n\n\n@app.route('/orders/<int:id>', methods=['PUT'])\ndef update_order(id):\n    # TODO 1: Fetch the order — return 404 if not found\n\n    # TODO 2: Parse request body — return 400 if None\n\n    # TODO 3: Partial update — only update fields present in data\n    #         updatable fields: status, quantity, total\n\n    # TODO 4: Commit and return updated order with 200\n\n    pass",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "POST /orders follows the exact same pattern as POST /products, validate, instantiate, add, commit, return 201.",
+        "Required fields for an order: user_id, product_id, quantity, total. Check all four are present before inserting.",
+        "PUT /orders/<id> follows the exact same partial update pattern as PUT /products/<id>.",
+        "Use \"data.get('quantity') is not None\" (not \"if data.get('quantity')\") because quantity=0 might be an edge case.",
+        "Test POST: send {\"user_id\": 1, \"product_id\": 1, \"quantity\": 2, \"total\": 300000} -> expect 201 and a new row in pgAdmin.",
+        "Test PUT: send {\"status\": \"paid\"} -> expect 200 with only status changed.",
+        "Test PUT missing: send PUT /orders/9999 -> expect 404."
+      ],
+      "expectedOutput": "# POST /orders — success\n# Body: {\"user_id\": 1, \"product_id\": 2, \"quantity\": 3, \"total\": 450000}\n# Response — HTTP 201:\n{\n  \"id\": 1,\n  \"user_id\": 1,\n  \"product_id\": 2,\n  \"quantity\": 3,\n  \"total\": 450000.0,\n  \"status\": \"pending\"\n}\n\n# POST /orders — missing field\n# Body: {\"user_id\": 1, \"quantity\": 3}\n# Response — HTTP 400:\n{\"error\": \"Missing required fields: user_id, product_id, quantity, total\"}\n\n# PUT /orders/1 — partial update\n# Body: {\"status\": \"paid\"}\n# Response — HTTP 200:\n{\n  \"id\": 1,\n  \"user_id\": 1,\n  \"product_id\": 2,\n  \"quantity\": 3,\n  \"total\": 450000.0,\n  \"status\": \"paid\"\n}\n\n# PUT /orders/999 — not found\n# Response — HTTP 404:\n{\"error\": \"Order 999 not found\"}"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you moved from a read-only API to a fully writable one, you can now create records, update them, and authenticate users. In the next lecture you will complete the CRUD cycle with DELETE endpoints and learn how to structure validation more systematically across your routes.",
+      "reviewQuestions": [
+        "What does request.get_json() return when the client sends no body?",
+        "Why should you use data.get(\"field\") instead of data[\"field\"] when reading request body fields?",
+        "What is the correct HTTP status code for a successful POST request that creates a new record?",
+        "What is the difference between POST and PUT in terms of the URL and what they do?",
+        "Why is db.session.add() needed for INSERT but not for UPDATE?",
+        "What must you call in an except block after a failed db.session.commit()?",
+        "In a partial update, why must you check \"data.get('price') is not None\" instead of just \"if data.get('price')\"?",
+        "What SQLAlchemy query method do you use to find a user by email instead of by primary key?",
+        "Why does the login endpoint return the same error message for both \"email not found\" and \"wrong password\"?",
+        "What HTTP status code does a failed login return, and why 401 instead of 400?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add input validation to POST /orders, check that quantity is a positive integer (> 0) and total is a non-negative float (≥ 0). Return a descriptive 400 error if validation fails.",
+        "**Exercise 2:** Wrap db.session.commit() in your PUT /orders/<id> endpoint inside a try/except block that returns 500 and calls db.session.rollback() on failure.",
+        "**Exercise 3:** Add a POST /users/register endpoint, accepts username, email, password; hashes the password with generate_password_hash before storing; returns the user dict (without the hash) with 201.",
+        "**Exercise 4:** Add an optional stock field to POST /products that defaults to 0. Test creating a product without the stock field and confirm the default is saved.",
+        "**Exercise 5:** Test POST /auth/login in Postman with six cases: correct credentials, wrong password, email not found, missing email field, missing password field, empty body. Verify each returns the correct status code."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Implement a PATCH /products/<id> endpoint that behaves like PUT but explicitly rejects any attempt to modify the id field, returning 400 with {\"error\": \"id cannot be modified\"}.",
+        "**Challenge 2:** Add a POST /products/bulk endpoint that accepts a JSON array of products and creates all of them in a single transaction. If any one product is invalid, roll back the entire batch and return 400 with details about which product failed and why.",
+        "**Challenge 3:** Refactor your POST and PUT endpoints to use a shared validate_fields(data, required) helper that returns (None, None) on success or (error_message, 400) on failure. Use it in both /products and /orders routes to eliminate duplicated validation logic.",
+        "**Challenge 4:** Research Flask-Limiter. Add rate limiting to POST /auth/login, after 5 failed attempts from the same IP within 10 minutes, return 429 Too Many Requests."
+      ],
+      "explorationQuestions": [
+        "What is the difference between PUT and PATCH semantically? When would you use PATCH instead of PUT?",
+        "How do production APIs ensure that only authenticated users can call POST /products, not anyone with Postman? Research the concept of middleware or route decorators in Flask.",
+        "REST is stateless, yet login endpoints create a \"logged in\" state for the session. How do stateless APIs maintain this state after login? Research JWT tokens.",
+        "werkzeug uses PBKDF2 to hash passwords. Why is this more secure than storing MD5 or SHA-256 hashes?",
+        "How do real production APIs handle the case where a client sends extra fields that are not part of the model (e.g., POST /products with {\"name\": \"X\", \"price\": 10, \"evil_field\": \"...\"})? What happens in your current implementation?"
+      ],
+      "keyPoints": [
+        "**request.get_json() parses the JSON request body**, returns a Python dict or None if the body is missing or malformed.",
+        "**Always check for None before accessing keys**, never use data[\"field\"] directly on an unvalidated request body.",
+        "**Use data.get(\"field\") not data[\"field\"]**, .get() returns None safely; bracket notation raises KeyError.",
+        "**POST returns 201 Created** (not 200) to signal that a new resource was created.",
+        "**PUT returns 200 OK** for a successful update; return 404 if the target record does not exist.",
+        "**Partial update pattern**: check \"if data.get('field') is not None\" to avoid skipping updates when the value is 0 or False.",
+        "**db.session.add() only for new records**. SQLAlchemy already tracks objects fetched from the database.",
+        "**db.session.commit() must be called** to persist changes, modifying Python objects alone does not save to PostgreSQL.",
+        "**db.session.rollback() after a failed commit**, without it the session stays broken and all future requests fail.",
+        "**User.query.filter_by(email=email).first()** queries by non-primary-key column, use .get() only for primary keys.",
+        "**Same error message for wrong email AND wrong password**, different messages enable user enumeration attacks.",
+        "**401 Unauthorized for failed login, not 400**, 400 is for malformed requests; 401 is for valid requests with bad credentials."
+      ]
+    }
+  }
+]

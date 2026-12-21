@@ -1,0 +1,544 @@
+[
+  {
+    "id": "module-4-week-1-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Predict the Spec Before Kiro Writes It",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: The Spec-Driven Workflow -> Part 1B: Submit the Brief & Deep-Dive design.md -> Part 2A: tasks.md & Brief Quality -> Part 2B: Compare Two Kiro Outputs\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------|---------------------------------|\n| 20 min | Part 1A: The Spec-Driven Workflow | Theory + live Kiro demo |\n| 20 min | Part 1B: Submit Brief & Deep-Dive design | Guided Kiro session |\n| 10 min | Break | — |\n| 20 min | Part 2A: tasks.md & Brief Quality | Theory + walkthrough |\n| 25 min | Part 2B: Compare Two Kiro Outputs | Independent analysis |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): make three predictions on paper\n\nYou wrote the task management project brief last lecture. **Before you open Kiro today, predict what it will generate.** Grab paper and write down your best guess for each:\n\n```text\n┌──────────────────────────────────────────────────────────────┐\n│ PREDICT BEFORE YOU GENERATE                                  │\n│                                                              │\n│ 1. requirements.md — what acceptance criteria will it list   │\n│    for DRAG-AND-DROP? (think: what must be true after a      │\n│    card moves between columns?)                              │\n│                                                              │\n│ 2. design.md — which PostgreSQL TABLES will it propose?      │\n│    (list every table you expect)                             │\n│                                                              │\n│ 3. tasks.md — what will the FIRST 5 TASKS be, in order?      │\n│    (which comes first: the models or the API routes?)        │\n└──────────────────────────────────────────────────────────────┘\n```\n\n> **Why predict first?** A spec you predicted is a spec you can *review*. If you walk into the generated documents with no expectations, every line looks equally fine. With predictions on paper, the gaps jump out, \"I expected an `order` column and it isn't there.\" That instinct is the whole skill of this lecture.\n\n**Discussion (5 min):** With a partner, compare your three predictions. Where do you disagree about the tables or the task order? Keep your paper, you will check every prediction against Kiro's real output during the hands-on.\n\n### Recap: connecting to your journey\n- Last lecture you wrote a structured **project brief** with five sections. **What do you think Kiro does with each section?** Today you find out, you submit it and watch three documents appear.\n- You learned that a vague prompt makes an agent guess. **If the brief is the biggest prompt of all, what happens to the spec when the brief is vague?** You will see exactly that in the exercise.\n- You named a stack: Flask + SQLAlchemy + PostgreSQL. **What SQLAlchemy models and Flask routes do you expect Kiro to design from it?**",
+      "learningObjectives": [
+        "Submit a complete project brief to Kiro and generate all three spec documents, requirements.md, design.md, and tasks.md",
+        "Read design.md critically: verify JWT auth endpoints and a correct User SQLAlchemy model that hashes passwords with werkzeug.security",
+        "Verify an INT order column on the cards table mapped as db.Column(db.Integer), and explain the INT-vs-FLOAT ordering tradeoff",
+        "Confirm that tasks.md sequences work correctly. SQLAlchemy models before the Flask routes that depend on them",
+        "Compare a vague brief output with a well-structured brief output and identify the specific differences"
+      ],
+      "context": "This is the moment the brief pays off: you hand it to Kiro and three planning documents (requirements.md, design.md, tasks.md) generate in real time. Today you learn to read those documents critically, the way a senior engineer reviews a plan before any code is written.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Spec-Driven Workflow: Three Documents, In Order",
+    "order": 2,
+    "content": {
+      "text": "## One brief in, three documents out\n\nWhen you submit a project brief to Kiro and create a spec, it does not jump straight to code. It produces a folder under `.kiro/specs/<feature-name>/` containing **exactly three Markdown files**, authored in a deliberate sequence:\n\n```text\n.kiro/specs/task-management-app/\n├── requirements.md   < WHAT to build — user stories + EARS acceptance criteria\n├── design.md         < HOW to build it — architecture, data models, endpoints\n└── tasks.md          < the ORDER to build it — numbered, checkbox plan\n```\n\nThe order is not arbitrary, each document depends on the one before it:\n\n| # | File | Question it answers | Built from |\n| - | ---- | ------------------- | ---------- |\n| 1 | `requirements.md` | **What** must the app do? | your project brief |\n| 2 | `design.md` | **How** is it built? | the requirements |\n| 3 | `tasks.md` | In **what order** do we build it? | the design |\n\n### 1. requirements.md: the WHAT\nUser stories plus **EARS** acceptance criteria (`WHEN <event> THE SYSTEM SHALL <behavior>`). One requirement per feature: boards, cards, comments, drag-and-drop, auth, and so on. This is testable intent, not code.\n\n### 2. design.md: the HOW\nThe technical plan: system architecture, the **PostgreSQL data models** (your SQLAlchemy classes), the **Flask API endpoints**, error handling, and a testing strategy. This is where decisions get made, *how* auth works, *how* card order is stored. We will read it line by line in the hands-on.\n\n### 3. tasks.md: the ORDER\nA numbered checklist where each task references the requirements it satisfies. Kiro executes these one at a time later (in Week 3). The **sequence matters**: you cannot build a route that queries a model that does not exist yet.\n\n The power of this workflow is **review before code**. You catch a wrong auth strategy or a missing column while it is one line in a Markdown file, not after the agent has written 400 lines around it.\n\n Generating the three documents is the easy part. The skill (the thing this lecture trains) is *reading them critically* and catching what is wrong or missing before you approve.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading design.md (1): The Authentication Design",
+    "order": 3,
+    "content": {
+      "text": "## The first thing to check in design.md: how does auth work?\n\nAuthentication is the section where a wrong design is most expensive, so it is the first thing you verify. For the task management app, a correct `design.md` auth section proposes **three** things, check for all three.\n\n### 1. A JWT-based strategy\nThe app is stateless: on login the server issues a signed **JWT** (JSON Web Token); the client sends it back on every request as `Authorization: Bearer <token>`. No server-side session store. This is the standard choice for a Flask + React app where the frontend and backend are separate.\n\n### 2. Two Flask auth routes\nLook for these exact endpoints:\n\n| Method + Path | Does what |\n| ------------- | --------- |\n| `POST /api/auth/register` | create a new `User`, hash the password, return 201 |\n| `POST /api/auth/login` | verify the password, return a signed `{ token }` |\n\n### 3. A correct User SQLAlchemy model: passwords HASHED\nThis is the line most worth checking. The `User` model must **never** store a plaintext password. A correct design stores a `password_hash` column and uses **werkzeug.security** (`generate_password_hash` / `check_password_hash`) to hash on register and verify on login.\n\n- (correct) `password_hash = db.Column(db.String(255))` together with `werkzeug.security`\n- (wrong) `password = db.Column(db.String(255))`, which stores plaintext and is a security failure\n\n**Note:** `werkzeug.security` ships with Flask, you do not add a dependency. `generate_password_hash(pw)` returns a salted hash to store; `check_password_hash(hash, pw)` returns `True`/`False` on login. The plaintext password is never written to the database.\n\n If Kiro's `design.md` proposes a `password` column (plaintext) or skips hashing, **that is the bug you catch in review.** Storing plaintext passwords is one of the most serious mistakes a backend can make, and it is one line to fix in the design before any code exists.",
+      "codeSnippets": [
+        {
+          "code": "from werkzeug.security import generate_password_hash, check_password_hash\n\nclass User(db.Model):\n    __tablename__ = 'users'\n    id            = db.Column(db.Integer, primary_key=True)\n    email         = db.Column(db.String(255), unique=True, nullable=False)\n    password_hash = db.Column(db.String(255), nullable=False)   # NEVER plaintext\n    role          = db.Column(db.String(20), nullable=False, default='member')\n\n    def set_password(self, password):\n        self.password_hash = generate_password_hash(password)\n\n    def check_password(self, password):\n        return check_password_hash(self.password_hash, password)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "design.md, the User model you want Kiro to propose"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading design.md (2): Drag-and-Drop & the order Column",
+    "order": 4,
+    "content": {
+      "text": "## The second thing to check: how is card position stored?\n\nDrag-and-drop feels like a frontend feature, but the design decision is in the **database**. A card needs to remember *where* it sits in its column. The correct design for this course proposes an **INT `order` column** on the `cards` table, mapped in SQLAlchemy as `db.Column(db.Integer)`.\n\n### What to verify in the Card model\nLook for an `order` integer column on `cards`:\n\n- (correct) `order = db.Column(db.Integer, nullable=False)`\n\nA card at position 0 is at the top of its column; position 1 is next; and so on. When a card moves, the backend updates the `order` values so the column stays a clean `0, 1, 2, 3...` sequence.\n\n### The tradeoff: INT vs FLOAT (know both, use INT)\n\n| | **INT order (use this)** | **FLOAT order (the challenge)** |\n| - | ------------------------ | ------------------------------- |\n| Column | `db.Column(db.Integer)` | `db.Column(db.Float)` |\n| Insert between two cards | **re-number** the affected cards | give the new card the *average* of its neighbors (e.g. between 1.0 and 2.0 1.5) |\n| Simplicity | yes simplest to read and reason about | more clever, less obvious |\n| Cost | re-numbers rows on some inserts | almost never re-numbers |\n\n> **For this course, INT is the mandatory approach**, it is simpler and easier to reason about while you are learning the workflow. The FLOAT-based *fractional ordering* trick (insert at the midpoint to avoid re-numbering) is offered as an **additional challenge** for students who want to go further. If Kiro proposes FLOAT, that is not wrong, but for your spec, steer it to INT.\n\n The fractional-ordering idea: between card `1.0` and card `2.0` you insert at `1.5`; between `1.0` and `1.5` you insert at `1.25`. You rarely renumber, at the cost of float precision drifting over thousands of inserts. Real apps (Trello, Jira) use a version of this; you will see why in the challenge.\n\n The bug to catch in review is **no `order` column at all.** Without it, the database has no idea what order cards belong in, they come back in whatever order the query happens to return, and drag-and-drop cannot persist. A missing `order` column is the single most common gap in a weak drag-and-drop design.",
+      "codeSnippets": [
+        {
+          "code": "class Card(db.Model):\n    __tablename__ = 'cards'\n    id          = db.Column(db.Integer, primary_key=True)\n    column_id   = db.Column(db.Integer, db.ForeignKey('columns.id'), nullable=False)\n    title       = db.Column(db.String(200), nullable=False)\n    description = db.Column(db.Text)\n    order       = db.Column(db.Integer, nullable=False)   # position within its column (0,1,2,...)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "design.md. Card model with an INT order column (mandatory approach)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 1: Submit the Brief to Kiro, Generate All Three Documents",
+    "order": 5,
+    "content": {
+      "instructions": "Time to submit the project brief you wrote last lecture and watch the whole spec generate. You will produce all three documents and walk through each one against the predictions you made in the warm-up.\n\n**In Kiro:** open the **Specs** panel -> **+** -> name the spec `task-management-app`. Work in **Supervised mode** so you approve each document before moving on. Paste your full project brief, then ask Kiro to generate the spec.\n\nAs each document appears, **check it against your warm-up predictions**:\n1. **requirements.md**, find the drag-and-drop requirement. Does its EARS acceptance criteria match what you predicted? Are all three roles (Guest, Member, Admin) present?\n2. **design.md**, list the PostgreSQL tables it proposes. Did you predict them all? (Expect at least: users, boards, columns, cards, comments.)\n3. **tasks.md**, read the first five tasks. Do the SQLAlchemy models come *before* the Flask routes?\n\nThe editor below holds a scaffold for you to **record what Kiro generated** next to what you predicted, this side-by-side is the deliverable. You are not writing the spec by hand; you are reviewing what Kiro produced.",
+      "guidanceSteps": [
+        "Step 1: In Kiro, open Specs -> + -> name the spec \"task-management-app\". Paste your full five-section project brief.",
+        "Step 2: In Supervised mode, ask Kiro: \"Generate requirements.md, design.md, and tasks.md for this brief.\" Watch all three documents appear.",
+        "Step 3: Open requirements.md, locate the drag-and-drop requirement and confirm all three roles appear. Record it in the scaffold below.",
+        "Step 4: Open design.md, list every PostgreSQL table it proposes and compare to your warm-up prediction.",
+        "Step 5: Open tasks.md, read the first five tasks and note whether models come before routes.",
+        "Step 6: For every prediction that did NOT match, write one line on what Kiro did differently, that gap list is what you bring to the deep-dive."
+      ],
+      "starterCode": "# Spec Generation Review — task-management-app\n# Record what Kiro generated next to what you predicted in the warm-up.\n\n## 1. requirements.md\nPredicted drag-and-drop criteria: [your warm-up guess]\nKiro actually generated:          [paste / summarize]\nAll three roles present? (Guest / Member / Admin):  [ yes / no ]\n\n## 2. design.md — PostgreSQL tables\nPredicted tables: [your warm-up list]\nKiro proposed:    [list every table it generated]\nMatch?            [ which did you miss / which were extra ]\n\n## 3. tasks.md — first five tasks (in order)\n1. [task]\n2. [task]\n3. [task]\n4. [task]\n5. [task]\nModels before routes?  [ yes / no ]\n\n## Gaps to investigate in the deep-dive\n- [anything that did not match your prediction]\n",
+      "language": "pseudocode",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "If Kiro generates only requirements.md, prompt it explicitly: \"Now generate design.md from these requirements, then tasks.md from the design.\"",
+        "A complete design.md for this app should list at least five tables: users, boards, columns, cards, comments. If one is missing, that is a finding.",
+        "Read tasks.md top-down: task 1 should define data models. If a Flask route appears before its model, flag it, you will dig into why in Part 2A.",
+        "Keep your warm-up paper visible. The point of this step is the comparison, not just reading the documents."
+      ],
+      "expectedOutput": "A completed review scaffold. Example of a strong result:\n\n## 2. design.md — PostgreSQL tables\nPredicted tables: users, boards, columns, cards, comments\nKiro proposed:    users, boards, columns, cards, comments\nMatch?            all five matched\n\n## 3. tasks.md — first five tasks (in order)\n1. Define SQLAlchemy models (User, Board, Column, Card, Comment)\n2. Set up the database connection and migrations\n3. Build auth routes: POST /api/auth/register, POST /api/auth/login\n4. Build board + column CRUD routes\n5. Build card CRUD + reorder route\nModels before routes?  yes\n\nChecklist:\n- A spec named task-management-app exists in Kiro with all THREE files\n- requirements.md, design.md, and tasks.md all generated\n- The PostgreSQL tables are listed and compared to your prediction\n- tasks.md sequence recorded, with models confirmed before routes\n- Every mismatch from your warm-up prediction is written down as a gap",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 2: Deep Dive into design.md, Verify Auth & the order Column",
+    "order": 6,
+    "content": {
+      "instructions": "Now you audit the two most technically important sections of the `design.md` Kiro just generated: **authentication** and **drag-and-drop / card ordering**. This is the same review a senior engineer does before approving a design.\n\n**In Kiro:** stay in the `task-management-app` spec, **Supervised mode**, and open `design.md`. Use the agentic chat to ask targeted questions and to request corrections where the design falls short.\n\n**Audit 1. Authentication.** Confirm all three:\n- Does it propose **JWT-based** auth?\n- Are the two routes present: `POST /api/auth/register` and `POST /api/auth/login`?\n- Is the **User** SQLAlchemy model correct, a `password_hash` column hashed with **werkzeug.security**, *not* a plaintext `password` column?\n\n**Audit 2. Drag-and-drop / ordering.** Confirm:\n- Does the **Card** model have an **`order`** column mapped as **`db.Column(db.Integer)`** (the mandatory INT approach)?\n- If it is missing, or uses plaintext passwords, **prompt Kiro to fix it**: e.g. *\"Update design.md so the User model stores password_hash using werkzeug.security, and the Card model has an INT order column. Explain the change.\"*\n\nRecord your findings (and any fix you asked Kiro to make) in the audit checklist below.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**Audit 1: Authentication**\n\n- Finding: [correct as-is / I prompted Kiro to fix ]\n",
+      "guidanceSteps": [
+        "Step 1: Open design.md in the task-management-app spec. Find the Authentication section.",
+        "Step 2: Confirm JWT strategy + both routes (POST /api/auth/register, POST /api/auth/login). Tick or flag each in the checklist.",
+        "Step 3: Inspect the User model. Confirm it is password_hash with werkzeug.security. NOT a plaintext password column.",
+        "Step 4: Find the Card model. Confirm an order column mapped as db.Column(db.Integer).",
+        "Step 5: For any gap, prompt Kiro in agentic chat to correct design.md, and ask it to explain the change. Approve the diff in Supervised mode.",
+        "Step 6: Record final pass/fail for each audit item, plus the wording of any correction prompt you sent."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Ask Kiro directly: \"Show me the User model from design.md.\" If you see a column literally named password storing the raw value, that is the bug, prompt for werkzeug.security hashing.",
+        "JWT means stateless: there should be no server-side session table. The login route returns a token the client resends as Authorization: Bearer <token>.",
+        "For the order column, the correct line is order = db.Column(db.Integer, nullable=False). If Kiro wrote db.Float, that is the optional challenge approach, steer it back to Integer for your spec.",
+        "When you ask Kiro to fix design.md, always add \"explain the change\" so you can review the decision, not just accept a diff."
+      ],
+      "expectedOutput": "A completed audit with both sections verified. Example of a passing audit:\n\n## Audit 1: Authentication\n[x] JWT-based strategy proposed\n[x] POST /api/auth/register present\n[x] POST /api/auth/login present\n[x] User model uses password_hash (NOT plaintext password)\n[x] Hashing via werkzeug.security\nFinding: correct as-is\n\n## Audit 2: Drag-and-drop ordering\n[x] cards table has an \"order\" column\n[x] order mapped as db.Column(db.Integer)\nFinding: design proposed FLOAT; I prompted Kiro to switch to INT and it updated db.Column(db.Float) -> db.Column(db.Integer)\n\nChecklist:\n- JWT auth confirmed with both /api/auth/register and /api/auth/login routes\n- User model verified to hash passwords with werkzeug.security (no plaintext)\n- Card model verified to use an INT order column: db.Column(db.Integer)\n- Any gap was fixed by prompting Kiro, and the correction prompt is recorded",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: The Three Documents & Reading design.md",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: The Three Documents & Reading design.md",
+      "description": "Tests the spec-driven workflow, the auth design, and the INT order column.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Which spec file is the missing third one, and what does it hold?",
+          "codeSnippet": {
+            "code": ".kiro/specs/task-management-app/\n├── requirements.md\n├── design.md\n└── ___",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "plan.md, the architecture diagram",
+            "tasks.md, the numbered, checkbox implementation plan that references requirements",
+            "todo.md, a free-form note list",
+            "steps.md, the user stories"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A Kiro spec is exactly three files: requirements.md, design.md, and tasks.md. tasks.md is the numbered implementation plan, each task referencing the requirements it satisfies.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is the serious problem with this User model from design.md?",
+          "codeSnippet": {
+            "code": "class User(db.Model):\n    id       = db.Column(db.Integer, primary_key=True)\n    email    = db.Column(db.String(255), unique=True)\n    password = db.Column(db.String(255))   # stores the raw password",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the security flaw"
+          },
+          "options": [
+            "Nothing, storing the password as a string is fine",
+            "It stores the password in plaintext; it should store a password_hash created with werkzeug.security",
+            "The email column should not be unique",
+            "id should be a String, not an Integer"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Storing a plaintext password is a serious security failure. A correct design uses a password_hash column with werkzeug.security (generate_password_hash / check_password_hash) so the raw password is never stored.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "For the mandatory approach in this course, how should the cards table store position?",
+          "codeSnippet": {
+            "code": "class Card(db.Model):\n    id    = db.Column(db.Integer, primary_key=True)\n    title = db.Column(db.String(200))\n    order = db.Column(______)   # position within its column",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the column type"
+          },
+          "options": [
+            "db.String, store the order as text",
+            "db.Integer, the mandatory INT order column",
+            "db.Boolean, true means first",
+            "No column, sort by id instead"
+          ],
+          "correctAnswer": 1,
+          "explanation": "This course mandates an INT order column: order = db.Column(db.Integer). FLOAT-based fractional ordering is offered only as an optional challenge.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "design.md proposes these two endpoints. Which auth strategy do they imply?",
+          "codeSnippet": {
+            "code": "POST /api/auth/register  -> create User, hash password, 201\nPOST /api/auth/login     -> verify password, return { token }",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Identify the strategy"
+          },
+          "options": [
+            "Server-side sessions stored in a sessions table",
+            "JWT-based auth, login returns a signed token the client resends on each request",
+            "No authentication at all",
+            "OAuth handled entirely by a third party"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A login route that returns a { token } and no session store is JWT-based, stateless auth: the client sends the token back as Authorization: Bearer <token> on each request.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "error-identification",
+          "question": "A reviewer says this drag-and-drop design has a gap. What is missing?",
+          "codeSnippet": {
+            "code": "class Card(db.Model):\n    id          = db.Column(db.Integer, primary_key=True)\n    column_id   = db.Column(db.Integer, db.ForeignKey('columns.id'))\n    title       = db.Column(db.String(200))\n    description = db.Column(db.Text)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "What is missing for drag-and-drop?"
+          },
+          "options": [
+            "Nothing, drag-and-drop is purely a frontend concern",
+            "There is no order column, so the database cannot persist where each card sits in its column",
+            "It is missing a created_at timestamp",
+            "column_id should not be a foreign key"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without an order column the database has no notion of card position; cards return in arbitrary query order and drag-and-drop cannot persist. A missing order column is the most common drag-and-drop design gap.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Why is this task ordering in tasks.md correct?",
+          "codeSnippet": {
+            "code": "- [ ] 1. Define SQLAlchemy models (User, Board, Column, Card)\n- [ ] 2. Build auth routes (POST /api/auth/register, /login)\n- [ ] 3. Build card CRUD + reorder route",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Why this order?"
+          },
+          "options": [
+            "It is arbitrary, task order never matters",
+            "The models are defined first because the routes in tasks 2 and 3 query models that must exist already",
+            "Routes should always come before models",
+            "Auth must always be the very first task"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A route cannot query a model that does not exist yet, so the models are sequenced before the routes that depend on them. Correct sequencing is what makes tasks.md executable.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Reading tasks.md: Why the Sequence Is the Whole Point",
+    "order": 8,
+    "content": {
+      "text": "## tasks.md is a build order, not a to-do list\n\n`tasks.md` is the document Kiro will *execute* later (in Week 3), one task at a time. So the single most important thing to verify is the **sequence**: each task must only depend on things earlier tasks already built.\n\n### The golden rule: models before routes\nA Flask route that handles `POST /api/auth/register` has to create a `User` row, which means the `User` SQLAlchemy model must already exist. So a correct `tasks.md` always defines the **data models first**, then the **routes** that use them, then the **frontend** that calls the routes.\n\n| Correct order | Broken order |\n| ------------- | ------------ |\n| 1. Define models | 1. Build auth routes (they query a `User` model that does not exist yet) |\n| 2. Build auth routes | 2. Define models |\n| 3. Build card routes | 3. Build card routes |\n| 4. Build the frontend | 4. Build the frontend |\n\n### Each task references its requirements\nA well-formed task carries a `_Requirements:_` back-reference. That traceability is what lets you confirm every requirement is covered by at least one task, and that no task is building something nobody asked for.\n\n### What a good first five tasks looks like\nFor the task management app, expect something like: (1) define the SQLAlchemy models, (2) set up the database and migrations, (3) auth routes, (4) board/column routes, (5) card routes including the reorder endpoint. Models first, every time.\n\n When you review `tasks.md`, read it as if you were going to build it by hand in that exact order. The first time you hit a task that needs something not yet built, you have found a sequencing bug.\n\n A classic weak-brief symptom: `tasks.md` lists **Flask routes before the SQLAlchemy models** they depend on. The plan looks reasonable at a glance but is not buildable in order, the agent would try to write a route against a model that does not exist. You will see exactly this in the exercise.",
+      "codeSnippets": [
+        {
+          "code": "# Implementation Plan\n\n- [ ] 1. Define the database models\n    - User (email, password_hash, role), Board, Column, Card (INT order)\n    - _Requirements: 1.1, 3.1, 5.1_\n\n- [ ] 2. Build the authentication routes\n    - POST /api/auth/register and POST /api/auth/login (JWT)\n    - _Requirements: 1.1, 1.2_\n\n- [ ] 3. Build card CRUD and the reorder endpoint\n    - Update the INT order column when a card moves\n    - _Requirements: 5.1, 5.2_",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "tasks.md, models first, then routes, each referencing requirements"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Garbage In, Garbage Out: Vague Brief vs Well-Structured Brief",
+    "order": 9,
+    "content": {
+      "text": "## The brief is the biggest prompt: and the spec inherits its quality\n\nA vague brief does not produce a vague *error message*. It produces a confident, complete-looking spec that is quietly missing things. Because Kiro fills gaps with its best guess, the failures are silent, which is exactly why you must read the output critically.\n\nHere is what the **same app** looks like when specced from a vague brief versus a well-structured one. These are the differences you will hunt for in the exercise.\n\n| What to check | Vague brief output | Well-structured brief output |\n| ------------- | ------------------ | ---------------------------- |\n| **Comments** | no acceptance criteria for comments | EARS criteria for adding/validating a comment |\n| **Auth** | no auth requirements at all | register + login requirements, JWT design |\n| **Card ordering** | no `order` column on the cards table | INT `order` column on `cards` |\n| **Roles** | no mention of an **Admin** role | Guest, Member, **Admin** all specified |\n| **Task sequence** | Flask routes listed *before* SQLAlchemy models | models sequenced before the routes |\n\n### Why each gap happens\n- **No comments criteria** -> the brief mentioned comments in passing but never said what a valid comment *is*, so the spec has nothing testable.\n- **No auth** -> the brief never named roles or login, so Kiro never designed authentication.\n- **No order column** -> the brief said \"drag-and-drop\" but never said position must persist, so the data model has nowhere to store it.\n- **No Admin role** -> the brief listed only \"users\", so the spec has no admin-only behavior.\n- **Routes before models** -> with thin requirements, Kiro orders tasks loosely and the sequence breaks.\n\n Notice that every gap traces back to a *missing section in the brief*. This is the five-section anatomy from last lecture, seen from the other end: skip a section, lose a part of the spec.\n\n The dangerous part is that the vague spec still **looks finished**. It has headings, user stories, a task list. Only a line-by-line read against what you *expected* reveals the holes. That review skill (not the generation) is what makes spec-driven development work.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: One Brief Three Documents, End to End",
+    "order": 10,
+    "content": {
+      "text": "## Watch the whole spec come together from the brief\n\nThis is the complete loop for the task management app: submit the brief, and the three documents generate in sequence. Below is a condensed version of what a correct spec looks like, the reference you check your own generated spec against.\n\n**The target spec:**\n\nThe spec lives in `.kiro/specs/task-management-app/` and has three files:\n\n- `requirements.md`: user stories + EARS for boards, cards, comments, drag-and-drop, AUTH\n- `design.md`: User + Card models, JWT routes, INT order column, error handling\n- `tasks.md`: models first, then routes, then frontend, each referencing a requirement\n\n**1. requirements.md** captures the *what*, including the auth and comment criteria a vague brief would miss:\n\n> *Requirement: Card comments.* WHEN a Member submits a non-empty comment on a card THE SYSTEM SHALL save it and return the created comment. IF the comment body is empty THEN THE SYSTEM SHALL reject the request with a validation error.\n\n**2. design.md** captures the *how*. JWT auth with hashed passwords, and the INT `order` column (shown in the snippet below).\n\n**3. tasks.md** captures the *order*. SQLAlchemy models defined before the Flask routes that query them.\n\n**The review pass that makes it real:** generation is one prompt; the value is the read-through. You confirm auth is JWT with `werkzeug.security` hashing, the `Card` model has an INT `order` column, comments have testable criteria, all three roles exist, and tasks put models before routes. Every box that fails becomes a one-line fix in Markdown, before a single line of app code is written.\n\nThis is the loop you repeat for every feature in the rest of the module: **brief -> requirements -> design -> tasks -> review -> approve.**",
+      "codeSnippets": [
+        {
+          "code": "# design.md — Data Models (excerpt)\n\nfrom werkzeug.security import generate_password_hash, check_password_hash\n\nclass User(db.Model):\n    __tablename__ = 'users'\n    id            = db.Column(db.Integer, primary_key=True)\n    email         = db.Column(db.String(255), unique=True, nullable=False)\n    password_hash = db.Column(db.String(255), nullable=False)        # hashed, never plaintext\n    role          = db.Column(db.String(20), nullable=False, default='member')  # guest | member | admin\n\n    def set_password(self, pw): self.password_hash = generate_password_hash(pw)\n    def check_password(self, pw): return check_password_hash(self.password_hash, pw)\n\nclass Card(db.Model):\n    __tablename__ = 'cards'\n    id        = db.Column(db.Integer, primary_key=True)\n    column_id = db.Column(db.Integer, db.ForeignKey('columns.id'), nullable=False)\n    title     = db.Column(db.String(200), nullable=False)\n    order     = db.Column(db.Integer, nullable=False)               # INT position (mandatory approach)\n\n# Auth endpoints:  POST /api/auth/register   POST /api/auth/login  (JWT, returns { token })",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "design.md, the correct models + auth Kiro should produce"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Spec-Driven Workflow Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Spec-Driven Workflow Mastery",
+      "description": "Tests the three documents, tasks.md sequencing, and vague-vs-structured brief differences.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "A vague-brief tasks.md produced this order. What is the sequencing bug?",
+          "codeSnippet": {
+            "code": "- [ ] 1. Build POST /api/auth/register route\n- [ ] 2. Build card CRUD routes\n- [ ] 3. Define the SQLAlchemy models (User, Card, ...)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Find the bug"
+          },
+          "options": [
+            "No bug, routes should be built first",
+            "The Flask routes (tasks 1-2) are sequenced before the SQLAlchemy models (task 3) they depend on",
+            "There are too many tasks",
+            "Auth should never be in tasks.md"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A route that creates a User needs the User model to exist first. Listing routes before models is the classic weak-brief sequencing bug, the plan is not buildable in order.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Two requirements.md outputs for the same app differ. Which difference signals the VAGUE brief?",
+          "codeSnippet": {
+            "code": "Output A roles: Guest, Member, Admin\nOutput B roles: \"users\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which is the vague output?"
+          },
+          "options": [
+            "Output A, too many roles is a problem",
+            "Output B, it has no Admin role, a sign the brief never specified roles",
+            "Neither, roles are optional",
+            "Both are equally complete"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Output B collapses everyone into \"users\" with no Admin role. A well-structured brief names Guest, Member, and Admin so the spec can design admin-only behavior.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "This is the comments section from a vague-brief requirements.md. What is the gap?",
+          "codeSnippet": {
+            "code": "### Requirement: Comments\nThe app should support comments on cards.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the gap"
+          },
+          "options": [
+            "Nothing, this is a complete requirement",
+            "It has no EARS acceptance criteria, so there is nothing testable about what a valid comment is",
+            "Comments cannot be a requirement",
+            "It should be written in JSON"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A requirement needs testable EARS acceptance criteria (WHEN/IF ... THE SYSTEM SHALL ...). \"Should support comments\" states no concrete, checkable behavior.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "In the spec-driven workflow, why generate design.md before tasks.md?",
+          "codeSnippet": {
+            "code": "requirements.md  ->  design.md  ->  tasks.md",
+            "language": "markdown",
+            "lineNumbers": false,
+            "label": "Why this order?"
+          },
+          "options": [
+            "It is alphabetical",
+            "tasks.md sequences building the things design.md defines, so the design must exist first",
+            "design.md is optional and can come last",
+            "tasks.md is generated from requirements.md directly, never from design.md"
+          ],
+          "correctAnswer": 1,
+          "explanation": "tasks.md is a build order for the models, routes, and components that design.md specifies. You cannot sequence building something the design has not defined yet.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which design.md is correct for storing a password, per this course?",
+          "codeSnippet": {
+            "code": "A) password      = db.Column(db.String(255))   # raw password\nB) password_hash = db.Column(db.String(255))   # werkzeug.security hash",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Pick the correct design"
+          },
+          "options": [
+            "A, simpler to implement",
+            "B, store a password_hash created with werkzeug.security; never store plaintext",
+            "Either works equally",
+            "Neither, passwords should be a db.Integer"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is correct: hash with werkzeug.security and store password_hash. Storing the raw password (A) is a serious security flaw the design review must catch.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Kiro proposes a FLOAT order column. For this course, what should you do?",
+          "codeSnippet": {
+            "code": "order = db.Column(db.Float)   # fractional ordering (1.0, 1.5, 2.0 ...)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "INT vs FLOAT decision"
+          },
+          "options": [
+            "Accept it. FLOAT is the only correct option",
+            "Steer Kiro to db.Column(db.Integer): INT is the mandatory approach; FLOAT fractional ordering is the optional challenge",
+            "Remove the order column entirely",
+            "Change it to db.String"
+          ],
+          "correctAnswer": 1,
+          "explanation": "INT (db.Column(db.Integer)) is the mandatory ordering approach for this course. FLOAT fractional ordering is valid and clever but is offered only as an additional challenge.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Comparing Two Kiro Outputs",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are handed **two `requirements.md` files** that Kiro generated for the *same* task management app, but from two different briefs. **Brief A was vague; Brief B was well-structured.** Your job is to review them by hand and identify **at least five specific differences** that reveal which spec came from the vague brief.\n\n**Do this WITHOUT asking Kiro to compare them for you**, you are the reviewer. The entire point is to train your own eye for what a weak spec is missing. Read both, line by line, and write down each concrete difference plus *why* it matters and which brief produced it.\n\nUse the scaffold below. Both requirements.md outlines are included so you can compare directly. Aim for five differences; finding more is better.",
+      "requirements": [
+        "Review both requirements.md outputs by hand, no AI assistance for the comparison",
+        "Identify at least FIVE specific, concrete differences (not \"B is better\")",
+        "For comments: note that the vague output has no acceptance criteria for comments",
+        "For auth: note that the vague output has no authentication requirements at all",
+        "For card ordering: note that the vague output proposes no order column on the cards table",
+        "For roles: note that the vague output never mentions an Admin role",
+        "For task sequence: note that the vague output lists Flask routes before the SQLAlchemy models",
+        "For each difference, write one line on WHY it matters and which brief (vague/structured) produced it"
+      ],
+      "executionMode": "console",
+      "aiMode": "no-ai",
+      "hints": [
+        "Compare feature by feature: take comments first, does each output say what a VALID comment is, in testable terms? Output A does not.",
+        "Look for what is entirely absent in A, not just weaker: there are no auth requirements and no Admin role at all.",
+        "Check the data model implications: A never mentions an order column, so its drag-and-drop cannot persist position.",
+        "Read each tasks list as a build order: A lists routes before models, not buildable in sequence. B defines models first.",
+        "A real difference is concrete and checkable (\"A has no order column\"), not a vibe (\"A feels rushed\")."
+      ],
+      "expectedOutput": "At least five concrete differences identified. The five the vague output (A) reveals:\n\n1. COMMENTS — A has no acceptance criteria for comments (\"should support comments\"); B has testable EARS criteria (non-empty saves, empty rejects).\n   Why: without criteria there is nothing to build or test against.\n\n2. AUTH — A has no authentication requirements at all; B specifies register + login with JWT and hashed passwords.\n   Why: the app would have no way to identify or protect users.\n\n3. CARD ORDERING — A proposes no order column on the cards table; B has an INT order column.\n   Why: drag-and-drop cannot persist a card's position without a place to store it.\n\n4. ROLES — A never mentions an Admin role (just \"users\"); B specifies Guest, Member, and Admin.\n   Why: no Admin role means no admin-only behavior can be designed.\n\n5. TASK SEQUENCE — A's tasks.md lists Flask routes before the SQLAlchemy models; B defines models first.\n   Why: a route cannot query a model that does not exist yet — A's plan is not buildable in order.\n\nChecklist:\n- At least 5 concrete, checkable differences listed (not \"B is better\")\n- Each difference names WHICH output is the vague one (A) and WHY it matters\n- The comparison was done by hand, without asking Kiro to do it for you",
+      "instructions": "---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**Requirements**\n\n- Difference 1: | Why it matters: | Vague output: A\n- Difference 2: | Why it matters: |\n- Difference 3: | Why it matters: |\n- Difference 4: | Why it matters: |\n- Difference 5: | Why it matters: |\n",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You submitted a real brief to Kiro, generated all three spec documents, and (more importantly) learned to read them critically: JWT auth with hashed passwords, an INT order column for drag-and-drop, models sequenced before routes, and the silent gaps a vague brief leaves behind. Generating a spec is one prompt; reviewing it is the engineering. That review instinct is what you carry into every feature for the rest of the module.",
+      "reviewQuestions": [
+        "What are the three documents in a Kiro spec, and what question does each answer?",
+        "Why is design.md generated after requirements.md and before tasks.md?",
+        "What three things must a correct authentication design include for the task app?",
+        "Why must the User model store a password_hash with werkzeug.security instead of a plaintext password?",
+        "For this course, what column type stores card position, and how is it mapped in SQLAlchemy?",
+        "What is the INT-vs-FLOAT ordering tradeoff, and which is the mandatory approach here?",
+        "Why must tasks.md define SQLAlchemy models before the Flask routes that use them?",
+        "What are the five differences a vague brief produces compared to a well-structured one?",
+        "Why does a vague brief produce a spec that still looks finished?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Take your generated design.md and write a one-paragraph review verdict on the auth section: JWT? both routes? hashed passwords? pass or fail with reasons.",
+        "**Exercise 2:** Re-generate the spec from a deliberately vague one-line brief and list every gap compared to your full brief output.",
+        "**Exercise 3:** Rewrite the first five tasks of a broken tasks.md (routes-before-models) into a correct, buildable sequence.",
+        "**Exercise 4:** Write the EARS acceptance criteria for the comments feature that the vague brief was missing.",
+        "**Exercise 5:** Sketch the INT reorder logic: when a card moves from position 3 to position 0, what happens to the order values of the cards in between?"
+      ],
+      "challengeProblems": [
+        "**Challenge 1 (FLOAT fractional ordering):** Convert the INT order column to a FLOAT one and write the insert rule that places a new card at the midpoint between its neighbors (e.g. between 1.0 and 2.0 -> 1.5) so you never re-number. Explain when float precision could eventually force a re-balance.",
+        "**Challenge 2:** Prompt Kiro to generate design.md from an intentionally vague brief, then write the exact correction prompts that bring auth, the order column, and the Admin role up to standard.",
+        "**Challenge 3:** Add a sixth difference category of your own (e.g. error handling, non-functional targets) and show how the vague and structured outputs differ on it."
+      ],
+      "explorationQuestions": [
+        "If generation is cheap and review is the real work, how should you split your time between writing the brief and reading the spec?",
+        "Trello and Jira use fractional/float ordering at scale. What scale would make INT re-numbering actually hurt in this app?",
+        "Could a brief ever be TOO detailed, over-constraining a design where the agent had a better idea? Where is that line?",
+        "Which of the five vague-brief gaps would be the most dangerous to ship unnoticed, and why?"
+      ],
+      "keyPoints": [
+        "**A Kiro spec is exactly three files:** requirements.md (what), design.md (how), tasks.md (the order to build).",
+        "**The documents are generated in sequence** because each depends on the one before: brief -> requirements -> design -> tasks.",
+        "**Generation is one prompt; the engineering is the review**, reading the spec critically before approving it.",
+        "**Correct auth design = JWT + two routes + hashed passwords:** POST /api/auth/register, POST /api/auth/login, and a User model using werkzeug.security.",
+        "**Never store plaintext passwords:** the User model uses password_hash via generate_password_hash / check_password_hash.",
+        "**Drag-and-drop needs an order column:** the mandatory approach is an INT column mapped as db.Column(db.Integer) on the cards table.",
+        "**INT vs FLOAT tradeoff:** INT is simple but re-numbers on some inserts; FLOAT fractional ordering avoids re-numbering and is the optional challenge.",
+        "**The most common drag-and-drop gap is no order column at all**, the database then has no way to persist card position.",
+        "**tasks.md must sequence models before routes:** a route cannot query a model that does not exist yet.",
+        "**A vague brief silently drops parts of the spec:** missing comment criteria, missing auth, no order column, no Admin role, and routes-before-models.",
+        "**A weak spec still looks finished:** only a line-by-line read against your expectations exposes the holes."
+      ]
+    }
+  }
+]

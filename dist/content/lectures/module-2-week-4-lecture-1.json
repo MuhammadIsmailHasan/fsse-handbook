@@ -1,0 +1,515 @@
+[
+  {
+    "id": "module-2-week-4-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Happens When You Type a URL?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Flask Concepts] -> [Part 1B: Hands-on with AI] -> [Part 2A: Routes Deep Dive] -> [Part 2B: Hands-on + Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|-------------------------------------|\n| 20 min | Part 1A: Flask Fundamentals | Theory + discussion |\n| 30 min | Part 1B: First Flask App | Guided hands-on (with AI assist) |\n| 10 min | Break | — |\n| 20 min | Part 2A: Routes & JSON | Theory + live demo |\n| 30 min | Part 2B: Routes Hands-on + Exercise | Guided coding + independent work |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Opening Discussion\n\nBefore we write a single line of code, let's think about something you do dozens of times a day.\n\nYou open Chrome, type `https://tokopedia.com/products` and press Enter. Two seconds later, a page full of products appears.\n\n**Discussion (5 min):** What do you think happens on the server side between the moment you press Enter and the moment you see the page?\n\nThink about it, don't worry about the \"right\" answer. Just reason from what you already know.\n\n> **Key insight:** The browser sends a *request* to a server. The server receives that request, figures out what was asked for, gathers the data, and sends a *response* back. The browser then renders what it received.\n>\n> Flask is the layer that receives that request and decides what to send back. It's the gatekeeper between the internet and your application's logic.\n\n---\n\n## Where We Are in the Journey\n\n| Week | What We Learned | Why It Matters |\n|------|-----------------|----------------|\n| Week 1 | Terminal, Git, GitHub | Developer workflow |\n| Week 2 | PostgreSQL & SQL | Where data lives |\n| Week 3 | Python core | The language we'll build with |\n| **Week 4** | **Flask** | **The framework that ties it all together** |\n\nBy the end of Week 4, you will have a Python application that receives HTTP requests, talks to a PostgreSQL database, and sends structured JSON back to the client. This is literally what every backend developer at every tech company does every day.",
+      "learningObjectives": [
+        "Explain the request-response cycle and Flask's role as the server-side handler",
+        "Set up a Python virtual environment and install Flask",
+        "Create a minimal Flask application with a working route",
+        "Define multiple routes using @app.route() and return different responses",
+        "Build dynamic routes with URL parameters and return JSON with jsonify()"
+      ],
+      "context": "Flask is one of the most widely used Python web frameworks in production systems, from small startups to large companies like Netflix and Reddit. Mastering Flask routing is the foundation for building any REST API.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Flask? Web Frameworks Explained",
+    "order": 2,
+    "content": {
+      "text": "## The Problem Flask Solves\n\nWhen a browser sends an HTTP request to your server, it's just raw text over a network socket. Without a framework, you'd need to:\n\n1. Parse that raw text to extract the method (GET, POST...), path (/products), headers, and body\n2. Match the path to the right piece of code\n3. Build the HTTP response string by hand, with the right headers and status code\n4. Send it back\n\nThis is tedious and error-prone. A **web framework** handles all of this for you, so you can focus on your application logic.\n\n## What is Flask?\n\nFlask is a **micro web framework** for Python. \"Micro\" means it gives you just enough to build a web application without forcing a specific structure or bundling tools you may not need.\n\n```\nBrowser  ──── HTTP Request ────▶  Flask  ──── your Python function ────▶  response\n```\n\nFlask handles:\n- Parsing incoming HTTP requests\n- Routing (matching a URL path to a Python function)\n- Building and sending HTTP responses\n\nYou handle:\n- Your application logic (business rules, database queries)\n- What to return\n\n## Flask vs Django\n\n| Feature | Flask | Django |\n|---------|-------|--------|\n| Size | Micro — minimal by default | Full-stack — batteries included |\n| Database ORM | Not built-in (add SQLAlchemy) | Built-in Django ORM |\n| Admin panel | Not built-in | Built-in |\n| Learning curve | Gentle — great for learning | Steeper |\n| Flexibility | Very high | More opinionated |\n| Use cases | APIs, microservices, prototypes | Full web apps with templates |\n\n> **Why we use Flask:** It shows you exactly what's happening at each layer. Django hides too much magic for learning purposes. Once you understand Flask, understanding Django is much easier.\n\n## WSGI: The Bridge Between Python and the Web\n\nFlask is built on **WSGI** (Web Server Gateway Interface), a Python standard that defines how web servers (like Nginx, Gunicorn) communicate with Python applications.\n\nYou don't need to understand WSGI deeply right now. Just know that `app.run()` starts a development WSGI server that handles this communication during development.\n\n**Never use `app.run()` in production.** In production, you use Gunicorn or uWSGI. We'll cover this in Week 6.",
+      "codeSnippets": [
+        {
+          "code": "# Without a framework — raw HTTP response by hand (don't do this)\nimport socket\n\nserver = socket.socket()\nserver.bind(('localhost', 8080))\nserver.listen(1)\nconn, _ = server.accept()\nconn.sendall(b\"HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\n\\r\\nHello!\")\nconn.close()\n\n# With Flask — the same result in 5 readable lines\nfrom flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef hello():\n    return 'Hello!'",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Without vs with Flask"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Request-Response Cycle",
+    "order": 3,
+    "content": {
+      "text": "## HTTP: The Language of the Web\n\nEvery interaction between a browser and a server is an HTTP message. HTTP has two types:\n- **Request**: sent by the client (browser, Postman, mobile app)\n- **Response**: sent by the server (Flask)\n\n## Anatomy of an HTTP Request\n\n```\nGET /products HTTP/1.1\nHost: localhost:5000\nAccept: application/json\n```\n\n| Part | Example | Meaning |\n|------|---------|---------|\n| Method | `GET` | What action to take |\n| Path | `/products` | Which resource |\n| Protocol | `HTTP/1.1` | Version |\n| Headers | `Accept: application/json` | Metadata |\n| Body | (empty for GET) | Data sent with POST/PUT |\n\n## Common HTTP Methods\n\n| Method | Purpose | Flask Example |\n|--------|---------|---------------|\n| `GET` | Retrieve data | List products |\n| `POST` | Create new data | Add a product |\n| `PUT` | Replace existing data | Update a product |\n| `PATCH` | Partially update | Change just the price |\n| `DELETE` | Remove data | Delete a product |\n\n> Today we focus on **GET**, the default method for routes you visit in a browser.\n\n## Anatomy of an HTTP Response\n\n```\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\": 1, \"name\": \"Laptop\", \"price\": 15000000}\n```\n\n| Part | Example | Meaning |\n|------|---------|---------|\n| Status line | `200 OK` | Result of the request |\n| Headers | `Content-Type` | Metadata about the response |\n| Body | `{...}` | The actual data |\n\n## How Flask Handles This\n\nWhen Flask receives a request:\n1. It looks at the **path** (`/products`) and **method** (`GET`)\n2. It finds the matching Python function (the *view function*)\n3. It calls that function\n4. It takes the return value and wraps it in an HTTP response\n5. It sends the response back\n\nThe path-to-function mapping is called **routing**. This is the heart of Flask."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Virtual Environments & Flask Setup",
+    "order": 4,
+    "content": {
+      "text": "## Why Virtual Environments?\n\nImagine you have two projects:\n- Project A needs Flask version 2.3\n- Project B needs Flask version 3.1\n\nIf you install packages globally, one project will break the other. A **virtual environment** is an isolated Python installation per project, each project gets its own packages, versions, and dependencies.\n\n```\nyour-computer/\n├── global Python 3.11          ← don't install packages here for projects\n├── project-A/\n│   ├── venv/                   ← Project A's isolated packages\n│   │   └── site-packages/\n│   │       └── Flask 2.3\n│   └── app.py\n└── project-B/\n    ├── venv/                   ← Project B's isolated packages\n    │   └── site-packages/\n    │       └── Flask 3.1\n    └── app.py\n```\n\n## The Three Setup Commands\n\nThese three commands are the standard setup ritual for every new Python project. You will type them hundreds of times in your career.\n\n```bash\n# 1. Create a virtual environment named \"venv\"\npython -m venv venv\n\n# 2. Activate it (Mac/Linux)\nsource venv/bin/activate\n# Windows: venv\\Scripts\\activate\n\n# 3. Install Flask\npip install flask\n```\n\nAfter activation, your prompt changes:\n```\n(venv) your-name@computer project-folder %\n```\n\nThe `(venv)` prefix tells you the virtual environment is active. Any `pip install` now goes into this venv only.\n\n## Saving Dependencies: requirements.txt\n\nWhen another developer clones your project, they need to know which packages to install. The convention is `requirements.txt`:\n\n```bash\n# Save current dependencies\npip freeze > requirements.txt\n\n# Another developer installs from it\npip install -r requirements.txt\n```\n\n> **Best practice:** Add `venv/` to your `.gitignore`. Never commit the venv folder, it's large and platform-specific. Commit `requirements.txt` instead.\n\n## Minimal Flask Project Structure\n\n```\nflask-app/\n├── venv/               ← virtual environment (gitignored)\n├── app.py              ← your Flask application\n└── requirements.txt    ← dependency list\n```\n\nThis is all you need to start. Flask doesn't force any folder structure, that flexibility is intentional.",
+      "codeSnippets": [
+        {
+          "code": "# .gitignore — add this file to your project\nvenv/\n__pycache__/\n*.pyc\n.env",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": ".gitignore essentials for Flask projects"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On (with AI): Your First Flask App",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor (and with AI assistance) you will set up a virtual environment, install Flask, and write your very first Flask application. You will run it, open it in a browser, and see a live response you created. Then you'll dissect every line to understand what it does.",
+      "guidanceSteps": [
+        "Step 1: Create a new folder called flask-intro, open it in VS Code, open the terminal, and run: python -m venv venv then source venv/bin/activate",
+        "Step 2: Run pip install flask, watch the packages install. Then run pip freeze > requirements.txt and open the file to see what was saved.",
+        "Step 3: Create app.py and type (do not paste) the minimal Flask app line by line, ask AI to explain each line as you write it.",
+        "Step 4: Run python app.py, read the terminal output together. Open http://127.0.0.1:5000 in a browser and confirm the response appears.",
+        "Step 5: Use AI to add a second route /hello that returns \"Hello, Flask!\", then visit it in the browser. Discuss: what changed, and why?",
+        "Step 6: Stop the server (Ctrl+C), change the return value in the / route, restart, and refresh. Observe the live edit cycle."
+      ],
+      "starterCode": "# app.py — type this line by line, don't paste\nfrom flask import Flask\n\napp = Flask(__name__)\n\n@app.route('/')\ndef home():\n    return 'Welcome to my first Flask app!'\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "language": "python",
+      "aiMode": "with-ai",
+      "hideEditor": true,
+      "hints": [
+        "If you get \"ModuleNotFoundError: No module named flask\", the venv is not activated, run source venv/bin/activate first.",
+        "debug=True enables auto-reload: save the file and Flask restarts automatically. Never use debug=True in production.",
+        "The terminal shows \"Running on http://127.0.0.1:5000\", 127.0.0.1 is \"localhost\" (your own machine). Port 5000 is Flask's default.",
+        "Ask AI: \"What does Flask(__name__) do?\" and \"Why do we check __name__ == '__main__'?\""
+      ],
+      "expectedOutput": "* Serving Flask app 'app'\n * Debug mode: on\n * Running on http://127.0.0.1:5000\nPress CTRL+C to quit\n\nBrowser at http://127.0.0.1:5000 shows:\nWelcome to my first Flask app!"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Flask Fundamentals",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Flask Fundamentals",
+      "description": "Tests understanding of Flask setup, the request-response cycle, and basic application structure.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this Flask app return when you visit http://localhost:5000/ in a browser?",
+          "codeSnippet": {
+            "code": "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef home():\n    return 'Hello, World!'\n\nif __name__ == '__main__':\n    app.run()",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Nothing, the app crashes because there is no HTML template",
+            "Hello, World!",
+            "{\"message\": \"Hello, World!\"}",
+            "A 404 Not Found error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Flask wraps the plain string return value in an HTTP 200 response with Content-Type: text/html. The browser displays the string as-is.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This Flask app fails to start. What is the problem?",
+          "codeSnippet": {
+            "code": "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/home')\ndef home():\n    return 'Home page'\n\napp.run(debug=True)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the issue"
+          },
+          "options": [
+            "The route should be \"/\" not \"/home\"",
+            "app.run() should be inside an if __name__ == \"__main__\" block",
+            "Flask is not imported correctly",
+            "The function name must match the route name"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without the if __name__ == \"__main__\" guard, app.run() executes every time this file is imported as a module, causing unintended server startup. Always guard app.run() with this check.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which command activates a virtual environment on Mac/Linux after running \"python -m venv venv\"?",
+          "codeSnippet": {
+            "code": "# After creating the virtual environment:\npython -m venv venv\n\n# Which command activates it?\n___________________",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Fill in the activation command"
+          },
+          "options": [
+            "activate venv",
+            "source venv/bin/activate",
+            "venv activate",
+            "python venv/activate.py"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"source venv/bin/activate\" runs the activation script in the current shell session, updating PATH so that \"python\" and \"pip\" point to the venv's copies. On Windows, the command is \"venv\\Scripts\\activate\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "A developer runs \"pip install flask\" without activating a virtual environment first. What is the consequence?",
+          "codeSnippet": {
+            "code": "# Scenario A — venv NOT activated:\npip install flask     # installs globally\n\n# Scenario B — venv IS activated:\nsource venv/bin/activate\npip install flask     # installs into venv/\n\n# What is the risk of Scenario A?",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Flask won't install, pip requires a venv to be active",
+            "Flask installs globally and may conflict with other projects that need different versions",
+            "The installation works but Flask won't be importable in the project",
+            "Nothing, it's fine to install globally"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Installing globally pollutes the system Python. Two projects needing different Flask versions will conflict, one will break. Always activate the venv first.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What HTTP status code does Flask return by default when a view function returns a string?",
+          "codeSnippet": {
+            "code": "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/status')\ndef check_status():\n    return 'Server is running'\n\n# Visit /status — what is the HTTP status code?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "201 Created",
+            "200 OK",
+            "204 No Content",
+            "301 Moved Permanently"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Flask defaults to HTTP 200 OK when a view function returns a value without explicitly specifying a status code. 200 means the request succeeded.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Flask Routes & the @app.route() Decorator",
+    "order": 7,
+    "content": {
+      "text": "## What is a Route?\n\nA **route** is a mapping between a URL path and a Python function. When Flask receives a request, it looks at the path and finds the matching function to call.\n\n```\nURL: /products  →  def get_products():  →  return [...]\nURL: /about     →  def about():         →  return \"About us\"\nURL: /          →  def home():          →  return \"Welcome\"\n```\n\n## @app.route(): The Decorator\n\nIn Python, a **decorator** is a function that wraps another function and adds behaviour. The `@app.route('/path')` decorator registers the function below it as the handler for that path.\n\n```python\n@app.route('/about')       # decorator — registers this route\ndef about():               # view function — called when /about is requested\n    return 'About us page'\n```\n\n> The function name (`about`, `home`, `get_products`) is called the **endpoint name**. It must be unique. Flask uses it internally for URL generation. Keep it descriptive.\n\n## Multiple Routes: One App\n\nYou can define as many routes as you need. Each `@app.route()` call adds one entry to Flask's routing table.\n\n```python\n@app.route('/')\ndef home():\n    return 'Home page'\n\n@app.route('/about')\ndef about():\n    return 'About page'\n\n@app.route('/products')\ndef products():\n    return 'All products'\n```\n\n## Specifying HTTP Methods\n\nBy default, `@app.route()` only accepts GET requests. To accept other methods:\n\n```python\n@app.route('/products', methods=['GET', 'POST'])\ndef products():\n    if request.method == 'POST':\n        return 'Create a new product', 201\n    return 'List all products', 200\n```\n\n> If you send a POST request to a route that only accepts GET, Flask returns **405 Method Not Allowed** automatically. You don't need to handle this yourself.\n\n## What Flask Does When a Route Isn't Found\n\nIf the path doesn't match any route, Flask automatically returns **404 Not Found**. You can customise this later, but the default is sensible.\n\n```python\n# No route for /contact? Flask returns:\n# HTTP/1.1 404 NOT FOUND\n# Content-Type: text/html\n# <404 Not Found page>\n```",
+      "codeSnippets": [
+        {
+          "code": "from flask import Flask\n\napp = Flask(__name__)\n\n@app.route('/')\ndef home():\n    return 'Welcome to the app'\n\n@app.route('/about')\ndef about():\n    return 'We are a team of developers'\n\n@app.route('/products')\ndef products():\n    return 'List of all products goes here'\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Multiple routes in one Flask app"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Dynamic Routes & URL Parameters",
+    "order": 8,
+    "content": {
+      "text": "## The Problem with Static Routes\n\nStatic routes work for fixed URLs, but what about:\n- `/products/1`, get product with ID 1\n- `/products/42`, get product with ID 42\n- `/users/alice`, get user \"alice\"\n\nYou cannot write a separate `@app.route()` for every possible ID. That's where **dynamic routes** come in.\n\n## Dynamic Route Syntax\n\nUse angle brackets `<variable_name>` in the path to capture a variable segment:\n\n```python\n@app.route('/products/<id>')\ndef get_product(id):\n    return f'You requested product {id}'\n```\n\nFlask captures whatever is in that URL position and passes it as an argument to the view function.\n\n## Type Converters\n\nBy default, captured variables are strings. You can enforce a type using a converter:\n\n| Converter | Example route | Type |\n|-----------|--------------|------|\n| (none) | `<id>` | string |\n| `int:` | `<int:id>` | integer |\n| `float:` | `<float:price>` | float |\n| `string:` | `<string:name>` | string (explicit) |\n| `path:` | `<path:subpath>` | string, allows slashes |\n\n```python\n@app.route('/products/<int:id>')\ndef get_product(id):\n    # id is already an int — no need to call int(id)\n    return f'Product ID: {id}, type: {type(id).__name__}'\n```\n\n> **Use `<int:id>`** whenever the ID is a number. If someone visits `/products/abc`, Flask returns 404 automatically because \"abc\" is not an integer, you don't need to validate this yourself.\n\n## Multiple URL Parameters\n\nYou can have more than one dynamic segment:\n\n```python\n@app.route('/categories/<int:category_id>/products/<int:product_id>')\ndef get_category_product(category_id, product_id):\n    return f'Category {category_id}, Product {product_id}'\n```\n\n## Using the Parameter in Logic\n\n```python\nproducts = [\n    {'id': 1, 'name': 'Laptop'},\n    {'id': 2, 'name': 'Mouse'},\n    {'id': 3, 'name': 'Keyboard'},\n]\n\n@app.route('/products/<int:id>')\ndef get_product(id):\n    for product in products:\n        if product['id'] == id:\n            return f\"Found: {product['name']}\"\n    return 'Product not found', 404\n```\n\n> Notice we return `'Product not found', 404`, a tuple of (body, status_code). If you omit the status code, Flask uses 200 even for error messages. Always return the correct status code."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "JSON Responses with jsonify()",
+    "order": 9,
+    "content": {
+      "text": "## Why Return JSON?\n\nA modern web API doesn't return HTML pages. It returns **JSON** (JavaScript Object Notation), a lightweight data format that:\n- Any frontend (React, mobile app, another service) can parse\n- Is human-readable\n- Is the universal language of REST APIs\n\n```json\n{\"id\": 1, \"name\": \"Laptop\", \"price\": 15000000}\n```\n\n## The Problem with Returning Dicts Directly\n\nIn Python, you might think of returning a dictionary:\n\n```python\n# This works in Flask 2.2+ but has a subtle issue:\nreturn {'id': 1, 'name': 'Laptop'}\n```\n\nThis does work in modern Flask, but it doesn't give you control over the response. Use `jsonify()` explicitly for clarity and control.\n\n## jsonify(): The Flask Way\n\n```python\nfrom flask import Flask, jsonify\n\napp = Flask(__name__)\n\n@app.route('/products/1')\ndef get_product():\n    product = {'id': 1, 'name': 'Laptop', 'price': 15000000}\n    return jsonify(product)\n```\n\n`jsonify()` does three things:\n1. Converts the Python dict/list to a JSON string\n2. Sets `Content-Type: application/json` in the response headers\n3. Returns a proper Flask `Response` object\n\n## Returning a List\n\n```python\n@app.route('/products')\ndef get_products():\n    products = [\n        {'id': 1, 'name': 'Laptop', 'price': 15000000},\n        {'id': 2, 'name': 'Mouse', 'price': 250000},\n    ]\n    return jsonify(products)\n```\n\n## Adding a Status Code\n\nReturn a tuple `(response, status_code)`:\n\n```python\n@app.route('/products/<int:id>')\ndef get_product(id):\n    product = find_product(id)\n    if product is None:\n        return jsonify({'error': 'Product not found'}), 404\n    return jsonify(product), 200\n```\n\n> **Rule of thumb for status codes:**\n> - 200 OK, successful GET\n> - 201 Created, successful POST that created something\n> - 400 Bad Request, client sent invalid data\n> - 404 Not Found, resource doesn't exist\n> - 500 Internal Server Error, something crashed on your side\n\n## Checking the Response in the Browser vs Postman\n\nBrowsers are not great at displaying raw JSON. Use **Postman** (or VS Code's Thunder Client extension) to test API endpoints, it shows formatted JSON, status codes, and headers clearly.",
+      "codeSnippets": [
+        {
+          "code": "from flask import Flask, jsonify\n\napp = Flask(__name__)\n\nproducts = [\n    {'id': 1, 'name': 'Laptop',   'price': 15_000_000},\n    {'id': 2, 'name': 'Mouse',    'price':    250_000},\n    {'id': 3, 'name': 'Keyboard', 'price':    500_000},\n]\n\n@app.route('/products')\ndef get_all_products():\n    return jsonify(products), 200\n\n@app.route('/products/<int:id>')\ndef get_product(id):\n    product = next((p for p in products if p['id'] == id), None)\n    if product is None:\n        return jsonify({'error': 'Product not found'}), 404\n    return jsonify(product), 200\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "jsonify with list and single item + 404 handling"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Building Multiple Routes & Dynamic Routes",
+    "order": 10,
+    "content": {
+      "instructions": "Building on the minimal Flask app from Step 5, you will now add multiple static routes and one dynamic route, without AI assistance. Code along on your own machine as each route is built live. The goal is muscle memory: writing routes, running the server, testing in the browser, and iterating.",
+      "guidanceSteps": [
+        "Step 1: Open the app.py from the previous hands-on. Make sure the venv is activated and the server is stopped. Add an /about route that returns a brief string about the app.",
+        "Step 2: Add a /products route that returns the string \"All products\" for now. Restart the server and test both /about and /products in the browser.",
+        "Step 3: Add a dynamic route /products/<int:id> that returns a formatted string: \"Product ID: {id}\". Test with /products/1, /products/99, and /products/abc. Observe what happens with the non-integer.",
+        "Step 4: Hardcode a list of 3 product dicts above the routes. Update the /products/<int:id> handler to search the list and return the matching product name, or \"Not found\" with a 404 status if no match.",
+        "Step 5: Import jsonify and update both /products and /products/<int:id> to return proper JSON responses using jsonify(). Open both endpoints and verify the response format changed."
+      ],
+      "starterCode": "# Continuing from Step 5 — extend this file\nfrom flask import Flask, jsonify\n\napp = Flask(__name__)\n\n# TODO 1: Add your hardcoded product list here\nproducts = []\n\n@app.route('/')\ndef home():\n    return 'Welcome to my Flask app!'\n\n# TODO 2: Add /about route\n\n# TODO 3: Add /products route — return jsonify(products)\n\n# TODO 4: Add /products/<int:id> route — find by id, return 404 if not found\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "To search a list of dicts: use a for loop or next((p for p in products if p[\"id\"] == id), None)",
+        "To return a 404: return jsonify({\"error\": \"Not found\"}), 404, the second element in the tuple is the status code",
+        "If you edit app.py while the server runs with debug=True, Flask auto-reloads, no need to restart manually",
+        "Test endpoints in order: / then /about then /products then /products/1 then /products/999"
+      ],
+      "expectedOutput": "GET /products → 200 OK\n[\n  {\"id\": 1, \"name\": \"Laptop\", \"price\": 15000000},\n  {\"id\": 2, \"name\": \"Mouse\", \"price\": 250000},\n  {\"id\": 3, \"name\": \"Keyboard\", \"price\": 500000}\n]\n\nGET /products/2 → 200 OK\n{\"id\": 2, \"name\": \"Mouse\", \"price\": 250000}\n\nGET /products/99 → 404 Not Found\n{\"error\": \"Not found\"}"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Routes & JSON Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Routes & JSON Mastery",
+      "description": "Tests understanding of Flask routing, dynamic URL parameters, jsonify, and correct HTTP status code usage.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this endpoint return when you visit /products/3?",
+          "codeSnippet": {
+            "code": "from flask import Flask, jsonify\n\napp = Flask(__name__)\n\nproducts = [\n    {'id': 1, 'name': 'Laptop'},\n    {'id': 2, 'name': 'Mouse'},\n    {'id': 3, 'name': 'Keyboard'},\n]\n\n@app.route('/products/<int:id>')\ndef get_product(id):\n    product = next((p for p in products if p['id'] == id), None)\n    if product is None:\n        return jsonify({'error': 'Not found'}), 404\n    return jsonify(product), 200",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "{\"error\": \"Not found\"} with status 404",
+            "{\"id\": 3, \"name\": \"Keyboard\"} with status 200",
+            "Keyboard with status 200",
+            "An unhandled Python exception"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The list contains a product with id=3. next() finds it and returns the dict. jsonify converts it to JSON and returns status 200.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This endpoint has a bug. What is wrong?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<id>')\ndef get_product(id):\n    product = next((p for p in products if p['id'] == id), None)\n    if product is None:\n        return jsonify({'error': 'Not found'}), 404\n    return jsonify(product), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "jsonify is not imported",
+            "The route should use <int:id>, without the converter, id is a string and will never match an integer id in the product list",
+            "The 404 status code should be 400",
+            "next() is not a valid Python function"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without <int:id>, Flask passes id as a string (e.g., \"3\"). Comparing \"3\" == 3 is False in Python, so the product is never found and the endpoint always returns 404.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A client sends GET /products/abc to this route. What does Flask return?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>')\ndef get_product(id):\n    product = next((p for p in products if p['id'] == id), None)\n    if product is None:\n        return jsonify({'error': 'Not found'}), 404\n    return jsonify(product), 200\n\n# Client sends: GET /products/abc",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "500 Internal Server Error. Python crashes trying to convert \"abc\" to int",
+            "404 Not Found, returned by the if product is None check",
+            "404 Not Found. Flask rejects the URL because \"abc\" does not match <int:id>",
+            "200 OK. Flask converts \"abc\" to 0"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The <int:> converter causes Flask to reject any URL segment that cannot be parsed as an integer before the function is even called. Flask returns 404 automatically, your function is never invoked.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly returns a list of products as a JSON response with HTTP 200?",
+          "codeSnippet": {
+            "code": "from flask import Flask, jsonify\napp = Flask(__name__)\n\nproducts = [{'id': 1, 'name': 'Laptop'}, {'id': 2, 'name': 'Mouse'}]\n\n@app.route('/products')\ndef get_all():\n    # Which of these is the correct return statement?\n    # A: return products, 200\n    # B: return jsonify(products), 200\n    # C: return json.dumps(products), 200\n    # D: return str(products), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Pick the correct return"
+          },
+          "options": [
+            "return products, 200",
+            "return jsonify(products), 200",
+            "return json.dumps(products), 200",
+            "return str(products), 200"
+          ],
+          "correctAnswer": 1,
+          "explanation": "jsonify(products) converts the list to a JSON string AND sets Content-Type: application/json. json.dumps() would produce a string but with the wrong Content-Type header. Returning a raw dict/list (option A) works in Flask 2.2+ but is less explicit.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What HTTP status code is returned when a client visits a URL that has no matching route?",
+          "codeSnippet": {
+            "code": "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef home():\n    return 'Home'\n\n@app.route('/about')\ndef about():\n    return 'About'\n\n# Client visits: GET /contact\n# There is no @app.route('/contact') defined\n# What status code does Flask return?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200 OK",
+            "400 Bad Request",
+            "404 Not Found",
+            "500 Internal Server Error"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Flask automatically returns 404 Not Found when no route matches the requested URL. You do not need to write this logic yourself.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "What is printed in the terminal when this code runs?",
+          "codeSnippet": {
+            "code": "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/greet/<string:name>')\ndef greet(name):\n    print(f'Greeting: {name}')\n    return f'Hello, {name}!'\n\n# Client sends: GET /greet/Maria",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Nothing, print() does not work in Flask",
+            "Greeting: Maria",
+            "Hello, Maria!",
+            "Greeting: /greet/Maria"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Flask runs view functions as normal Python. print() outputs to the terminal (server logs), not the response. The client receives \"Hello, Maria!\" while the server logs \"Greeting: Maria\".",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Product Catalog API",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are building the backend for a simple e-commerce product catalog. The frontend team needs two API endpoints, one to list all products and one to retrieve a single product by its ID. There is no database yet; use a hardcoded list of dictionaries as your data source.\n\nAll responses must be valid JSON using `jsonify()`. The frontend will break if you return plain strings.",
+      "requirements": [
+        "Define a hardcoded list of at least 4 products. Each product must be a dictionary with the keys: id (int), name (str), and price (int or float).",
+        "Create a GET /products route that returns the full product list as a JSON response with HTTP 200.",
+        "Create a GET /products/<int:id> route that returns the matching product as a JSON response with HTTP 200.",
+        "If no product with the given id exists, the /products/<int:id> route must return a JSON error body {\"error\": \"Product not found\"} with HTTP 404.",
+        "Use <int:id> (not <id>) so Flask rejects non-integer IDs automatically.",
+        "Import and use jsonify() for all responses, do not return raw strings or dicts.",
+        "The app must run without errors using python app.py and respond correctly to requests from a browser or Postman."
+      ],
+      "starterCode": "from flask import Flask, jsonify\n\napp = Flask(__name__)\n\n# TODO: Define your hardcoded product list here\n# Each product: {\"id\": ..., \"name\": \"...\", \"price\": ...}\nproducts = []\n\n# TODO: Route 1 — GET /products\n# Returns: jsonify of the full products list, status 200\n\n\n# TODO: Route 2 — GET /products/<int:id>\n# Returns: matching product as JSON (200) or error message (404)\n\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "To find a product by id in a list of dicts, use: next((p for p in products if p[\"id\"] == id), None)",
+        "If the result is None, the product does not exist, return jsonify({\"error\": \"Product not found\"}), 404",
+        "Test your endpoints: python app.py -> open http://localhost:5000/products then /products/1 then /products/999",
+        "Make sure your product ids in the list match the integers you use to test (id 1 must exist in the list to return 200)",
+        "If you get \"KeyError\" when accessing p[\"id\"], check that every dict in your list has an \"id\" key with a consistent spelling"
+      ],
+      "expectedOutput": "GET /products → 200 OK\n[\n  {\"id\": 1, \"name\": \"Laptop\", \"price\": 15000000},\n  {\"id\": 2, \"name\": \"Mouse\", \"price\": 250000},\n  {\"id\": 3, \"name\": \"Keyboard\", \"price\": 500000},\n  {\"id\": 4, \"name\": \"Monitor\", \"price\": 3500000}\n]\n\nGET /products/2 → 200 OK\n{\"id\": 2, \"name\": \"Mouse\", \"price\": 250000}\n\nGET /products/99 → 404 Not Found\n{\"error\": \"Product not found\"}"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You have just built the skeleton of a real REST API, a Flask app that receives HTTP requests, matches them to Python functions by URL and method, and returns structured JSON responses. Every production API at every tech company uses these exact same primitives: a running server, routes, view functions, and response formatting. Next lecture, we go deeper into how requests carry data (query strings, request bodies) and how Flask reads them.",
+      "reviewQuestions": [
+        "What is the difference between a static route (/products) and a dynamic route (/products/<int:id>)?",
+        "What does the @app.route() decorator actually do under the hood?",
+        "Why do we use <int:id> instead of just <id> when the ID is expected to be a number?",
+        "What does jsonify() do that simply returning a dict does not guarantee?",
+        "What HTTP status codes should you return for: successful GET, not found, and created?",
+        "Why should debug=True never be used in a production deployment?",
+        "What happens if you send a POST request to a route defined with methods=['GET'] only?",
+        "What is the purpose of a virtual environment? What problem does it solve?",
+        "How does Flask decide which view function to call for a given URL?",
+        "If you visit /products/abc and the route is /products/<int:id>, what does Flask return and why?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a /products/search route that accepts a query string ?name=laptop and returns all products whose name contains that string (case-insensitive). Return an empty list if no matches found.",
+        "**Exercise 2:** Add a /categories route that returns a hardcoded list of categories. Each category has an id and name. Add a /categories/<int:id>/products route that returns only products belonging to that category (add a category_id field to your product dicts).",
+        "**Exercise 3:** Extend /products/<int:id> to also return a computed field: \"price_formatted\" that shows the price in Indonesian Rupiah format (e.g., \"Rp 15.000.000\").",
+        "**Exercise 4:** Add a route /products/most-expensive that returns the single most expensive product from your list.",
+        "**Exercise 5:** Restructure your app so the product list lives in a separate products.py file and is imported into app.py. Verify the app still works."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Implement a simple in-memory \"cart\" using a Python list stored at module level. Add POST /cart/<int:product_id> to add a product and GET /cart to list all cart items. Note: this resets every time the server restarts, that's fine for now.",
+        "**Challenge 2:** Add input validation to your routes. If a product id is 0 or negative, return HTTP 400 Bad Request with a meaningful JSON error message, before even searching the list.",
+        "**Challenge 3:** Implement pagination on GET /products: accept ?page=1&per_page=2 query parameters and return only that slice of the product list, plus metadata: {\"data\": [...], \"page\": 1, \"per_page\": 2, \"total\": 4}."
+      ],
+      "explorationQuestions": [
+        "Flask is a \"micro\" framework, what features would a \"full\" framework like Django add on top of what we have?",
+        "We hardcoded product data in a list. What would need to change to load products from a PostgreSQL database instead?",
+        "How would you handle authentication, ensuring only logged-in users can access certain routes?",
+        "What would happen if two users sent requests to your Flask app at exactly the same time? Is the development server suitable for handling concurrent requests?"
+      ],
+      "keyPoints": [
+        "**Request-Response Cycle:** A client sends an HTTP request (method + path + headers + body); the server processes it and sends back an HTTP response (status + headers + body). Flask handles the parsing and building of these messages.",
+        "**Flask is a micro web framework:** It handles routing, request parsing, and response building, you handle the application logic. \"Micro\" means minimal by default, not limited.",
+        "**Virtual environments:** Always use one per project. Create: python -m venv venv. Activate: source venv/bin/activate. Install: pip install flask. Save: pip freeze > requirements.txt.",
+        "**@app.route() decorator:** Maps a URL path to a Python view function. Flask builds a routing table from all decorators and uses it to dispatch incoming requests.",
+        "**Static vs dynamic routes:** /products is static (matches exactly one URL). /products/<int:id> is dynamic (matches /products/1, /products/42, etc.).",
+        "**<int:id> converter:** Automatically converts the URL segment to an integer and rejects non-integer values with 404, before your function is even called.",
+        "**jsonify():** Converts Python dicts and lists to JSON strings and sets the correct Content-Type: application/json header. Always use it for API responses.",
+        "**Status codes in tuples:** return jsonify(data), 200, the second element is the HTTP status code. Omitting it defaults to 200, but be explicit especially for 404 and 201.",
+        "**404 for missing resources:** return jsonify({\"error\": \"Not found\"}), 404, return a structured error body, not a plain string.",
+        "**debug=True:** Enables auto-reload and detailed error pages. Invaluable in development. Never enable in production, it exposes your code and allows remote code execution.",
+        "**Endpoint names:** The view function name is Flask's internal identifier for the route. Keep them descriptive and unique (get_product, list_products, not just product).",
+        "**Flask project structure starts minimal:** app.py + venv/ + requirements.txt is all you need. Structure grows as the project grows. Flask imposes nothing."
+      ]
+    }
+  }
+]

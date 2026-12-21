@@ -1,0 +1,562 @@
+[
+  {
+    "id": "module-3-week-3-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Badge That Always Lies",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Conditional Rendering -> Hands-On (Conditions -> Classes -> Lists) -> Lists & Keys -> Exercise (RevoShop Catalog)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-----------------------------------------------|---------------------------------------|\n| 10 min | Warm-up: the badge that always says \"In Stock\"| Discussion + spot the problem |\n| 12 min | Part 1A: conditional rendering in JSX | Lecture |\n| 13 min | Part 1B: conditional classes & cn() | Lecture |\n| 15 min | Part 1C: Hands-On — conditional badge & button| Guided coding (live preview) |\n| 12 min | Part 1D: Hands-On — typed class functions | Guided coding (live preview) |\n| 10 min | Break + Mid Quiz | — |\n| 15 min | Part 2A: Hands-On — .map() + filter() search | Guided coding (live preview) |\n| 12 min | Part 2B: lists, keys & why keys matter | Lecture |\n| 11 min | Part 2C: filter() + map() + empty states | Lecture |\n| 18 min | Part 2D: Exercise — RevoShop catalog | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nLast lecture you wired up **state** and **events**, a counter, a live search box, a cart. Today the data starts to **drive what the UI looks like**. Here is a `ProductCard` that takes a real `product` from the Flask API and renders a badge:\n\n```tsx\nfunction ProductCard({ product }) {\n  return (\n    <div>\n      <h3>{product.name}</h3>\n      <p>Rp {product.price.toLocaleString(\"id-ID\")}</p>\n      <span className=\"badge-green\">In Stock</span>   {/* always rendered */}\n      <button>Add to Cart</button>\n    </div>\n  );\n}\n```\n\nThe API returns `{ name: \"Keyboard\", price: 450000, stock: 0 }`, the keyboard is **sold out**. But the card still shows a cheerful green **\"In Stock\"** badge and a fully clickable **Add to Cart** button. A customer adds a product that does not exist, and your support inbox fills up.\n\n**Discussion (5 min):** *What needs to change for this badge to reflect the real data?* The `stock` value is right there on `product`. How do we make the badge, its color, and the button all respond to whether `stock` is `0` or greater?\n\nThe answer is **conditional rendering**: choosing *what* to render and *which classes* to apply based on a value. By the end of today the badge will read the truth, the button will disable itself when stock hits zero, and the whole catalog will render from a single `.map()` over a typed array.\n\n**Recap questions to get warmed up:**\n- Last lecture, `filter()` narrowed the product list as the user typed. What did `filter()` return, a new array or the same one mutated?\n- In Week 2 you built strings with template literals like `\\`${base} ${variant}\\``. Could you build a *className* string the same way?\n- When you rendered a list with `.map()`, React warned about a missing `key`. What is a `key` for?",
+      "learningObjectives": [
+        "Apply conditional rendering in JSX with the ternary operator and && to drive UI from the product.stock field returned by the Flask API",
+        "Show an \"In Stock\" badge only when stock > 0, an \"Out of Stock\" badge when stock === 0, and disable the \"Add to Cart\" button when stock is zero",
+        "Build a typed getStockBadgeClasses(stock: number): string and getButtonClasses(inStock: boolean): string returning different Tailwind utility strings",
+        "Compose conditional class strings with a cn() helper that merges and filters falsy values",
+        "Replace hardcoded ProductCard instances with a single .map() over a typed Product[] array, using stable keys, and filter() the array by name for live search"
+      ],
+      "context": "Conditional rendering and lists are the two patterns behind almost every real screen you have ever used: a feed that shows \"No results\", a button that grays out when unavailable, a badge that turns red, a product grid that grows as inventory changes. Today you connect the typed Product data your Flask API returns to a UI that visually reflects it, the exact skill you will lean on in Weeks 4 and 5 when the data arrives over the network.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Conditional Rendering: Letting Data Decide the UI",
+    "order": 2,
+    "content": {
+      "text": "## JSX Is Just Expressions\n\nInside JSX, anything in `{ }` is a **JavaScript expression**, it must *evaluate to a value*. That rules out statements like `if` and `for` directly inside the markup, but it lets you use three expression-friendly tools constantly.\n\n### 1. The ternary operator `condition ? a : b`, choose between two things\n\nThis is the workhorse of conditional rendering. Use it when you have an **either/or**:\n\n```tsx\n{product.stock > 0\n  ? <span className=\"badge-green\">In Stock</span>\n  : <span className=\"badge-red\">Out of Stock</span>}\n```\n\nIf `stock` is `5`, the green badge renders. If it is `0`, the red one does. Exactly one branch ever appears.\n\n### 2. Logical AND `condition && element`: show something or nothing\n\nWhen there is no \"else\" (you either render the element or render nothing) use `&&`:\n\n```tsx\n{product.sale && <span className=\"badge-sale\">Sale</span>}\n```\n\nIf `product.sale` is `true`, the badge renders. If it is `false`, the whole expression evaluates to `false` and React renders nothing.\n\n> **The `0` trap.** `{product.stock && <Stepper />}` looks fine, until `stock` is `0`. `0 && ...` evaluates to `0`, and React **renders the number 0** on screen instead of nothing. Always test against a boolean: `{product.stock > 0 && <Stepper />}`.\n\n### 3. Returning `null`: render nothing on purpose\n\nA component (or branch) can `return null` to render absolutely nothing:\n\n```tsx\n{cart.length === 0 ? null : <CartSummary cart={cart} />}\n```\n\n## Which One Do I Reach For?\n\n| Situation | Use | Example |\n| --- | --- | --- |\n| Two visible outcomes (A *or* B) | ternary `? :` | In Stock badge **or** Out of Stock badge |\n| One outcome *or* nothing | `&&` | Show a \"Sale\" tag only when on sale |\n| Conditionally render nothing | `null` | Hide an empty cart summary |\n\n{{snippet:0}}\n\n**The golden rule:** the condition is *always* derived from data, `product.stock`, `cart.length`, `query.length`. You are never hardcoding which branch wins; the data decides every render.",
+      "codeSnippets": [
+        {
+          "code": "function ProductCard({ product }) {\n  const inStock = product.stock > 0;\n  return (\n    <div className=\"card\">\n      <h3>{product.name}</h3>\n      <p>Rp {product.price.toLocaleString(\"id-ID\")}</p>\n\n      {/* ternary: either/or badge */}\n      {inStock\n        ? <span className=\"text-green-700\">In Stock</span>\n        : <span className=\"text-red-700\">Out of Stock</span>}\n\n      {/* && : show ONLY when on sale */}\n      {product.sale && <span className=\"text-pink-600\">Sale</span>}\n\n      {/* button disabled is driven by the same data */}\n      <button disabled={!inStock}>\n        {inStock ? \"Add to Cart\" : \"Unavailable\"}\n      </button>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Three conditional patterns on one card"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Conditional Classes: Styling That Reacts to Data",
+    "order": 3,
+    "content": {
+      "text": "Conditional rendering chooses *what* to render. **Conditional classes** choose *how it looks*. The green/red badge and the enabled/disabled button need different **Tailwind utility strings** depending on `stock`.\n\n## A Typed Helper Function\n\nThe cleanest pattern is a small pure function that takes the data and returns a class string. Because we are in TypeScript, we type both the input and the output:\n\n```ts\nfunction getStockBadgeClasses(stock: number): string {\n  const base = \"text-xs px-2 py-1 rounded-full font-medium\";\n  if (stock > 0) {\n    return base + \" bg-green-100 text-green-700\";\n  }\n  return base + \" bg-red-100 text-red-700\";\n}\n```\n\nThe `: string` return annotation means the compiler guarantees this function always hands back a className string, no accidental `undefined`. Call it right in the JSX:\n\n{{snippet:0}}\n\n```tsx\n<span className={getStockBadgeClasses(product.stock)}>...</span>\n```\n\nThe same idea, typed against a boolean for the button:\n\n```ts\nfunction getButtonClasses(inStock: boolean): string {\n  const base = \"px-4 py-2 rounded font-medium\";\n  return inStock\n    ? base + \" bg-blue-600 text-white hover:bg-blue-700\"\n    : base + \" bg-gray-200 text-gray-400 cursor-not-allowed\";\n}\n```\n\n## The `cn()` Helper: Merging Classes Cleanly\n\nStringing classes with `+` and lots of spaces gets ugly fast, and you often want to include a class **only when a condition holds**. A tiny `cn()` (\"classNames\") helper fixes both: pass it any mix of strings and falsy values, and it keeps the truthy ones and joins them with a single space.\n\n```ts\nfunction cn(...classes: (string | false | null | undefined)[]): string {\n  return classes.filter(Boolean).join(\" \");\n}\n```\n\n`filter(Boolean)` drops every falsy entry (`false`, `null`, `undefined`, `\"\"`), so a conditional class simply becomes `condition && \"class\"`:\n\n```tsx\n<button\n  className={cn(\n    \"px-4 py-2 rounded font-medium\",      // always\n    inStock && \"bg-blue-600 text-white\",  // only when in stock\n    !inStock && \"bg-gray-200 text-gray-400 cursor-not-allowed\"\n  )}\n>\n```\n\n> This is exactly the idea behind the popular `clsx` / `classnames` libraries you will install in real projects. Building it yourself once makes those libraries obvious. Don't forget the `&&` guard returns `false` (not a string) when the condition is off, `cn`'s `filter(Boolean)` is what quietly removes it.",
+      "codeSnippets": [
+        {
+          "code": "// Pure, typed, reusable — test them in isolation\nfunction getStockBadgeClasses(stock: number): string {\n  const base = \"text-xs px-2 py-1 rounded-full font-medium\";\n  return stock > 0\n    ? base + \" bg-green-100 text-green-700\"\n    : base + \" bg-red-100 text-red-700\";\n}\n\nfunction getButtonClasses(inStock: boolean): string {\n  const base = \"px-4 py-2 rounded font-medium\";\n  return inStock\n    ? base + \" bg-blue-600 text-white hover:bg-blue-700\"\n    : base + \" bg-gray-200 text-gray-400 cursor-not-allowed\";\n}\n\nfunction cn(...classes: (string | false | null | undefined)[]): string {\n  return classes.filter(Boolean).join(\" \");\n}",
+          "language": "typescript",
+          "lineNumbers": true,
+          "label": "Three typed class helpers"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Make the Badge & Button Tell the Truth",
+    "order": 4,
+    "content": {
+      "instructions": "Together we will fix the lying badge from the warm-up. The `product` object carries a `stock` number straight from the Flask API. Drive **three** things from it: show an **In Stock** badge when `stock > 0` and an **Out of Stock** badge when `stock === 0` (ternary), show a **Sale** tag only when `product.sale` is true (`&&`), and render the button **disabled** with the label \"Unavailable\" when stock is zero. Run the code and compare the in-stock Laptop Stand with the out-of-stock Keyboard.\n\n> **About the live preview:** in your real Next.js project this is `ProductCard.tsx`, typed with `interface Product { id: number; name: string; price: number; stock: number; sale: boolean }`. Sandpack strips the types, so the runnable code omits annotations, but design against that `Product` shape.",
+      "guidanceSteps": [
+        "Step 1: derive a boolean at the top (const inStock = product.stock > 0) so every condition reads from one clear flag.",
+        "Step 2 (editor): replace the always-green badge with a ternary: inStock ? <In Stock> : <Out of Stock>.",
+        "Step 3 (editor): add the Sale tag with && so it only appears when product.sale is true.",
+        "Step 4 (editor): set the button to disabled={!inStock} and switch its label with a ternary (\"Add to Cart\" / \"Unavailable\").",
+        "Step 5: click Run Code, the Laptop Stand stays green & clickable; the Keyboard turns red with a disabled \"Unavailable\" button."
+      ],
+      "starterCode": "// Real .tsx: interface Product { id; name; price; stock; sale }\nconst products = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, sale: false },\n  { id: 2, name: \"Keyboard\", price: 450000, stock: 0, sale: false },\n];\n\nfunction ProductCard({ product }) {\n  // TODO 1: const inStock = product.stock > 0;\n\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      <div className=\"bg-gray-800 h-20 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">\n        {product.name}\n        {/* TODO 3: show \"Sale\" tag only when product.sale is true */}\n      </h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n\n      {/* TODO 2: ternary — green \"In Stock\" vs red \"Out of Stock\" */}\n      <span className=\"text-xs px-2 py-1 rounded-full bg-green-100 text-green-700\">In Stock</span>\n\n      <div className=\"mt-3\">\n        {/* TODO 4: disabled when !inStock; label \"Add to Cart\" / \"Unavailable\" */}\n        <button className=\"px-4 py-2 rounded bg-blue-600 text-white\">Add to Cart</button>\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"p-4 flex gap-4 flex-wrap\">\n      {products.map((p) => (\n        <ProductCard key={p.id} product={p} />\n      ))}\n    </main>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "inStock is your friend: const inStock = product.stock > 0; then reuse it everywhere.",
+        "A ternary inside JSX must sit in braces: {inStock ? (...) : (...)}.",
+        "Use {product.sale && <span ...>Sale</span>}, never {product.stock && ...} (the 0 trap renders a literal 0).",
+        "A button is disabled with the boolean prop: <button disabled={!inStock}>. Combine with a ternary for the label."
+      ],
+      "expectedOutput": "Two cards side by side. The Laptop Stand (stock 8) and the Keyboard (stock 0):\n\n┌────────────────────┐  ┌────────────────────┐\n│        img         │  │        img         │\n│ Laptop Stand       │  │ Keyboard           │\n│ Rp 250.000         │  │ Rp 450.000         │\n│ In Stock  (green)  │  │ Out of Stock (red) │  < ternary on product.stock\n│ [ Add to Cart   ]  │  │ [ Unavailable   ]  │  < disabled when stock === 0\n└────────────────────┘  └────────────────────┘\n\nChecklist:\n- stock > 0 -> green \"In Stock\"; stock === 0 -> red \"Out of Stock\"\n- \"Sale\" tag appears ONLY when product.sale is true (none here)\n- Keyboard's button is greyed/disabled with label \"Unavailable\"\n- Laptop Stand's button stays \"Add to Cart\" and clickable"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Typed Class Functions & cn()",
+    "order": 5,
+    "content": {
+      "instructions": "The card now renders the right elements, next we make their **styles** react to data through reusable functions. Build `getStockBadgeClasses(stock)` returning green vs red utility strings, `getButtonClasses(inStock)` returning the blue/enabled vs grey/disabled strings, and a `cn()` helper that merges conditional classes. Then apply all three so the badge and button *look* like their state.\n\n> In your real `.tsx` these are typed `getStockBadgeClasses(stock: number): string`, `getButtonClasses(inStock: boolean): string`, and `cn(...classes): string`. The live preview runs the JS equivalent.",
+      "guidanceSteps": [
+        "Step 1 (editor): finish getStockBadgeClasses(stock), return the green string when stock > 0, the red string otherwise (both share a base).",
+        "Step 2 (editor): finish getButtonClasses(inStock), blue + hover when true, grey + cursor-not-allowed when false.",
+        "Step 3 (editor): finish cn(...classes) with classes.filter(Boolean).join(\" \").",
+        "Step 4 (editor): apply className={getStockBadgeClasses(product.stock)} and className={getButtonClasses(inStock)}.",
+        "Step 5: use cn() on the card wrapper to add a subtle ring only when inStock, then click Run Code."
+      ],
+      "starterCode": "const products = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, sale: false },\n  { id: 2, name: \"Keyboard\", price: 450000, stock: 0, sale: false },\n];\n\n// TODO 1: green when stock > 0, red when stock === 0\nfunction getStockBadgeClasses(stock) {\n  const base = \"text-xs px-2 py-1 rounded-full font-medium\";\n  // return base + \" bg-green-100 text-green-700\"  (in stock)\n  // return base + \" bg-red-100 text-red-700\"      (out of stock)\n  return base;\n}\n\n// TODO 2: blue/enabled vs grey/disabled\nfunction getButtonClasses(inStock) {\n  const base = \"px-4 py-2 rounded font-medium w-full mt-3\";\n  return base;\n}\n\n// TODO 3: keep only truthy classes, join with a space\nfunction cn(...classes) {\n  return \"\"; // classes.filter(Boolean).join(\" \")\n}\n\nfunction ProductCard({ product }) {\n  const inStock = product.stock > 0;\n  return (\n    <div className={cn(\n      \"border rounded-lg p-4 w-56\",\n      inStock ? \"border-gray-700\" : \"border-gray-800 opacity-80\"\n    )}>\n      <div className=\"bg-gray-800 h-20 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n\n      <span className={getStockBadgeClasses(product.stock)}>\n        {inStock ? \"In Stock\" : \"Out of Stock\"}\n      </span>\n\n      <button className={getButtonClasses(inStock)} disabled={!inStock}>\n        {inStock ? \"Add to Cart\" : \"Unavailable\"}\n      </button>\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <main className=\"p-4 flex gap-4 flex-wrap\">\n      {products.map((p) => (\n        <ProductCard key={p.id} product={p} />\n      ))}\n    </main>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Both branches of getStockBadgeClasses should reuse the same base; only the color classes differ.",
+        "getButtonClasses(false) should include cursor-not-allowed and a muted bg-gray-200 text-gray-400.",
+        "cn keeps truthy values: return classes.filter(Boolean).join(\" \"). A false from \"cond && class\" is dropped automatically.",
+        "These are pure functions, you could console.log(getStockBadgeClasses(0)) to verify the string before rendering."
+      ],
+      "expectedOutput": "The same two cards, now visually distinct by state:\n\n┌────────────────────┐  ┌────────────────────┐\n│        img         │  │        img         │\n│ Laptop Stand       │  │ Keyboard           │\n│ Rp 250.000         │  │ Rp 450.000         │\n│ (green pill badge) │  │ (red pill badge)   │  < getStockBadgeClasses(stock)\n│ [ Add to Cart   ]  │  │ [ Unavailable   ]  │  < getButtonClasses(inStock)\n│  blue, clickable   │  │  grey, not-allowed │\n└────────────────────┘  └────────────────────┘\n\nChecklist:\n- getStockBadgeClasses(stock): green pill for >0, red pill for 0\n- getButtonClasses(inStock): blue+hover for true, grey+cursor-not-allowed for false\n- cn() merges the wrapper classes (only one border variant applied)\n- The disabled button cannot be clicked and looks muted"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: One .map() Replaces Every Hardcoded Card",
+    "order": 6,
+    "content": {
+      "instructions": "Right now imagine three `<ProductCard />` were written out by hand. That does not scale, the Flask API might return 5 products or 500. Replace all hardcoded cards with a **single `.map()`** over a typed `Product[]` array, giving each card a stable `key={p.id}`. Then wire the search box from last lecture: `filter()` the array by name (case-insensitive) **before** mapping, so the live search works entirely from typed state. The conditional badge/button from the previous hands-on come along for free.\n\n> In your real `.tsx`: `const PRODUCTS: Product[] = [...]`, `useState<string>(\"\")`, and the filtered list is derived each render, never stored in its own state.",
+      "guidanceSteps": [
+        "Step 1 (editor): confirm PRODUCTS is a single array of typed objects (note Keyboard has stock 0, Mouse has sale: true).",
+        "Step 2 (editor): in App, add const [query, setQuery] = useState(\"\") and a controlled search <input>.",
+        "Step 3 (editor): derive const filtered = PRODUCTS.filter(p => p.name.toLowerCase().includes(query.toLowerCase())).",
+        "Step 4 (editor): render {filtered.map((p) => <ProductCard key={p.id} product={p} />)}, one map, no hardcoding.",
+        "Step 5: click Run Code, type \"mouse\", only the Mouse card (with its Sale tag) remains."
+      ],
+      "starterCode": "import { useState } from \"react\";\n\n// Single typed source of truth — Product[]\nconst PRODUCTS = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, sale: false },\n  { id: 2, name: \"Keyboard\", price: 450000, stock: 0, sale: false },\n  { id: 3, name: \"Mouse\", price: 150000, stock: 12, sale: true },\n];\n\nfunction getStockBadgeClasses(stock) {\n  const base = \"text-xs px-2 py-1 rounded-full font-medium\";\n  return stock > 0\n    ? base + \" bg-green-100 text-green-700\"\n    : base + \" bg-red-100 text-red-700\";\n}\n\nfunction ProductCard({ product }) {\n  const inStock = product.stock > 0;\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      <div className=\"bg-gray-800 h-20 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">\n        {product.name}\n        {product.sale && <span className=\"ml-2 text-xs text-pink-500\">Sale</span>}\n      </h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n      <span className={getStockBadgeClasses(product.stock)}>\n        {inStock ? \"In Stock\" : \"Out of Stock\"}\n      </span>\n    </div>\n  );\n}\n\nexport default function App() {\n  // TODO 1: const [query, setQuery] = useState(\"\")\n\n  // TODO 2: const filtered = PRODUCTS.filter(name includes query, case-insensitive)\n  const filtered = PRODUCTS; // replace\n\n  return (\n    <main className=\"p-4\">\n      {/* TODO 3: controlled <input> bound to query / setQuery */}\n      <div className=\"flex gap-4 flex-wrap\">\n        {/* TODO 4: replace hardcoded cards with filtered.map((p) => <ProductCard key=... />) */}\n      </div>\n    </main>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "The search input is controlled: value={query} onChange={(e) => setQuery(e.target.value)}.",
+        "filter() returns a NEW array; map() turns each item into a <ProductCard />. Chain them: PRODUCTS.filter(...).map(...).",
+        "key must be stable and unique per item, key={p.id}, never key={index} for a list that can reorder/filter.",
+        "Do not store filtered in useState, derive it every render from query + PRODUCTS."
+      ],
+      "expectedOutput": "A search box above a grid of cards rendered from ONE .map(). Typing filters live:\n\n┌──────────────────────────────────────────────┐\n│ Search products...                           │  < controlled input\n├──────────────────────────────────────────────┤\n│ ┌──────────┐ ┌──────────┐ ┌──────────┐       │\n│ │ Laptop   │ │ Keyboard │ │ Mouse    │       │  < filtered.map(key={p.id})  Mouse: Sale\n│ │ In Stock │ │ Out stock│ │ In Stock │       │  < badge from getStockBadgeClasses\n│ └──────────┘ └──────────┘ └──────────┘       │\n└──────────────────────────────────────────────┘\n\nChecklist:\n- ZERO hardcoded <ProductCard /> — all come from filtered.map()\n- Each card has key={p.id}\n- Typing \"mouse\" leaves only the Mouse card (with its Sale tag)\n- Keyboard still shows the red \"Out of Stock\" badge (stock 0)"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Conditions & Conditional Classes",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Conditions & Conditional Classes",
+      "description": "Check your understanding of the ternary, &&, the 0 trap, disabled buttons, and typed class helpers.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "product.stock is 0. What does this render on screen?",
+          "codeSnippet": {
+            "code": "function Card({ product }) {\n  return <div>{product.stock && <span>In Stock</span>}</div>;\n}\n// product = { stock: 0 }",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Nothing (empty div)",
+            "The literal number 0",
+            "The text \"In Stock\"",
+            "It throws an error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The 0 trap: 0 && ... evaluates to 0, and React renders the number 0. Guard with a boolean: product.stock > 0 && <span>...</span>.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "You need an either/or: a green badge when in stock, a red badge when not. Which expression is correct?",
+          "codeSnippet": {
+            "code": "const inStock = product.stock > 0;\n// fill the JSX:\n{ /* ??? */ }",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "inStock ? <Green /> : <Red />",
+            "inStock && <Green /> : <Red />",
+            "if (inStock) <Green /> else <Red />",
+            "inStock ? <Green />"
+          ],
+          "correctAnswer": 0,
+          "explanation": "A ternary (cond ? a : b) is the right tool for two visible outcomes. if/else statements cannot live directly inside JSX braces.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so the button is disabled exactly when the product is out of stock.",
+          "codeSnippet": {
+            "code": "const inStock = product.stock > 0;\n<button disabled={______}>Add to Cart</button>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "!inStock",
+            "inStock",
+            "product.stock",
+            "disabled"
+          ],
+          "correctAnswer": 0,
+          "explanation": "disabled should be true when NOT in stock, so disabled={!inStock}. Passing inStock would disable it while in stock, backwards.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "What string does this return when called with stock = 0?",
+          "codeSnippet": {
+            "code": "function getStockBadgeClasses(stock) {\n  const base = \"rounded-full\";\n  return stock > 0\n    ? base + \" bg-green-100\"\n    : base + \" bg-red-100\";\n}\ngetStockBadgeClasses(0);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "\"rounded-full bg-red-100\"",
+            "\"rounded-full bg-green-100\"",
+            "\"rounded-full\"",
+            "undefined"
+          ],
+          "correctAnswer": 0,
+          "explanation": "stock (0) is not > 0, so the false branch runs: base + \" bg-red-100\" = \"rounded-full bg-red-100\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What does this cn() helper return?",
+          "codeSnippet": {
+            "code": "function cn(...classes) {\n  return classes.filter(Boolean).join(\" \");\n}\ncn(\"px-4\", false, \"rounded\", null, \"bg-blue-600\");",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "\"px-4 rounded bg-blue-600\"",
+            "\"px-4 false rounded null bg-blue-600\"",
+            "\"px-4 rounded bg-blue-600\"",
+            "\"px-4,rounded,bg-blue-600\""
+          ],
+          "correctAnswer": 0,
+          "explanation": "filter(Boolean) drops false and null; join(\" \") combines the rest with single spaces: \"px-4 rounded bg-blue-600\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "A designer wants the \"Sale\" tag to appear only when product.sale is true. What is wrong here?",
+          "codeSnippet": {
+            "code": "<h3>{product.name}\n  {product.sale ? <span>Sale</span>}\n</h3>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Nothing is wrong",
+            "A ternary needs both branches; for show-or-nothing use && : {product.sale && <span>Sale</span>}",
+            "product.sale must be a string",
+            "You cannot put a span inside an h3"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A ternary requires a colon and a second branch. For \"render or nothing\" use the && pattern instead.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Lists & Keys: Rendering Arrays the React Way",
+    "order": 8,
+    "content": {
+      "text": "## From Hardcoded to Data-Driven\n\nWriting `<ProductCard />` three times is fine for three products. But data is dynamic, the Flask API decides how many products exist. The React pattern is to keep the data in an array and **transform it into elements with `.map()`**:\n\n```tsx\n{products.map((product) => (\n  <ProductCard key={product.id} product={product} />\n))}\n```\n\n`.map()` returns a **new array of JSX elements**, one per data item, and React renders the whole array. Add a product to the array -> a card appears. Remove one -> its card vanishes. You never touch the markup again.\n\n{{snippet:0}}\n\n## Why `key` Matters\n\nEvery element in a mapped list needs a unique **`key`** prop. React uses keys to match elements between renders, to know which card stayed, which was added, and which was removed. Without stable keys React may **reuse the wrong DOM node**, carrying over the wrong state (a half-typed input, a wrong quantity) to the wrong row.\n\n| Key choice | Verdict |\n| --- | --- |\n| `key={product.id}` | yes stable, unique, tied to the data |\n| `key={index}` | breaks when the list is filtered, sorted, or items are inserted/removed |\n| no key | no React warning; unpredictable re-use |\n\n> **The `index` trap.** `key={i}` looks harmless until you `filter()` or reorder. After filtering, position `0` now points at a *different* product, so React thinks the item \"changed\" rather than \"was removed\", state attaches to the wrong card. Use the database `id` the Flask API already gives you.\n\n## The key must be on the outermost mapped element\n\n```tsx\n{products.map((p) => (\n  <ProductCard key={p.id} product={p} />   // ✅ key on the element map() returns\n))}\n```\n\nPutting the key on a `<div>` *inside* `ProductCard` does nothing. React needs it on the element the `.map()` callback returns.",
+      "codeSnippets": [
+        {
+          "code": "const PRODUCTS = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, sale: false },\n  { id: 2, name: \"Keyboard\", price: 450000, stock: 0, sale: false },\n  { id: 3, name: \"Mouse\", price: 150000, stock: 12, sale: true },\n];\n\nexport default function Catalog() {\n  return (\n    <div className=\"grid grid-cols-3 gap-4\">\n      {PRODUCTS.map((product) => (\n        <ProductCard key={product.id} product={product} />\n      ))}\n    </div>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "One map() renders the whole catalog"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "filter() + map(): Live Search From Typed State",
+    "order": 9,
+    "content": {
+      "text": "## Chaining filter() Before map()\n\nLive search is just two array methods in a row. `filter()` narrows the array to the matching items; `map()` turns those into cards. The search text lives in **state**, so every keystroke re-runs the chain and re-renders:\n\n```tsx\nconst [query, setQuery] = useState(\"\");\n\nconst visible = PRODUCTS\n  .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))\n  .map((p) => <ProductCard key={p.id} product={p} />);\n```\n\nBoth methods return **new arrays**, `PRODUCTS` is never mutated. The filtered list is **derived state**: computed from `query` + `PRODUCTS` on every render, never stored in its own `useState`. Storing it separately is the classic bug, the copy goes stale the moment `query` changes.\n\n{{snippet:0}}\n\n## Case-Insensitive Matching\n\n`\"Keyboard\".includes(\"key\")` is `false` (capital K). Lowercase both sides so \"key\", \"KEY\", and \"Key\" all match:\n\n```tsx\np.name.toLowerCase().includes(query.toLowerCase())\n```\n\n## Always Handle the Empty Result\n\nWhen the filter matches nothing, `map()` produces an empty array and the screen goes blank, confusing. Show an explicit empty state with a conditional:\n\n```tsx\n{visible.length === 0\n  ? <p className=\"text-gray-400\">No products match \"{query}\".</p>\n  : <div className=\"grid grid-cols-3 gap-4\">{visible}</div>}\n```\n\n> This ties the whole lecture together: `filter()` + `map()` build the list, the `length === 0` **ternary** is conditional rendering, and each card uses conditional **classes** for its badge and button. Lists and conditions are not separate topics, real screens use them in the same breath.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\nexport default function Catalog({ products }) {\n  const [query, setQuery] = useState(\"\");\n\n  const visible = products.filter((p) =>\n    p.name.toLowerCase().includes(query.toLowerCase())\n  );\n\n  return (\n    <div>\n      <input\n        value={query}\n        onChange={(e) => setQuery(e.target.value)}\n        placeholder=\"Search products...\"\n      />\n      {visible.length === 0 ? (\n        <p className=\"text-gray-400\">No products match.</p>\n      ) : (\n        <div className=\"grid grid-cols-3 gap-4\">\n          {visible.map((p) => (\n            <ProductCard key={p.id} product={p} />\n          ))}\n        </div>\n      )}\n    </div>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "Search = filter() + map() + empty-state ternary"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The RevoShop Catalog",
+    "order": 10,
+    "content": {
+      "text": "Here is the full picture every concept from today builds toward: a **RevoShop catalog** whose products come from a typed `Product[]` (the shape your Flask API returns), rendered by one `.map()`, searchable live, with each card's badge and button driven by `stock` through the typed class helpers.\n\n```text\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ Search products...                                       │  < SearchBar (controlled)\n├──────────────────────────────────────────────────────────┤\n│ .map() renders list - conditions drive badge & button    │\n│ ┌────────────┐  ┌────────────┐  ┌────────────┐           │\n│ │    img     │  │    img     │  │    img     │           │\n│ │ Laptop     │  │ Keyboard   │  │ Mouse Sale │           │  < ProductCard x3\n│ │ Stand      │  │            │  │            │           │\n│ │ Rp 250.000 │  │ Rp 450.000 │  │ Rp 150.000 │           │\n│ │ [In stock] │  │[Out stock] │  │ [In stock] │           │  < getStockBadgeClasses(stock)\n│ │ - 0 +  Add │  │ Unavailable│  │ - 0 +  Add │           │  < getButtonClasses(inStock)\n│ └────────────┘  └────────────┘  └────────────┘           │\n└──────────────────────────────────────────────────────────┘\n```\n\nNotice how **three topics collaborate** on a single screen:\n\n- **Lists & keys**: the three cards are not hardcoded; they are `PRODUCTS.filter(...).map((p) => <ProductCard key={p.id} ... />)`.\n- **Conditional rendering**: the Keyboard (`stock: 0`) swaps its badge to red \"Out of Stock\" and its stepper+Add for a single disabled \"Unavailable\" button via ternaries; the Mouse shows a \"Sale\" tag via `&&`.\n- **Conditional classes**: `getStockBadgeClasses(stock)` and `getButtonClasses(inStock)` return the green/red and blue/grey Tailwind strings, merged with `cn()`.\n\nThis is production-shaped code: data in, typed helpers decide appearance, one map renders the grid, and search is a derived filter.",
+      "codeSnippets": [
+        {
+          "code": "import { useState } from \"react\";\n\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  stock: number;\n  sale: boolean;\n}\n\nconst PRODUCTS: Product[] = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, sale: false },\n  { id: 2, name: \"Keyboard\", price: 450000, stock: 0, sale: false },\n  { id: 3, name: \"Mouse\", price: 150000, stock: 12, sale: true },\n];\n\nfunction cn(...classes: (string | false | null | undefined)[]): string {\n  return classes.filter(Boolean).join(\" \");\n}\n\nfunction getStockBadgeClasses(stock: number): string {\n  const base = \"text-xs px-2 py-1 rounded-full font-medium\";\n  return stock > 0\n    ? base + \" bg-green-100 text-green-700\"\n    : base + \" bg-red-100 text-red-700\";\n}\n\nfunction getButtonClasses(inStock: boolean): string {\n  const base = \"px-4 py-2 rounded font-medium\";\n  return inStock\n    ? base + \" bg-blue-600 text-white hover:bg-blue-700\"\n    : base + \" bg-gray-200 text-gray-400 cursor-not-allowed\";\n}\n\nfunction ProductCard({ product }: { product: Product }) {\n  const inStock = product.stock > 0;\n  const [qty, setQty] = useState(0);\n\n  return (\n    <div className={cn(\"border rounded-lg p-4 w-56\", inStock ? \"border-gray-700\" : \"border-gray-800 opacity-80\")}>\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">\n        {product.name}\n        {product.sale && <span className=\"ml-2 text-xs text-pink-500\">Sale</span>}\n      </h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n\n      <span className={getStockBadgeClasses(product.stock)}>\n        {inStock ? \"In Stock\" : \"Out of Stock\"}\n      </span>\n\n      <div className=\"flex items-center gap-3 mt-3\">\n        {inStock ? (\n          <>\n            <button onClick={() => setQty(Math.max(0, qty - 1))}>-</button>\n            <span>{qty}</span>\n            <button onClick={() => setQty(Math.min(product.stock, qty + 1))}>+</button>\n            <button className={getButtonClasses(true)}>Add</button>\n          </>\n        ) : (\n          <button className={getButtonClasses(false)} disabled>Unavailable</button>\n        )}\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  const [query, setQuery] = useState(\"\");\n\n  const visible = PRODUCTS.filter((p) =>\n    p.name.toLowerCase().includes(query.toLowerCase())\n  );\n\n  return (\n    <main className=\"p-4\">\n      <input\n        value={query}\n        onChange={(e) => setQuery(e.target.value)}\n        placeholder=\"Search products...\"\n        className=\"w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 mb-4\"\n      />\n      {visible.length === 0 ? (\n        <p className=\"text-gray-400\">No products match \"{query}\".</p>\n      ) : (\n        <div className=\"flex gap-4 flex-wrap\">\n          {visible.map((p) => (\n            <ProductCard key={p.id} product={p} />\n          ))}\n        </div>\n      )}\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Complete RevoShop catalog (lists + conditions + classes)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Conditionals & Lists Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Conditionals & Lists Mastery",
+      "description": "Test your mastery of conditional rendering, conditional classes, keys, and filter()+map() search.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "This list renders but React logs a warning and state attaches to the wrong card after filtering. Why?",
+          "codeSnippet": {
+            "code": "{products.map((p, i) => (\n  <ProductCard key={i} product={p} />\n))}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "map() cannot take two arguments",
+            "key={i} (the index) is unstable when the list is filtered or reordered, use key={p.id}",
+            "ProductCard needs a key inside its own div",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Index keys break when the list changes, after filtering, index 0 points at a different product. Use the stable, unique p.id.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "query is \"key\". What does visible contain after this runs?",
+          "codeSnippet": {
+            "code": "const PRODUCTS = [\n  { id: 1, name: \"Laptop Stand\" },\n  { id: 2, name: \"Keyboard\" },\n  { id: 3, name: \"Mouse\" },\n];\nconst query = \"key\";\nconst visible = PRODUCTS.filter((p) =>\n  p.name.toLowerCase().includes(query.toLowerCase())\n);\nconsole.log(visible.map((p) => p.name));",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "[\"Keyboard\"]",
+            "[\"Laptop Stand\", \"Keyboard\", \"Mouse\"]",
+            "[]",
+            "[\"Keyboard\", \"Mouse\"]"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Only \"Keyboard\".toLowerCase() contains \"key\". toLowerCase() on both sides makes the match case-insensitive.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which expression correctly shows an empty-state message only when no products match?",
+          "codeSnippet": {
+            "code": "const visible = products.filter(...);\n// choose the JSX:",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "{visible.length === 0 && <p>No results</p>}",
+            "{visible.length && <p>No results</p>}",
+            "{visible === 0 ? <p>No results</p> : null}",
+            "{!visible && <p>No results</p>}"
+          ],
+          "correctAnswer": 0,
+          "explanation": "visible.length === 0 is a boolean, so && renders the message only when the array is empty. Bare visible.length would hit the 0 trap.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so the button shows the right label for both states.",
+          "codeSnippet": {
+            "code": "const inStock = product.stock > 0;\n<button disabled={!inStock}>\n  {______}\n</button>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "inStock ? \"Add to Cart\" : \"Unavailable\"",
+            "inStock && \"Add to Cart\"",
+            "\"Add to Cart\"",
+            "inStock : \"Add to Cart\" ? \"Unavailable\""
+          ],
+          "correctAnswer": 0,
+          "explanation": "A ternary picks between two labels. && alone would render false (nothing) when out of stock, leaving the button blank.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What className string does the badge get when product.stock is 12?",
+          "codeSnippet": {
+            "code": "function getStockBadgeClasses(stock) {\n  const base = \"rounded-full\";\n  return stock > 0\n    ? base + \" bg-green-100 text-green-700\"\n    : base + \" bg-red-100 text-red-700\";\n}\ngetStockBadgeClasses(12);",
+            "language": "javascript",
+            "lineNumbers": true
+          },
+          "options": [
+            "\"rounded-full bg-green-100 text-green-700\"",
+            "\"rounded-full bg-red-100 text-red-700\"",
+            "\"rounded-full\"",
+            "\"bg-green-100 text-green-700\""
+          ],
+          "correctAnswer": 0,
+          "explanation": "12 > 0 is true, so the green branch runs and concatenates onto the shared base.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "The catalog should re-filter as the user types, but it always shows the original list. What is the bug?",
+          "codeSnippet": {
+            "code": "const [query, setQuery] = useState(\"\");\nconst [visible, setVisible] = useState(PRODUCTS);\n// input updates query via setQuery, but visible never changes\nreturn visible.map((p) => <ProductCard key={p.id} product={p} />);",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "visible should be derived, not stored: const visible = PRODUCTS.filter(... query ...) each render",
+            "PRODUCTS must be inside useState",
+            "You need a key on the map",
+            "setQuery should be setVisible"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The filtered list is derived state, compute it from query + PRODUCTS every render. Storing it in its own useState makes it go stale.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build the RevoShop Catalog",
+    "order": 12,
+    "content": {
+      "instructions": "Build the complete **RevoShop catalog** shown below. Start from a single typed `Product[]`, render every card from one `.map()`, wire a live search with `filter()`, and drive each card's badge and button entirely from its `stock` value using your typed class helpers. This is the screen all three of today's hands-on builds lead to.\n\nWhen you click **Run Code**, you should see three cards in a row. The **Keyboard** (stock 0) shows a red \"Out of stock\" badge and a disabled \"Unavailable\" button, no stepper. The **Laptop Stand** and **Mouse** (in stock) each show a green \"In stock\" badge, a `- 0 +` quantity stepper, and a working \"Add\" button; the **Mouse** also carries a pink \"Sale\" tag. Typing in the search box filters the cards live.\n\n> In your real Next.js project this is `page.tsx` with `interface Product { id; name; price; stock; sale }`, `useState<string>(\"\")`, and `getButtonClasses(inStock: boolean): string`. The live preview runs the JS equivalent, design against those types.",
+      "guidanceSteps": [
+        "A single typed Product[] (PRODUCTS) is the only source. NO hardcoded <ProductCard /> instances",
+        "Render the grid with ONE .map() over the filtered array, each card keyed with key={p.id}",
+        "A controlled search <input> (value + onChange) filters PRODUCTS by name, case-insensitive, before mapping",
+        "Conditional badge: green \"In stock\" when product.stock > 0, red \"Out of stock\" when stock === 0 (ternary)",
+        "Implement getButtonClasses(inStock: boolean): string returning different Tailwind strings for available vs unavailable",
+        "When stock > 0 render a \"- {qty} +\" stepper plus an \"Add\" button; when stock === 0 render a single disabled \"Unavailable\" button",
+        "Show a \"Sale\" tag with && only when product.sale is true",
+        "Prices formatted with toLocaleString(\"id-ID\") as \"Rp <price>\"; show an empty-state message when the filter matches nothing"
+      ],
+      "starterCode": "import { useState } from \"react\";\n\n// Real .tsx: interface Product { id; name; price; stock; sale }\nconst PRODUCTS = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, stock: 8, sale: false },\n  { id: 2, name: \"Keyboard\", price: 450000, stock: 0, sale: false },\n  { id: 3, name: \"Mouse\", price: 150000, stock: 12, sale: true },\n];\n\n// 1) Typed in your .tsx as getStockBadgeClasses(stock: number): string\nfunction getStockBadgeClasses(stock) {\n  const base = \"text-xs px-2 py-1 rounded-full font-medium\";\n  // TODO: green when stock > 0, red when stock === 0\n  return base;\n}\n\n// 2) Typed in your .tsx as getButtonClasses(inStock: boolean): string\nfunction getButtonClasses(inStock) {\n  const base = \"px-4 py-2 rounded font-medium\";\n  // TODO: blue+hover when true, grey + cursor-not-allowed when false\n  return base;\n}\n\nfunction ProductCard({ product }) {\n  const inStock = product.stock > 0;\n  const [qty, setQty] = useState(0);\n\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">\n        {product.name}\n        {/* TODO: \"Sale\" tag with && when product.sale */}\n      </h3>\n      <p className=\"mb-2\">Rp {product.price.toLocaleString(\"id-ID\")}</p>\n\n      {/* TODO: badge — ternary on inStock + getStockBadgeClasses(product.stock) */}\n\n      <div className=\"flex items-center gap-3 mt-3\">\n        {/* TODO: inStock ? (stepper - {qty} + and Add button) : (disabled \"Unavailable\" button) */}\n      </div>\n    </div>\n  );\n}\n\nexport default function App() {\n  const [query, setQuery] = useState(\"\");\n\n  // TODO: const visible = PRODUCTS.filter(name includes query, case-insensitive)\n  const visible = PRODUCTS; // replace\n\n  return (\n    <main className=\"p-4\">\n      {/* TODO: controlled search input bound to query / setQuery */}\n      <div className=\"flex gap-4 flex-wrap\">\n        {/* TODO: visible.map((p) => <ProductCard key={p.id} product={p} />) */}\n        {/* TODO: if visible.length === 0, show an empty-state message instead */}\n      </div>\n    </main>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Derive inStock once per card: const inStock = product.stock > 0; reuse it for the badge, the button block, and getButtonClasses(inStock).",
+        "getButtonClasses(false) should add cursor-not-allowed and muted colors; getButtonClasses(true) the blue clickable look.",
+        "The stepper: + uses setQty(Math.min(product.stock, qty + 1)); - uses setQty(Math.max(0, qty - 1)) so it stays within bounds.",
+        "Search: value={query} onChange={(e) => setQuery(e.target.value)}; visible = PRODUCTS.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())).",
+        "Empty state: {visible.length === 0 ? <p>No products match.</p> : visible.map(...)}, never store visible in its own useState."
+      ],
+      "expectedOutput": "┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ Search products...                                       │  < SearchBar (controlled)\n├──────────────────────────────────────────────────────────┤\n│ .map() renders list - conditions drive badge & button    │\n│ ┌────────────┐  ┌────────────┐  ┌────────────┐           │\n│ │    img     │  │    img     │  │    img     │           │\n│ │ Laptop     │  │ Keyboard   │  │ Mouse Sale │           │  < ProductCard x3\n│ │ Stand      │  │            │  │            │           │\n│ │ Rp 250.000 │  │ Rp 450.000 │  │ Rp 150.000 │           │\n│ │ [In stock] │  │[Out stock] │  │ [In stock] │           │  < ternary on product.stock\n│ │ - 0 +  Add │  │ Unavailable│  │ - 0 +  Add │           │  < getButtonClasses(inStock)\n│ └────────────┘  └────────────┘  └────────────┘           │\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- All cards come from ONE visible.map() with key={p.id} — no hardcoded cards\n- Search input filters by name (case-insensitive) before mapping\n- stock > 0 -> green \"In stock\" + stepper + Add; stock === 0 -> red \"Out of stock\" + disabled \"Unavailable\"\n- getButtonClasses(inStock) returns different Tailwind strings per state\n- Mouse shows a pink \"Sale\" tag (product.sale === true)\n- Prices show as \"Rp 250.000\" (toLocaleString); empty filter shows a message"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today the data started driving the pixels: a single typed Product[] flows through filter() and map() into a grid, and each card's badge and button reflect the real stock value through conditional rendering and typed class helpers. This is exactly how every catalog, feed, and dashboard you will build in Weeks 4 and 5 works, the only thing that changes there is where the array comes from: the network instead of a constant.",
+      "reviewQuestions": [
+        "When do you reach for a ternary (? :) versus the && pattern in JSX?",
+        "What is the \"0 trap\" with &&, and how do you avoid it?",
+        "Why must a list rendered with .map() give each element a key, and why is key={index} risky?",
+        "What does getStockBadgeClasses(stock: number): string return for stock = 0 versus stock = 5?",
+        "How does the cn() helper drop a class when its condition is false?",
+        "Why should the filtered/search list be derived each render instead of stored in its own useState?",
+        "How do you disable a button and change its label based on product.stock?",
+        "Why lowercase both sides when filtering by name?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a \"Low stock\" amber badge when stock is between 1 and 3, keeping green for higher and red for 0.",
+        "**Exercise 2:** Add a category field to Product and a second filter so search matches name OR category.",
+        "**Exercise 3:** Show a per-card \"Only {stock} left!\" line with && when stock is below 5.",
+        "**Exercise 4:** Add a \"Sort by price\" toggle that sorts the array before mapping (remember: sort a copy).",
+        "**Exercise 5:** Replace the hand-written cn() with the clsx npm package and confirm the UI is unchanged."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add a \"Hide out-of-stock\" checkbox whose state filters out stock === 0 products, composed with the text search.",
+        "**Challenge 2:** Extract a reusable <Badge variant=\"success\" | \"danger\" | \"warning\"> component whose classes come from a typed lookup, and use it for the stock badge.",
+        "**Challenge 3:** Add pagination, show 6 cards at a time with Prev/Next buttons that slice the filtered array, keeping keys stable."
+      ],
+      "explorationQuestions": [
+        "Libraries like clsx and tailwind-merge exist, what problem does tailwind-merge solve that a plain cn() does not?",
+        "When data comes from a Flask API over the network, where do loading and error states fit alongside the empty-results state?",
+        "How would you keep the search responsive if PRODUCTS had 10,000 items (debouncing, virtualization)?"
+      ],
+      "keyPoints": [
+        "**Conditional rendering** chooses *what* to render, driven entirely by data, never hardcoded.",
+        "**Ternary (? :)** is for either/or outcomes; **&&** is for show-or-nothing; **null** renders nothing on purpose.",
+        "**The 0 trap:** {count && ...} renders a literal 0, always guard with a boolean like count > 0.",
+        "**disabled={!inStock}** plus a label ternary makes a button reflect availability.",
+        "**Conditional classes** choose *how* it looks, extract them into typed pure functions.",
+        "**getStockBadgeClasses(stock: number): string** and **getButtonClasses(inStock: boolean): string** return different Tailwind strings per state.",
+        "**cn(...classes)** = classes.filter(Boolean).join(\" \"), merges classes and drops falsy conditional entries.",
+        "**.map()** turns a data array into an array of elements, add data, get a card; remove it, the card goes.",
+        "**Keys** must be stable and unique (key={p.id}); index keys break under filtering/reordering.",
+        "**filter() before map()** powers live search; both return new arrays and never mutate the source.",
+        "**Derived state:** compute the filtered list each render from query + the array, do not store it in its own useState.",
+        "**Lists + conditions + classes** collaborate on one screen, they are the backbone of every real UI."
+      ]
+    }
+  }
+]

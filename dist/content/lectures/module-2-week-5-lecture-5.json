@@ -1,0 +1,528 @@
+[
+  {
+    "id": "module-2-week-5-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Happens When the Database Goes Wrong?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Error Handling Theory] -> [Part 1B: Hands-on. Refactor POST/PUT] -> [Part 2A: DELETE Theory] -> [Part 2B: Hands-on. DELETE /orders] -> [Part 2C: Exercises]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------------------|---------------------------------|\n| 20 min | Part 1A: try/except in Flask + SQLAlchemy errors | Theory + live demo |\n| 25 min | Part 1B: Hands-on 1 — refactor POST & PUT endpoints | Guided coding |\n| 10 min | Break | — |\n| 15 min | Part 2A: DELETE design + IntegrityError | Theory |\n| 20 min | Part 2B: Hands-on 2 — DELETE /orders/<id> | Guided coding |\n| 30 min | Part 2C: Exercises (1 no-ai, 1 with-ai) | Independent + AI-assisted |\n| 0 min | Wrap-up embedded in exercise steps | — |\n\n---\n\n## Opening Demo: Watch a Route Crash\n\nStart the Flask app from Lecture 3. Then in a second terminal, kill PostgreSQL:\n\n```bash\n# macOS / Linux — stop PostgreSQL temporarily\nsudo service postgresql stop   # Linux\nbrew services stop postgresql  # macOS\n```\n\nNow send this request from Postman:\n\n```\nPOST http://localhost:5000/products\nContent-Type: application/json\n\n{\"name\": \"Keyboard\", \"price\": 350000, \"stock\": 10}\n```\n\n**What the client sees:**\n\n```\n500 INTERNAL SERVER ERROR\nContent-Type: text/html\n\n<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\">\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error ... OperationalError: (psycopg2.OperationalError)\ncould not connect to server: Connection refused ...\n```\n\n**Three problems with this:**\n1. The response is **HTML**, not JSON, the client can't parse it\n2. The error message **leaks internal details** (database type, connection string, stack trace)\n3. The status code 500 arrives with **zero explanation** of what happened or whether to retry\n\n**Discussion (5 min):** *\"If you were the mobile app receiving this, what would you do? How do you display that HTML stack trace to the user?\"*\n\n> Here is what happens: the mobile app receives an HTML blob it cannot parse as JSON, crashes, and shows the user a blank screen or an \"Unknown error\" toast. This is a UX failure caused by a missing safety net.\n\n---\n\n## Recap from Lecture 3\n\nBy the end of Lecture 3, the API has:\n- `GET /products` and `GET /products/<id>`, with JSON 404\n- `POST /products`, with presence, type, and range validation -> 400/422\n- `PUT /products/<id>`, partial update with 404 guard\n- `POST /auth/login`, credential check with 401\n\nThe API validates the **client's input** (bad data -> 400/422). But it does NOT handle **server-side failures**, a database crash, a constraint violation, or any unexpected exception still reaches the client as a raw 500 HTML page.\n\n**Today's goal:** Add a safety net at the database layer so that ALL routes return clean JSON responses even when the server fails.",
+      "learningObjectives": [
+        "Explain why unhandled exceptions in Flask routes expose raw server errors to clients",
+        "Wrap SQLAlchemy operations in try/except to catch SQLAlchemyError and return clean 500 responses",
+        "Distinguish between SQLAlchemyError, IntegrityError, and generic Exception for targeted catching",
+        "Build a DELETE endpoint that detects foreign key constraint violations and returns a 409 response",
+        "Implement a business-logic pre-deletion check and return a 400 with a meaningful error message",
+        "Build all five CRUD endpoints for a new resource independently, applying validation and error handling"
+      ],
+      "context": "Production APIs are always exposed to database failures, network blips, constraint violations, deadlocks. An API that leaks raw stack traces to clients is a security risk and a UX failure. The try/except pattern you learn today is the industry-standard way to keep server errors internal while sending clients a clean, actionable response.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "try/except in Flask Routes",
+    "order": 2,
+    "content": {
+      "text": "## Why Routes Need a Safety Net\n\nEvery Flask route that touches the database can raise an exception. Without a try/except block, that exception propagates up through Flask and becomes a 500 HTML response. With one, you intercept the exception, clean up the database session, and return a structured JSON response.\n\n## The Basic Pattern\n\n```python\n@app.route('/products', methods=['POST'])\ndef create_product():\n    # 1. Validation happens BEFORE the try block\n    data = request.get_json()\n    if not data or not data.get('name'):\n        return jsonify({'error': 'name is required'}), 400\n\n    # 2. Database operations go INSIDE the try block\n    try:\n        product = Product(name=data['name'], price=data['price'], stock=data.get('stock', 0))\n        db.session.add(product)\n        db.session.commit()\n        return jsonify(product.to_dict()), 201\n\n    # 3. Catch database errors specifically\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'A database error occurred. Please try again.'}), 500\n\n    # 4. Catch anything unexpected as a final safety net\n    except Exception:\n        db.session.rollback()\n        return jsonify({'error': 'An unexpected error occurred.'}), 500\n```\n\n## Why db.session.rollback() Is Mandatory\n\nWhen an exception is raised mid-transaction, the database session is left in a \"dirty\" state, it has uncommitted changes that are now invalid. If you don't call `db.session.rollback()`, the next database operation in the same request context will fail with a `PendingRollbackError`.\n\n```python\n# Without rollback — the next query ALSO fails\ntry:\n    db.session.add(product)\n    db.session.commit()     # ← exception raised here\nexcept SQLAlchemyError:\n    # session is now in error state\n    pass                    # NO rollback\n# Any subsequent db.session calls will raise PendingRollbackError\n```\n\n## Validation vs Exception Handling: Two Different Jobs\n\n| Layer | Handles | When |\n|-------|---------|------|\n| Validation (before try) | Bad client input — missing fields, wrong types, negative values | Always — before any DB work |\n| try/except (around DB ops) | Server failures — DB unavailable, constraint violation, network error | Wraps the commit/add/delete block |\n\n**Do NOT put validation inside try/except.** Validation errors should return 4xx (client's fault). try/except is for 5xx (server's fault). Mixing them blurs who caused the error.\n\n## What NOT to Catch\n\nNever catch `Exception` as your only handler without a more specific handler first. Catching `Exception` alone will also swallow Python logic bugs (like `AttributeError`, `KeyError`) that you should see during development.\n\n```python\n# ❌ Wrong — hides bugs during development\ntry:\n    product.nme = data['name']   # typo: 'nme' instead of 'name'\n    db.session.commit()\nexcept Exception:                # swallows the AttributeError silently!\n    return jsonify({'error': '...'}), 500\n\n# ✅ Correct — SQLAlchemy errors caught first, everything else second\ntry:\n    product.name = data['name']\n    db.session.commit()\nexcept SQLAlchemyError:\n    db.session.rollback()\n    return jsonify({'error': 'Database error'}), 500\nexcept Exception:\n    db.session.rollback()\n    return jsonify({'error': 'Unexpected error'}), 500\n```"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "SQLAlchemy Error Hierarchy",
+    "order": 3,
+    "content": {
+      "text": "## SQLAlchemy Has Specific Errors for Specific Problems\n\nNot all database errors are the same. SQLAlchemy maps database exceptions into a hierarchy so Python code can catch specific problems and react differently.\n\n## The Errors You Will Use Most\n\n| Exception | When It Happens | What to Return |\n|-----------|----------------|----------------|\n| `SQLAlchemyError` | Base class — any DB error | 500 with generic message |\n| `IntegrityError` | Constraint violated: FK, unique, NOT NULL | 409 or 400 depending on context |\n| `OperationalError` | DB server unreachable, connection refused | 503 or 500 |\n| `DataError` | Value too large for column, wrong type | 400 or 422 |\n\n## Import From the Right Place\n\n```python\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError, OperationalError\n```\n\n## IntegrityError: The Most Important One\n\n`IntegrityError` is raised when the database rejects an operation due to a constraint violation. The most common causes:\n\n### 1. Foreign Key Violation\nTrying to delete a parent row that has child rows referencing it.\n\n```python\n# If orders.product_id references products.id:\n# Deleting a product that has orders → IntegrityError\ndb.session.delete(product)\ndb.session.commit()\n# ↑ raises IntegrityError: FOREIGN KEY constraint failed\n```\n\n### 2. Unique Constraint Violation\nTrying to insert a row with a value that already exists in a UNIQUE column.\n\n```python\n# categories.name is UNIQUE\ncategory = Category(name=\"Electronics\")   # already exists\ndb.session.add(category)\ndb.session.commit()\n# ↑ raises IntegrityError: UNIQUE constraint failed: categories.name\n```\n\n### 3. NOT NULL Violation\nBypassing Python validation and sending a NULL to a NOT NULL column.\n\n## Catching IntegrityError Separately\n\n```python\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\ntry:\n    db.session.delete(product)\n    db.session.commit()\n    return jsonify({'message': 'Product deleted'}), 200\n\nexcept IntegrityError:\n    db.session.rollback()\n    return jsonify({\n        'error': 'Cannot delete this product — it is still referenced by existing orders.'\n    }), 409   # 409 Conflict — the resource state conflicts with the request\n\nexcept SQLAlchemyError:\n    db.session.rollback()\n    return jsonify({'error': 'A database error occurred.'}), 500\n```\n\n> **Order matters.** Always put `IntegrityError` before `SQLAlchemyError`, `IntegrityError` is a subclass of `SQLAlchemyError`, so the more specific handler must come first. Python checks except clauses from top to bottom.\n\n## HTTP 409 Conflict: When to Use It\n\n`409 Conflict` means the request is valid but cannot be completed because of the **current state of the resource**. It is correct for:\n- Trying to delete a parent row that has children (FK constraint)\n- Trying to create a record that conflicts with a UNIQUE constraint\n\nIt is different from `400 Bad Request` (the request structure is wrong) and `422 Unprocessable Entity` (the data fails business rules).",
+      "codeSnippets": [
+        {
+          "code": "from sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\n# Exception hierarchy — catch specific before general\ntry:\n    db.session.delete(some_record)\n    db.session.commit()\n\nexcept IntegrityError as e:\n    # Subclass of SQLAlchemyError — must come FIRST\n    db.session.rollback()\n    return jsonify({'error': 'Cannot delete: referenced by another record'}), 409\n\nexcept SQLAlchemyError as e:\n    # Catches any other SQLAlchemy error (OperationalError, DataError, etc.)\n    db.session.rollback()\n    return jsonify({'error': 'A database error occurred.'}), 500\n\nexcept Exception:\n    # Final safety net for any non-SQLAlchemy exception\n    db.session.rollback()\n    return jsonify({'error': 'An unexpected error occurred.'}), 500",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Catch order, most specific to least specific"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Error Response Design",
+    "order": 4,
+    "content": {
+      "text": "## What Makes a Good Error Response for Server Errors?\n\nClient errors (4xx) should be specific, tell the client exactly what to fix. Server errors (5xx) should be generic, never reveal internal state to the outside world.\n\n## The Security Rule: Hide Server Details\n\n```python\n# ❌ Wrong — leaks internal details\nexcept SQLAlchemyError as e:\n    return jsonify({'error': str(e)}), 500\n    # → sends: \"FATAL: password authentication failed for user 'postgres'\"\n    # → sends: \"OperationalError: (psycopg2.OperationalError) could not connect...\"\n\n# ✅ Correct — generic message only\nexcept SQLAlchemyError:\n    db.session.rollback()\n    return jsonify({'error': 'A database error occurred. Please try again.'}), 500\n```\n\nThe `str(e)` approach exposes:\n- Database type and version\n- Table and column names\n- Connection string fragments\n- Internal error codes\n\nNone of these should reach the client. They are useful for debugging, **log them internally**, never send them to the response body.\n\n## Consistent Error Response Shape\n\nAcross all error responses, use the same JSON shape:\n\n```json\n{\"error\": \"A human-readable message explaining what went wrong.\"}\n```\n\nSome teams use a more detailed shape:\n\n```json\n{\n  \"error\": \"validation_failed\",\n  \"message\": \"price must be a positive number\",\n  \"field\": \"price\"\n}\n```\n\nPick one shape and use it consistently across all endpoints. Clients should be able to parse any error response the same way.\n\n## Summary: Error Response Cheat Sheet\n\n| What went wrong | Status | message |\n|----------------|--------|---------|\n| Missing required field | 400 | \"name is required\" |\n| Invalid value type or range | 422 | \"price must be a positive number\" |\n| Resource not found | 404 | \"Product not found\" |\n| Wrong credentials | 401 | \"Invalid email or password\" |\n| Delete conflicts with FK | 409 | \"Cannot delete — referenced by existing orders\" |\n| Business rule violation | 400 | \"Cannot delete — 3 orders are still linked to this product\" |\n| SQLAlchemy error | 500 | \"A database error occurred. Please try again.\" |\n| Unknown exception | 500 | \"An unexpected error occurred.\" |\n\n> **Never return a 500 without a `db.session.rollback()`.** Leaving the session in a dirty state will cause the next database operation in the same process to fail with `PendingRollbackError`.",
+      "codeSnippets": [
+        {
+          "code": "# Complete error handling layer — apply this pattern to every write route\n\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    # 1. Resource lookup (404 guard — no DB transaction yet)\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Product not found'}), 404\n\n    # 2. Input validation (400/422 — client's fault)\n    data = request.get_json()\n    if not data:\n        return jsonify({'error': 'Request body is required'}), 400\n\n    if 'name' in data and not data['name'].strip():\n        return jsonify({'error': 'name cannot be empty'}), 422\n\n    if 'price' in data and (not isinstance(data['price'], (int, float)) or data['price'] <= 0):\n        return jsonify({'error': 'price must be a positive number'}), 422\n\n    # 3. Database write (wrapped in try/except — server's responsibility)\n    try:\n        if 'name' in data:\n            product.name = data['name'].strip()\n        if 'price' in data:\n            product.price = int(data['price'])\n        if 'stock' in data:\n            product.stock = int(data['stock'])\n\n        db.session.commit()\n        return jsonify(product.to_dict()), 200\n\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'A database error occurred. Please try again.'}), 500\n\n    except Exception:\n        db.session.rollback()\n        return jsonify({'error': 'An unexpected error occurred.'}), 500",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "PUT /products/<id>, full three-layer error handling"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Add try/except to POST & PUT Endpoints",
+    "order": 5,
+    "content": {
+      "instructions": "Refactor the existing `POST /products` and `PUT /products/<id>` endpoints from Lecture 3 to wrap all database operations in try/except blocks. You will:\n\n1. Import `SQLAlchemyError` and `IntegrityError` from `sqlalchemy.exc`\n2. Move `db.session.add()` and `db.session.commit()` into a try block\n3. Catch `SQLAlchemyError` -> rollback -> return 500 with a generic message\n4. Catch `Exception` as a final safety net -> rollback -> return 500\n\nThe validation layer (before the try block) stays unchanged. Only the database write operations move inside try/except.",
+      "guidanceSteps": [
+        "Add the import at the top: `from sqlalchemy.exc import SQLAlchemyError, IntegrityError`",
+        "In `create_product()`: identify the lines that touch `db.session`, these move inside try",
+        "Wrap `db.session.add(product)` and `db.session.commit()` (and the return statement) in a try block",
+        "Add `except SQLAlchemyError:`, call `db.session.rollback()` and return 500 JSON",
+        "Add `except Exception:` below it, same rollback + return 500 JSON",
+        "Repeat the same pattern for `update_product()`, wrap the `db.session.commit()` call and return inside try",
+        "Test in Postman: confirm valid requests still return 201/200; then temporarily introduce a bad DB state and confirm 500 JSON (not HTML) is returned"
+      ],
+      "starterCode": "from flask import Flask, jsonify, request\nfrom flask_sqlalchemy import SQLAlchemy\n# TODO: Import SQLAlchemyError and IntegrityError from sqlalchemy.exc\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost:5432/week5_db'\ndb = SQLAlchemy(app)\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(200), nullable=False)\n    price = db.Column(db.Integer, nullable=False)\n    stock = db.Column(db.Integer, nullable=False, default=0)\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'name': self.name,\n            'price': self.price,\n            'stock': self.stock,\n        }\n\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n\n    if not data:\n        return jsonify({'error': 'Request body is required'}), 400\n\n    name = data.get('name', '').strip()\n    price = data.get('price')\n    stock = data.get('stock', 0)\n\n    if not name:\n        return jsonify({'error': 'name is required and cannot be empty'}), 400\n    if price is None:\n        return jsonify({'error': 'price is required'}), 400\n    if not isinstance(price, (int, float)) or price <= 0:\n        return jsonify({'error': 'price must be a positive number'}), 422\n\n    # TODO: Wrap the lines below in a try/except block\n    product = Product(name=name, price=int(price), stock=int(stock))\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\n\n\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Product not found'}), 404\n\n    data = request.get_json()\n    if not data:\n        return jsonify({'error': 'Request body is required'}), 400\n\n    if 'name' in data:\n        name = data['name'].strip()\n        if not name:\n            return jsonify({'error': 'name cannot be empty'}), 422\n        product.name = name\n\n    if 'price' in data:\n        price = data['price']\n        if not isinstance(price, (int, float)) or price <= 0:\n            return jsonify({'error': 'price must be a positive number'}), 422\n        product.price = int(price)\n\n    if 'stock' in data:\n        product.stock = int(data['stock'])\n\n    # TODO: Wrap the line below in a try/except block\n    db.session.commit()\n    return jsonify(product.to_dict()), 200\n\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "The import line goes at the top of the file: `from sqlalchemy.exc import SQLAlchemyError, IntegrityError`",
+        "For POST: the try block should include `db.session.add(product)`, `db.session.commit()`, and `return jsonify(product.to_dict()), 201`, all three lines together",
+        "For PUT: only `db.session.commit()` and the return statement go inside the try block, the field updates above it are pure Python and don't need to be inside try",
+        "The except clause must call `db.session.rollback()` before returning, skipping it leaves the session dirty",
+        "Put `except SQLAlchemyError` before `except Exception`, more specific exceptions must be caught first"
+      ],
+      "expectedOutput": "POST /products with valid data → 201 JSON response (unchanged)\nPOST /products with missing name → 400 JSON (unchanged — validation runs before try block)\nPUT /products/1 with valid data → 200 JSON response (unchanged)\nPUT /products/99 → 404 JSON (unchanged — 404 guard runs before try block)\nWhen DB is unavailable → 500 {\"error\": \"A database error occurred. Please try again.\"} (JSON, not HTML)"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Error Handling",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Error Handling",
+      "description": "Test your understanding of try/except patterns and SQLAlchemy error handling in Flask.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What HTTP status code does this endpoint return when the database raises an SQLAlchemyError?",
+          "codeSnippet": {
+            "code": "from sqlalchemy.exc import SQLAlchemyError\n\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data.get('name'):\n        return jsonify({'error': 'name required'}), 400\n    try:\n        product = Product(name=data['name'], price=data['price'])\n        db.session.add(product)\n        db.session.commit()\n        return jsonify(product.to_dict()), 201\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'Database error'}), 500",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200",
+            "400",
+            "201",
+            "500"
+          ],
+          "correctAnswer": 3,
+          "explanation": "The except SQLAlchemyError block is triggered when a database error occurs, and it returns 500. The 400 only applies when the name field is missing.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this error handling code?",
+          "codeSnippet": {
+            "code": "try:\n    db.session.add(product)\n    db.session.commit()\n    return jsonify(product.to_dict()), 201\nexcept Exception:\n    return jsonify({'error': 'Error occurred'}), 500\nexcept SQLAlchemyError:\n    db.session.rollback()\n    return jsonify({'error': 'Database error'}), 500",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The status codes are wrong",
+            "except Exception is placed before except SQLAlchemyError, the specific handler will never be reached",
+            "db.session.rollback() should be called in both except blocks",
+            "The try block is missing the import statement"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python checks except clauses from top to bottom. Since SQLAlchemyError is a subclass of Exception, the generic except Exception catches it first, the except SQLAlchemyError block is unreachable dead code. Always put more specific exceptions before more general ones.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which import line correctly brings in both SQLAlchemyError and IntegrityError?",
+          "codeSnippet": {
+            "code": "# Choose the correct import statement\n\n# Option A\nfrom sqlalchemy import SQLAlchemyError, IntegrityError\n\n# Option B\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\n# Option C\nimport sqlalchemy.exc.SQLAlchemyError, sqlalchemy.exc.IntegrityError\n\n# Option D\nfrom flask_sqlalchemy import SQLAlchemyError, IntegrityError",
+            "language": "python",
+            "lineNumbers": false,
+            "label": "Correct import"
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "SQLAlchemy exceptions are in the sqlalchemy.exc module, `from sqlalchemy.exc import SQLAlchemyError, IntegrityError`. The `sqlalchemy` package itself does not export these exceptions at the top level.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Why is db.session.rollback() required inside an except block after a database error?",
+          "codeSnippet": {
+            "code": "try:\n    product = Product(name=\"Keyboard\", price=350000)\n    db.session.add(product)\n    db.session.commit()   # raises SQLAlchemyError\n    return jsonify(product.to_dict()), 201\nexcept SQLAlchemyError:\n    # Why is this line necessary?\n    db.session.rollback()\n    return jsonify({'error': 'Database error'}), 500",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "It commits the transaction on the next request",
+            "It clears the session so the next database operation does not fail with PendingRollbackError",
+            "It re-runs the failed commit automatically",
+            "It closes the database connection permanently"
+          ],
+          "correctAnswer": 1,
+          "explanation": "After a failed commit, the SQLAlchemy session is in an error state. Without rollback(), any subsequent database operation in the same request will raise PendingRollbackError. rollback() clears the failed transaction and returns the session to a clean state.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What status code should be returned when trying to delete a parent row that is referenced by a foreign key?",
+          "codeSnippet": {
+            "code": "# orders.product_id FK products.id\n# A product with id=1 has 3 orders referencing it\n\n@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Not found'}), 404\n    try:\n        db.session.delete(product)\n        db.session.commit()      # IntegrityError raised here\n        return jsonify({'message': 'Deleted'}), 200\n    except IntegrityError:\n        db.session.rollback()\n        return jsonify({'error': 'Cannot delete: still referenced'}), ???",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "400",
+            "404",
+            "409",
+            "422"
+          ],
+          "correctAnswer": 2,
+          "explanation": "409 Conflict is the correct status code when the server understands the request but cannot complete it because of a conflict with the current resource state, in this case, the FK constraint prevents deletion.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Which part of this endpoint should NOT be inside the try block?",
+          "codeSnippet": {
+            "code": "@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n\n    # Part A: Input validation\n    if not data or not data.get('name'):\n        return jsonify({'error': 'name is required'}), 400\n\n    try:\n        # Part B: Object creation\n        product = Product(name=data['name'], price=data['price'])\n        # Part C: Session add\n        db.session.add(product)\n        # Part D: Commit\n        db.session.commit()\n        return jsonify(product.to_dict()), 201\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'Database error'}), 500",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Part A, input validation",
+            "Part B, object creation",
+            "Part C, session add",
+            "Part D, commit"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Input validation belongs outside the try block. Validation errors are client errors (4xx), the try/except is for server-side database failures (5xx). Mixing them means a missing name field would incorrectly return a 500 instead of a 400.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "DELETE Endpoint Design",
+    "order": 7,
+    "content": {
+      "text": "## REST DELETE Convention\n\nA DELETE endpoint removes a single resource identified by its ID. The URL pattern is identical to GET by ID, only the HTTP method differs.\n\n| Method | URL | Action |\n|--------|-----|--------|\n| GET | /orders/<id> | Read one order |\n| PUT | /orders/<id> | Update one order |\n| DELETE | /orders/<id> | Delete one order |\n\n## What to Return After a Successful DELETE\n\nTwo conventions exist, both acceptable:\n\n| Option | Status | Body | When to use |\n|--------|--------|------|-------------|\n| Return nothing | **204 No Content** | Empty | When the resource is truly gone and there's nothing to return |\n| Return a message | **200 OK** | `{\"message\": \"Order deleted\"}` | When the client needs confirmation or the resource still exists in another form |\n\n```python\n# Option 1: 204 No Content (purist REST)\nreturn '', 204\n\n# Option 2: 200 with confirmation message (more client-friendly)\nreturn jsonify({'message': 'Order deleted successfully'}), 200\n```\n\n> For this course, use **200 with a message**. It's easier to test in Postman and more informative for the client.\n\n## The DELETE Route Pattern\n\n```python\n@app.route('/orders/<int:id>', methods=['DELETE'])\ndef delete_order(id):\n    # 1. Check if the resource exists\n    order = Order.query.get(id)\n    if not order:\n        return jsonify({'error': 'Order not found'}), 404\n\n    # 2. Attempt deletion (wrapped in try/except)\n    try:\n        db.session.delete(order)\n        db.session.commit()\n        return jsonify({'message': f'Order {id} deleted successfully'}), 200\n\n    except IntegrityError:\n        db.session.rollback()\n        return jsonify({'error': 'Cannot delete: this order is still referenced by another record'}), 409\n\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'A database error occurred.'}), 500\n\n    except Exception:\n        db.session.rollback()\n        return jsonify({'error': 'An unexpected error occurred.'}), 500\n```\n\n## Common DELETE Mistakes\n\n| Mistake | Problem |\n|---------|---------|\n| Not checking if the resource exists first | DB returns no error, but the response is misleading |\n| Not calling rollback() on IntegrityError | Next DB operation raises PendingRollbackError |\n| Returning 200 with no message body | Postman shows an empty response — confusing to debug |\n| Catching only `Exception` and not `IntegrityError` separately | FK violations get the same 500 as DB connectivity failures — wrong status code |"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Foreign Key Constraints & Business Logic Deletion Rules",
+    "order": 8,
+    "content": {
+      "text": "## What Is a Foreign Key Constraint?\n\nA foreign key (FK) constraint is a database rule that says: *\"column B in table Y must reference a valid row in table X.\"*\n\n```sql\n-- orders.product_id must reference an existing row in products\nCREATE TABLE orders (\n    id SERIAL PRIMARY KEY,\n    product_id INTEGER NOT NULL REFERENCES products(id),\n    quantity INTEGER NOT NULL\n);\n```\n\nWhen you try to delete a `products` row that has `orders` rows pointing to it, PostgreSQL refuses:\n\n```\nERROR: update or delete on table \"products\" violates foreign key constraint\n\"orders_product_id_fkey\" on table \"orders\"\nDETAIL: Key (id)=(1) is still referenced from table \"orders\".\n```\n\nSQLAlchemy catches this and raises `IntegrityError`.\n\n## Two Approaches to Deletion with FK Constraints\n\n### Approach 1: Let the DB catch it (IntegrityError)\n\nLet the DELETE attempt happen and catch the FK violation in Python.\n\n```python\ntry:\n    db.session.delete(product)\n    db.session.commit()\nexcept IntegrityError:\n    db.session.rollback()\n    return jsonify({'error': 'Cannot delete — referenced by existing orders'}), 409\n```\n\n**When to use:** Simple cases where you just need to block the deletion.\n\n### Approach 2: Pre-check with business logic (manual count)\n\nBefore attempting the DELETE, count the linked records. If any exist, return a 400 with a message that tells the client *how many* records are blocking the deletion.\n\n```python\n@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Product not found'}), 404\n\n    # Business logic check: count linked orders\n    linked_orders = Order.query.filter_by(product_id=id).count()\n    if linked_orders > 0:\n        return jsonify({\n            'error': f'Cannot delete — {linked_orders} order(s) are still linked to this product.'\n        }), 400\n\n    # Safe to delete\n    try:\n        db.session.delete(product)\n        db.session.commit()\n        return jsonify({'message': f'Product {id} deleted successfully'}), 200\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'A database error occurred.'}), 500\n```\n\n**When to use:** When you need to provide actionable feedback (count, list of IDs) so the client knows what to resolve first.\n\n## 400 vs 409: Which One?\n\n| Approach | Status | Reason |\n|----------|--------|--------|\n| DB catches it (IntegrityError) | **409 Conflict** | The server rejected the request due to resource state |\n| Business logic pre-check | **400 Bad Request** | The application rejected the request due to a rule |\n\nBoth are valid. The key is consistency: pick one pattern and apply it across all DELETE endpoints in your API."
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Complete CRUD Pattern: The Full Picture",
+    "order": 9,
+    "content": {
+      "text": "## All Five Endpoints Together\n\nBy the end of Week 5, the full CRUD suite for any resource follows this pattern:\n\n| Endpoint | Method | Success | Client Error | Server Error |\n|----------|--------|---------|--------------|--------------|\n| GET /resources | GET | 200 + list | — | 500 (rare) |\n| GET /resources/<id> | GET | 200 + object | 404 Not Found | — |\n| POST /resources | POST | 201 + new object | 400/422 Bad Request | 500 DB error |\n| PUT /resources/<id> | PUT | 200 + updated object | 400/422 or 404 | 500 DB error |\n| DELETE /resources/<id> | DELETE | 200 message | 400 business rule / 404 | 409 FK conflict |\n\n## Decision Flowchart for Every Endpoint\n\n```\nIncoming request\n    │\n    ▼\nParse & validate input\n    ├─ Invalid? → return 400/422 (before any DB work)\n    └─ Valid? → continue\n    │\n    ▼\nLookup resource (if needed — PUT, DELETE, GET by ID)\n    ├─ Not found? → return 404\n    └─ Found? → continue\n    │\n    ▼\nBusiness logic check (DELETE only — count linked records, check rules)\n    ├─ Rule violated? → return 400 with specific message\n    └─ OK? → continue\n    │\n    ▼\ntry:\n    Database operation (add / commit / delete)\n    return success (200 or 201)\nexcept IntegrityError:\n    rollback → return 409\nexcept SQLAlchemyError:\n    rollback → return 500\nexcept Exception:\n    rollback → return 500\n```\n\n## The Two Layers in Every Write Route\n\n```python\n# Layer 1 — Client layer (BEFORE try)\n# Responsibility: reject bad client input with 4xx\ndata = request.get_json()\nif not data.get('name'):\n    return jsonify({'error': 'name is required'}), 400\n\n# Layer 2 — Database layer (INSIDE try)\n# Responsibility: catch server failures with 5xx\ntry:\n    resource = Resource(name=data['name'])\n    db.session.add(resource)\n    db.session.commit()\n    return jsonify(resource.to_dict()), 201\nexcept SQLAlchemyError:\n    db.session.rollback()\n    return jsonify({'error': 'Database error'}), 500\n```\n\n## What You Now Know How to Build\n\nAfter Lectures 1–5, you can build a complete Flask REST API that:\n- Returns all resources or one resource (GET)\n- Creates a validated resource and stores it (POST)\n- Updates specific fields with proper 404 handling (PUT)\n- Deletes safely with business logic or FK protection (DELETE)\n- Never leaks raw server errors to the client\n- Returns clean JSON for every response, including errors\n\nThis is the foundation of every production Flask API.",
+      "codeSnippets": [
+        {
+          "code": "# Summary: complete CRUD for Product — all 5 endpoints\n\nfrom flask import Flask, jsonify, request\nfrom flask_sqlalchemy import SQLAlchemy\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\n# ── GET all ──────────────────────────────────\n@app.route('/products', methods=['GET'])\ndef get_products():\n    products = Product.query.all()\n    return jsonify([p.to_dict() for p in products]), 200\n\n# ── GET one ──────────────────────────────────\n@app.route('/products/<int:id>', methods=['GET'])\ndef get_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Product not found'}), 404\n    return jsonify(product.to_dict()), 200\n\n# ── POST ─────────────────────────────────────\n@app.route('/products', methods=['POST'])\ndef create_product():\n    data = request.get_json()\n    if not data or not data.get('name', '').strip():\n        return jsonify({'error': 'name is required'}), 400\n    try:\n        product = Product(name=data['name'].strip(), price=data['price'], stock=data.get('stock', 0))\n        db.session.add(product)\n        db.session.commit()\n        return jsonify(product.to_dict()), 201\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'Database error'}), 500\n\n# ── PUT ──────────────────────────────────────\n@app.route('/products/<int:id>', methods=['PUT'])\ndef update_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Product not found'}), 404\n    data = request.get_json()\n    if 'name' in data:\n        product.name = data['name']\n    if 'price' in data:\n        product.price = data['price']\n    try:\n        db.session.commit()\n        return jsonify(product.to_dict()), 200\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'Database error'}), 500\n\n# ── DELETE ───────────────────────────────────\n@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Product not found'}), 404\n    linked = Order.query.filter_by(product_id=id).count()\n    if linked > 0:\n        return jsonify({'error': f'Cannot delete — {linked} order(s) still linked'}), 400\n    try:\n        db.session.delete(product)\n        db.session.commit()\n        return jsonify({'message': f'Product {id} deleted'}), 200\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'Database error'}), 500",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Complete CRUD for Product, reference implementation"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Implement DELETE /orders/<id>",
+    "order": 10,
+    "content": {
+      "instructions": "Build the `DELETE /orders/<id>` endpoint from scratch. The Order model references Product via a foreign key (`product_id`). While deleting an order itself is usually straightforward (it's the child, not the parent), in some schema designs orders may also be referenced by other tables (e.g., `order_items` or `payments`).\n\nIn this hands-on, simulate that scenario by wrapping the DELETE in try/except and catching `IntegrityError`, so the pattern is reusable in any schema where the deleted resource might be a parent.\n\nYou will implement the full endpoint from the starter code skeleton.",
+      "guidanceSteps": [
+        "Add the Order model to the file, it has id, product_id (FK), quantity, total_price, and a to_dict() method",
+        "Write the DELETE route: `@app.route(\"/orders/<int:id>\", methods=[\"DELETE\"])`",
+        "Inside the route, query for the order by ID, if not found, return 404",
+        "Wrap `db.session.delete(order)` and `db.session.commit()` in a try block",
+        "Add `except IntegrityError:` -> rollback -> return 409 with a message explaining the FK conflict",
+        "Add `except SQLAlchemyError:` -> rollback -> return 500",
+        "Add `except Exception:` -> rollback -> return 500 as the final safety net",
+        "Test in Postman: DELETE /orders/1 (exists) -> 200; DELETE /orders/999 (not found) -> 404"
+      ],
+      "starterCode": "from flask import Flask, jsonify, request\nfrom flask_sqlalchemy import SQLAlchemy\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost:5432/week5_db'\ndb = SQLAlchemy(app)\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(200), nullable=False)\n    price = db.Column(db.Integer, nullable=False)\n    stock = db.Column(db.Integer, nullable=False, default=0)\n\n    def to_dict(self):\n        return {'id': self.id, 'name': self.name, 'price': self.price, 'stock': self.stock}\n\n\nclass Order(db.Model):\n    __tablename__ = 'orders'\n    id = db.Column(db.Integer, primary_key=True)\n    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)\n    quantity = db.Column(db.Integer, nullable=False)\n    total_price = db.Column(db.Integer, nullable=False)\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'product_id': self.product_id,\n            'quantity': self.quantity,\n            'total_price': self.total_price,\n        }\n\n\n# TODO: Implement DELETE /orders/<id> here\n# Requirements:\n# - Return 404 if the order does not exist\n# - Wrap db.session.delete() and db.session.commit() in try/except\n# - Catch IntegrityError rollback return 409 with error message\n# - Catch SQLAlchemyError rollback return 500 with generic message\n# - Catch Exception rollback return 500 as final safety net\n# - On success, return 200 with {\"message\": \"Order <id> deleted successfully\"}\n\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "The route decorator is `@app.route(\"/orders/<int:id>\", methods=[\"DELETE\"])`",
+        "Use `Order.query.get(id)` to look up the order, remember to check if the result is None",
+        "The try block structure is: `db.session.delete(order)` -> `db.session.commit()` -> `return jsonify({\"message\": ...}), 200`",
+        "The except order is: `IntegrityError` first (most specific), then `SQLAlchemyError`, then `Exception` (least specific)",
+        "Every except clause must call `db.session.rollback()` before returning"
+      ],
+      "expectedOutput": "DELETE /orders/1 (order exists, no FK constraint blocks it):\n→ 200 {\"message\": \"Order 1 deleted successfully\"}\n\nDELETE /orders/999 (order does not exist):\n→ 404 {\"error\": \"Order not found\"}\n\nDELETE /orders/1 (if something else references this order):\n→ 409 {\"error\": \"Cannot delete — this order is still referenced by another record\"}\n\nDELETE /orders/1 (database unavailable):\n→ 500 {\"error\": \"A database error occurred.\"}"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: DELETE & Error Handling Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: DELETE & Error Handling Mastery",
+      "description": "Test your understanding of DELETE endpoints, FK constraints, and the full CRUD error handling pattern.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this DELETE endpoint return when the order exists and is deleted successfully?",
+          "codeSnippet": {
+            "code": "@app.route('/orders/<int:id>', methods=['DELETE'])\ndef delete_order(id):\n    order = Order.query.get(id)\n    if not order:\n        return jsonify({'error': 'Order not found'}), 404\n    try:\n        db.session.delete(order)\n        db.session.commit()\n        return jsonify({'message': f'Order {id} deleted successfully'}), 200\n    except IntegrityError:\n        db.session.rollback()\n        return jsonify({'error': 'Cannot delete — referenced by another record'}), 409\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'Database error'}), 500",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "204 with empty body",
+            "200 with {\"message\": \"Order 1 deleted successfully\"}",
+            "200 with the deleted order object",
+            "409 with error message"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The try block succeeds, so `return jsonify({\"message\": f\"Order {id} deleted successfully\"}), 200` executes. The IntegrityError and SQLAlchemyError branches only run if an exception is raised.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is the bug in this DELETE endpoint?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Not found'}), 404\n\n    linked_orders = Order.query.filter_by(product_id=id).count()\n    if linked_orders > 0:\n        return jsonify({'error': f'{linked_orders} orders linked'}), 400\n\n    db.session.delete(product)\n    db.session.commit()\n    return jsonify({'message': 'Deleted'}), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "The filter_by method is wrong, should be filter()",
+            "The status code for linked orders should be 409, not 400",
+            "The database operations are not wrapped in try/except, a DB failure will return an HTML 500",
+            "The route should use methods=[\"DELETE\", \"GET\"]"
+          ],
+          "correctAnswer": 2,
+          "explanation": "db.session.delete() and db.session.commit() are outside a try/except block. If a database error occurs at this point, Flask propagates the exception as an unhandled 500 HTML error, not a clean JSON response.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "In what order should these three except clauses appear in a DELETE endpoint?",
+          "codeSnippet": {
+            "code": "# What is the correct order for these three handlers?\n\n# Handler A\nexcept Exception:\n    db.session.rollback()\n    return jsonify({'error': 'Unexpected error'}), 500\n\n# Handler B\nexcept IntegrityError:\n    db.session.rollback()\n    return jsonify({'error': 'Cannot delete — FK conflict'}), 409\n\n# Handler C\nexcept SQLAlchemyError:\n    db.session.rollback()\n    return jsonify({'error': 'Database error'}), 500",
+            "language": "python",
+            "lineNumbers": false,
+            "label": "Correct except order"
+          },
+          "options": [
+            "A -> B -> C",
+            "B -> C -> A",
+            "C -> B -> A",
+            "A -> C -> B"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python matches except clauses top to bottom, using the first matching handler. IntegrityError (B) is a subclass of SQLAlchemyError (C), which is a subclass of Exception (A). Most specific must come first: B -> C -> A.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which SQLAlchemy query correctly counts how many orders reference product with id=5?",
+          "codeSnippet": {
+            "code": "# Choose the correct query\n\n# Option A\nOrder.query.filter(product_id=5).count()\n\n# Option B\nOrder.query.filter_by(product_id=5).count()\n\n# Option C\nOrder.query.get(product_id=5)\n\n# Option D\nOrder.query.all(product_id=5).len()",
+            "language": "python",
+            "lineNumbers": false,
+            "label": "Correct count query"
+          },
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`filter_by()` accepts keyword arguments matching column names, making `Order.query.filter_by(product_id=5).count()` correct. `filter()` requires SQLAlchemy column expressions. `get()` retrieves by primary key. `all()` doesn't accept filter arguments.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "A product with id=3 has 2 linked orders. What does this endpoint return for DELETE /products/3?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:id>', methods=['DELETE'])\ndef delete_product(id):\n    product = Product.query.get(id)\n    if not product:\n        return jsonify({'error': 'Product not found'}), 404\n\n    linked_orders = Order.query.filter_by(product_id=id).count()\n    if linked_orders > 0:\n        return jsonify({\n            'error': f'Cannot delete — {linked_orders} order(s) are still linked to this product.'\n        }), 400\n\n    try:\n        db.session.delete(product)\n        db.session.commit()\n        return jsonify({'message': f'Product {id} deleted successfully'}), 200\n    except SQLAlchemyError:\n        db.session.rollback()\n        return jsonify({'error': 'Database error'}), 500",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "200 {\"message\": \"Product 3 deleted successfully\"}",
+            "400 {\"error\": \"Cannot delete, 2 order(s) are still linked to this product.\"}",
+            "409 {\"error\": \"Cannot delete, 2 order(s) are still linked to this product.\"}",
+            "500 {\"error\": \"Database error\"}"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`Order.query.filter_by(product_id=3).count()` returns 2, which is > 0, so the early return fires with 400 and the specific message. The try block is never reached.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which set of endpoints represents a complete CRUD implementation for a Category resource?",
+          "codeSnippet": {
+            "code": "# Which combination is a complete CRUD?\n\n# Set A\nGET  /categories        → list all\nGET  /categories/<id>   → get one\nPOST /categories        → create\n\n# Set B\nGET    /categories        → list all\nGET    /categories/<id>   → get one\nPOST   /categories        → create\nPUT    /categories/<id>   → update\nDELETE /categories/<id>   → delete\n\n# Set C\nPOST   /categories        → create\nPUT    /categories/<id>   → update\nDELETE /categories/<id>   → delete\n\n# Set D\nGET    /categories/<id>   → get one\nPOST   /categories/create → create\nPUT    /categories/update → update",
+            "language": "python",
+            "lineNumbers": false
+          },
+          "options": [
+            "Set A, 3 endpoints",
+            "Set B, 5 endpoints",
+            "Set C, 3 endpoints",
+            "Set D, 4 endpoints"
+          ],
+          "correctAnswer": 1,
+          "explanation": "CRUD = Create (POST), Read (GET list + GET one), Update (PUT), Delete (DELETE), 5 total endpoints. Set B is the only complete set. Set D also breaks REST convention by using action words in the URL (create, update) instead of resource nouns.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: DELETE /orders/<id> & DELETE /products/<id>",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are building the deletion layer for an e-commerce API. Two DELETE endpoints need to be implemented:\n\n**Endpoint 1. DELETE /orders/<id>**\nRemove an order from the database. Wrap the deletion in try/except. If an IntegrityError is raised (e.g., something else references the order in a more complex schema), return 409. On success, return 200 with a confirmation message.\n\n**Endpoint 2. DELETE /products/<id>**\nRemove a product from the database, but with a business rule: **a product cannot be deleted if it still has active orders linked to it.** Before attempting the deletion, manually count the orders that reference this product using `Order.query.filter_by(product_id=id).count()`. If the count is greater than 0, return a 400 with a message that specifies *how many* orders are still linked. Only if the count is 0 proceed to delete.\n\nApply the full three-layer error handling pattern (validate -> guard -> try/except) to both endpoints.",
+      "requirements": [
+        "Implement DELETE /orders/<id>, return 404 if not found, 200 on success, 409 on IntegrityError, 500 on SQLAlchemyError",
+        "Implement DELETE /products/<id>, return 404 if product not found",
+        "Before deleting a product, count linked orders with Order.query.filter_by(product_id=id).count()",
+        "If linked_orders > 0, return 400 with message: \"Cannot delete, {count} order(s) are still linked to this product.\"",
+        "If no linked orders, attempt deletion wrapped in try/except",
+        "Catch SQLAlchemyError in the product DELETE -> rollback -> return 500",
+        "Catch Exception in both endpoints as a final safety net -> rollback -> return 500",
+        "All error responses must be JSON, no raw exception text in the response body"
+      ],
+      "starterCode": "from flask import Flask, jsonify, request\nfrom flask_sqlalchemy import SQLAlchemy\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost:5432/week5_db'\ndb = SQLAlchemy(app)\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(200), nullable=False)\n    price = db.Column(db.Integer, nullable=False)\n    stock = db.Column(db.Integer, nullable=False, default=0)\n\n    def to_dict(self):\n        return {'id': self.id, 'name': self.name, 'price': self.price, 'stock': self.stock}\n\n\nclass Order(db.Model):\n    __tablename__ = 'orders'\n    id = db.Column(db.Integer, primary_key=True)\n    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)\n    quantity = db.Column(db.Integer, nullable=False)\n    total_price = db.Column(db.Integer, nullable=False)\n\n    def to_dict(self):\n        return {\n            'id': self.id,\n            'product_id': self.product_id,\n            'quantity': self.quantity,\n            'total_price': self.total_price,\n        }\n\n\n# TODO: Implement DELETE /orders/<id>\n# - 404 if not found\n# - try: delete + commit 200 {\"message\": \"Order <id> deleted successfully\"}\n# - except IntegrityError rollback 409\n# - except SQLAlchemyError rollback 500\n# - except Exception rollback 500\n\n\n# TODO: Implement DELETE /products/<id>\n# - 404 if not found\n# - Count linked orders using Order.query.filter_by(product_id=id).count()\n# - If count > 0 return 400 {\"error\": \"Cannot delete — <count> order(s) are still linked to this product.\"}\n# - try: delete + commit 200 {\"message\": \"Product <id> deleted successfully\"}\n# - except SQLAlchemyError rollback 500\n# - except Exception rollback 500\n\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Use `Order.query.filter_by(product_id=id).count()` to get the number of linked orders, this runs before the try block",
+        "The 400 check for linked orders is a business rule, not a database operation, it goes before the try block",
+        "In DELETE /orders/<id>, you still need to catch IntegrityError in case the schema has other tables referencing orders",
+        "Use an f-string in the error message: `f\"Cannot delete — {linked_orders} order(s) are still linked to this product.\"`",
+        "Test edge cases in Postman: (1) delete an order that exists, (2) delete an order that does not exist, (3) delete a product that has linked orders, (4) delete a product that has no linked orders"
+      ],
+      "acceptanceCriteria": [
+        "Correctly implements DELETE /orders/<id> endpoint, 404/200/409/500 responses",
+        "Correctly implements DELETE /products/<id> endpoint, 404/400/200/500 responses",
+        "The 400 response for linked orders includes the exact count in the message",
+        "All except clauses call db.session.rollback() before returning",
+        "No raw exception text (str(e)) appears in any response body"
+      ],
+      "expectedOutput": "DELETE /orders/1 (exists):\n→ 200 {\"message\": \"Order 1 deleted successfully\"}\n\nDELETE /orders/999 (not found):\n→ 404 {\"error\": \"Order not found\"}\n\nDELETE /products/1 (product has 2 linked orders):\n→ 400 {\"error\": \"Cannot delete — 2 order(s) are still linked to this product.\"}\n\nDELETE /products/2 (product has no linked orders):\n→ 200 {\"message\": \"Product 2 deleted successfully\"}\n\nDELETE /products/999 (not found):\n→ 404 {\"error\": \"Product not found\"}"
+    }
+  },
+  {
+    "id": "module-2-week-5-lecture-5-step-13",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise (with AI): Build Complete CRUD for Category",
+    "order": 13,
+    "content": {
+      "problemStatement": "You will independently build a complete REST API for the `Category` resource from scratch, without referring to any previous endpoint code.\n\nThe `Category` model has three fields: `id` (primary key), `name` (string, max 100 chars, NOT NULL, UNIQUE), and `description` (text, optional).\n\nYou must implement all five CRUD endpoints, applying the full validation + error handling pattern from this lecture:\n- Validate required fields before database operations (400/422)\n- Use 404 guards for endpoints that operate on a specific ID\n- Wrap all database writes in try/except\n- Catch IntegrityError (e.g., duplicate name) -> 409\n- Catch SQLAlchemyError -> 500 with generic message\n- Catch Exception -> 500 as final safety net\n\nYou may use AI to look up syntax, generate boilerplate, or check your logic, but you must understand every line you submit. Be prepared to explain any part of your solution to the team lead.",
+      "requirements": [
+        "Define the Category model with id (PK), name (String 100, unique, not null), description (Text, nullable)",
+        "Implement GET /categories, return all categories as a JSON array with 200",
+        "Implement GET /categories/<id>, return one category or 404 if not found",
+        "Implement POST /categories, validate name (required, non-empty), catch IntegrityError for duplicate names -> 409, return 201 on success",
+        "Implement PUT /categories/<id>, return 404 if not found, validate name if provided, catch IntegrityError for duplicate names on update -> 409, return 200 on success",
+        "Implement DELETE /categories/<id>, return 404 if not found, wrap deletion in try/except, return 200 on success",
+        "All five endpoints return JSON for both success and error responses",
+        "No raw exception text (str(e)) appears in any response body"
+      ],
+      "starterCode": "from flask import Flask, jsonify, request\nfrom flask_sqlalchemy import SQLAlchemy\nfrom sqlalchemy.exc import SQLAlchemyError, IntegrityError\n\napp = Flask(__name__)\napp.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:password@localhost:5432/week5_db'\ndb = SQLAlchemy(app)\n\n\n# TODO: Define the Category model\n# Fields:\n# - id: Integer, primary_key\n# - name: String(100), nullable=False, unique=True\n# - description: Text, nullable=True\n# - to_dict() method that returns all three fields as a dict\n\n\n# TODO: Implement GET /categories\n# Return all categories as a JSON array, 200\n\n\n# TODO: Implement GET /categories/<id>\n# Return one category, 404 if not found\n\n\n# TODO: Implement POST /categories\n# Validate: name is required and cannot be empty\n# try: add to session, commit 201\n# except IntegrityError: rollback 409 (duplicate name)\n# except SQLAlchemyError: rollback 500\n# except Exception: rollback 500\n\n\n# TODO: Implement PUT /categories/<id>\n# 404 if not found\n# Validate name if provided (cannot be empty)\n# try: commit 200\n# except IntegrityError: rollback 409 (duplicate name on update)\n# except SQLAlchemyError: rollback 500\n# except Exception: rollback 500\n\n\n# TODO: Implement DELETE /categories/<id>\n# 404 if not found\n# try: delete + commit 200\n# except IntegrityError: rollback 409\n# except SQLAlchemyError: rollback 500\n# except Exception: rollback 500\n\n\nif __name__ == '__main__':\n    with app.app_context():\n        db.create_all()\n    app.run(debug=True)",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "with-ai",
+      "hints": [
+        "The Category model should have `db.Column(db.String(100), nullable=False, unique=True)` for name",
+        "IntegrityError for POST /categories is triggered when a category with the same name already exists, return 409 with a message like \"A category with this name already exists\"",
+        "For PUT, the IntegrityError could happen if the new name collides with an existing category's name",
+        "The DELETE for Category might trigger IntegrityError if you later add a FK from products to categories, wrapping it in try/except makes the endpoint future-proof",
+        "You can use AI to check syntax or generate the model boilerplate, but trace through the logic of each endpoint manually before submitting"
+      ],
+      "acceptanceCriteria": [
+        "Correctly implements GET /categories endpoint, returns JSON array with 200",
+        "Correctly implements GET /categories/<id> endpoint, returns object or 404",
+        "Correctly implements POST /categories endpoint, validates name, catches IntegrityError for duplicates -> 409",
+        "Correctly implements PUT /categories/<id> endpoint, 404 guard, validates name, catches IntegrityError -> 409",
+        "Correctly implements DELETE /categories/<id> endpoint, 404 guard, try/except, 200 on success"
+      ],
+      "teamLeadNote": "Ask each student to explain: (1) why they placed the IntegrityError catch before SQLAlchemyError, (2) what happens if they omit db.session.rollback() in the except block, and (3) what the 409 status code means compared to 400. These three questions reveal whether they understand the pattern or just copied it.",
+      "expectedOutput": "GET /categories → 200 [{\"id\": 1, \"name\": \"Electronics\", \"description\": \"...\"}, ...]\nGET /categories/1 → 200 {\"id\": 1, \"name\": \"Electronics\", \"description\": \"...\"}\nGET /categories/999 → 404 {\"error\": \"Category not found\"}\nPOST /categories {\"name\": \"Electronics\"} → 201 {\"id\": 1, \"name\": \"Electronics\", \"description\": null}\nPOST /categories {\"name\": \"Electronics\"} (duplicate) → 409 {\"error\": \"A category with this name already exists\"}\nPOST /categories {} (missing name) → 400 {\"error\": \"name is required\"}\nPUT /categories/1 {\"name\": \"Gadgets\"} → 200 {\"id\": 1, \"name\": \"Gadgets\", \"description\": null}\nPUT /categories/999 → 404 {\"error\": \"Category not found\"}\nDELETE /categories/1 → 200 {\"message\": \"Category 1 deleted successfully\"}\nDELETE /categories/999 → 404 {\"error\": \"Category not found\"}"
+    }
+  }
+]

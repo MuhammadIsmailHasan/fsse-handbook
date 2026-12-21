@@ -1,0 +1,614 @@
+[
+  {
+    "id": "module-3-week-1-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Why Does My Page Break on a Phone?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** CSS Grid -> Hands-On 1 -> Responsive Design -> Hands-On 2 (2 hands-on builds)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------|-----------------------------------|\n| 10 min | Warm-up: Break it on mobile | Discussion + DevTools demo |\n| 20 min | Part 1A: CSS Grid Layout | Lecture |\n| 20 min | Part 1B: Hands-On 1 | Build a 2-column grid |\n| 10 min | Break + Mid Quiz | — |\n| 15 min | Part 2A: Mobile-First & Units | Lecture |\n| 10 min | Part 2B: @media Queries | Lecture + DevTools |\n| 25 min | Part 2C: Hands-On 2 | Make the grid responsive |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen the **profile page** you built in Lecture 1 in the live preview. Now open DevTools (`F12`) and click the **device toolbar** (the little phone/tablet icon, or `Ctrl+Shift+M`). Switch the preview to **iPhone SE** width.\n\nWatch what happens: text overflows the edges, the layout feels cramped, columns squish into unreadable slivers, and spacing that looked balanced on a laptop now looks wrong. The page didn't change, the **screen** did. And your CSS had no plan for it.\n\nHere's the reality: **most web traffic today is mobile.** A layout that only works on a 1440px laptop is a layout that's broken for the majority of your users. Responsive design is not a \"nice to have\", it's the baseline expectation.\n\n**Discussion (5 min):** Looking at the broken mobile view, what specifically needs to change for this page to look good on a phone? Should columns sit side-by-side, or stack? Should font sizes and spacing stay fixed pixels, or flex with the screen?\n\nToday you'll learn the two tools that fix this: **CSS Grid** (for building real two-dimensional layouts) and **responsive design** (mobile-first styles + `@media` queries that adapt the layout to any screen).\n\n**Recap questions to get warmed up:**\n- In Lecture 1 you used the box model (padding, border, margin). Which one creates space *between* two columns?\n- You styled with classes and IDs. Which selector type would you use to style a reusable grid item that appears many times?\n- When a page looks cramped, do you usually need *more* space inside an element or *between* elements?",
+      "learningObjectives": [
+        "Build two-dimensional layouts with CSS Grid using display: grid, grid-template-columns, grid-template-rows, and gap",
+        "Place and span grid items across rows and columns with grid-column and grid-row",
+        "Decide correctly when to reach for Grid (two-dimensional) versus Flexbox (one-dimensional)",
+        "Apply the mobile-first approach using responsive units (rem, em, %, vh, vw)",
+        "Write @media queries to adapt a layout across mobile, tablet, and desktop breakpoints"
+      ],
+      "context": "Every professional UI (dashboards, product grids, marketing pages) is a responsive layout. Grid and media queries are the bread-and-butter of frontend work, and the same mental model carries directly into Tailwind's grid utilities and responsive prefixes in Week 2.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "CSS Grid Fundamentals",
+    "order": 2,
+    "content": {
+      "text": "## A Grid Is a Table You Control with CSS\n\n**CSS Grid** lets you carve an element into rows and columns and place children into the cells, without tables, floats, or hacks. You turn any element into a grid container with one line:\n\n```css\n.container {\n  display: grid;\n}\n```\n\nNow its **direct children** become **grid items**, ready to be arranged in a two-dimensional layout.\n\n{{snippet:0}}\n\n## Defining Columns and Rows\n\nThe two properties that shape the grid are `grid-template-columns` and `grid-template-rows`. You list the size of each track (a track = one column or one row):\n\n| Property | What it does | Example |\n| -------- | ------------ | ------- |\n| `grid-template-columns` | Sets the number and width of columns | `200px 1fr` two columns |\n| `grid-template-rows` | Sets the number and height of rows | `auto 1fr auto` three rows |\n| `gap` | Space *between* tracks (rows and columns) | `gap: 16px;` |\n\n## The Magic Unit: `fr`\n\n`fr` means \"**one fraction** of the leftover space.\" It's what makes Grid flexible instead of rigid pixels.\n\n```css\n.container {\n  display: grid;\n  grid-template-columns: 1fr 2fr;  /* left takes 1 share, right takes 2 */\n  gap: 16px;\n}\n```\n\nThe right column is always **twice as wide** as the left, at any screen size, no math, no media query needed for the ratio.\n\n### A clean 2-column layout\n\nThis is the single most common page shape on the web, a wide content column next to a narrower sidebar:\n\n```css\n.layout {\n  display: grid;\n  grid-template-columns: 3fr 1fr;  /* content : sidebar */\n  gap: 24px;\n}\n```\n\n{{snippet:1}}\n\n `gap` replaces the old trick of putting `margin` on every item. It only adds space *between* tracks, never around the outer edge, much cleaner than margins.\n\n**Common mistake:** only the **direct children** of a grid container become grid items. If you wrap items in an extra `<div>`, that wrapper becomes the single grid item, not its contents.",
+      "codeSnippets": [
+        {
+          "code": "<div class=\"layout\">\n  <main class=\"content\">Main content</main>\n  <aside class=\"sidebar\">Sidebar</aside>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML, container + two items",
+          "executable": true
+        },
+        {
+          "code": "/* Two columns: content is 3x the sidebar */\n.layout {\n  display: grid;\n  grid-template-columns: 3fr 1fr;\n  gap: 24px;\n}\n\n/* Tracks can mix units freely */\n.dashboard {\n  display: grid;\n  grid-template-columns: 250px 1fr;  /* fixed sidebar + flexible main */\n  grid-template-rows: auto 1fr auto;  /* header, body, footer */\n  gap: 16px;\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - columns, rows, gap, fr",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Placing & Spanning Grid Items",
+    "order": 3,
+    "content": {
+      "text": "## Grid Lines: How Positions Are Numbered\n\nA grid with 2 columns has **3 vertical lines** (numbered 1, 2, 3), one on each edge of every column. Rows work the same way horizontally. You place items by telling them which lines to start and end on.\n\n```text\n 1        2        3      ← column lines\n │  col1  │  col2  │\n```\n\n## Spanning with `grid-column` and `grid-row`\n\nBy default, each grid item fills exactly one cell. To make an item stretch across multiple columns or rows, use `grid-column` and `grid-row`:\n\n| Property | Meaning | Example |\n| -------- | ------- | ------- |\n| `grid-column: 1 / 3` | Start at line 1, end at line 3 (spans 2 columns) | A full-width header |\n| `grid-column: span 2` | Span 2 columns from wherever it starts | A wide card |\n| `grid-row: 1 / 3` | Start at row line 1, end at line 3 (spans 2 rows) | A tall sidebar |\n| `grid-row: span 2` | Span 2 rows from its position | A featured item |\n\n{{snippet:0}}\n\n### Example: a header that spans the whole grid\n\n```css\n.page {\n  display: grid;\n  grid-template-columns: 1fr 1fr 1fr;  /* 3 columns */\n  gap: 16px;\n}\n.page-header {\n  grid-column: 1 / 4;   /* span all 3 columns (lines 1 → 4) */\n}\n```\n\nThe header now stretches across the full width while the items below it flow into the three columns.\n\n{{snippet:1}}\n\n `span N` is usually easier to read than counting line numbers, `grid-column: span 2` says exactly what you mean: \"be two columns wide.\"\n\n**Common mistake:** line numbers are **1-based and count the edges**, not the columns. A 3-column grid ends at line **4**, not line 3. To span all 3 columns you write `1 / 4`.",
+      "codeSnippets": [
+        {
+          "code": ".gallery {\n  display: grid;\n  grid-template-columns: 1fr 1fr 1fr;\n  grid-template-rows: 150px 150px;\n  gap: 12px;\n}\n\n/* The first item is a \"featured\" tile: 2 cols wide, 2 rows tall */\n.featured {\n  grid-column: span 2;\n  grid-row: span 2;\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - spanning a featured item",
+          "executable": true
+        },
+        {
+          "code": "/* Explicit line numbers vs. span — both valid */\n.banner  { grid-column: 1 / 4; }   /* lines 1 to 4 = 3 columns */\n.banner2 { grid-column: span 3; }  /* same result, easier to read */",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - lines vs span",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Grid vs Flexbox: Which One When?",
+    "order": 4,
+    "content": {
+      "text": "## One Dimension vs. Two Dimensions\n\nGrid and Flexbox both lay out children, and beginners constantly ask \"which do I use?\" The answer is a single question: **am I arranging things in one direction, or two?**\n\n| | **Flexbox** | **CSS Grid** |\n| - | ----------- | ------------ |\n| **Dimensions** | One (a row **or** a column) | Two (rows **and** columns together) |\n| **Best for** | A line of items: nav bar, button group, tags | A full layout: page structure, card grid, dashboard |\n| **You control** | Flow + alignment along one axis | Exact placement in a row/column matrix |\n| **Turn it on** | `display: flex` | `display: grid` |\n\n### The mental model\n\n- **Flexbox is one-dimensional.** Think of a single shelf where books line up left-to-right (or top-to-bottom). It's perfect for a navbar, a toolbar, or centering one thing inside another.\n- **Grid is two-dimensional.** Think of a chessboard, rows *and* columns at the same time. It's perfect for the overall page skeleton or a product grid where items align both horizontally and vertically.\n\n{{snippet:0}}\n\n{{snippet:1}}\n\n### A practical rule of thumb\n\n> Use **Grid** for the **overall layout** of a section (the big boxes). Use **Flexbox** for the **content inside** each box (a row of buttons, an icon next to text). They work beautifully **together**. Grid for the page, Flexbox inside the cells.\n\n```css\n/* Grid: the page-level 2-column layout */\n.layout { display: grid; grid-template-columns: 3fr 1fr; gap: 24px; }\n\n/* Flexbox: a row of action buttons INSIDE a grid item */\n.actions { display: flex; gap: 8px; justify-content: flex-end; }\n```\n\n**Note:** You learned the box model in Lecture 1. Flexbox aligns one line of those boxes; Grid arranges them in a full matrix. Neither replaces the other.\n\n**Common mistake:** forcing Flexbox to fake a two-dimensional grid with fixed widths and wrapping. If items must align in *both* rows and columns, that's a sign you want Grid.",
+      "codeSnippets": [
+        {
+          "code": "/* CORRECT Flexbox — one-dimensional row (a nav bar) */\n.navbar {\n  display: flex;\n  gap: 16px;\n  align-items: center;\n  justify-content: space-between;\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "Flexbox - 1D row",
+          "executable": true
+        },
+        {
+          "code": "/* CORRECT Grid — two-dimensional layout (a card grid) */\n.cards {\n  display: grid;\n  grid-template-columns: 1fr 1fr 1fr;  /* 3 columns */\n  gap: 20px;\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "Grid - 2D layout",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Rebuild the Profile as a 2-Column Grid",
+    "order": 5,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Let's rebuild the main content area of the profile page as a real **2-column grid**: a wider **content column** (about, projects) on the left and a narrower **sidebar** (skills, contact info) on the right. We'll also make the header span the **full width** across both columns using `grid-column`.\n\nThe HTML is already structured for you. Your job is the **CSS tab**, turn `.layout` into a grid, define the two columns with `fr` units, add a `gap`, and make the header span both columns. When you click **Run Code**, you'll see the page snap from a single stacked column into a clean two-column layout.",
+      "guidanceSteps": [
+        "Step 1: On .layout, set display: grid and grid-template-columns: 3fr 1fr (content : sidebar).",
+        "Step 2: Add gap: 24px so the columns and rows have breathing room, no margins needed.",
+        "Step 3: Make .page-header span both columns with grid-column: 1 / 3 (or span 2).",
+        "Step 4: Give .content and .sidebar a class-based card style (padding, border, border-radius) so the columns are visible.",
+        "Step 5: Inside .sidebar, use display: flex; flex-direction: column on the skills list. Grid for the page, Flexbox inside a cell.",
+        "Step 6: Click Run Code, then open DevTools and toggle the Grid overlay to see the column lines."
+      ],
+      "starterCode": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n <head>\n <meta charset=\"UTF-8\" />\n <title>Profile. Grid Layout</title>\n </head>\n <body>\n <div class=\"layout\">\n <header class=\"page-header\">\n <h1>Jane Developer</h1>\n <p>Aspiring Full-Stack Engineer</p>\n </header>\n\n <main class=\"content\">\n <section>\n <h2>About Me</h2>\n <p>I love building accessible, responsive web apps from scratch.</p>\n </section>\n <article class=\"card\">\n <h3>Todo App</h3>\n <p>A task manager built with semantic HTML and CSS Grid.</p>\n </article>\n </main>\n\n <aside class=\"sidebar\">\n <h2>Skills</h2>\n <ul class=\"skills\">\n <li>HTML</li>\n <li>CSS Grid</li>\n <li>Flexbox</li>\n </ul>\n </aside>\n </div>\n </body>\n</html>",
+        "css": "* { margin: 0; padding: 0; box-sizing: border-box; }\n\nbody {\n font-family: system-ui, sans-serif;\n background: #f3f4f6;\n color: #1f2937;\n padding: 24px;\n}\n\n/* TODO 1: Turn .layout into a 2-column grid\n - display: grid\n - grid-template-columns: 3fr 1fr (content : sidebar)\n - gap: 24px */\n.layout {\n\n}\n\n/* TODO 2: Make the header span BOTH columns\n - grid-column: 1 / 3 (or: span 2) */\n.page-header {\n\n}\n\n/* TODO 3: Give the columns a visible card style (the box model!)\n - background: #fff; padding: 20px; border-radius: 12px;\n - border: 1px solid #e5e7eb */\n.content, .sidebar {\n\n}\n\n.card {\n margin-top: 12px;\n padding: 16px;\n border: 1px solid #e5e7eb;\n border-radius: 8px;\n}\n\n/* TODO 4: Use FLEXBOX inside the sidebar cell for the skills list\n - display: flex; flex-direction: column; gap: 8px;\n - list-style: none */\n.skills {\n\n}",
+        "javascript": "// No JavaScript needed, this is a pure layout exercise."
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "grid-template-columns: 3fr 1fr means the content column gets 3 shares of width and the sidebar gets 1, a 75% / 25% split.",
+        "A 2-column grid has 3 vertical lines (1, 2, 3). grid-column: 1 / 3 spans from the first to the last line = both columns.",
+        "gap replaces margins between grid tracks, you should not need margin to separate the columns.",
+        "Remember: Grid arranges the page (content vs sidebar); Flexbox stacks the skills list neatly inside the sidebar cell.",
+        "In Chrome DevTools, click the little \"grid\" badge next to .layout to overlay the grid lines on the preview."
+      ],
+      "expectedOutput": "A profile page with a full-width header on top, and below it two columns: a wider left column (About + a project card) and a narrower right sidebar (a vertically-stacked skills list). Even gaps separate every box, and the columns hold a 3:1 width ratio. Toggling the Grid overlay in DevTools shows the column lines spanning the layout."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: CSS Grid",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: CSS Grid",
+      "description": "Check your understanding of CSS Grid and when to choose it over Flexbox before we move on to responsive design.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "What width ratio does this grid produce between the two columns?",
+          "codeSnippet": {
+            "code": ".layout {\n  display: grid;\n  grid-template-columns: 3fr 1fr;\n  gap: 24px;\n}",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "Both columns are equal width",
+            "The left column is 3 times wider than the right",
+            "The left column is exactly 300px",
+            "The right column is 3 times wider than the left"
+          ],
+          "correctAnswer": 1,
+          "explanation": "fr means a fraction of leftover space. 3fr vs 1fr gives the left column 3 shares and the right 1 share, so the left is 3× as wide, a 75% / 25% split.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Which property adds space BETWEEN the grid tracks (but not around the outer edge)?",
+          "codeSnippet": {
+            "code": ".grid {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  /* which line spaces the columns apart? */\n}",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "margin",
+            "padding",
+            "gap",
+            "border"
+          ],
+          "correctAnswer": 2,
+          "explanation": "gap adds space only between rows and columns inside a grid, never around the outer edge. It replaces the old habit of putting margins on every item.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "This header should span all 3 columns of the grid but it does not. What is wrong?",
+          "codeSnippet": {
+            "code": ".page {\n  display: grid;\n  grid-template-columns: 1fr 1fr 1fr;\n}\n.page-header {\n  grid-column: 1 / 3;\n}",
+            "language": "css",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "Grid cannot span columns at all",
+            "A 3-column grid ends at line 4, so it should be 1 / 4 (or span 3)",
+            "grid-column only accepts span, not line numbers",
+            "The header needs display: grid too"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Grid lines count the edges and are 1-based: a 3-column grid has lines 1, 2, 3, 4. To span all three columns you write grid-column: 1 / 4 (or span 3). 1 / 3 only covers two columns.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank to make this element span 2 columns from wherever it sits.",
+          "codeSnippet": {
+            "code": ".wide-card {\n  grid-column: ___;\n}",
+            "language": "css",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "span 2",
+            "columns 2",
+            "2 wide",
+            "double"
+          ],
+          "correctAnswer": 0,
+          "explanation": "grid-column: span 2 tells the item to occupy two columns starting from its current position, often more readable than counting explicit line numbers.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "You are building a horizontal navigation bar, a single row of links. Which tool fits best?",
+          "codeSnippet": {
+            "code": "<nav class=\"navbar\">\n  <a href=\"#\">Home</a>\n  <a href=\"#\">About</a>\n  <a href=\"#\">Contact</a>\n</nav>",
+            "language": "html",
+            "lineNumbers": true
+          },
+          "options": [
+            "CSS Grid, because it is newer",
+            "Flexbox, because a navbar is one-dimensional (a single row)",
+            "Neither, use margins",
+            "A table"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A navbar lays items out along one axis (a single row), which is exactly what Flexbox is for. Grid shines when you need rows AND columns together.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "Why do these three cards NOT lay out in a grid?",
+          "codeSnippet": {
+            "code": "<section class=\"cards\" style=\"display: grid; grid-template-columns: 1fr 1fr 1fr;\">\n  <div class=\"wrapper\">\n    <article>Card 1</article>\n    <article>Card 2</article>\n    <article>Card 3</article>\n  </div>\n</section>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Code review"
+          },
+          "options": [
+            "Grid does not work on <section>",
+            "Only the direct child (.wrapper) is a grid item; the cards are nested one level too deep",
+            "You need display: flex instead",
+            "grid-template-columns must use pixels"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Only DIRECT children of a grid container become grid items. Here the single .wrapper is the only grid item; the three cards inside it are not. Remove the wrapper so the articles are direct children.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Mobile-First & Responsive Units",
+    "order": 7,
+    "content": {
+      "text": "## Mobile-First: Start Small, Add Up\n\nThe **mobile-first** approach means you write your **base styles for the smallest screen first**, then layer on complexity for larger screens. It sounds backwards, but it's the professional default for two reasons:\n\n1. **Phones are the majority.** Designing for the common case first means the experience is solid for most users by default.\n2. **Adding is easier than removing.** A simple single-column layout is a clean foundation; widening it for a desktop is additive. Going the other way (cramming a desktop layout onto a phone) fights you the whole way.\n\n```text\nBase styles  →  small screens (phones)      [no media query]\n+ @media      →  tablets and up              [add columns]\n+ @media      →  desktops and up             [add more columns]\n```\n\n{{snippet:0}}\n\n## Responsive Units: Stop Hard-Coding Pixels\n\nFixed `px` values don't adapt. Responsive units flex with context, which is what makes a layout feel right on any screen.\n\n| Unit | Relative to | Best for |\n| ---- | ----------- | -------- |\n| `rem` | The **root** font size (usually 16px) | Typography & spacing — consistent everywhere |\n| `em` | The **parent's** font size | Spacing that scales with its own text |\n| `%` | The **parent element's** size | Fluid widths (e.g. `width: 100%`) |\n| `vh` / `vw` | 1% of the **viewport** height / width | Full-screen sections (`height: 100vh`) |\n\n### rem vs em: the key difference\n\n- `1rem` is **always** the root size (16px by default), no matter how deeply nested. **Predictable**, use it for most font sizes and spacing.\n- `1em` is relative to the **current element's** font size, so it compounds when nested. Handy for padding that should grow with a button's own text.\n\n```css\nh1   { font-size: 2rem; }      /* 32px — relative to root, predictable */\n.btn { padding: 0.75em 1.5em; }/* scales with the button's own font-size */\n.hero{ min-height: 80vh; }     /* 80% of the screen height */\n.col { width: 100%; }          /* fills its parent — fluid */\n```\n\n{{snippet:1}}\n\n**Rule of thumb:** `rem` for type and most spacing, `%` for widths inside a layout, `vh`/`vw` for full-screen hero sections, `em` when you want spacing tied to an element's own text.\n\n**Common mistake:** building everything in `px`. A `width: 600px` container overflows a 375px phone. Prefer `%` / `fr` / `max-width` so widths shrink to fit.",
+      "codeSnippets": [
+        {
+          "code": "/* Mobile-first base: single column, fluid width */\n.container {\n  width: 100%;\n  max-width: 1100px;   /* never wider than this on big screens */\n  margin: 0 auto;       /* center once it hits max-width */\n  padding: 1rem;        /* rem spacing scales with root font */\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - fluid, mobile-first container",
+          "executable": true
+        },
+        {
+          "code": "/* Responsive units in action */\n:root { font-size: 16px; }      /* 1rem = 16px */\n\nh1     { font-size: 2rem; }     /* 32px */\np      { font-size: 1rem; line-height: 1.6; }\n.hero  { min-height: 100vh; }   /* full viewport height */\n.card  { padding: 1.25rem; }    /* consistent, scalable spacing */",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - rem, em, vh units",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "@media Queries: Adapting to Screen Size",
+    "order": 8,
+    "content": {
+      "text": "## The \"If\" Statement of CSS\n\nA `@media` query is a block of CSS that **only applies when a condition is true**, usually \"the screen is at least this wide.\" It's how one stylesheet serves a phone, a tablet, and a desktop.\n\n```css\n/* Base (mobile) styles apply to EVERYONE first */\n.grid { display: grid; grid-template-columns: 1fr; }\n\n/* Then: when the screen is 768px or wider, switch to 2 columns */\n@media (min-width: 768px) {\n  .grid { grid-template-columns: 1fr 1fr; }\n}\n```\n\nThe base rule (1 column) is the mobile default. The media query *overrides* it on wider screens. This is **mobile-first** in action: small first, enhance upward.\n\n## Breakpoints: Common Width Thresholds\n\nA **breakpoint** is the width at which your layout changes. There's no official set, but these are conventional:\n\n| Breakpoint | Typical device | Query |\n| ---------- | -------------- | ----- |\n| ~640px | Large phone / small tablet | `@media (min-width: 640px)` |\n| ~768px | Tablet | `@media (min-width: 768px)` |\n| ~1024px | Laptop / desktop | `@media (min-width: 1024px)` |\n\n### Mobile-first stacking\n\nWith `min-width`, queries **stack upward**, each one adds complexity as the screen grows:\n\n```css\n.cards { grid-template-columns: 1fr; }              /* mobile: 1 col */\n\n@media (min-width: 640px) {                          /* tablet: 2 cols */\n  .cards { grid-template-columns: 1fr 1fr; }\n}\n@media (min-width: 1024px) {                         /* desktop: 3 cols */\n  .cards { grid-template-columns: 1fr 1fr 1fr; }\n}\n```\n\nA phone reads only the base rule. A tablet reads base + the 640px rule. A desktop reads all three, the last matching rule wins, so it lands on 3 columns.\n\n{{snippet:0}}\n\n**The viewport meta tag is required.** Without `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />` in your `<head>`, phones lie about their width and your media queries won't fire correctly.\n\n{{snippet:1}}\n\n**Common mistake:** mixing `min-width` and `max-width` queries randomly. Pick **mobile-first** (`min-width`, small -> large) and stay consistent, it's far easier to reason about which rule wins.",
+      "codeSnippets": [
+        {
+          "code": "/* Mobile-first: base rule is the smallest screen */\n.layout {\n  display: grid;\n  grid-template-columns: 1fr;  /* stacked on phones */\n  gap: 1rem;\n}\n\n/* Enhance for tablet and up */\n@media (min-width: 768px) {\n  .layout {\n    grid-template-columns: 3fr 1fr;  /* content + sidebar */\n  }\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - mobile-first media query",
+          "executable": true
+        },
+        {
+          "code": "<!-- REQUIRED for media queries to work on real phones -->\n<meta name=\"viewport\"\n      content=\"width=device-width, initial-scale=1.0\" />",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML - the viewport meta tag",
+          "executable": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-9",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Make the 2-Column Grid Responsive",
+    "order": 9,
+    "content": {
+      "aiMode": "no-ai",
+      "instructions": "Now we make the 2-column profile layout from Hands-On 1 **responsive**. Using the **mobile-first** approach, the base styles will stack everything into a **single column** (perfect for phones), and a `@media (min-width: 768px)` query will switch to the **2-column** layout on tablets and up.\n\nOpen the DevTools **device toolbar** as you work and drag the preview width across the 768px breakpoint, watch the layout flip between one column and two. Fill in the `/* TODO */` blocks in the **CSS tab**, then click **Run Code**.",
+      "guidanceSteps": [
+        "Step 1: Make the base (mobile) .layout a single column: display: grid; grid-template-columns: 1fr; gap: 1rem.",
+        "Step 2: Use responsive units, rem for padding/spacing, % + max-width on .layout so it never overflows a phone.",
+        "Step 3: Add @media (min-width: 768px) and inside it set .layout to grid-template-columns: 3fr 1fr.",
+        "Step 4: Inside the same media query, make .page-header span both columns (grid-column: 1 / 3).",
+        "Step 5: Confirm the header span rule does NOT apply on mobile (it sits in the media query, so the single column is unaffected).",
+        "Step 6: Click Run Code, open the device toolbar, and drag the width across 768px to watch it switch from 1 column to 2."
+      ],
+      "starterCode": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n <head>\n <meta charset=\"UTF-8\" />\n <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n <title>Profile. Responsive Grid</title>\n </head>\n <body>\n <div class=\"layout\">\n <header class=\"page-header\">\n <h1>Jane Developer</h1>\n <p>Aspiring Full-Stack Engineer</p>\n </header>\n\n <main class=\"content\">\n <section>\n <h2>About Me</h2>\n <p>I build accessible, responsive web apps from scratch.</p>\n </section>\n <article class=\"card\">\n <h3>Todo App</h3>\n <p>A task manager built with semantic HTML and CSS Grid.</p>\n </article>\n </main>\n\n <aside class=\"sidebar\">\n <h2>Skills</h2>\n <ul class=\"skills\">\n <li>HTML</li>\n <li>CSS Grid</li>\n <li>Responsive Design</li>\n </ul>\n </aside>\n </div>\n </body>\n</html>",
+        "css": "* { margin: 0; padding: 0; box-sizing: border-box; }\n\nbody {\n font-family: system-ui, sans-serif;\n background: #f3f4f6;\n color: #1f2937;\n padding: 1rem; /* rem spacing, scales with root font */\n}\n\n/* TODO 1: BASE (mobile-first), single column, fluid width\n - display: grid\n - grid-template-columns: 1fr (stacked)\n - gap: 1rem\n - width: 100%; max-width: 1000px; margin: 0 auto */\n.layout {\n\n}\n\n/* On mobile the header is just a normal stacked block, no span needed yet */\n.page-header {\n background: #fff;\n padding: 1.25rem;\n border-radius: 12px;\n border: 1px solid #e5e7eb;\n}\n\n.content, .sidebar {\n background: #fff;\n padding: 1.25rem;\n border-radius: 12px;\n border: 1px solid #e5e7eb;\n}\n\n.card {\n margin-top: 0.75rem;\n padding: 1rem;\n border: 1px solid #e5e7eb;\n border-radius: 8px;\n}\n\n.skills {\n list-style: none;\n display: flex;\n flex-direction: column;\n gap: 0.5rem;\n}\n\n/* TODO 2: TABLET AND UP, switch to 2 columns at 768px\n @media (min-width: 768px) {\n .layout { grid-template-columns: 3fr 1fr; }\n .page-header { grid-column: 1 / 3; } // span both columns\n } */\n",
+        "javascript": "// No JavaScript needed, resize the preview to see the layout respond."
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "Mobile-first means the BASE rule is the phone layout (1fr = one column). The media query only ADDS the 2-column version.",
+        "Use @media (min-width: 768px) { ... }, everything inside applies only when the screen is 768px or wider.",
+        "Put BOTH the grid-template-columns: 3fr 1fr AND the header span (grid-column: 1 / 3) inside the media query.",
+        "max-width on .layout plus width: 100% keeps it fluid on phones but capped on large screens.",
+        "Open the DevTools device toolbar (Ctrl+Shift+M) and drag the width handle slowly past 768px to watch the flip."
+      ],
+      "expectedOutput": "On a narrow (phone) width, every block stacks in a single column: header, then content, then sidebar — all full width and readable. As soon as the preview crosses 768px, the layout snaps into two columns (wide content + narrow sidebar) with the header spanning the full width across the top. Dragging the device toolbar back and forth toggles cleanly between the two layouts."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Responsive Product Card Grid",
+    "order": 10,
+    "content": {
+      "text": "## The Pattern Behind Every Online Store\n\nOpen any e-commerce site (Tokopedia, Amazon, Shopee) and shrink the window. The product grid reflows: **3 columns** on desktop, **2** on a tablet, **1** on a phone. This single pattern powers product listings, blog grids, photo galleries, and dashboards everywhere.\n\nHere's the **reference-quality** way to build it, combining everything from today:\n\n- **Grid for the layout**: `display: grid` with `grid-template-columns` defines how many cards per row.\n- **Flexbox inside each card**: a vertical `flex` column keeps the image, text, and button neatly stacked and pushes the button to the bottom.\n- **Mobile-first + media queries**: base is 1 column; `@media` steps it up to 2 then 3.\n- **Responsive units**: `rem` for spacing and type, `%`/`fr` for fluid widths.\n\nNotice how **Grid and Flexbox cooperate**: Grid arranges the *cards* in a 2D matrix, while Flexbox arranges the *contents* of each card in one direction. That division of labor is exactly the rule of thumb from Step 4.\n\n The base (no-media-query) styles are the **mobile** layout. Each `min-width` query only *adds* columns, never the reverse. This keeps the cascade easy to follow and the phone experience correct by default.",
+      "codeSnippets": [
+        {
+          "code": "<section class=\"product-grid\">\n  <article class=\"product-card\">\n    <div class=\"thumb\"></div>\n    <h3>Wireless Headphones</h3>\n    <p class=\"price\">$59</p>\n    <button>Add to cart</button>\n  </article>\n  <!-- ...repeat for each product... -->\n</section>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "HTML - product grid markup"
+        },
+        {
+          "code": "* { margin: 0; padding: 0; box-sizing: border-box; }\nbody { font-family: system-ui, sans-serif; background: #f3f4f6; padding: 1.5rem; }\n\n/* GRID arranges the cards — mobile-first: 1 column */\n.product-grid {\n  display: grid;\n  grid-template-columns: 1fr;\n  gap: 1.25rem;\n  max-width: 1100px;\n  margin: 0 auto;\n}\n\n/* FLEXBOX arranges the contents INSIDE each card */\n.product-card {\n  display: flex;\n  flex-direction: column;\n  gap: 0.75rem;\n  background: #fff;\n  padding: 1rem;\n  border: 1px solid #e5e7eb;\n  border-radius: 12px;\n}\n.thumb {\n  height: 8rem;\n  background: #e5e7eb;\n  border-radius: 8px;\n}\n.price { font-weight: 700; color: #2563eb; }\n.product-card button {\n  margin-top: auto;            /* push button to the bottom */\n  padding: 0.6rem 1rem;\n  background: #2563eb;\n  color: #fff;\n  border: none;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.product-card button:hover { background: #1e40af; }\n\n/* Tablet: 2 columns */\n@media (min-width: 640px) {\n  .product-grid { grid-template-columns: 1fr 1fr; }\n}\n/* Desktop: 3 columns */\n@media (min-width: 1024px) {\n  .product-grid { grid-template-columns: 1fr 1fr 1fr; }\n}",
+          "language": "css",
+          "lineNumbers": true,
+          "label": "CSS - responsive grid + flex cards"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Responsive Design Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Responsive Design Mastery",
+      "description": "Confirm you can apply mobile-first thinking, responsive units, and media queries correctly.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "In the mobile-first approach, which set of styles is the BASE (no media query)?",
+          "codeSnippet": {
+            "code": ".cards { grid-template-columns: 1fr; }\n@media (min-width: 768px) {\n  .cards { grid-template-columns: 1fr 1fr; }\n}",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "The 2-column rule inside the media query",
+            "The single-column rule, the smallest screen comes first",
+            "Both apply equally",
+            "Neither, base styles are not allowed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Mobile-first means the base rule targets the smallest screen (1 column). Media queries with min-width then ADD complexity for larger screens.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so this rule applies only on tablets and larger (≥768px).",
+          "codeSnippet": {
+            "code": "@media (___: 768px) {\n  .grid { grid-template-columns: 1fr 1fr; }\n}",
+            "language": "css",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "max-width",
+            "min-width",
+            "width",
+            "screen-width"
+          ],
+          "correctAnswer": 1,
+          "explanation": "min-width: 768px means \"apply when the viewport is AT LEAST 768px wide\", the mobile-first direction that enhances upward as the screen grows.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which unit is relative to the ROOT font size and stays predictable no matter how deeply nested?",
+          "codeSnippet": {
+            "code": "h1   { font-size: 2rem; }\n.btn { padding: 0.75em; }\n.col { width: 100%; }",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "em",
+            "rem",
+            "%",
+            "vw"
+          ],
+          "correctAnswer": 1,
+          "explanation": "rem is always relative to the ROOT font size (16px by default), so 2rem = 32px everywhere. em is relative to the element/parent font size and compounds when nested.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "How many columns does a DESKTOP (1200px) browser end up rendering?",
+          "codeSnippet": {
+            "code": ".cards { grid-template-columns: 1fr; }\n@media (min-width: 640px)  { .cards { grid-template-columns: 1fr 1fr; } }\n@media (min-width: 1024px) { .cards { grid-template-columns: 1fr 1fr 1fr; } }",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "1 column",
+            "2 columns",
+            "3 columns",
+            "6 columns"
+          ],
+          "correctAnswer": 2,
+          "explanation": "At 1200px both min-width queries match, but the LAST matching rule wins. The 1024px rule sets 3 columns, so the desktop renders 3.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "A page looks fine on desktop but media queries do nothing on a real phone. What is most likely missing?",
+          "codeSnippet": {
+            "code": "<head>\n  <meta charset=\"UTF-8\" />\n  <title>My Page</title>\n</head>",
+            "language": "html",
+            "lineNumbers": true,
+            "label": "Spot what is missing"
+          },
+          "options": [
+            "A <link> to a CSS file",
+            "The viewport meta tag (width=device-width)",
+            "A <script> tag",
+            "The lang attribute"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />, phones report a fake wide viewport and your min-width media queries fire incorrectly.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "In this responsive card pattern, what is the division of labor between Grid and Flexbox?",
+          "codeSnippet": {
+            "code": ".product-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; }\n.product-card { display: flex; flex-direction: column; }",
+            "language": "css",
+            "lineNumbers": true
+          },
+          "options": [
+            "Grid and Flexbox do the same thing here",
+            "Grid arranges the cards in a 2D matrix; Flexbox stacks the contents inside each card",
+            "Flexbox arranges the cards; Grid stacks the contents",
+            "Only one of them is actually needed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Grid handles the two-dimensional layout of cards (rows and columns); Flexbox arranges the contents inside each card in one direction. Grid for the page, Flexbox inside the cells.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build a Responsive Product Card Grid",
+    "order": 12,
+    "content": {
+      "aiMode": "no-ai",
+      "problemStatement": "On your own, build a **responsive product card grid**, a section displaying **6 product cards** that shows **1 column on mobile, 2 on tablet, and 3 on desktop**. Each card has an image placeholder, a product name, a price, and a button. Use **only Flexbox and Grid, no frameworks**. This extends the responsive thinking from Hands-On 2 and the reference pattern from Step 10 into a complete, real-world component.",
+      "requirements": [
+        "Build the grid with display: grid, grid-template-columns, and gap, no floats, tables, or frameworks",
+        "Mobile-first base: the grid shows 1 column (grid-template-columns: 1fr) with no media query",
+        "Add @media (min-width: 640px) to switch to 2 columns, and @media (min-width: 1024px) to switch to 3 columns",
+        "Render exactly 6 product cards; each must contain an image placeholder, a product name, a price, and a button",
+        "Use Flexbox inside each card (flex-direction: column) to stack its contents and push the button to the bottom",
+        "Use responsive units: rem/em for spacing and typography, % or fr for widths",
+        "Write a short comment justifying when to use Grid (the card layout) vs Flexbox (inside each card)",
+        "Add a :hover effect on the button so the grid feels interactive"
+      ],
+      "starterCode": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n <head>\n <meta charset=\"UTF-8\" />\n <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n <title>Product Grid</title>\n </head>\n <body>\n <h1>Featured Products</h1>\n\n <!-- Build a <section class=\"product-grid\"> containing 6\n <article class=\"product-card\"> items. Each card needs:\n - a <div class=\"thumb\"></div> (image placeholder)\n - an <h3> product name\n - a <p class=\"price\"> price\n - a <button> Add to cart -->\n\n <!-- YOUR HTML HERE (6 cards) -->\n\n </body>\n</html>",
+        "css": "* { margin: 0; padding: 0; box-sizing: border-box; }\n\nbody {\n font-family: system-ui, sans-serif;\n background: #f3f4f6;\n color: #1f2937;\n padding: 1.5rem;\n}\n\nh1 { margin-bottom: 1rem; }\n\n/* GRID = the 2D card layout. Mobile-first: 1 column.\n TODO:\n - display: grid\n - grid-template-columns: 1fr\n - gap: 1.25rem\n - max-width + margin: 0 auto to center on big screens */\n.product-grid {\n\n}\n\n/* FLEXBOX = stack each card's contents in one direction.\n TODO:\n - display: flex; flex-direction: column; gap: 0.75rem\n - background, padding (rem), border, border-radius */\n.product-card {\n\n}\n\n/* TODO: image placeholder, give .thumb a height (rem), background, border-radius */\n.thumb {\n\n}\n\n/* TODO: push the button to the bottom with margin-top: auto,\n then style it (padding, background, color, border, radius, cursor)\n and add a :hover state */\n\n\n/* TODO: TABLET, 2 columns at 640px */\n/* @media (min-width: 640px) { .product-grid { grid-template-columns: 1fr 1fr; } } */\n\n/* TODO: DESKTOP, 3 columns at 1024px */\n/* @media (min-width: 1024px) { .product-grid { grid-template-columns: 1fr 1fr 1fr; } } */",
+        "javascript": "// Optional stretch goal: log the product name when its button is clicked.\n// document.querySelectorAll('.product-card button').forEach((b) => {\n// b.addEventListener('click', () => console.log('Added to cart'));\n// });"
+      },
+      "language": "html",
+      "executionMode": "visual",
+      "tailwindEnabled": false,
+      "hints": [
+        "Start mobile-first: write the 1-column base, get all 6 cards looking right stacked, THEN add the media queries.",
+        "grid-template-columns: 1fr 1fr is 2 equal columns; 1fr 1fr 1fr is 3, let the cards fill each fraction.",
+        "Inside the card, flex-direction: column stacks thumb -> name -> price -> button; margin-top: auto on the button pins it to the bottom so all cards align.",
+        "Use rem for padding and font-size so spacing scales consistently; reserve % / fr for widths.",
+        "Drag the DevTools device toolbar across 640px and 1024px to confirm the column count changes at each breakpoint."
+      ],
+      "expectedOutput": "A \"Featured Products\" heading above a grid of 6 cards. On a narrow phone width the cards stack in a single column; at tablet width they reflow into 2 columns; at desktop width into 3 columns. Each card shows a grey image placeholder, a product name, a coloured price, and an \"Add to cart\" button pinned to the bottom that changes shade on hover. Every card is the same height within a row, with even gaps throughout."
+    }
+  },
+  {
+    "id": "module-3-week-1-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you turned a layout that broke on a phone into one that adapts to any screen, using CSS Grid for two-dimensional structure and a mobile-first responsive strategy with @media queries. This is the exact mental model you'll reuse in Week 2 with Tailwind's grid utilities and responsive prefixes (sm:, md:, lg:), and in every React component you build afterward. Layout and responsiveness are skills you'll use on literally every project.",
+      "reviewQuestions": [
+        "What single property turns an element into a grid container, and what becomes a grid item?",
+        "What does the fr unit mean, and what does grid-template-columns: 3fr 1fr produce?",
+        "How do you make a grid item span two columns? Give two different syntaxes.",
+        "When should you reach for Grid versus Flexbox? State the one-question rule.",
+        "What does \"mobile-first\" mean, and why is the base rule the smallest screen?",
+        "Explain the difference between rem and em.",
+        "How does a min-width media query decide which rule wins when several match?",
+        "Why is the viewport meta tag required for responsive design to work on phones?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a 4th breakpoint at 1280px that shows 4 product columns and confirm it overrides the 3-column rule.",
+        "**Exercise 2:** Make one \"featured\" card span 2 columns using grid-column: span 2 at the desktop breakpoint.",
+        "**Exercise 3:** Convert the profile layout so the sidebar appears ABOVE the content on mobile but to the right on desktop.",
+        "**Exercise 4:** Replace fixed thumb heights with an aspect-ratio so images scale with the card width.",
+        "**Exercise 5:** Add a full-screen hero section using min-height: 100vh above the product grid."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Recreate the responsive grid using grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) so columns adjust automatically with NO media queries, then explain how it works.",
+        "**Challenge 2:** Build a magazine-style layout where a featured article spans 2 columns and 2 rows while smaller cards fill the remaining cells.",
+        "**Challenge 3:** Add a sticky sidebar (position: sticky) that stays visible on desktop but becomes a normal stacked block on mobile."
+      ],
+      "explorationQuestions": [
+        "When would auto-fill / minmax() be a better choice than explicit media-query breakpoints, and when would it be worse?",
+        "Tailwind uses prefixes like md:grid-cols-2 instead of writing @media yourself. What are the trade-offs versus the raw CSS you wrote today?",
+        "Why do designers usually pick breakpoints based on content \"breaking\" rather than specific device widths?",
+        "How might Grid and Flexbox each behave differently when the content inside a cell is much larger than expected?"
+      ],
+      "keyPoints": [
+        "**display: grid** turns an element into a grid container; its direct children become grid items.",
+        "**grid-template-columns / grid-template-rows** define the tracks; the fr unit splits leftover space into flexible fractions.",
+        "**gap** spaces tracks apart cleanly, it replaces per-item margins and never adds space at the outer edge.",
+        "**grid-column / grid-row** place and span items; lines are 1-based and count edges, so a 3-column grid spans 1 / 4 (or span 3).",
+        "**Grid vs Flexbox:** Grid is two-dimensional (rows AND columns) for layouts; Flexbox is one-dimensional (a single row or column) for content within them.",
+        "**Use them together:** Grid for the page/section structure, Flexbox inside each cell.",
+        "**Mobile-first:** write base styles for the smallest screen, then add complexity upward with min-width media queries.",
+        "**Responsive units:** rem (root-relative, predictable) and em (parent-relative) for type/spacing, % for fluid widths, vh/vw for full-screen sections.",
+        "**@media (min-width: ...)** queries override the base rule on larger screens; when several match, the last one wins.",
+        "**Common breakpoints:** ~640px (tablet), ~768px (tablet), ~1024px (desktop), but break where the content needs it.",
+        "**Viewport meta tag is mandatory**, without width=device-width, media queries misfire on real phones.",
+        "**The product-grid pattern** (1 -> 2 -> 3 columns) powers e-commerce, galleries, and dashboards everywhere."
+      ]
+    }
+  }
+]

@@ -1,0 +1,558 @@
+[
+  {
+    "id": "module-1-week-0-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Quick Recap",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Theory -> Demo -> Exercise -> Discussion\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 25 min | Part 1: Arrays (Lists) | Theory + live demo |\n| 20 min | Part 2: Array Operations | Hands-on examples |\n| 10 min | Break | — |\n| 25 min | Part 3: Loops (Repetition) | Theory + examples |\n| 30 min | Part 4: Arrays + Loops Exercise | Process student scores |\n| 10 min | Wrap-up & Q&A | Review questions + homework |\n\n---\n\nBefore we start, let's review what we learned last time:\n\n**Quick Recap Questions (5 min):**\n\n1. What are the five core data types we learned? *(string, integer, float, boolean, list)*\n2. What data type would you use to store a person's name? *(string)*\n3. What data type would you use to store whether a user is logged in? *(boolean)*\n4. Can you change the value of a variable after it's been set? *(yes)*\n\n**Today's Focus:**\n\nWe've learned about storing single values in variables. But what if you need to store **multiple related items**, like a shopping list, a list of students, or a collection of scores? That's where **arrays (lists)** come in!",
+      "learningObjectives": [
+        "Understand what arrays (lists) are and why they are useful",
+        "Create and initialize arrays with different data types",
+        "Access array elements using index notation",
+        "Add, remove, and modify items in an array",
+        "Use loops to iterate through arrays efficiently",
+        "Apply FOR EACH loops to process list items",
+        "Combine arrays and loops to solve real-world problems"
+      ],
+      "context": "Arrays allow us to store multiple values in a single variable, and loops let us process each item efficiently without writing repetitive code.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is an Array (List)?",
+    "order": 2,
+    "content": {
+      "text": "An **array** (also called a **list**) is a data structure that stores **multiple values** in a single variable, in an **ordered sequence**.\n\n## Analogy\n\nThink of an array like a **shopping list** or a **row of lockers**:\n- Each locker has a **number** (index)\n- Each locker can hold **one item** (value)\n- The lockers are in a **specific order**\n\n## Why Do We Need Arrays?\n\nWithout arrays, storing multiple related items would be messy:\n\n```\nSET student1 = \"Ali\"\nSET student2 = \"Budi\"\nSET student3 = \"Citra\"\nSET student4 = \"Dina\"\nSET student5 = \"Eko\"\n```\n\nWith arrays, it's clean and manageable:\n\n```\nSET students = [\"Ali\", \"Budi\", \"Citra\", \"Dina\", \"Eko\"]\n```\n\n## Array Syntax\n\n```\nSET arrayName = [item1, item2, item3, ...]\n```\n\n## Real-World Examples\n\n- **Shopping list:** `[\"Milk\", \"Eggs\", \"Bread\", \"Butter\"]`\n- **Student names:** `[\"Ali\", \"Budi\", \"Citra\"]`\n- **Test scores:** `[85, 92, 78, 95, 88]`\n- **Product prices:** `[19.99, 25.50, 12.00, 8.75]`\n- **Task statuses:** `[true, false, true, true, false]`\n\n## Key Insight\n\nArrays can hold items of the **same type** (recommended) or **mixed types** (possible but not recommended). It's best practice to keep arrays homogeneous (all items of the same type).",
+      "codeSnippets": [
+        {
+          "code": "// Creating arrays with different data types\n\n// Array of strings\nSET fruits = [\"apple\", \"banana\", \"mango\", \"orange\"]\n\n// Array of integers\nSET scores = [85, 92, 78, 95, 88]\n\n// Array of floats\nSET prices = [19.99, 25.50, 12.00, 8.75]\n\n// Array of booleans\nSET taskCompleted = [true, false, true, true, false]\n\n// Empty array (we'll add items later)\nSET shoppingList = []",
+          "language": "pseudocode",
+          "label": "Pseudocode - Creating Arrays"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Accessing Array Elements by Index",
+    "order": 3,
+    "content": {
+      "text": "Each item in an array has a **position number** called an **index**.\n\n## Important: Indices Start at 0!\n\nThe first item is at index **0**, not 1. This is a common source of confusion for beginners.\n\n```\nArray:  [\"apple\", \"banana\", \"mango\", \"orange\"]\nIndex:     0        1         2        3\n```\n\n## Accessing Items\n\nUse square brackets `[]` with the index number:\n\n```\nSET fruits = [\"apple\", \"banana\", \"mango\", \"orange\"]\n\nSET first = fruits[0]    // \"apple\"\nSET second = fruits[1]   // \"banana\"\nSET third = fruits[2]    // \"mango\"\nSET fourth = fruits[3]   // \"orange\"\n```\n\n## Getting the Last Item\n\nIf you don't know the exact length, you can use:\n\n```\nSET lastIndex = LENGTH(fruits) - 1\nSET lastItem = fruits[lastIndex]\n```\n\n## Common Mistake: Index Out of Bounds\n\nTrying to access an index that doesn't exist will cause an error:\n\n```\nSET fruits = [\"apple\", \"banana\", \"mango\"]\nSET item = fruits[5]    // ❌ Error! Index 5 doesn't exist\n```\n\nThe valid indices for this array are: 0, 1, 2 (because there are 3 items).\n\n## Best Practice\n\nAlways check the array length before accessing items, especially when working with user input or dynamic data.",
+      "codeSnippets": [
+        {
+          "code": "SET students = [\"Ali\", \"Budi\", \"Citra\", \"Dina\", \"Eko\"]\n\n// Access by index\nPRINT students[0]    // Output: \"Ali\"\nPRINT students[2]    // Output: \"Citra\"\nPRINT students[4]    // Output: \"Eko\"\n\n// Get array length\nSET totalStudents = LENGTH(students)\nPRINT totalStudents  // Output: 5\n\n// Access last item safely\nSET lastStudent = students[LENGTH(students) - 1]\nPRINT lastStudent    // Output: \"Eko\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Accessing Array Elements"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Modifying Arrays: Add, Remove, Update",
+    "order": 4,
+    "content": {
+      "text": "Arrays are **mutable**, you can change their contents after creation.\n\n## 1. Adding Items\n\n### Add to the end (PUSH)\n```\nSET fruits = [\"apple\", \"banana\"]\nPUSH \"mango\" to fruits\n// Result: [\"apple\", \"banana\", \"mango\"]\n```\n\n### Add to the beginning (UNSHIFT)\n```\nSET fruits = [\"banana\", \"mango\"]\nUNSHIFT \"apple\" to fruits\n// Result: [\"apple\", \"banana\", \"mango\"]\n```\n\n## 2. Removing Items\n\n### Remove from the end (POP)\n```\nSET fruits = [\"apple\", \"banana\", \"mango\"]\nPOP from fruits\n// Result: [\"apple\", \"banana\"]\n// Returns: \"mango\"\n```\n\n### Remove from the beginning (SHIFT)\n```\nSET fruits = [\"apple\", \"banana\", \"mango\"]\nSHIFT from fruits\n// Result: [\"banana\", \"mango\"]\n// Returns: \"apple\"\n```\n\n### Remove at specific index (REMOVE AT)\n```\nSET fruits = [\"apple\", \"banana\", \"mango\", \"orange\"]\nREMOVE AT index 2 from fruits\n// Result: [\"apple\", \"banana\", \"orange\"]\n```\n\n## 3. Updating Items\n\nYou can change an item by assigning a new value to its index:\n\n```\nSET fruits = [\"apple\", \"banana\", \"mango\"]\nSET fruits[1] = \"strawberry\"\n// Result: [\"apple\", \"strawberry\", \"mango\"]\n```\n\n## Key Insight\n\n- **PUSH** and **POP** work on the **end** of the array (fast)\n- **UNSHIFT** and **SHIFT** work on the **beginning** (slower for large arrays)\n- Direct index assignment lets you update any item",
+      "codeSnippets": [
+        {
+          "code": "// Start with an empty shopping list\nSET shoppingList = []\n\n// Add items to the list\nPUSH \"Milk\" to shoppingList\nPUSH \"Eggs\" to shoppingList\nPUSH \"Bread\" to shoppingList\nPRINT shoppingList\n// Output: [\"Milk\", \"Eggs\", \"Bread\"]\n\n// Oops, forgot butter! Add to the beginning\nUNSHIFT \"Butter\" to shoppingList\nPRINT shoppingList\n// Output: [\"Butter\", \"Milk\", \"Eggs\", \"Bread\"]\n\n// Change \"Eggs\" to \"Organic Eggs\"\nSET shoppingList[2] = \"Organic Eggs\"\nPRINT shoppingList\n// Output: [\"Butter\", \"Milk\", \"Organic Eggs\", \"Bread\"]\n\n// Remove the last item\nPOP from shoppingList\nPRINT shoppingList\n// Output: [\"Butter\", \"Milk\", \"Organic Eggs\"]\n\n// Get the total number of items\nSET totalItems = LENGTH(shoppingList)\nPRINT \"Total items: \" + totalItems\n// Output: \"Total items: 3\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Modifying Arrays"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-5",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Introduction to Loops (Repetition)",
+    "order": 5,
+    "content": {
+      "text": "A **loop** is a programming construct that repeats a block of code multiple times. Loops are essential for processing arrays efficiently.\n\n## Analogy\n\nImagine you're a teacher taking attendance. Instead of saying:\n- \"Is Ali here?\"\n- \"Is Budi here?\"\n- \"Is Citra here?\"\n- ... (repeat for 30 students)\n\nYou would say: **\"For each student in the class, check if they're present.\"**\n\nThat's exactly what a loop does!\n\n## Why Do We Need Loops?\n\nWithout loops, processing an array would require repetitive code:\n\n```\nSET students = [\"Ali\", \"Budi\", \"Citra\", \"Dina\", \"Eko\"]\n\nPRINT students[0]\nPRINT students[1]\nPRINT students[2]\nPRINT students[3]\nPRINT students[4]\n```\n\n**Problems:**\n- What if we have 100 students?\n- What if we don't know how many students there are?\n- What if we need to change what we do with each student?\n\nWith loops, it's simple:\n\n```\nFOR EACH student IN students:\n    PRINT student\nEND FOR\n```\n\n## Types of Loops\n\nThere are several types of loops, but today we'll focus on:\n\n1. **FOR EACH loop**, iterate through each item in an array\n2. **FOR loop**, repeat a specific number of times\n3. **WHILE loop**, repeat while a condition is true\n\n## Key Insight\n\nLoops eliminate repetitive code and make your programs scalable. They are one of the most powerful tools in programming.",
+      "codeSnippets": [
+        {
+          "code": "// Without loops - repetitive and not scalable\nSET fruits = [\"apple\", \"banana\", \"mango\"]\n\nPRINT fruits[0]\nPRINT fruits[1]\nPRINT fruits[2]\n\n// With loops - clean and scalable\nSET fruits = [\"apple\", \"banana\", \"mango\"]\n\nFOR EACH fruit IN fruits:\n    PRINT fruit\nEND FOR\n\n// Output:\n// apple\n// banana\n// mango",
+          "language": "pseudocode",
+          "label": "Pseudocode - Why We Need Loops"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Arrays Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Arrays Basics",
+      "description": "Test your understanding of arrays, indices, and array operations",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "module-1-week-0-lecture-4-quiz-1-q1",
+          "type": "code-output",
+          "question": "What is the output of the following pseudocode?",
+          "codeSnippet": {
+            "code": "SET fruits = [\"apple\", \"banana\", \"mango\"]\n\nPRINT fruits[1]",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "apple",
+            "banana",
+            "mango",
+            "Error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Array indices start at 0, so fruits[1] refers to the second item, which is \"banana\".",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-1-q2",
+          "type": "code-output",
+          "question": "What is the length of the array after this code runs?",
+          "codeSnippet": {
+            "code": "SET numbers = [10, 20, 30]\n\nPUSH 40 to numbers\nPUSH 50 to numbers\n\nPRINT LENGTH(numbers)",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The array starts with 3 items. PUSH adds 2 more items, making the total length 5.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-1-q3",
+          "type": "error-identification",
+          "question": "What is wrong with this code?",
+          "codeSnippet": {
+            "code": "SET students = [\"Ali\", \"Budi\", \"Citra\"]\n\nPRINT students[3]",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong",
+            "Index out of bounds - array only has indices 0, 1, 2",
+            "Should use students(3) instead of students[3]",
+            "Array name should be capitalized"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The array has 3 items with indices 0, 1, and 2. Index 3 does not exist, causing an \"index out of bounds\" error.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-1-q4",
+          "type": "code-output",
+          "question": "What is the output after this code runs?",
+          "codeSnippet": {
+            "code": "SET items = [\"A\", \"B\", \"C\", \"D\"]\n\nPOP from items\nSHIFT from items\n\nPRINT LENGTH(items)",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "2",
+            "3",
+            "4",
+            "1"
+          ],
+          "correctAnswer": 0,
+          "explanation": "POP removes \"D\" from the end, SHIFT removes \"A\" from the beginning. The array now has [\"B\", \"C\"], which has length 2.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-1-q5",
+          "type": "multiple-choice-code",
+          "question": "Which operation adds an item to the beginning of an array?",
+          "codeSnippet": {
+            "code": "SET list = [1, 2, 3]\n\n___ 0 to list\n\n// Result should be: [0, 1, 2, 3]",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "PUSH",
+            "POP",
+            "UNSHIFT",
+            "SHIFT"
+          ],
+          "correctAnswer": 2,
+          "explanation": "UNSHIFT adds an item to the beginning of an array. PUSH adds to the end.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-1-q6",
+          "type": "logic-analysis",
+          "question": "What is the best way to access the last item in an array when you don't know its length?",
+          "codeSnippet": {
+            "code": "SET data = [\"item1\", \"item2\", \"item3\", \"item4\", \"item5\"]\n\n// Which approach is correct?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "data[5]",
+            "data[LENGTH(data)]",
+            "data[LENGTH(data) - 1]",
+            "data[-1]"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Since indices start at 0, the last item is at index LENGTH(data) - 1. For an array of length 5, the last index is 4.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-1-q7",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "SET colors = [\"red\", \"green\", \"blue\"]\n\nSET colors[1] = \"yellow\"\n\nPRINT colors[1]",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "red",
+            "green",
+            "yellow",
+            "blue"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The code updates the item at index 1 (originally \"green\") to \"yellow\", then prints it.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "FOR EACH Loop: Iterating Through Arrays",
+    "order": 7,
+    "content": {
+      "text": "The **FOR EACH** loop (also called **for-in** or **for-of** in some languages) is the simplest way to iterate through all items in an array.\n\n## Syntax\n\n```\nFOR EACH item IN arrayName:\n    // Do something with item\nEND FOR\n```\n\n## How It Works\n\n1. The loop starts at the first item in the array\n2. It assigns that item to the variable `item`\n3. It executes the code block\n4. It moves to the next item\n5. Repeats until all items are processed\n\n## Real-World Examples\n\n### Example 1: Print All Items\n\n```\nSET shoppingList = [\"Milk\", \"Eggs\", \"Bread\", \"Butter\"]\n\nFOR EACH item IN shoppingList:\n    PRINT item\nEND FOR\n\n// Output:\n// Milk\n// Eggs\n// Bread\n// Butter\n```\n\n### Example 2: Calculate Total Price\n\n```\nSET prices = [19.99, 25.50, 12.00, 8.75]\nSET total = 0\n\nFOR EACH price IN prices:\n    SET total = total + price\nEND FOR\n\nPRINT \"Total: $\" + total\n// Output: \"Total: $66.24\"\n```\n\n### Example 3: Find Passing Students\n\n```\nSET scores = [85, 92, 55, 78, 95, 48, 88]\nSET passingScore = 60\n\nFOR EACH score IN scores:\n    IF score >= passingScore THEN\n        PRINT score + \" - PASS\"\n    ELSE\n        PRINT score + \" - FAIL\"\n    END IF\nEND FOR\n```\n\n## Best Practice\n\nUse descriptive variable names in loops:\n- `FOR EACH student IN students` (correct)\n- `FOR EACH item IN items` (correct)\n- `FOR EACH x IN list` (not descriptive)",
+      "codeSnippets": [
+        {
+          "code": "// Example: Greeting all students\n\nSET students = [\"Ali\", \"Budi\", \"Citra\", \"Dina\"]\n\nFOR EACH student IN students:\n    PRINT \"Hello, \" + student + \"!\"\nEND FOR\n\n// Output:\n// Hello, Ali!\n// Hello, Budi!\n// Hello, Citra!\n// Hello, Dina!",
+          "language": "pseudocode",
+          "label": "Pseudocode - FOR EACH Loop Example"
+        },
+        {
+          "code": "// Example: Count items in shopping list\n\nSET shoppingList = [\"Milk\", \"Eggs\", \"Bread\", \"Butter\", \"Cheese\"]\nSET count = 0\n\nFOR EACH item IN shoppingList:\n    SET count = count + 1\n    PRINT count + \". \" + item\nEND FOR\n\nPRINT \"Total items: \" + count\n\n// Output:\n// 1. Milk\n// 2. Eggs\n// 3. Bread\n// 4. Butter\n// 5. Cheese\n// Total items: 5",
+          "language": "pseudocode",
+          "label": "Pseudocode - Counting with FOR EACH"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "FOR Loop: Iterating with Index",
+    "order": 8,
+    "content": {
+      "text": "The **FOR loop** gives you more control by using an **index counter**. This is useful when you need to know the position of each item.\n\n## Syntax\n\n```\nFOR i FROM 0 TO LENGTH(array) - 1:\n    // Access array[i]\nEND FOR\n```\n\n## How It Works\n\n1. Initialize a counter variable (usually `i`) to 0\n2. Check if `i` is less than the array length\n3. Execute the code block\n4. Increment `i` by 1\n5. Repeat until `i` reaches the array length\n\n## When to Use FOR Loop vs FOR EACH\n\n| Use FOR Loop When | Use FOR EACH When |\n|-------------------|-------------------|\n| You need the index position | You only need the value |\n| You need to modify the array | You're just reading values |\n| You need to skip items | You want to process all items |\n| You need to iterate backwards | You want simple, clean code |\n\n## Real-World Examples\n\n### Example 1: Print with Index Numbers\n\n```\nSET tasks = [\"Buy groceries\", \"Clean room\", \"Study programming\"]\n\nFOR i FROM 0 TO LENGTH(tasks) - 1:\n    PRINT (i + 1) + \". \" + tasks[i]\nEND FOR\n\n// Output:\n// 1. Buy groceries\n// 2. Clean room\n// 3. Study programming\n```\n\n### Example 2: Update All Prices (Add Tax)\n\n```\nSET prices = [100, 200, 150, 300]\nSET taxRate = 0.11\n\nFOR i FROM 0 TO LENGTH(prices) - 1:\n    SET prices[i] = prices[i] * (1 + taxRate)\nEND FOR\n\nPRINT prices\n// Output: [111, 222, 166.5, 333]\n```\n\n### Example 3: Process Every Other Item\n\n```\nSET numbers = [10, 20, 30, 40, 50, 60]\n\nFOR i FROM 0 TO LENGTH(numbers) - 1 STEP 2:\n    PRINT numbers[i]\nEND FOR\n\n// Output:\n// 10\n// 30\n// 50\n```\n\n## Key Insight\n\nFOR loops are more flexible but require more code. Use FOR EACH when you can, and FOR when you need the extra control.",
+      "codeSnippets": [
+        {
+          "code": "// Example: Find the position of an item\n\nSET fruits = [\"apple\", \"banana\", \"mango\", \"orange\"]\nSET searchFor = \"mango\"\nSET foundAt = -1\n\nFOR i FROM 0 TO LENGTH(fruits) - 1:\n    IF fruits[i] EQUALS searchFor THEN\n        SET foundAt = i\n        BREAK  // Exit the loop early\n    END IF\nEND FOR\n\nIF foundAt >= 0 THEN\n    PRINT searchFor + \" found at index \" + foundAt\nELSE\n    PRINT searchFor + \" not found\"\nEND IF\n\n// Output: \"mango found at index 2\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - FOR Loop with Index"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "⏳ WHILE Loop: Repeat While Condition is True",
+    "order": 9,
+    "content": {
+      "text": "The **WHILE loop** repeats as long as a condition remains true. It's useful when you don't know in advance how many times you need to loop.\n\n## Syntax\n\n```\nWHILE condition IS true:\n    // Do something\n    // Update condition (important!)\nEND WHILE\n```\n\n## Warning: Infinite Loops\n\nIf the condition never becomes false, the loop will run forever! Always make sure the condition will eventually become false.\n\n```\n// ❌ BAD - Infinite loop!\nSET count = 0\nWHILE count < 10:\n    PRINT count\n    // Forgot to increment count!\nEND WHILE\n\n// ✅ GOOD - Will stop after 10 iterations\nSET count = 0\nWHILE count < 10:\n    PRINT count\n    SET count = count + 1\nEND WHILE\n```\n\n## Real-World Examples\n\n### Example 1: Keep Asking Until Valid Input\n\n```\nSET password = \"\"\n\nWHILE LENGTH(password) < 8:\n    password = INPUT(\"Enter password (min 8 characters): \")\n    \n    IF LENGTH(password) < 8 THEN\n        PRINT \"Password too short! Try again.\"\n    END IF\nEND WHILE\n\nPRINT \"Password accepted!\"\n```\n\n### Example 2: Process Items Until Empty\n\n```\nSET tasks = [\"Task 1\", \"Task 2\", \"Task 3\"]\n\nWHILE LENGTH(tasks) > 0:\n    SET currentTask = POP from tasks\n    PRINT \"Completing: \" + currentTask\nEND WHILE\n\nPRINT \"All tasks completed!\"\n```\n\n### Example 3: Count Down\n\n```\nSET countdown = 5\n\nWHILE countdown > 0:\n    PRINT countdown\n    SET countdown = countdown - 1\nEND WHILE\n\nPRINT \"Blast off!\"\n\n// Output:\n// 5\n// 4\n// 3\n// 2\n// 1\n// Blast off!\n```\n\n## Best Practice\n\nUse WHILE loops when:\n- You don't know how many iterations you need\n- You're waiting for a condition to change\n- You're processing items until a list is empty\n\nUse FOR loops when:\n- You know exactly how many iterations you need\n- You're iterating through an array",
+      "codeSnippets": [
+        {
+          "code": "// Example: Find first number divisible by 7\n\nSET numbers = [12, 15, 21, 28, 30, 35]\nSET i = 0\nSET found = false\n\nWHILE i < LENGTH(numbers) AND found EQUALS false:\n    IF numbers[i] MOD 7 EQUALS 0 THEN\n        PRINT \"Found: \" + numbers[i]\n        SET found = true\n    END IF\n    SET i = i + 1\nEND WHILE\n\nIF found EQUALS false THEN\n    PRINT \"No number divisible by 7 found\"\nEND IF\n\n// Output: \"Found: 21\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - WHILE Loop Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Shopping Cart System",
+    "order": 10,
+    "content": {
+      "text": "Let's build a complete shopping cart system that uses arrays and loops together.\n\n## Scenario\n\nYou're building an e-commerce website. Users can:\n1. Add items to their cart\n2. View all items in the cart\n3. Calculate the total price\n4. Apply a discount code\n5. Remove items from the cart\n\n## Step-by-Step Implementation\n\nWe'll use everything we've learned: arrays, loops, conditionals, and variables.",
+      "codeSnippets": [
+        {
+          "code": "// ========================================\n// SHOPPING CART SYSTEM\n// ========================================\n\n// Initialize cart and prices\nSET cart = []\nSET prices = []\n\n// Step 1: Add items to cart\nPRINT \"=== Adding Items to Cart ===\"\n\nPUSH \"Laptop\" to cart\nPUSH 15000000 to prices\n\nPUSH \"Mouse\" to cart\nPUSH 250000 to prices\n\nPUSH \"Keyboard\" to cart\nPUSH 750000 to prices\n\nPUSH \"Monitor\" to cart\nPUSH 3000000 to prices\n\n// Step 2: Display cart contents\nPRINT \"\\n=== Your Shopping Cart ===\"\nPRINT \"Total items: \" + LENGTH(cart)\nPRINT \"\"\n\nFOR i FROM 0 TO LENGTH(cart) - 1:\n    PRINT (i + 1) + \". \" + cart[i] + \" - Rp \" + prices[i]\nEND FOR\n\n// Step 3: Calculate subtotal\nSET subtotal = 0\n\nFOR EACH price IN prices:\n    SET subtotal = subtotal + price\nEND FOR\n\nPRINT \"\\nSubtotal: Rp \" + subtotal\n\n// Step 4: Apply discount\nSET hasDiscountCode = true\nSET discountPercent = 0\n\nIF hasDiscountCode EQUALS true THEN\n    SET discountPercent = 10\n    PRINT \"Discount code applied: 10% off\"\nEND IF\n\nSET discountAmount = subtotal * (discountPercent / 100)\nSET total = subtotal - discountAmount\n\nPRINT \"Discount: -Rp \" + discountAmount\nPRINT \"Total: Rp \" + total\n\n// Step 5: Check if any item is expensive\nPRINT \"\\n=== Expensive Items Check ===\"\nSET expensiveThreshold = 1000000\n\nFOR i FROM 0 TO LENGTH(cart) - 1:\n    IF prices[i] > expensiveThreshold THEN\n        PRINT \"⚠️ \" + cart[i] + \" is expensive (Rp \" + prices[i] + \")\"\n    END IF\nEND FOR\n\n// Step 6: Remove an item (remove Mouse)\nPRINT \"\\n=== Removing Mouse from Cart ===\"\nSET removeIndex = 1  // Mouse is at index 1\n\nREMOVE AT removeIndex from cart\nREMOVE AT removeIndex from prices\n\nPRINT \"Item removed. Updated cart:\"\n\nFOR i FROM 0 TO LENGTH(cart) - 1:\n    PRINT (i + 1) + \". \" + cart[i] + \" - Rp \" + prices[i]\nEND FOR\n\n// Step 7: Recalculate total\nSET newSubtotal = 0\n\nFOR EACH price IN prices:\n    SET newSubtotal = newSubtotal + price\nEND FOR\n\nSET newDiscountAmount = newSubtotal * (discountPercent / 100)\nSET newTotal = newSubtotal - newDiscountAmount\n\nPRINT \"\\nNew Total: Rp \" + newTotal\n\n// Step 8: Final summary\nPRINT \"\\n=== Order Summary ===\"\nPRINT \"Items in cart: \" + LENGTH(cart)\nPRINT \"Subtotal: Rp \" + newSubtotal\nPRINT \"Discount (\" + discountPercent + \"%): -Rp \" + newDiscountAmount\nPRINT \"Total to pay: Rp \" + newTotal\nPRINT \"\\nThank you for shopping with us!\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Complete Shopping Cart System"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Arrays and Loops Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Arrays and Loops Mastery",
+      "description": "Test your complete understanding of arrays, loops, and their combinations",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "module-1-week-0-lecture-4-quiz-2-q1",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "SET numbers = [5, 10, 15, 20]\nSET sum = 0\n\nFOR EACH num IN numbers:\n    SET sum = sum + num\nEND FOR\n\nPRINT sum",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "50",
+            "20",
+            "15",
+            "0"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The loop adds all numbers: 5 + 10 + 15 + 20 = 50.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-2-q2",
+          "type": "code-output",
+          "question": "What is the output of this FOR loop?",
+          "codeSnippet": {
+            "code": "SET fruits = [\"apple\", \"banana\", \"mango\"]\n\nFOR i FROM 0 TO LENGTH(fruits) - 1:\n    PRINT i + \": \" + fruits[i]\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "0: apple, 1: banana, 2: mango",
+            "1: apple, 2: banana, 3: mango",
+            "apple, banana, mango",
+            "Error"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The loop iterates from index 0 to 2, printing each index and its corresponding fruit.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-2-q3",
+          "type": "error-identification",
+          "question": "What is wrong with this WHILE loop?",
+          "codeSnippet": {
+            "code": "SET count = 0\n\nWHILE count < 5:\n    PRINT count\nEND WHILE",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong",
+            "Infinite loop - count is never incremented",
+            "Should use FOR loop instead",
+            "count should start at 1"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The count variable is never incremented, so the condition count < 5 will always be true, creating an infinite loop. Need to add: SET count = count + 1",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-2-q4",
+          "type": "code-output",
+          "question": "What is the final value of result?",
+          "codeSnippet": {
+            "code": "SET items = [2, 4, 6, 8]\nSET result = 1\n\nFOR EACH item IN items:\n    SET result = result * item\nEND FOR\n\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "20",
+            "384",
+            "24",
+            "16"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The loop multiplies all numbers: 1 × 2 × 4 × 6 × 8 = 384.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-2-q5",
+          "type": "logic-analysis",
+          "question": "When should you use a FOR loop instead of a FOR EACH loop?",
+          "codeSnippet": {
+            "code": "SET data = [10, 20, 30, 40, 50]\n\n// Which loop type is better for this task?\n// Task: Update each item by doubling its value",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Always use FOR EACH for simplicity",
+            "Use FOR loop when you need to modify array elements by index",
+            "Both are equally good",
+            "Use WHILE loop instead"
+          ],
+          "correctAnswer": 1,
+          "explanation": "FOR loops are better when you need to modify array elements because you have direct access to the index. FOR EACH only gives you the value, not the ability to modify the original array.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-2-q6",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "SET names = [\"Ali\", \"Budi\", \"Citra\"]\nSET count = 0\n\nFOR EACH name IN names:\n    IF LENGTH(name) > 3 THEN\n        SET count = count + 1\n    END IF\nEND FOR\n\nPRINT count",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "0",
+            "1",
+            "2",
+            "3"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Two names have more than 3 characters: \"Budi\" (4) and \"Citra\" (5). \"Ali\" has exactly 3 characters.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-4-quiz-2-q7",
+          "type": "multiple-choice-code",
+          "question": "Which code correctly finds the maximum value in an array?",
+          "codeSnippet": {
+            "code": "SET numbers = [15, 42, 8, 23, 56, 19]\n\n// Find the maximum value",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Choose the correct approach"
+          },
+          "options": [
+            "SET max = 0; FOR EACH num IN numbers: IF num > max THEN SET max = num",
+            "SET max = numbers[0]; FOR EACH num IN numbers: IF num > max THEN SET max = num",
+            "SET max = LENGTH(numbers); FOR EACH num IN numbers: IF num > max THEN SET max = num",
+            "SET max = numbers[LENGTH(numbers)]"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Initialize max with the first element (numbers[0]), then compare each element. Starting with 0 would fail if all numbers are negative.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-on: Process Student Scores",
+    "order": 12,
+    "content": {
+      "instructions": "You have an array of student test scores. Write pseudocode to calculate the average score and count how many students passed (score >= 60). This exercise combines arrays, loops, and conditional logic.",
+      "guidanceSteps": [
+        "Create an array with at least 5 student scores",
+        "Use a loop to iterate through all scores",
+        "Calculate the sum of all scores",
+        "Count how many students passed (score >= 60)",
+        "Calculate and display the average score",
+        "Display the number of students who passed"
+      ],
+      "starterCode": "// Student Scores Processing Exercise\nSET scores = [85, 92, 58, 73, 95, 48, 81, 67]\n\n// Initialize variables\nSET total = 0\nSET passCount = 0\n\n// Your code here\n// Use a loop to process each score\n// Calculate total and count passes\n\n// Calculate average\n// Display results",
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "hints": [
+        "Use a FOR EACH loop to iterate through the scores array",
+        "Inside the loop, add each score to the total",
+        "Use an IF statement to check if score >= 60, then increment passCount",
+        "After the loop, calculate average by dividing total by the number of scores",
+        "Use LENGTH(scores) to get the number of scores in the array"
+      ],
+      "expectedOutput": "For scores = [85, 92, 58, 73, 95, 48, 81, 67]:\n\nTotal scores: 599\nNumber of students: 8\nAverage score: 74.875\nStudents who passed: 6\nStudents who failed: 2"
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today we learned how to store multiple values in arrays and process them efficiently using loops. These are fundamental building blocks that you'll use in every program you write!",
+      "reviewQuestions": [
+        "What is an array and why is it useful?",
+        "What index does the first item in an array have?",
+        "What is the difference between PUSH and UNSHIFT?",
+        "When would you use a FOR EACH loop vs a FOR loop?",
+        "What is an infinite loop and how do you avoid it?",
+        "How do you access the last item in an array?",
+        "What happens if you try to access an index that doesn't exist?",
+        "Why is it important to update the condition in a WHILE loop?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Create an array of 5 of your favorite foods. Use a FOR EACH loop to print each one with \"I love [food]\".",
+        "**Exercise 2:** Create an array of numbers [10, 20, 30, 40, 50]. Use a FOR loop to calculate and print the sum of all numbers.",
+        "**Exercise 3:** Create an array of student names. Use a loop to count how many names have more than 5 characters.",
+        "**Exercise 4:** Create a to-do list array. Add 3 tasks, print all tasks with numbers, then remove the first task and print the updated list."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Create a program that finds the highest and lowest numbers in an array of test scores.",
+        "**Challenge 2:** Build a simple inventory system: create two arrays (item names and quantities). Allow adding items, removing items, and displaying the full inventory.",
+        "**Challenge 3:** Create a program that reverses an array without using a built-in reverse function. For example, [1, 2, 3, 4] becomes [4, 3, 2, 1].",
+        "**Challenge 4:** Build a search function that finds all occurrences of a specific item in an array and returns their index positions."
+      ],
+      "explorationQuestions": [
+        "How would you handle a shopping cart where each item has multiple properties (name, price, quantity, category)?",
+        "What are some real-world scenarios where you would need nested arrays (arrays inside arrays)?",
+        "How could you use loops to validate user input (e.g., checking if an email format is correct)?",
+        "What performance considerations should you keep in mind when working with very large arrays (millions of items)?"
+      ],
+      "keyPoints": [
+        "Arrays store multiple values in a single variable, in an ordered sequence",
+        "Array indices start at 0, not 1",
+        "Use PUSH to add to the end, UNSHIFT to add to the beginning",
+        "Use POP to remove from the end, SHIFT to remove from the beginning",
+        "FOR EACH loops are simple and clean for processing all items",
+        "FOR loops give you index control for more complex operations",
+        "WHILE loops repeat as long as a condition is true",
+        "Always avoid infinite loops by ensuring the condition will eventually become false"
+      ]
+    }
+  }
+]

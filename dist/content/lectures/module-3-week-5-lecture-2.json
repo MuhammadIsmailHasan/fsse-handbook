@@ -1,0 +1,564 @@
+[
+  {
+    "id": "module-3-week-5-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: From a Postman Request to a Real Sign-Up",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Forms + Validation theory -> Hands-On 1 (RegisterForm, with AI) -> Hands-On 2 (AuthContext) -> Mid Quiz -> Session + Login theory -> Exercise (LoginForm)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-------------------------------------------|---------------------------------|\n| 20 min | Part 1A: Controlled forms + validation | Theory + live demo |\n| 40 min | Part 1B: RegisterForm + AuthContext | Guided coding (live preview) |\n| 10 min | Break | — |\n| 20 min | Part 2A: Session restore + login flow | Theory + patterns |\n| 20 min | Part 2B: Exercise (LoginForm) | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen Postman and fire `POST /users` against the Module 2 backend with a raw JSON body: `{ \"username\": \"johndoe\", \"email\": \"john@email.com\", \"password_hash\": \"secret123\" }`. The server answers `201` and a new user row appears in the database. It works, but a real customer will never open Postman.\n\n**Discussion (5 min):** *How would a real user create an account through the browser?* Walk it back from the response: something has to collect a username, an email, and a password; validate them before sending; serialize them into that exact JSON body; POST to `/users`; and then react to the `201`. That \"something\" is just a **controlled form**, the same controlled-input pattern from Lecture 1, pointed at `/users`. A registration page is not a new concept; it is a controlled form plus four validation rules plus the POST you already know.\n\n**Recap from Lecture 1:** Last time a controlled form POSTed a *product* and branched on the response status (201 / 400 / 500). Today the same machinery creates a *user*, and then we keep that user around. Once someone registers or logs in, every page needs to know *who is signed in*. That shared, app-wide answer is **client state**, and we will hold it in an **AuthContext** that survives page refreshes via `localStorage`.",
+      "learningObjectives": [
+        "Build a RegisterForm with a RegisterFormData interface (username, email, password, confirmPassword) and four validation rules, then POST /users and on 201 store the user in localStorage and router.push(\"/\")",
+        "Create an AuthContext + useAuth() exposing currentUser, isLoggedIn, login(user), and logout()",
+        "Restore the session after a refresh by reading localStorage on mount with useEffect inside AuthProvider",
+        "Wrap layout.tsx with <AuthProvider> and make the Header react to isLoggedIn",
+        "Build a LoginForm that POSTs /auth/login, redirects by role, and handles the 401 and 400 errors"
+      ],
+      "context": "Authentication is the gateway of every real product, accounts, dashboards, carts, and orders all hinge on \"who is signed in.\" This lecture turns the RevoShop UI into a logged-in experience by wiring registration and login to the Module 2 backend and holding the session in client state.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Form Shape: RegisterFormData",
+    "order": 2,
+    "content": {
+      "text": "Before wiring anything, name the data. A registration form collects four fields, so we describe them with a **TypeScript interface**, one source of truth for every input, the state, and the submit handler.\n\n## RegisterFormData\n\n```\ninterface RegisterFormData {\n  username: string;\n  email: string;\n  password: string;\n  confirmPassword: string;\n}\n```\n\nNotice `confirmPassword` lives in the form data but is **never sent to the server**, it only exists so the user can prove they typed the password they meant. The backend's `POST /users` wants `{ username, email, password_hash }`; the confirm field is a client-only safety check.\n\n## One state object, controlled inputs\n\nInstead of four `useState` calls, hold the whole shape in one object and update fields by key:\n\n```\nconst [form, setForm] = useState<RegisterFormData>({\n  username: '', email: '', password: '', confirmPassword: '',\n});\n\nfunction update(field: keyof RegisterFormData, value: string) {\n  setForm((prev) => ({ ...prev, [field]: value }));\n}\n```\n\nEach input is **controlled**, its `value` comes from state and its `onChange` writes back:\n\n```\n<input\n  value={form.email}\n  onChange={(e) => update('email', e.target.value)}\n/>\n```\n\n{{snippet:0}}\n\n A controlled input **must** have both `value` and `onChange`. Give it `value` without `onChange` and React freezes the field (read-only). This is the #1 \"why can't I type?\" bug.\n\n Typing each field as `keyof RegisterFormData` means a typo like `update('emial', ...)` is a **compile error**, not a silent bug at runtime.",
+      "codeSnippets": [
+        {
+          "code": "interface RegisterFormData {\n  username: string;\n  email: string;\n  password: string;\n  confirmPassword: string;\n}\n\nconst [form, setForm] = useState<RegisterFormData>({\n  username: '',\n  email: '',\n  password: '',\n  confirmPassword: '',\n});\n\nfunction update(field: keyof RegisterFormData, value: string) {\n  setForm((prev) => ({ ...prev, [field]: value }));\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "One typed state object for the whole form"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Client-Side Validation: Four Rules",
+    "order": 3,
+    "content": {
+      "text": "Validation runs **before** the network request. If anything is wrong, show a message and never call `fetch`. RegisterForm has exactly four rules:\n\n| Field | Rule | Message |\n| ----- | ---- | ------- |\n| `username` | not empty (after trim) | \"Username is required\" |\n| `email` | matches an email regex | \"Enter a valid email address\" |\n| `password` | at least 8 characters | \"Password must be at least 8 characters\" |\n| `confirmPassword` | equals `password` | \"Passwords do not match\" |\n\n## The email regex\n\n```\nconst EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n```\n\nRead it as \"some characters, then `@`, then some characters, then `.`, then some characters\", no spaces allowed. It rejects `bad-email` and accepts `john@email.com`. It is intentionally simple; the server does the authoritative check.\n\n## Collecting errors per field\n\nBuild an `errors` object keyed by field name so each message renders **under its own input**:\n\n```\nfunction validate(form: RegisterFormData) {\n  const errors: Partial<Record<keyof RegisterFormData, string>> = {};\n  if (!form.username.trim()) errors.username = 'Username is required';\n  if (!EMAIL_RE.test(form.email)) errors.email = 'Enter a valid email address';\n  if (form.password.length < 8) errors.password = 'Password must be at least 8 characters';\n  if (form.confirmPassword !== form.password) errors.confirmPassword = 'Passwords do not match';\n  return errors;\n}\n```\n\n{{snippet:0}}\n\nIn the submit handler: `const errors = validate(form);` then `if (Object.keys(errors).length > 0) { setErrors(errors); return; }`, the `return` is what stops the POST.\n\n Check `confirmPassword === password`, not the other way around with `==`. And validate the **trimmed** username so a string of spaces does not pass.\n\n Client validation is for **speed and UX**. The server validates too, for **safety**. A user can bypass your form with curl, so the backend is the real gatekeeper.",
+      "codeSnippets": [
+        {
+          "code": "const EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\nfunction validate(form: RegisterFormData) {\n  const errors: Partial<Record<keyof RegisterFormData, string>> = {};\n  if (!form.username.trim()) errors.username = 'Username is required';\n  if (!EMAIL_RE.test(form.email)) errors.email = 'Enter a valid email address';\n  if (form.password.length < 8) errors.password = 'Password must be at least 8 characters';\n  if (form.confirmPassword !== form.password) errors.confirmPassword = 'Passwords do not match';\n  return errors;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "All four rules in one validate() function"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Holding the Session: localStorage + Context",
+    "order": 4,
+    "content": {
+      "text": "After a successful `201` the form knows who just registered. But a single component's `useState` is gone the moment you navigate or refresh. Two tools fix that:\n\n## 1. localStorage: survives a refresh\n\n`localStorage` is a tiny key/value store in the browser that **persists across page reloads**. It only holds strings, so serialize with `JSON.stringify` and read back with `JSON.parse`:\n\n```\n// save on success\nlocalStorage.setItem('user', JSON.stringify({ id, username, email, role }));\n\n// read it back later\nconst raw = localStorage.getItem('user');\nconst user = raw ? JSON.parse(raw) : null;\n```\n\n**Careful:** Never store a real password in `localStorage`. We store only the **public profile** (`{ id, username, email, role }`) never the password.\n\n## 2. React Context: shares state across the whole app\n\n`localStorage` survives refreshes but it is not *reactive*, writing to it does not re-render the Header. **Context** is how every component reads the *same* live value. The User shape:\n\n```\ninterface User {\n  id: number;\n  username: string;\n  email: string;\n  role: string;\n}\n```\n\nThe plan: a `localStorage` write is the **durable** copy (survives refresh); Context is the **live** copy (drives re-renders). On submit we write *both*, and on app start we copy `localStorage` back into Context. You will build that AuthContext in Hands-On 2.\n\n## After 201: store + redirect\n\n```\nif (res.status === 201) {\n  const user = await res.json();              // { id, username, email, role }\n  localStorage.setItem('user', JSON.stringify(user));\n  router.push('/');                            // go to the home page\n}\n```\n\n{{snippet:0}}\n\n `router.push('/')` comes from `useRouter()` (`import { useRouter } from 'next/navigation'`). Self-registered users always get `role: 'customer'`.",
+      "codeSnippets": [
+        {
+          "code": "import { useRouter } from 'next/navigation';\n\n// inside the component:\nconst router = useRouter();\n\n// inside handleSubmit, after a 201 response:\nconst user = await res.json(); // { id, username, email, role: 'customer' }\nlocalStorage.setItem('user', JSON.stringify(user));\nrouter.push('/');",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Store the user, then redirect home"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 1 (with AI): Build RegisterForm POST /users",
+    "order": 5,
+    "content": {
+      "instructions": "Build a `RegisterForm` that collects username, email, password, and confirmPassword, validates all four rules, and on a successful `201` stores the user and \"redirects\" home. Sandpack cannot reach a real Flask server, so `mockPostUser()` stands in for `POST /users`: it returns `409` if the email is \"taken@email.com\" and `201` otherwise, echoing back `{ id, username, email, role: 'customer' }`.\n\n**Use AI as your pair-programmer here.** Ask it to draft the `validate()` function from the four rules, or to explain why a controlled input froze, but read every line it gives you and confirm it matches the rules in Step 3. Your job: complete the validation TODO and the 201 TODO so the form behaves like the target wireframe.",
+      "guidanceSteps": [
+        "Step 1: Read the RegisterFormData interface and the single form state object, all four inputs are already controlled through update().",
+        "Step 2: Complete TODO 1, fill in validate() with the four rules (username not empty, email regex, password >= 8, confirmPassword === password).",
+        "Step 3: In handleSubmit, note it already runs validate() and stops on errors, wire setErrors(errs) and the early return.",
+        "Step 4: Complete TODO 2, on res.status === 201, JSON.parse is not needed (use await res.json()); save to localStorage and set the \"redirected\" banner to simulate router.push(\"/\").",
+        "Step 5: Complete TODO 3, on 409, show the { error } as a form-level message.",
+        "Step 6: Click Run Code. Submit \"bad-email\" and mismatched passwords to see per-field errors; fix them and submit to see the success redirect."
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Simulates POST http://localhost:5000/users on the Flask backend.\n// Real call:\n//   const res = await fetch(base + '/users', {\n//     method: 'POST',\n//     headers: { 'Content-Type': 'application/json' },\n//     body: JSON.stringify({ username, email, password_hash: password }),\n//   });\nfunction mockPostUser(body) {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      if (body.email === 'taken@email.com') {\n        resolve({ ok: false, status: 409, json: () => Promise.resolve({ error: 'Email already registered' }) });\n      } else {\n        resolve({\n          ok: true,\n          status: 201,\n          json: () => Promise.resolve({ id: 42, username: body.username, email: body.email, role: 'customer' }),\n        });\n      }\n    }, 400);\n  });\n}\n\nconst EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\nexport default function App() {\n  const [form, setForm] = useState({\n    username: 'johndoe',\n    email: 'bad-email',\n    password: 'secret',\n    confirmPassword: 'sec',\n  });\n  const [errors, setErrors] = useState({});\n  const [formError, setFormError] = useState('');\n  const [redirectedTo, setRedirectedTo] = useState('');\n  const [submitting, setSubmitting] = useState(false);\n\n  function update(field, value) {\n    setForm((prev) => ({ ...prev, [field]: value }));\n  }\n\n  function validate(f) {\n    const e = {};\n    // TODO 1: fill in the four rules\n    //   if (!f.username.trim()) e.username = 'Username is required';\n    //   if (!EMAIL_RE.test(f.email)) e.email = 'Enter a valid email address';\n    //   if (f.password.length < 8) e.password = 'Password must be at least 8 characters';\n    //   if (f.confirmPassword !== f.password) e.confirmPassword = 'Passwords do not match';\n    return e;\n  }\n\n  async function handleSubmit(ev) {\n    ev.preventDefault();\n    setFormError('');\n    setRedirectedTo('');\n\n    const errs = validate(form);\n    setErrors(errs);\n    if (Object.keys(errs).length > 0) return; // stop — do not POST invalid data\n\n    setSubmitting(true);\n    const res = await mockPostUser({\n      username: form.username,\n      email: form.email,\n      password_hash: form.password,\n    });\n\n    // TODO 2: on res.status === 201\n    //   const user = await res.json();\n    //   localStorage.setItem('user', JSON.stringify(user));\n    //   setRedirectedTo('/');  // simulates router.push('/')\n    // TODO 3: else if res.status === 409\n    //   const data = await res.json(); setFormError(data.error);\n\n    setSubmitting(false);\n  }\n\n  const field = 'w-full border rounded px-3 py-2';\n  const errText = 'text-sm text-red-600 mt-1 mb-2';\n\n  if (redirectedTo) {\n    return (\n      <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n        <p className=\"text-xs text-gray-500 mb-3\">localhost:3000{redirectedTo}</p>\n        <div className=\"max-w-sm bg-green-50 border border-green-200 text-green-700 rounded-lg p-5\">\n          &#10003; Account created — redirected to {redirectedTo}. Welcome, {form.username}!\n        </div>\n      </main>\n    );\n  }\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <p className=\"text-xs text-gray-500 mb-3\">localhost:3000/register</p>\n      <nav className=\"max-w-sm flex gap-4 text-sm mb-4\">\n        <span className=\"font-bold\">RevoShop</span>\n        <span className=\"text-gray-500 ml-auto\">Login</span>\n        <span className=\"text-gray-500\">Register</span>\n      </nav>\n\n      <form onSubmit={handleSubmit} className=\"max-w-sm bg-white border rounded-lg p-5 shadow-sm\">\n        <h2 className=\"font-semibold text-lg mb-3\">Create account</h2>\n\n        <label className=\"text-sm\">Username</label>\n        <input className={field} value={form.username} onChange={(e) => update('username', e.target.value)} />\n        {errors.username && <p className={errText}>{errors.username}</p>}\n\n        <label className=\"text-sm\">Email</label>\n        <input className={field} value={form.email} onChange={(e) => update('email', e.target.value)} />\n        {errors.email && <p className={errText}>{errors.email}</p>}\n\n        <label className=\"text-sm\">Password</label>\n        <input type=\"password\" className={field} value={form.password} onChange={(e) => update('password', e.target.value)} />\n        {errors.password && <p className={errText}>{errors.password}</p>}\n\n        <label className=\"text-sm\">Confirm password</label>\n        <input type=\"password\" className={field} value={form.confirmPassword} onChange={(e) => update('confirmPassword', e.target.value)} />\n        {errors.confirmPassword && <p className={errText}>{errors.confirmPassword}</p>}\n\n        {formError && <p className=\"mt-2 text-sm bg-red-50 text-red-700 border border-red-200 rounded px-3 py-2\">{formError}</p>}\n\n        <button type=\"submit\" disabled={submitting} className=\"w-full mt-3 px-4 py-2 bg-gray-900 text-white rounded disabled:opacity-50\">\n          {submitting ? 'Creating…' : 'Register'}\n        </button>\n      </form>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "with-ai",
+      "hints": [
+        "TODO 1: paste the four rules exactly as in Step 3, each writes a message onto the e object keyed by field name.",
+        "The early return after setErrors is what blocks the POST; without it, invalid data is sent.",
+        "TODO 2: const user = await res.json(); localStorage.setItem(\"user\", JSON.stringify(user)); setRedirectedTo(\"/\");",
+        "TODO 3: const data = await res.json(); setFormError(data.error);, only on 409.",
+        "Test the email rule with \"bad-email\", the match rule with different password/confirm values; both error messages should appear under their inputs.",
+        "AI prompt idea: \"Given these four validation rules, write a validate(form) that returns an errors object keyed by field.\" Then verify each line."
+      ],
+      "expectedOutput": "The RegisterForm on /register, showing two failed rules before a valid submit:\n\n┌──────────────────────────────────────────────┐\n│ localhost:3000/register                      │\n├──────────────────────────────────────────────┤\n│ RevoShop                  Login    Register  │  < Header (logged out)\n├──────────────────────────────────────────────┤\n│ Create account                               │  < RegisterForm\n│ Username                                     │\n│ [ johndoe                                ]   │\n│ Email                                        │\n│ [ bad-email                              ]   │\n│ Enter a valid email address                  │  < email rule (red)\n│ Password                                     │\n│ [ ******                                 ]   │\n│ Confirm password                             │\n│ [ ***                                    ]   │\n│ Passwords do not match                       │  < match rule (red)\n│ [            Register                    ]   │\n└──────────────────────────────────────────────┘\n\nChecklist:\n- Submitting \"bad-email\" shows \"Enter a valid email address\" under the Email input\n- A password under 8 chars shows \"Password must be at least 8 characters\"\n- Mismatched password/confirm shows \"Passwords do not match\"\n- A fully valid submit shows the green \"redirected to /\" success screen\n- On a 201 the user { id, username, email, role } is saved to localStorage"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: AuthContext, useAuth(), and a Reactive Header",
+    "order": 6,
+    "content": {
+      "instructions": "Build the `AuthContext` that holds the logged-in user for the whole app. It exposes `currentUser`, `isLoggedIn`, `login(user)`, and `logout()` through a `useAuth()` hook. The `AuthProvider` reads `localStorage` **on mount** with `useEffect` so a refresh restores the session. The `Header` consumes `useAuth()` and renders differently when logged in vs out.\n\nIn the real app `AuthProvider` wraps `app/layout.tsx` alongside `CartProvider`; here everything lives in one file so it runs in Sandpack. Complete the three TODOs: the `useEffect` restore, the `login`/`logout` bodies, and the Header's conditional render.",
+      "guidanceSteps": [
+        "Step 1: Read the User shape and createContext. AuthContext will provide currentUser, isLoggedIn, login, logout.",
+        "Step 2: Complete TODO 1, inside AuthProvider, useEffect(() => { read localStorage \"user\", JSON.parse it, setCurrentUser } , []) so a refresh restores the session.",
+        "Step 3: Complete TODO 2, login(user) sets state AND writes localStorage; logout() clears both.",
+        "Step 4: Complete TODO 3, in Header, when isLoggedIn show \"Hi, {username}\", a cart icon with the count, and Logout; otherwise show Register / Login links.",
+        "Step 5: useAuth() throws if used outside the provider, note the guard that enforces it.",
+        "Step 6: Click Run Code. Use the Simulate login / Logout buttons and watch the Header swap. Toggle \"Refresh\" to confirm the session is restored from localStorage."
+      ],
+      "starterCode": "import { createContext, useContext, useEffect, useState } from 'react';\n\n// ---- The shape of a logged-in user --------------------------------------\n// interface User { id: number; username: string; email: string; role: string }\n\nconst AuthContext = createContext(null);\n\nfunction AuthProvider({ children }) {\n  const [currentUser, setCurrentUser] = useState(null);\n\n  // TODO 1: restore the session on mount.\n  // useEffect(() => {\n  //   const raw = localStorage.getItem('user');\n  //   if (raw) setCurrentUser(JSON.parse(raw));\n  // }, []);\n\n  function login(user) {\n    // TODO 2a: setCurrentUser(user) and localStorage.setItem('user', JSON.stringify(user))\n  }\n\n  function logout() {\n    // TODO 2b: setCurrentUser(null) and localStorage.removeItem('user')\n  }\n\n  const value = {\n    currentUser,\n    isLoggedIn: currentUser !== null,\n    login,\n    logout,\n  };\n\n  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;\n}\n\n// Custom hook — the only way components read auth state.\nfunction useAuth() {\n  const ctx = useContext(AuthContext);\n  if (ctx === null) throw new Error('useAuth must be used inside <AuthProvider>');\n  return ctx;\n}\n\n// ---- Header reacts to auth state ----------------------------------------\nfunction Header() {\n  const { currentUser, isLoggedIn, logout } = useAuth();\n  const cartCount = 3; // pretend the cart has 3 items\n\n  return (\n    <nav className=\"flex items-center gap-4 bg-white border rounded px-4 py-3 text-sm\">\n      <span className=\"font-bold\">RevoShop</span>\n      <div className=\"ml-auto flex items-center gap-4\">\n        {/* TODO 3: if isLoggedIn show \"Hi, {currentUser.username}\", a cart icon with count, and a Logout button.\n                    Otherwise show \"Register\" and \"Login\" links. */}\n      </div>\n    </nav>\n  );\n}\n\n// ---- A tiny app to exercise the context ---------------------------------\nfunction Demo() {\n  const { isLoggedIn, login, logout } = useAuth();\n  return (\n    <div className=\"mt-4 flex gap-2\">\n      <button\n        onClick={() => login({ id: 42, username: 'johndoe', email: 'john@email.com', role: 'customer' })}\n        className=\"px-4 py-2 bg-gray-900 text-white rounded\"\n      >\n        Simulate login\n      </button>\n      <button onClick={logout} className=\"px-4 py-2 border rounded\">Logout</button>\n      <span className=\"self-center text-sm text-gray-500\">\n        isLoggedIn: {String(isLoggedIn)}\n      </span>\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <AuthProvider>\n      <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n        <Header />\n        <Demo />\n      </main>\n    </AuthProvider>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: the useEffect dependency array is [] so it runs ONCE on mount, that is what restores the session after a refresh.",
+        "TODO 2a: function login(user) { setCurrentUser(user); localStorage.setItem(\"user\", JSON.stringify(user)); }",
+        "TODO 2b: function logout() { setCurrentUser(null); localStorage.removeItem(\"user\"); }",
+        "TODO 3 logged-in: <span>Hi, {currentUser.username}</span> · <span>Cart ({cartCount})</span> · <button onClick={logout}>Logout</button>",
+        "TODO 3 logged-out: <span>Register</span> · <span>Login</span>",
+        "isLoggedIn is just currentUser !== null, derive it, never store a separate boolean that can drift out of sync."
+      ],
+      "expectedOutput": "The Header swaps based on isLoggedIn. Logged OUT:\n\n┌──────────────────────────────────────────────┐\n│ RevoShop              Register      Login    │  < Header (isLoggedIn = false)\n└──────────────────────────────────────────────┘\n\nAfter \"Simulate login\" (isLoggedIn = true):\n\n┌──────────────────────────────────────────────┐\n│ RevoShop      Hi, johndoe   Cart (3)  Logout │  < Header (isLoggedIn = true)\n└──────────────────────────────────────────────┘\n\nChecklist:\n- useAuth() returns currentUser, isLoggedIn, login, logout\n- login(user) updates state AND writes localStorage; logout() clears both\n- AuthProvider's useEffect([]) reads localStorage on mount to restore the session\n- Header shows \"Hi, {username}\" + cart count + Logout when logged in\n- Header shows Register / Login links when logged out\n- Calling useAuth() outside <AuthProvider> throws a clear error"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Forms, Validation & Context",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Forms, Validation & Context",
+      "description": "Check your understanding of controlled inputs, the four validation rules, localStorage, and the AuthContext shape.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "The user cannot type in this input. What is wrong?",
+          "codeSnippet": {
+            "code": "<input value={form.email} />",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "value should be defaultValue",
+            "Missing onChange, a controlled input needs both value and onChange",
+            "email is not a valid input type",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A controlled input needs value AND onChange. With value but no onChange, React keeps the field locked to state and the user cannot type.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Which check correctly enforces the \"passwords match\" rule?",
+          "codeSnippet": {
+            "code": "function validate(f) {\n  const e = {};\n  // ??? which line is correct?\n  return e;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Choose the correct rule"
+          },
+          "options": [
+            "if (f.confirmPassword !== f.password) e.confirmPassword = 'Passwords do not match';",
+            "if (f.confirmPassword = f.password) e.confirmPassword = 'Passwords do not match';",
+            "if (f.password.length < 8) e.confirmPassword = 'Passwords do not match';",
+            "if (f.confirmPassword) e.confirmPassword = 'Passwords do not match';"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The rule flags an error when the two values differ: confirmPassword !== password. Using a single = would assign, not compare.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "What does this email regex test return for \"bad-email\"?",
+          "codeSnippet": {
+            "code": "const EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nconsole.log(EMAIL_RE.test('bad-email'));",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "undefined",
+            "throws an error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "\"bad-email\" has no @ and no dot-separated domain, so the regex does not match and test() returns false.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so the user survives a page refresh.",
+          "codeSnippet": {
+            "code": "// after a successful registration:\nlocalStorage.______('user', JSON.stringify(user));",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "getItem",
+            "setItem",
+            "save",
+            "push"
+          ],
+          "correctAnswer": 1,
+          "explanation": "localStorage.setItem(key, value) writes a string. JSON.stringify turns the user object into that string so it persists across reloads.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Why is isLoggedIn derived as currentUser !== null instead of stored in its own useState?",
+          "codeSnippet": {
+            "code": "const value = {\n  currentUser,\n  isLoggedIn: currentUser !== null,\n  login,\n  logout,\n};",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "A separate boolean could drift out of sync with currentUser; deriving keeps them consistent",
+            "useState cannot hold booleans",
+            "Context cannot expose two values",
+            "It makes the provider render faster"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Derived state has a single source of truth (currentUser). A separate isLoggedIn boolean would need to be updated everywhere currentUser changes and can drift out of sync.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "This validation never blocks the POST even when fields are invalid. What is missing?",
+          "codeSnippet": {
+            "code": "const errs = validate(form);\nsetErrors(errs);\nconst res = await mockPostUser(form);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the bug"
+          },
+          "options": [
+            "validate() should be awaited",
+            "A guard is missing: if (Object.keys(errs).length > 0) return; before the POST",
+            "setErrors should be setError",
+            "mockPostUser needs a headers object"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Setting errors does not stop execution. You must return early when there are errors so the invalid data is never POSTed.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Surviving a Refresh: useEffect on Mount",
+    "order": 8,
+    "content": {
+      "text": "Context state lives in memory. Hit refresh and React rebuilds the whole tree from scratch, `currentUser` resets to `null` and the Header flips back to \"Login / Register\" even though the user never logged out. The durable copy in `localStorage` is still there; we just have to **read it back when the app boots**.\n\n## The restore effect\n\n```\nuseEffect(() => {\n  const raw = localStorage.getItem('user');\n  if (raw) setCurrentUser(JSON.parse(raw));\n}, []);\n```\n\n{{snippet:0}}\n\nThe empty dependency array `[]` means this runs **once, right after the first render**, exactly when the app mounts. It pulls the saved JSON string, parses it back into an object, and seeds Context. From that moment on, every component that calls `useAuth()` sees the restored user.\n\n## Wrapping the app\n\n`AuthProvider` must sit **above** every component that needs auth, so it wraps the layout, next to `CartProvider`:\n\n```\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"en\">\n      <body>\n        <AuthProvider>\n          <CartProvider>{children}</CartProvider>\n        </AuthProvider>\n      </body>\n    </html>\n  );\n}\n```\n\nNow `useAuth()` works anywhere in the tree, and the Header restores its logged-in look after a refresh.\n\n `localStorage` only exists in the browser. In Next.js, the provider must be a Client Component (`'use client'`) and the `localStorage` read must be inside `useEffect`, touching `localStorage` during render crashes the server render.\n\n Wrap `JSON.parse` defensively if the stored value could be malformed; a corrupt string throws. A simple `if (raw)` guard plus a try/catch is the production-grade version.\n\n**The verification:** register, refresh the page, and confirm the username is still in the Header. If it disappears, the restore effect is missing or not reading the same `localStorage` key you wrote.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { createContext, useContext, useEffect, useState } from 'react';\n\nexport function AuthProvider({ children }) {\n  const [currentUser, setCurrentUser] = useState(null);\n\n  // restore the session after a refresh\n  useEffect(() => {\n    const raw = localStorage.getItem('user');\n    if (raw) setCurrentUser(JSON.parse(raw));\n  }, []);\n\n  function login(user) {\n    setCurrentUser(user);\n    localStorage.setItem('user', JSON.stringify(user));\n  }\n  function logout() {\n    setCurrentUser(null);\n    localStorage.removeItem('user');\n  }\n\n  return (\n    <AuthContext.Provider value={{ currentUser, isLoggedIn: currentUser !== null, login, logout }}>\n      {children}\n    </AuthContext.Provider>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "AuthProvider with a session-restore effect"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Login Flow: /auth/login, Roles & Errors",
+    "order": 9,
+    "content": {
+      "text": "Logging in is registration's twin: a controlled form (email + password), a POST, and status-based handling. The endpoint is `POST /auth/login` and the response shape differs by outcome.\n\n## The three outcomes\n\n| Status | Meaning | What the form does |\n| ------ | ------- | ------------------ |\n| `200` | credentials match | store `{ id, username, email, role }`, call `login(user)`, redirect by role |\n| `401` | wrong email or password | show a **form-level** error: \"Invalid email or password\" |\n| `400` | a field is missing | show the field error **under the relevant input** |\n\n## On 200: store, login, redirect by role\n\n```\nif (res.status === 200) {\n  const user = await res.json();        // { id, username, email, role }\n  localStorage.setItem('user', JSON.stringify(user));\n  login(user);                          // update Context so the Header reacts now\n  router.push(user.role === 'admin' ? '/dashboard' : '/');\n}\n```\n\nThe **role drives the redirect**: admins land on `/dashboard`, customers on `/`. Calling `login(user)` from `useAuth()` is what makes the Header switch to the logged-in view *immediately*, without a refresh.\n\n## On 401: a single form-level message\n\nA 401 should be deliberately vague, never reveal *which* field was wrong (that helps attackers). Show one banner above the button:\n\n```\nif (res.status === 401) {\n  const data = await res.json();        // { error: 'Invalid email or password' }\n  setFormError(data.error);\n}\n```\n\n## On 400: a per-field message\n\nIf the server reports a missing field, place it under that input:\n\n```\nif (res.status === 400) {\n  const data = await res.json();        // { error: 'Email is required', field: 'email' }\n  setFieldErrors({ [data.field]: data.error });\n}\n```\n\n{{snippet:0}}\n\n Do not confuse the two error styles. **401** is one form-level banner (auth failure). **400** is a per-field message (validation). They render in different places.\n\n `login(user)` (Context) and `localStorage.setItem` (durable) go together. Context for instant reactivity, localStorage so the refresh in Step 8 can restore it.",
+      "codeSnippets": [
+        {
+          "code": "async function handleSubmit(e) {\n  e.preventDefault();\n  setFormError('');\n  setFieldErrors({});\n\n  const res = await fetch(base + '/auth/login', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ email, password }),\n  });\n\n  if (res.status === 200) {\n    const user = await res.json();\n    localStorage.setItem('user', JSON.stringify(user));\n    login(user);\n    router.push(user.role === 'admin' ? '/dashboard' : '/');\n  } else if (res.status === 401) {\n    const data = await res.json();\n    setFormError(data.error);          // \"Invalid email or password\"\n  } else if (res.status === 400) {\n    const data = await res.json();\n    setFieldErrors({ [data.field]: data.error });\n  }\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "LoginForm submit, 200 / 401 / 400"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete Auth Flow",
+    "order": 10,
+    "content": {
+      "text": "Here is how the pieces fit together in a real RevoShop. Two pages (`/register` and `/login`) both feed the same `AuthContext`, and the `Header` reacts everywhere.\n\n```text\n┌──────────────────────────────────────────────┐  ┌──────────────────────────────────────────────┐\n│ localhost:3000/register                      │  │ localhost:3000/login                         │\n├──────────────────────────────────────────────┤  ├──────────────────────────────────────────────┤\n│ RevoShop                  Login    Register  │  │ RevoShop                  Login    Register  │  < Header\n├──────────────────────────────────────────────┤  ├──────────────────────────────────────────────┤\n│ Create account                               │  │ Login                                        │\n│ Username                                     │  │ Email                                        │\n│ [ johndoe                                ]   │  │ [ john@email.com                         ]   │\n│ Email                                        │  │ Password                                     │\n│ [ bad-email                              ]   │  │ [ ********                               ]   │\n│ Enter a valid email address                  │  │ Invalid email or password                    │  < 401 banner\n│ Password                                     │  │ [            Login                       ]   │\n│ [ ******                                 ]   │  └──────────────────────────────────────────────┘\n│ Confirm password                             │   Admin    -> redirects to /dashboard\n│ [ ***                                    ]   │   Customer -> redirects to /\n│ Passwords do not match                       │\n│ [             Register                   ]   │\n└──────────────────────────────────────────────┘\n```\n\n## The data flow, end to end\n\n1. **Register:** RegisterForm validates four rules, POSTs `/users`, gets `201` with `{ id, username, email, role: 'customer' }`, writes `localStorage`, and `router.push('/')`.\n2. **Login:** LoginForm POSTs `/auth/login`. On `200` it stores the user, calls `login(user)`, and redirects by role; on `401` it shows the form-level banner.\n3. **Shared state:** both call into the same `AuthContext`. The Header reads `useAuth()` and instantly shows the username + cart count.\n4. **Persistence:** `AuthProvider`'s mount `useEffect` re-reads `localStorage`, so a refresh keeps the user signed in.\n\nThis is the canonical client-side auth loop: **validate -> POST -> store (localStorage + Context) -> redirect -> restore on refresh**. Every form-driven product (e-commerce, dashboards, SaaS) runs some version of it.\n\n This client flow is about **UX**, not security. The backend still hashes passwords, verifies credentials, and (in production) issues a token the client sends on every protected request. The Header looking \"logged in\" is cosmetic until the server agrees.",
+      "codeSnippets": [
+        {
+          "code": "// app/layout.tsx — both providers wrap the whole app\nimport { AuthProvider } from '@/context/AuthContext';\nimport { CartProvider } from '@/context/CartContext';\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>\n        <AuthProvider>\n          <CartProvider>\n            <Header />\n            {children}\n          </CartProvider>\n        </AuthProvider>\n      </body>\n    </html>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "layout.tsx wraps the app in both providers"
+        },
+        {
+          "code": "// components/Header.tsx — reacts to auth state\n'use client';\nimport { useAuth } from '@/context/AuthContext';\nimport { useCart } from '@/context/CartContext';\n\nexport default function Header() {\n  const { currentUser, isLoggedIn, logout } = useAuth();\n  const { items } = useCart();\n\n  return (\n    <nav className=\"flex items-center gap-4 px-4 py-3 border-b\">\n      <span className=\"font-bold\">RevoShop</span>\n      <div className=\"ml-auto flex items-center gap-4 text-sm\">\n        {isLoggedIn ? (\n          <>\n            <span>Hi, {currentUser.username}</span>\n            <span>Cart ({items.length})</span>\n            <button onClick={logout}>Logout</button>\n          </>\n        ) : (\n          <>\n            <a href=\"/register\">Register</a>\n            <a href=\"/login\">Login</a>\n          </>\n        )}\n      </div>\n    </nav>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Header conditionally renders on isLoggedIn"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Auth Flow Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Auth Flow Mastery",
+      "description": "Check your mastery of session restore, the login flow, role-based redirects, and error handling.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Why does this effect use an empty dependency array []?",
+          "codeSnippet": {
+            "code": "useEffect(() => {\n  const raw = localStorage.getItem('user');\n  if (raw) setCurrentUser(JSON.parse(raw));\n}, []);",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "So it runs once on mount, restoring the session after a page refresh",
+            "So it runs on every render",
+            "So it never runs",
+            "So it runs only when currentUser changes"
+          ],
+          "correctAnswer": 0,
+          "explanation": "An empty [] means the effect runs once after the first render (on mount). That is exactly when we read localStorage to restore a session that a refresh wiped from memory.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Fill in the blank so admins go to the dashboard and customers go home.",
+          "codeSnippet": {
+            "code": "const user = await res.json();\nlogin(user);\nrouter.push(user.role === 'admin' ? '______' : '/');",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "/admin",
+            "/dashboard",
+            "/home",
+            "/login"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Admins redirect to /dashboard; the customer branch is the fallback \"/\". The role on the returned user drives the destination.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "After login the Header still shows \"Login / Register\" until a manual refresh. What is missing?",
+          "codeSnippet": {
+            "code": "if (res.status === 200) {\n  const user = await res.json();\n  localStorage.setItem('user', JSON.stringify(user));\n  router.push('/');\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the missing call"
+          },
+          "options": [
+            "localStorage.setItem should be removeItem",
+            "login(user) from useAuth() is missing. Context never updates, so the Header does not react",
+            "router.push needs an await",
+            "res.json() should be res.text()"
+          ],
+          "correctAnswer": 1,
+          "explanation": "localStorage persists the user but is not reactive. Without login(user) updating Context, the Header has no reason to re-render until a refresh re-runs the restore effect.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "A 401 from /auth/login should be shown how?",
+          "codeSnippet": {
+            "code": "if (res.status === 401) {\n  const data = await res.json(); // { error: 'Invalid email or password' }\n  // ??? where does this message go?\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "As a single form-level banner, never reveal which field was wrong",
+            "As an error under the email input only",
+            "As a browser alert()",
+            "It should be ignored"
+          ],
+          "correctAnswer": 0,
+          "explanation": "A 401 means the credentials did not match. Showing one vague form-level message (\"Invalid email or password\") avoids leaking which field was wrong to a potential attacker.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which value should NEVER be written to localStorage?",
+          "codeSnippet": {
+            "code": "localStorage.setItem('user', JSON.stringify({\n  id, username, email, role, ______,\n}));",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Pick the unsafe field"
+          },
+          "options": [
+            "role",
+            "email",
+            "password",
+            "username"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Store only the public profile { id, username, email, role }. A password (or password hash) must never sit in localStorage where any script on the page can read it.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "currentUser is { username: \"johndoe\" }. What does isLoggedIn evaluate to?",
+          "codeSnippet": {
+            "code": "const currentUser = { username: 'johndoe' };\nconst isLoggedIn = currentUser !== null;\nconsole.log(isLoggedIn);",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "undefined",
+            "\"johndoe\""
+          ],
+          "correctAnswer": 0,
+          "explanation": "currentUser is a real object, so currentUser !== null is true. isLoggedIn is derived from the single source of truth rather than stored separately.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build LoginForm (POST /auth/login)",
+    "order": 12,
+    "content": {
+      "problemStatement": "Build a `LoginForm` with controlled `email` and `password` inputs. On submit it POSTs to `/auth/login` and handles the response by status. A `mockPostLogin(body)` stands in for the endpoint: `admin@email.com` / `admin123` returns a `200` admin user; `john@email.com` / `secret123` returns a `200` customer; a blank field returns `400` with `{ error, field }`; any other credentials return `401` with `{ error: 'Invalid email or password' }`.\n\nWire the controlled inputs and the status branches so the form behaves like the target wireframe, including calling `login(user)` (provided via `useAuth()` in the demo) on success and \"redirecting\" by role.",
+      "requirements": [
+        "Both inputs are controlled: value + onChange wired to email/password state",
+        "handleSubmit calls e.preventDefault() and POSTs (mocked) with the email and password",
+        "On 200: store { id, username, email, role } in localStorage, call login(user), and set redirectedTo to \"/dashboard\" if role is \"admin\" else \"/\"",
+        "On 401: show the form-level error \"Invalid email or password\" above the button",
+        "On 400: show the { error } under the relevant input using the returned field name",
+        "The submit button is disabled while the request is in flight",
+        "Use Tailwind so the card resembles the target wireframe"
+      ],
+      "starterCode": "import { useState } from 'react';\n\n// Simulates POST http://localhost:5000/auth/login on the Flask backend.\n// Real call:\n//   await fetch(base + '/auth/login', {\n//     method: 'POST',\n//     headers: { 'Content-Type': 'application/json' },\n//     body: JSON.stringify({ email, password }),\n//   });\nfunction mockPostLogin(body) {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      if (!body.email) {\n        resolve({ ok: false, status: 400, json: () => Promise.resolve({ error: 'Email is required', field: 'email' }) });\n      } else if (!body.password) {\n        resolve({ ok: false, status: 400, json: () => Promise.resolve({ error: 'Password is required', field: 'password' }) });\n      } else if (body.email === 'admin@email.com' && body.password === 'admin123') {\n        resolve({ ok: true, status: 200, json: () => Promise.resolve({ id: 1, username: 'admin', email: body.email, role: 'admin' }) });\n      } else if (body.email === 'john@email.com' && body.password === 'secret123') {\n        resolve({ ok: true, status: 200, json: () => Promise.resolve({ id: 42, username: 'johndoe', email: body.email, role: 'customer' }) });\n      } else {\n        resolve({ ok: false, status: 401, json: () => Promise.resolve({ error: 'Invalid email or password' }) });\n      }\n    }, 400);\n  });\n}\n\n// Pretend this comes from useAuth(); it updates the app-wide session.\nfunction useFakeAuth() {\n  return { login: (user) => console.log('login(user) called with', user) };\n}\n\nexport default function App() {\n  const { login } = useFakeAuth();\n  const [email, setEmail] = useState('john@email.com');\n  const [password, setPassword] = useState('');\n  const [fieldErrors, setFieldErrors] = useState({});\n  const [formError, setFormError] = useState('');\n  const [redirectedTo, setRedirectedTo] = useState('');\n  const [submitting, setSubmitting] = useState(false);\n\n  async function handleSubmit(ev) {\n    ev.preventDefault();\n    setFieldErrors({});\n    setFormError('');\n    setSubmitting(true);\n\n    const res = await mockPostLogin({ email, password });\n\n    // TODO 1: on res.status === 200\n    //   const user = await res.json();\n    //   localStorage.setItem('user', JSON.stringify(user));\n    //   login(user);\n    //   setRedirectedTo(user.role === 'admin' ? '/dashboard' : '/');\n    // TODO 2: on res.status === 401\n    //   const data = await res.json(); setFormError(data.error);\n    // TODO 3: on res.status === 400\n    //   const data = await res.json(); setFieldErrors({ [data.field]: data.error });\n\n    setSubmitting(false);\n  }\n\n  const field = 'w-full border rounded px-3 py-2';\n  const errText = 'text-sm text-red-600 mt-1 mb-2';\n\n  if (redirectedTo) {\n    return (\n      <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n        <p className=\"text-xs text-gray-500 mb-3\">localhost:3000{redirectedTo}</p>\n        <div className=\"max-w-sm bg-green-50 border border-green-200 text-green-700 rounded-lg p-5\">\n          &#10003; Logged in — redirected to {redirectedTo}.\n        </div>\n      </main>\n    );\n  }\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <p className=\"text-xs text-gray-500 mb-3\">localhost:3000/login</p>\n      <nav className=\"max-w-sm flex gap-4 text-sm mb-4\">\n        <span className=\"font-bold\">RevoShop</span>\n        <span className=\"text-gray-500 ml-auto\">Login</span>\n        <span className=\"text-gray-500\">Register</span>\n      </nav>\n\n      <form onSubmit={handleSubmit} className=\"max-w-sm bg-white border rounded-lg p-5 shadow-sm\">\n        <h2 className=\"font-semibold text-lg mb-3\">Login</h2>\n\n        <label className=\"text-sm\">Email</label>\n        {/* TODO 4: make this input controlled (value + onChange) */}\n        <input className={field} placeholder=\"you@email.com\" />\n        {fieldErrors.email && <p className={errText}>{fieldErrors.email}</p>}\n\n        <label className=\"text-sm\">Password</label>\n        {/* TODO 5: make this input controlled (value + onChange), type=\"password\" */}\n        <input className={field} placeholder=\"••••••••\" />\n        {fieldErrors.password && <p className={errText}>{fieldErrors.password}</p>}\n\n        {formError && <p className=\"mt-2 text-sm bg-red-50 text-red-700 border border-red-200 rounded px-3 py-2\">{formError}</p>}\n\n        <button type=\"submit\" disabled={submitting} className=\"w-full mt-3 px-4 py-2 bg-gray-900 text-white rounded disabled:opacity-50\">\n          {submitting ? 'Signing in…' : 'Login'}\n        </button>\n      </form>\n\n      <p className=\"max-w-sm text-xs text-gray-500 mt-3 text-center\">\n        Admin &rarr; redirects to /dashboard<br />\n        Customer &rarr; redirects to /\n      </p>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 4/5: <input value={email} onChange={(e) => setEmail(e.target.value)} /> and the same for password with type=\"password\".",
+        "TODO 1: const user = await res.json(); localStorage.setItem(\"user\", JSON.stringify(user)); login(user); setRedirectedTo(user.role === \"admin\" ? \"/dashboard\" : \"/\");",
+        "TODO 2: const data = await res.json(); setFormError(data.error);, the 401 banner above the button.",
+        "TODO 3: const data = await res.json(); setFieldErrors({ [data.field]: data.error });, uses the field name from the 400 body.",
+        "Test admin: admin@email.com / admin123 (redirects to /dashboard). Test customer: john@email.com / secret123 (redirects to /).",
+        "Test 401 with any other password; test 400 by clearing a field before submit."
+      ],
+      "expectedOutput": "The LoginForm on /login, after a wrong password (401):\n\n┌──────────────────────────────────────────────┐\n│ localhost:3000/login                         │\n├──────────────────────────────────────────────┤\n│ RevoShop                  Login    Register  │  < Header\n├──────────────────────────────────────────────┤\n│ Login                                        │  < LoginForm\n│ Email                                        │\n│ [ john@email.com                         ]   │  < controlled input\n│ Password                                     │\n│ [ ********                               ]   │  < controlled input\n│ Invalid email or password                    │  < 401 form-level banner\n│ [             Login                      ]   │\n└──────────────────────────────────────────────┘\n   Admin    -> redirects to /dashboard\n   Customer -> redirects to /\n\nChecklist:\n- Both email and password inputs are controlled (typing updates state)\n- admin@email.com / admin123 logs in and shows \"redirected to /dashboard\"\n- john@email.com / secret123 logs in and shows \"redirected to /\"\n- A wrong password shows the form-level \"Invalid email or password\" banner (401)\n- Clearing a field shows the 400 { error } under that input\n- On success login(user) is called and the user is saved to localStorage"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You turned the RevoShop UI into a logged-in experience. A RegisterForm, one typed RegisterFormData object, four validation rules, a POST to /users, creates an account and, on 201, persists the user and redirects home. An AuthContext holds that user as app-wide client state, exposing currentUser, isLoggedIn, login(user), and logout() through a useAuth() hook, and its mount useEffect restores the session from localStorage after a refresh. The Header reads that context and swaps between a username + cart count and Register / Login links. Finally, a LoginForm POSTs /auth/login, redirects by role, and handles the 401 and 400 errors. This validate -> POST -> store -> redirect -> restore loop is the backbone of authentication in every form-driven product.",
+      "reviewQuestions": [
+        "What four fields does RegisterFormData hold, and which one is never sent to the server?",
+        "What are the four client-side validation rules, and what stops the POST when any of them fail?",
+        "Why does a controlled input need both value and onChange?",
+        "What is stored in localStorage after a successful registration, and what must never be stored there?",
+        "What does AuthContext expose through useAuth(), and why is isLoggedIn derived rather than stored?",
+        "How does AuthProvider restore the session after a page refresh, and why is the dependency array empty?",
+        "Why must AuthProvider be a Client Component and read localStorage inside useEffect?",
+        "On a 200 login, why call both login(user) and localStorage.setItem?",
+        "How does a 401 error differ from a 400 error in where its message appears?",
+        "How does the user role decide the redirect after login?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a \"show password\" toggle to both forms that switches the input type between password and text.",
+        "**Exercise 2:** Disable the Register button until all four fields pass validation (validate on every change).",
+        "**Exercise 3:** Add a logout() button to a protected page that clears localStorage and redirects to /login.",
+        "**Exercise 4:** Show a \"Welcome back, {username}\" toast on the home page right after a successful login.",
+        "**Exercise 5:** Persist a \"remember me\" choice that, when off, uses sessionStorage instead of localStorage."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Store a token alongside the user and attach an Authorization: Bearer header to every protected fetch.",
+        "**Challenge 2:** Build a ProtectedRoute wrapper that reads useAuth() and redirects to /login when isLoggedIn is false.",
+        "**Challenge 3:** Wrap JSON.parse in a try/catch so a corrupted localStorage value logs the user out cleanly instead of crashing."
+      ],
+      "explorationQuestions": [
+        "Why is localStorage-based auth a UX convenience and not real security, and what role does the server still play?",
+        "What are the trade-offs between storing the session in localStorage vs an httpOnly cookie?",
+        "How would you handle a token that expires while the user is mid-session?"
+      ],
+      "keyPoints": [
+        "**RegisterFormData:** one typed object { username, email, password, confirmPassword }; confirmPassword is client-only and never sent.",
+        "**Four rules:** username not empty, email matches the regex, password >= 8 chars, confirmPassword === password, collect errors per field.",
+        "**Stop before sending:** when validate() returns errors, setErrors and return early so invalid data is never POSTed.",
+        "**Controlled inputs:** value + onChange together; value alone freezes the field.",
+        "**localStorage persists:** JSON.stringify to write, JSON.parse to read; store only the public profile, never the password.",
+        "**AuthContext:** exposes currentUser, isLoggedIn, login(user), logout() via a useAuth() hook; isLoggedIn is derived from currentUser !== null.",
+        "**Restore on mount:** AuthProvider runs a useEffect([]) once to read localStorage, so a refresh keeps the user signed in.",
+        "**Client-only localStorage:** the provider is \"use client\" and reads localStorage inside useEffect, never during render.",
+        "**Wrap the layout:** <AuthProvider> wraps app/layout.tsx alongside <CartProvider> so useAuth() works everywhere.",
+        "**Login flow:** POST /auth/login; 200 stores the user, calls login(user), redirects by role (admin -> /dashboard, customer -> /).",
+        "**Two error styles:** 401 is a single form-level banner (\"Invalid email or password\"); 400 is a per-field message.",
+        "**login(user) + localStorage together:** Context for instant reactivity, localStorage so the refresh restore can rebuild the session."
+      ]
+    }
+  }
+]

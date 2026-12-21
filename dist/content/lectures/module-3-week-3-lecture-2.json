@@ -1,0 +1,594 @@
+[
+  {
+    "id": "module-3-week-3-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Three Cards, One Copy-Pasted Component",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Props & Interfaces -> Hands-On (Typed Props -> Optional/Defaults -> children) -> Patterns -> Exercise (Typed Catalog)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|-----------------------------------------|---------------------------------------|\n| 10 min | Warm-up: copy-pasted cards problem | Discussion + spot the duplication |\n| 12 min | Part 1A: Props — data into components | Lecture |\n| 13 min | Part 1B: Typing props with interfaces | Lecture |\n| 15 min | Part 1C: Hands-On — Product interface | Guided coding (live preview) |\n| 15 min | Part 1D: Hands-On — optional + Badge | Guided coding (live preview) |\n| 10 min | Break + Mid Quiz | — |\n| 15 min | Part 2A: Hands-On — the children prop | Guided coding (live preview) |\n| 12 min | Part 2B: Optional props & defaults | Lecture |\n| 10 min | Part 2C: children & composition patterns | Lecture |\n| 18 min | Part 2D: Exercise — typed catalog | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nLast lecture you built a `ProductCard` and reused it three times. But look closely at how the data got *into* each card, it was **hardcoded inside the component**, so to show three different products you ended up writing three almost-identical components:\n\n```tsx\nfunction ProductCardA() {\n  return <div className=\"card\"><h3>Laptop Stand</h3><p>Rp 250.000</p></div>;\n}\nfunction ProductCardB() {\n  return <div className=\"card\"><h3>Keyboard</h3><p>Rp 450.000</p></div>;   // copy-paste\n}\nfunction ProductCardC() {\n  return <div className=\"card\"><h3>Mouse</h3><p>Rp 150.000</p></div>;       // copy-paste again\n}\n```\n\nSame markup, three times, just different text. We are back to the copy-paste problem, only now it is hiding *inside* components.\n\n**Discussion (5 min):** *What is wrong with this approach?* If the designer says \"make every product name bigger,\" how many functions do you edit? What happens when the product list comes from the **Flask API** you built in Module 2 and you suddenly have 200 products? You cannot write 200 functions.\n\nThe fix is **props**: the mechanism that lets you write **one** `ProductCard` and *pass in* the data (name, price, stock) so the component describes the **structure** and the caller supplies the **data**.\n\n**Recap questions to get warmed up:**\n- Last lecture, how did data (the name, the price) get inside a component? Where was it written?\n- In TypeScript (Week 2), what did an `interface` describe? Could you reuse one shape for many objects?\n- Your Flask API returned product objects shaped like `{ id, name, price, in_stock }`. How might a component \"accept\" one of those?",
+      "learningObjectives": [
+        "Explain why hardcoding data inside a component breaks reuse, and how props separate a component's structure from its data",
+        "Define a ProductCardProps interface (and a Product interface mirroring the Flask API response) to type a component's props",
+        "Add optional props with default values using destructuring defaults, and build a Badge with a variant union type",
+        "Use the children prop (React.ReactNode) to build reusable wrapper components (Card, PageSection, Modal)",
+        "Refactor a catalog of hardcoded cards into a single typed ProductCard reused with different data"
+      ],
+      "context": "Props are how every real React app moves data around, a product card, a user avatar, a chat bubble all take props. Typing those props with a TypeScript interface that mirrors your backend's response means the day live API data replaces your hardcoded list, nothing in the component has to change. This lecture is the bridge between the components you built last week and the live, data-driven pages you will fetch from your Module 2 backend in Week 4.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Props: Passing Data Into Components",
+    "order": 2,
+    "content": {
+      "text": "## A Component Is a Function: Props Are Its Arguments\n\nYou already know a component is a function that returns JSX. A plain function becomes reusable when it takes **arguments**:\n\n{{snippet:0}}\n\n**Props** (\"properties\") are exactly this idea for components. Instead of hardcoding the name and price *inside* `ProductCard`, you let the **parent pass them in**, like attributes on an HTML tag:\n\n{{snippet:1}}\n\nOne component definition, three different results. The component describes the **structure**; the caller supplies the **data**.\n\n{{snippet:2}}\n\n## Reading Props Inside the Component\n\nThe component receives a single object (conventionally called `props`) holding everything that was passed:\n\n{{snippet:3}}\n\nMost React code **destructures** that object right in the parameter list so you can use `name` instead of `props.name`:\n\n{{snippet:4}}\n\n## Two Rules That Trip Up Beginners\n\n| Rule | Example | Why |\n| --- | --- | --- |\n| Strings use quotes, everything else uses `{ }` | `name=\"Mouse\"` but `price={150000}` | `{ }` drops into JavaScript; `150000` is a number, not text |\n| Props flow **one way** — parent child | child cannot change `name` for the parent | predictable data flow; the child only *reads* its props |\n\n> **Mental model:** props are the **arguments you pass to a custom HTML tag you invented.** `<ProductCard name=\"Mouse\" price={150000} />` is just `ProductCard({ name: \"Mouse\", price: 150000 })` written in JSX.\n\n**Common mistake:** passing a number as a string (`price=\"150000\"`) then `price.toLocaleString` behaves oddly or breaks. Numbers go in braces: `price={150000}`.",
+      "codeSnippets": [
+        {
+          "code": "function greet(name) { return \"Hello, \" + name; }\ngreet(\"Sara\");   // \"Hello, Sara\"\ngreet(\"Budi\");   // \"Hello, Budi\"  — one function, many results",
+          "language": "ts",
+          "lineNumbers": true,
+          "label": "A plain function takes arguments to produce different results"
+        },
+        {
+          "code": "<ProductCard name=\"Laptop Stand\" price={250000} />\n<ProductCard name=\"Keyboard\"     price={450000} />\n<ProductCard name=\"Mouse\"        price={150000} />",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Passing props like HTML attributes"
+        },
+        {
+          "code": "// ONE component, reused with different props — no copy-paste\nfunction ProductCard({ name, price }) {\n  return (\n    <div className=\"border rounded p-4\">\n      <h3 className=\"font-bold\">{name}</h3>\n      <p>Rp {price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"space-y-3\">\n      <ProductCard name=\"Laptop Stand\" price={250000} />\n      <ProductCard name=\"Keyboard\" price={450000} />\n      <ProductCard name=\"Mouse\" price={150000} />\n    </div>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "Props turn one component into many results"
+        },
+        {
+          "code": "function ProductCard(props) {\n  return (\n    <div>\n      <h3>{props.name}</h3>\n      <p>Rp {props.price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Reading props via the props object"
+        },
+        {
+          "code": "function ProductCard({ name, price }) {       // destructuring\n  return (\n    <div>\n      <h3>{name}</h3>\n      <p>Rp {price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Destructuring props in the parameter list"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Typing Props with a TypeScript Interface",
+    "order": 3,
+    "content": {
+      "text": "## Why Type Props At All?\n\nPlain `{ name, price }` works, but nothing stops a teammate from writing `<ProductCard name={123} />` or forgetting `price` entirely. A **TypeScript interface** documents the exact shape a component expects and makes the editor catch mistakes *before* you run the code.\n\n## Defining a Props Interface\n\nBy convention the interface is named after the component plus `Props`:\n\n```tsx\ninterface ProductCardProps {\n  name: string;\n  price: number;\n}\n\nfunction ProductCard({ name, price }: ProductCardProps) {\n  return (\n    <div>\n      <h3>{name}</h3>\n      <p>Rp {price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}\n```\n\nNow `<ProductCard name={123} />` is a **red squiggle in your editor**. TypeScript knows `name` must be a `string`.\n\n{{snippet:0}}\n\n## Mirror the Real API Shape\n\nHere is the powerful part. In Module 2 your **Flask API** returned products like this:\n\n```json\n{ \"id\": 1, \"name\": \"Laptop Stand\", \"price\": 250000, \"in_stock\": true }\n```\n\nDefine a `Product` interface that **mirrors that exact JSON**, then make the card accept a whole product object:\n\n```tsx\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  in_stock: boolean;     // matches the Flask field name exactly\n}\n\ninterface ProductCardProps {\n  product: Product;      // the card takes ONE product object\n}\n\nfunction ProductCard({ product }: ProductCardProps) {\n  return (\n    <div>\n      <h3>{product.name}</h3>\n      <p>Rp {product.price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}\n```\n\n## Why This Matters: No Rework Later\n\nToday your products are a **hardcoded array**. In Week 4 you will replace that array with a `fetch()` call to your Flask API. Because your `Product` interface already matches the API's JSON shape, **the swap is seamless**, `ProductCard` does not change at all. You typed against the real shape from day one.\n\n| Approach | When live data arrives… |\n| --- | --- |\n| Loose `{ name, price }` props | rename fields, hunt for mismatches, rework the card |\n| `Product` interface mirroring the API | **drop the fetched data straight in — zero rework** |\n\n> **Best practice:** when a component represents a backend entity, name your interface after that entity (`Product`, `User`, `Order`) and match its field names and types to the API response **exactly**, including snake_case like `in_stock` if that is what the backend sends.",
+      "codeSnippets": [
+        {
+          "code": "// A Product interface that mirrors the Flask API JSON response\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  in_stock: boolean;\n}\n\n// The card accepts ONE typed product object via the product prop\ninterface ProductCardProps {\n  product: Product;\n}\n\nfunction ProductCard({ product }: ProductCardProps) {\n  return (\n    <div className=\"border rounded p-4\">\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p>Rp {product.price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Product + ProductCardProps interfaces (display)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: A Typed ProductCard Driven by Data",
+    "order": 4,
+    "content": {
+      "instructions": "Refactor the three copy-pasted cards from the warm-up into **one** `ProductCard` that receives a `product` object as a prop. You will first design the `Product` interface (on paper / in a code snippet) to mirror the Flask API shape `{ id, name, price, in_stock }`, then build the runnable card and feed it a hardcoded `products` array.\n\n> **About the live preview:** in a real Next.js project this file is `ProductCard.tsx` and the props are typed with the `ProductCardProps` interface you see in the snippets. The live editor here runs the **JavaScript equivalent** (Sandpack strips types), so the runnable code below omits the type annotations, but you should *think* of every `product` as a `Product`. The interface is what you would write in your real `.tsx` file.\n\nWhen you click **Run Code** you should see three cards rendered from the same component, each showing a different product from the array, proof that data, not copy-paste, now drives the UI.",
+      "guidanceSteps": [
+        "Step 1: write the Product interface in your notes (id: number, name: string, price: number, in_stock: boolean) matching the Flask response exactly.",
+        "Step 2 (editor): in ProductCard, destructure the single prop: function ProductCard({ product }) { ... }.",
+        "Step 3 (editor): render product.name in an <h3> and Rp {product.price.toLocaleString(\"id-ID\")} in a <p>.",
+        "Step 4 (editor): in App, map over the products array and render <ProductCard key={p.id} product={p} /> for each.",
+        "Step 5: click Run Code and confirm all three products render from one ProductCard.",
+        "Step 6: change a price in the products array and re-run, the matching card updates with no component edit."
+      ],
+      "starterCode": "// GOAL: ONE ProductCard, fed by data via the \"product\" prop.\n// (In your real project this is ProductCard.tsx, typed with:\n//    interface Product { id: number; name: string; price: number; in_stock: boolean; }\n//    interface ProductCardProps { product: Product; }\n//  The live preview runs the JS equivalent below.)\n\nconst products = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, in_stock: true },\n  { id: 2, name: \"Keyboard\", price: 450000, in_stock: false },\n  { id: 3, name: \"Mouse\", price: 150000, in_stock: true },\n];\n\nfunction ProductCard({ product }) {\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      {/* TODO: render product.name in a bold <h3> */}\n      {/* TODO: render \"Rp <price>\" using product.price.toLocaleString(\"id-ID\") */}\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"p-4 flex gap-4 flex-wrap\">\n      {/* TODO: map products -> <ProductCard key={p.id} product={p} /> */}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Destructure the object prop: function ProductCard({ product }), then use product.name and product.price.",
+        "Pass the whole object down: <ProductCard key={p.id} product={p} /> inside products.map((p) => ...).",
+        "Format the price inside JSX: Rp {product.price.toLocaleString(\"id-ID\")} turns 250000 into 250.000.",
+        "Every mapped element needs a unique key, use key={p.id}."
+      ],
+      "expectedOutput": "One ProductCard component, three results (data-driven):\n\n┌────────────┐  ┌────────────┐  ┌────────────┐\n│    img     │  │    img     │  │    img     │\n│Laptop Stand│  │Keyboard    │  │Mouse       │   < ProductCard (product prop)\n│Rp 250.000  │  │Rp 450.000  │  │Rp 150.000  │\n└────────────┘  └────────────┘  └────────────┘\n\nAll three come from the SAME ProductCard, each fed a\ndifferent product object from the products array."
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Optional Props, Defaults & a Badge Component",
+    "order": 5,
+    "content": {
+      "instructions": "Extend the card with **optional** display props and build a reusable **Badge** that changes colour based on stock.\n\nTwo new ideas:\n1. **Optional props with defaults.** Add an optional `currency` prop (defaulting to `\"Rp\"`) and an optional `featured` prop, using **destructuring defaults** so callers can omit them.\n2. **A variant union type.** Build a `Badge` whose `variant` prop is the union `\"in-stock\" | \"out-of-stock\"` and renders different Tailwind colour classes for each. The card derives the badge variant from the product's `in_stock` value.\n\n> In your real `.tsx` file the props are typed like `interface BadgeProps { variant: \"in-stock\" | \"out-of-stock\" }` and `featured?: boolean` (the `?` marks it optional). The live preview runs the JS equivalent.\n\nAfter **Run Code** each card shows a green **In stock** or red **Out of stock** badge, and the optional `currency`/`featured` props work whether or not the caller passes them.",
+      "guidanceSteps": [
+        "Step 1 (editor): build Badge({ variant }), choose green Tailwind classes for \"in-stock\", red for \"out-of-stock\", and render the matching label.",
+        "Step 2 (editor): in ProductCard add optional props with destructuring defaults: function ProductCard({ product, currency = \"Rp\", featured = false }).",
+        "Step 3 (editor): show the price as {currency} {product.price.toLocaleString(\"id-ID\")} so the default \"Rp\" is used when no currency is passed.",
+        "Step 4 (editor): render <Badge variant={product.in_stock ? \"in-stock\" : \"out-of-stock\"} /> inside the card.",
+        "Step 5 (editor): when featured is true, add a ring/border highlight class to the card so the optional prop has a visible effect.",
+        "Step 6: click Run Code, confirm green vs red badges and that omitting currency still shows \"Rp\"."
+      ],
+      "starterCode": "// GOAL: optional props with defaults + a Badge with a variant union.\n// Real .tsx types (for reference):\n//   interface BadgeProps { variant: \"in-stock\" | \"out-of-stock\"; }\n//   interface ProductCardProps { product: Product; currency?: string; featured?: boolean; }\n\nconst products = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, in_stock: true },\n  { id: 2, name: \"Keyboard\", price: 450000, in_stock: false },\n  { id: 3, name: \"Mouse\", price: 150000, in_stock: true },\n];\n\nfunction Badge({ variant }) {\n  // TODO: pick classes + label based on variant\n  // \"in-stock\"     -> green pill, label \"In stock\"\n  // \"out-of-stock\" -> red pill,   label \"Out of stock\"\n  const classes = \"\"; // TODO\n  const label = \"\";   // TODO\n  return <span className={\"text-xs px-2 py-1 rounded-full \" + classes}>{label}</span>;\n}\n\n// Optional props use destructuring DEFAULTS: currency = \"Rp\", featured = false\nfunction ProductCard({ product, currency = \"Rp\", featured = false }) {\n  return (\n    <div className={\"border border-gray-700 rounded-lg p-4 w-56 \" + (featured ? \"ring-2 ring-blue-500\" : \"\")}>\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">{product.name}</h3>\n      <p className=\"mb-2\">{currency} {product.price.toLocaleString(\"id-ID\")}</p>\n      {/* TODO: render <Badge variant={...} /> based on product.in_stock */}\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"p-4 flex gap-4 flex-wrap\">\n      {products.map((p) => (\n        <ProductCard key={p.id} product={p} />\n      ))}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Derive the variant inline: <Badge variant={product.in_stock ? \"in-stock\" : \"out-of-stock\"} />.",
+        "In Badge, use a conditional: const isIn = variant === \"in-stock\"; then pick \"bg-green-100 text-green-700\" vs \"bg-red-100 text-red-700\".",
+        "Destructuring defaults: function ProductCard({ product, currency = \"Rp\", featured = false }), the default applies only when the prop is omitted or undefined.",
+        "Pass featured to one card to test it: <ProductCard key={p.id} product={p} featured />. Writing just \"featured\" sets it to true."
+      ],
+      "expectedOutput": "Cards now carry a stock Badge (green vs red):\n\n┌────────────┐  ┌────────────┐  ┌────────────┐\n│    img     │  │    img     │  │    img     │\n│Laptop Stand│  │Keyboard    │  │Mouse       │   < ProductCard\n│Rp 250.000  │  │Rp 450.000  │  │Rp 150.000  │\n│[In stock]  │  │[Out stock] │  │[In stock]  │   < Badge variant (green / red)\n└────────────┘  └────────────┘  └────────────┘\n\n- Badge: green \"In stock\" when in_stock is true, red \"Out of stock\" otherwise\n- currency defaults to \"Rp\" when no currency prop is passed\n- a featured card gets a blue ring"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: The children Prop, Wrapper Components",
+    "order": 6,
+    "content": {
+      "instructions": "So far props pass *values* (strings, numbers, objects). The special **`children`** prop passes **JSX**, whatever you nest between a component's opening and closing tags. This is how you build **wrapper** components that decorate *anything* placed inside them.\n\nBuild three wrappers:\n1. **`Card`**, a reusable bordered box. Anything between `<Card>...</Card>` renders inside it.\n2. **`PageSection`**, takes a `title` prop **and** `children`: renders the title as a heading, then the children below.\n3. **`Modal`**, a dialog shell taking a `header` prop and `children` body.\n\n> In your real `.tsx` file, `children` is typed with `React.ReactNode`: `interface CardProps { children: React.ReactNode }`. The live preview runs the JS equivalent.\n\nAfter **Run Code** you should see a `PageSection` titled \"Products\" containing two `Card`s, plus a `Modal` shell with its header and body, all built from generic wrappers that know nothing about their contents.",
+      "guidanceSteps": [
+        "Step 1 (editor): build Card({ children }) returning a bordered div that renders {children} inside it.",
+        "Step 2 (editor): build PageSection({ title, children }), render {title} in an <h2>, then {children} below.",
+        "Step 3 (editor): build Modal({ header, children }), an overlay box with {header} on top and {children} as the body.",
+        "Step 4 (editor): in App, nest content: <PageSection title=\"Products\"><Card>Laptop Stand</Card><Card>Keyboard</Card></PageSection>.",
+        "Step 5 (editor): render a <Modal header=\"Confirm order\">Proceed to checkout?</Modal> below the section.",
+        "Step 6: click Run Code, the wrappers should style whatever JSX you nested inside them."
+      ],
+      "starterCode": "// GOAL: wrapper components that render whatever JSX is nested inside them.\n// Real .tsx types (for reference):\n//   interface CardProps { children: React.ReactNode; }\n//   interface PageSectionProps { title: string; children: React.ReactNode; }\n//   interface ModalProps { header: string; children: React.ReactNode; }\n\nfunction Card({ children }) {\n  // TODO: a bordered box that renders {children} inside\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4\">\n      {/* TODO: render children here */}\n    </div>\n  );\n}\n\nfunction PageSection({ title, children }) {\n  // TODO: render the title as an <h2>, then the children below\n  return (\n    <section className=\"mb-6\">\n      {/* TODO: <h2> with {title}, then {children} */}\n    </section>\n  );\n}\n\nfunction Modal({ header, children }) {\n  // TODO: a dialog shell: {header} on top, {children} as the body\n  return (\n    <div className=\"border border-blue-500 rounded-lg max-w-sm\">\n      {/* TODO: header bar with {header}, then a body with {children} */}\n    </div>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"p-4 space-y-6\">\n      {/* TODO: a PageSection title=\"Products\" containing two <Card> items */}\n      {/* TODO: a Modal header=\"Confirm order\" with a body message */}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "children is just another prop, destructure it and drop {children} wherever the nested JSX should appear.",
+        "Whatever sits between the tags becomes children: <Card>Laptop Stand</Card> means children = \"Laptop Stand\".",
+        "PageSection combines a normal prop and children: function PageSection({ title, children }).",
+        "For the Modal, put {header} in a top bar div and {children} in a separate body div below it."
+      ],
+      "expectedOutput": "Generic wrappers styling nested JSX:\n\n┌──────────────────────────────────┐\n│ Products                         │   < PageSection (title prop)\n│ ┌──────────────┐ ┌─────────────┐ │\n│ │ Laptop Stand │ │ Keyboard    │ │   < Card (children)\n│ └──────────────┘ └─────────────┘ │\n└──────────────────────────────────┘\n\n┌──────────────────────────────────┐\n│ Confirm order                    │   < Modal header prop\n│ Proceed to checkout?             │   < Modal children (body)\n└──────────────────────────────────┘\n\nEach wrapper knows nothing about its contents — it just\nrenders {children} (and Modal/PageSection also a prop)."
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Props, Interfaces & children",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Props, Interfaces & children",
+      "description": "Check your understanding of passing props, typing them with interfaces, optional props, and the children prop.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Which JSX correctly passes a string name and a numeric price as props?",
+          "codeSnippet": {
+            "code": "// Fill in the blank\n<ProductCard __________ />",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "name=\"Mouse\" price=\"150000\"",
+            "name={Mouse} price={150000}",
+            "name=\"Mouse\" price={150000}",
+            "name=Mouse price=150000"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Strings use quotes (name=\"Mouse\"); non-string values like numbers go in braces (price={150000}). price=\"150000\" would pass a string, breaking toLocaleString.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This component reads a prop that was never destructured. What is wrong?",
+          "codeSnippet": {
+            "code": "function ProductCard({ name }) {\n  return (\n    <div>\n      <h3>{name}</h3>\n      <p>Rp {price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong",
+            "price is used but not destructured from props, add it: function ProductCard({ name, price })",
+            "toLocaleString does not exist on numbers",
+            "A component cannot return a <div>"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Only name was destructured, so price is undefined. Add it to the parameter: function ProductCard({ name, price }).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which interface correctly types a card that accepts ONE product object as a prop?",
+          "codeSnippet": {
+            "code": "interface Product {\n  id: number;\n  name: string;\n  price: number;\n  in_stock: boolean;\n}\n\ninterface ProductCardProps {\n  ??????\n}",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "product: Product;",
+            "Product: product;",
+            "product: string;",
+            "name: string; price: number;"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The card takes a single prop named product whose type is the Product interface: product: Product. That mirrors the API entity exactly.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "How do you give the optional currency prop a default value of \"Rp\"?",
+          "codeSnippet": {
+            "code": "function ProductCard({ product, ____________ }) {\n  return <p>{currency} {product.price}</p>;\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "currency: \"Rp\"",
+            "currency = \"Rp\"",
+            "default currency = \"Rp\"",
+            "currency ?? \"Rp\""
+          ],
+          "correctAnswer": 1,
+          "explanation": "A destructuring default uses = : { product, currency = \"Rp\" }. It applies only when the prop is omitted or undefined.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What does this Badge render when called as <Badge variant=\"out-of-stock\" />?",
+          "codeSnippet": {
+            "code": "function Badge({ variant }) {\n  const isIn = variant === \"in-stock\";\n  return <span>{isIn ? \"In stock\" : \"Out of stock\"}</span>;\n}",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "In stock",
+            "Out of stock",
+            "variant",
+            "nothing"
+          ],
+          "correctAnswer": 1,
+          "explanation": "variant is \"out-of-stock\", so isIn is false and the ternary returns \"Out of stock\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "Complete the wrapper so it renders whatever JSX is nested inside it.",
+          "codeSnippet": {
+            "code": "function Card({ children }) {\n  return <div className=\"border p-4\">______</div>;\n}\n\n// used as: <Card>Laptop Stand</Card>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "children",
+            "{children}",
+            "\"children\"",
+            "<children />"
+          ],
+          "correctAnswer": 1,
+          "explanation": "children is a prop holding the nested JSX; render it with curly braces: {children}.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Optional Props, Defaults & Union Types",
+    "order": 8,
+    "content": {
+      "text": "## Required vs Optional Props\n\nIn an interface, a plain field is **required**; add a `?` to make it **optional**:\n\n```tsx\ninterface ProductCardProps {\n  product: Product;       // required — must be passed\n  currency?: string;      // optional — may be omitted\n  featured?: boolean;     // optional\n}\n```\n\nIf a caller omits a required prop, TypeScript complains. Optional props can be left out entirely.\n\n## Default Values via Destructuring Defaults\n\nAn optional prop is `undefined` when omitted. The cleanest way to supply a fallback is a **destructuring default** right in the parameter list:\n\n```tsx\nfunction ProductCard({ product, currency = \"Rp\", featured = false }: ProductCardProps) {\n  // currency is \"Rp\" unless the caller passes something else\n  // featured is false unless the caller passes featured={true} (or just featured)\n}\n```\n\n| Call | `currency` value | `featured` value |\n| --- | --- | --- |\n| `<ProductCard product={p} />` | `\"Rp\"` (default) | `false` (default) |\n| `<ProductCard product={p} currency=\"$\" />` | `\"$\"` | `false` |\n| `<ProductCard product={p} featured />` | `\"Rp\"` | `true` |\n\n**The default only fires for `undefined`.** If you explicitly pass `currency={null}`, the default does **not** apply, `null` is a value. Pass nothing (or `undefined`) to get the default.\n\n## Union Literal Types: Constraining a Prop to a Few Values\n\nThe `Badge` `variant` prop should only ever be one of two strings. A **union of string literals** makes any other value a compile error:\n\n```tsx\ninterface BadgeProps {\n  variant: \"in-stock\" | \"out-of-stock\";   // ONLY these two strings allowed\n}\n\nfunction Badge({ variant }: BadgeProps) {\n  const isIn = variant === \"in-stock\";\n  const classes = isIn\n    ? \"bg-green-100 text-green-700\"\n    : \"bg-red-100 text-red-700\";\n  return (\n    <span className={`text-xs px-2 py-1 rounded-full ${classes}`}>\n      {isIn ? \"In stock\" : \"Out of stock\"}\n    </span>\n  );\n}\n```\n\nNow `<Badge variant=\"sold\" />` is a red squiggle, the editor lists the only two valid options for you. This is far safer than a free `string`, which would accept any typo.\n\n{{snippet:0}}\n\n> **Best practice:** reach for a union type whenever a prop has a small, fixed set of allowed values (sizes `\"sm\" | \"md\" | \"lg\"`, statuses, themes). It documents the options and prevents typos in one line.",
+      "codeSnippets": [
+        {
+          "code": "interface BadgeProps {\n  variant: \"in-stock\" | \"out-of-stock\";\n}\n\nfunction Badge({ variant }: BadgeProps) {\n  const isIn = variant === \"in-stock\";\n  const classes = isIn\n    ? \"bg-green-100 text-green-700\"\n    : \"bg-red-100 text-red-700\";\n  return (\n    <span className={`text-xs px-2 py-1 rounded-full ${classes}`}>\n      {isIn ? \"In stock\" : \"Out of stock\"}\n    </span>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "A variant union type drives the styling"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The children Prop & Composition Patterns",
+    "order": 9,
+    "content": {
+      "text": "## children: A Prop That Holds JSX\n\nEvery component automatically can receive a special prop called **`children`**, it is whatever you place **between the opening and closing tags**:\n\n```tsx\n<Card>\n  <h3>Laptop Stand</h3>     {/* ← all of this */}\n  <p>Rp 250.000</p>         {/* ← becomes children */}\n</Card>\n```\n\nInside `Card`, you render it with `{children}`:\n\n```tsx\ninterface CardProps {\n  children: React.ReactNode;   // anything renderable: JSX, text, numbers, lists\n}\n\nfunction Card({ children }: CardProps) {\n  return <div className=\"border rounded-lg p-4\">{children}</div>;\n}\n```\n\n## What Is React.ReactNode?\n\n`React.ReactNode` is the TypeScript type for **anything React can render**. JSX elements, strings, numbers, arrays of them, or nothing. It is the standard type for `children`. (Self-closing components like `<ProductCard />` simply have no children.)\n\n## Combining children With Normal Props\n\nA wrapper can take ordinary props **and** children. `PageSection` takes a `title` string plus the `children` body:\n\n```tsx\ninterface PageSectionProps {\n  title: string;\n  children: React.ReactNode;\n}\n\nfunction PageSection({ title, children }: PageSectionProps) {\n  return (\n    <section>\n      <h2 className=\"text-xl font-bold mb-3\">{title}</h2>\n      {children}\n    </section>\n  );\n}\n```\n\nA `Modal` follows the same pattern, a `header` prop for the title bar and `children` for the body:\n\n{{snippet:0}}\n\n```tsx\n<Modal header=\"Confirm order\">\n  <p>Proceed to checkout?</p>\n</Modal>\n```\n\n## Why Wrappers Matter\n\nA `Card`, `PageSection`, or `Modal` is **generic**, it knows nothing about products, users, or orders. You write the decoration once and reuse it around *any* content. This is **composition**: small, focused pieces nested to build complex UIs.\n\n| Component kind | Gets its data from | Example |\n| --- | --- | --- |\n| **Value props** | strings/numbers/objects | `<ProductCard product={p} />` |\n| **children (wrapper)** | nested JSX | `<Card>...</Card>`, `<PageSection title=\"...\">...` |\n\n**Common mistake:** trying to read `props.children` as a string. It is JSX (a React node), not text, render it with `{children}`, do not try to do string operations on it.\n\n> **Best practice:** make layout/shell components (cards, sections, modals, page layouts) take `children` so they stay reusable; make content components (product card, user row) take typed value props.",
+      "codeSnippets": [
+        {
+          "code": "interface PageSectionProps {\n  title: string;\n  children: React.ReactNode;\n}\n\nfunction PageSection({ title, children }: PageSectionProps) {\n  return (\n    <section className=\"mb-6\">\n      <h2 className=\"text-xl font-bold mb-3\">{title}</h2>\n      {children}\n    </section>\n  );\n}\n\n// Used as a wrapper around any content:\n// <PageSection title=\"Products\">\n//   <Card><ProductCard product={p} /></Card>\n// </PageSection>",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "A wrapper combining a prop and children"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Typed RevoShop Catalog",
+    "order": 10,
+    "content": {
+      "text": "Here is how the pieces fit together in a real catalog page, the exact decomposition a frontend engineer ships. A typed `Product` interface mirrors the Flask API, a `ProductCard` takes a `product` prop plus optional display props, a `Badge` uses a variant union, and a generic `Card` wrapper + `PageSection` provide the layout.\n\n```text\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ ( ProductCard now receives typed props )                 │  < note pill\n│ ┌────────────┐  ┌────────────┐  ┌────────────┐           │\n│ │    img     │  │    img     │  │    img     │           │\n│ │Laptop Stand│  │Keyboard    │  │Mouse       │           │  < ProductCard x3\n│ │Rp 250.000  │  │Rp 450.000  │  │Rp 200.000  │           │  < (Mouse: was 200.000)\n│ │            │  │            │  │Rp 150.000  │           │  < (Mouse: now 150.000)\n│ │[In stock]  │  │[Out stock] │  │[In stock]  │           │  < Badge variant\n│ └────────────┘  └────────────┘  └────────────┘           │\n├──────────────────────────────────────────────────────────┤\n│                       Footer                             │  < Footer\n└──────────────────────────────────────────────────────────┘\n```\n\nNotice three things this design buys you:\n\n- **No rework when live data arrives.** `Product` matches the API JSON, so the Week-4 `fetch()` result drops straight into `<ProductCard product={p} />`.\n- **Optional props stay out of the way.** `originalPrice` is optional, only the Mouse passes it, and only the Mouse shows a struck-through old price. Cards that omit it render normally.\n- **The variant union prevents typos.** `Badge`'s `\"in-stock\" | \"out-of-stock\"` means a colour is always chosen correctly from `product.in_stock`.\n\nThe complete component below is the reference implementation, study how each interface maps to a piece of the screen.",
+      "codeSnippets": [
+        {
+          "code": "import React from \"react\";\n\ninterface Product {\n  id: number;\n  name: string;\n  price: number;\n  in_stock: boolean;\n  originalPrice?: number;   // optional — only discounted items have it\n}\n\ninterface BadgeProps {\n  variant: \"in-stock\" | \"out-of-stock\";\n}\n\nfunction Badge({ variant }: BadgeProps) {\n  const isIn = variant === \"in-stock\";\n  const classes = isIn ? \"bg-green-100 text-green-700\" : \"bg-red-100 text-red-700\";\n  return (\n    <span className={`text-xs px-2 py-1 rounded-full ${classes}`}>\n      {isIn ? \"In stock\" : \"Out of stock\"}\n    </span>\n  );\n}\n\ninterface CardProps {\n  children: React.ReactNode;\n}\n\nfunction Card({ children }: CardProps) {\n  return <div className=\"border border-gray-700 rounded-lg p-4 w-56\">{children}</div>;\n}\n\ninterface ProductCardProps {\n  product: Product;\n  currency?: string;\n}\n\nfunction ProductCard({ product, currency = \"Rp\" }: ProductCardProps) {\n  return (\n    <Card>\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      <h3 className=\"font-bold\">{product.name}</h3>\n      {product.originalPrice && (\n        <p className=\"text-gray-500 line-through text-sm\">\n          {currency} {product.originalPrice.toLocaleString(\"id-ID\")}\n        </p>\n      )}\n      <p className=\"mb-2\">{currency} {product.price.toLocaleString(\"id-ID\")}</p>\n      <Badge variant={product.in_stock ? \"in-stock\" : \"out-of-stock\"} />\n    </Card>\n  );\n}\n\ninterface PageSectionProps {\n  title: string;\n  children: React.ReactNode;\n}\n\nfunction PageSection({ title, children }: PageSectionProps) {\n  return (\n    <section className=\"mb-6\">\n      <h2 className=\"text-xl font-bold mb-3\">{title}</h2>\n      <div className=\"flex gap-4 flex-wrap\">{children}</div>\n    </section>\n  );\n}\n\nconst products: Product[] = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, in_stock: true },\n  { id: 2, name: \"Keyboard\", price: 450000, in_stock: false },\n  { id: 3, name: \"Mouse\", price: 150000, in_stock: true, originalPrice: 200000 },\n];\n\nexport default function App() {\n  return (\n    <main className=\"p-4\">\n      <PageSection title=\"Products\">\n        {products.map((p) => (\n          <ProductCard key={p.id} product={p} />\n        ))}\n      </PageSection>\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Complete typed catalog (Product, Badge, Card, ProductCard, PageSection)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Props & TypeScript Interfaces Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Props & TypeScript Interfaces Mastery",
+      "description": "Test your mastery of typed props, optional props with defaults, union types, and children-based wrappers.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Why is it valuable to make the Product interface mirror the Flask API response shape exactly?",
+          "codeSnippet": {
+            "code": "interface Product {\n  id: number;\n  name: string;\n  price: number;\n  in_stock: boolean;\n}\n// Flask returns: { \"id\": 1, \"name\": \"...\", \"price\": 250000, \"in_stock\": true }",
+            "language": "typescript",
+            "lineNumbers": true
+          },
+          "options": [
+            "It makes the component render faster",
+            "When live fetched data replaces the hardcoded array, no rework is needed, the shapes already match",
+            "TypeScript requires interfaces to match APIs",
+            "It reduces the bundle size"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Typing against the real API shape means the Week-4 fetch() result drops straight into the same components, zero rework when live data replaces hardcoded data.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This interface marks a field optional but the component crashes when it is omitted. What is the real fix?",
+          "codeSnippet": {
+            "code": "interface Props { product: Product; currency?: string; }\n\nfunction ProductCard({ product, currency }: Props) {\n  return <p>{currency.toUpperCase()} {product.price}</p>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the issue"
+          },
+          "options": [
+            "Remove the ? so currency is required",
+            "Give currency a default: { product, currency = \"Rp\" } so it is never undefined",
+            "currency cannot be optional in TypeScript",
+            "Use product.currency instead"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An omitted optional prop is undefined, so currency.toUpperCase() throws. A destructuring default (currency = \"Rp\") guarantees a value.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Which type restricts variant to exactly two allowed strings?",
+          "codeSnippet": {
+            "code": "interface BadgeProps {\n  variant: ______________________;\n}",
+            "language": "typescript",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "string",
+            "\"in-stock\" | \"out-of-stock\"",
+            "string[]",
+            "boolean"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A union of string literals \"in-stock\" | \"out-of-stock\" allows only those two values, any other string is a compile error.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "Given originalPrice is optional and undefined for this product, what renders?",
+          "codeSnippet": {
+            "code": "function ProductCard({ product }) {\n  return (\n    <div>\n      {product.originalPrice && <p>old: {product.originalPrice}</p>}\n      <p>now: {product.price}</p>\n    </div>\n  );\n}\n// product = { name: \"Keyboard\", price: 450000 }  (no originalPrice)",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Both the \"old:\" and \"now:\" lines",
+            "Only the \"now:\" line, the && short-circuits when originalPrice is undefined",
+            "An error, because originalPrice is missing",
+            "Only the \"old:\" line"
+          ],
+          "correctAnswer": 1,
+          "explanation": "undefined is falsy, so the && expression skips the first <p>. Only the \"now:\" price renders. This is the standard pattern for conditionally showing optional data.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Complete the wrapper type so Card accepts any nested JSX.",
+          "codeSnippet": {
+            "code": "interface CardProps {\n  children: ______________;\n}\n\nfunction Card({ children }: CardProps) {\n  return <div className=\"border p-4\">{children}</div>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "string",
+            "JSX",
+            "React.ReactNode",
+            "any[]"
+          ],
+          "correctAnswer": 2,
+          "explanation": "React.ReactNode is the standard type for children, it covers JSX elements, strings, numbers, arrays, and nothing.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "The Mouse card should show a struck-through old price, but nothing shows. What is missing?",
+          "codeSnippet": {
+            "code": "const products = [\n  { id: 3, name: \"Mouse\", price: 150000, in_stock: true },\n];\n\n// In ProductCard:\n{product.originalPrice && (\n  <p className=\"line-through\">{product.originalPrice}</p>\n)}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Why is the old price hidden?"
+          },
+          "options": [
+            "line-through is not a real class",
+            "The Mouse object has no originalPrice field, so the && renders nothing, add originalPrice: 200000",
+            "You must use originalPrice.toLocaleString",
+            "Conditional rendering does not work in JSX"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The conditional only renders when originalPrice exists. The data object is missing that field, add originalPrice: 200000 to the Mouse product.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: A Typed, Prop-Driven Product Catalog",
+    "order": 12,
+    "content": {
+      "instructions": "Build the RevoShop catalog so that **one** `ProductCard` (driven entirely by typed props) renders the three products in the target screenshot. The card must receive a whole `product` object, show a stock **Badge**, support an **optional** discounted price, and live inside a reusable **Card** wrapper.\n\nWhen you click **Run Code**, the result should match the target: three cards in a row. **Laptop Stand** (Rp 250.000, green *In stock*), **Keyboard** (Rp 450.000, red *Out of stock*), and **Mouse** which shows a struck-through **Rp 200.000** above its current **Rp 150.000** with a green *In stock* badge.\n\n> In your real Next.js project this is a `.tsx` file typed with the `Product`, `ProductCardProps`, `BadgeProps`, and `CardProps` interfaces from this lecture. The live preview runs the JS equivalent, but design your data and components against those interfaces.\n\nThis is the production-ready decomposition: a typed entity, a reusable card fed by data, a variant badge, an optional prop for discounts, and a generic wrapper.",
+      "guidanceSteps": [
+        "Define a ProductCardProps shape: the card takes a single product object prop (in real .tsx: interface ProductCardProps { product: Product })",
+        "Build a Card wrapper component that renders {children} inside a bordered box, and wrap each ProductCard body in it",
+        "Build a Badge component whose variant is \"in-stock\" | \"out-of-stock\" and renders green vs red Tailwind classes + the matching label",
+        "ProductCard derives the badge from product.in_stock and shows the name and \"Rp <price>\" via toLocaleString(\"id-ID\")",
+        "Add an OPTIONAL originalPrice prop/field with a default-driven render: only show a struck-through old price when it exists",
+        "Use destructuring defaults for at least one optional prop (e.g. currency = \"Rp\")",
+        "Render all three products by mapping a products array (each <ProductCard key={p.id} product={p} />) no copy-pasted cards",
+        "The three cards lay out in one row (e.g. Tailwind flex gap-4 or grid grid-cols-3)"
+      ],
+      "starterCode": "// GOAL: one typed, prop-driven ProductCard reused for all three products,\n// wrapped in a generic Card, with a Badge and an optional discounted price.\n//\n// Real .tsx interfaces you are implementing:\n//   interface Product { id: number; name: string; price: number; in_stock: boolean; originalPrice?: number; }\n//   interface ProductCardProps { product: Product; currency?: string; }\n//   interface BadgeProps { variant: \"in-stock\" | \"out-of-stock\"; }\n//   interface CardProps { children: React.ReactNode; }\n\nconst products = [\n  { id: 1, name: \"Laptop Stand\", price: 250000, in_stock: true },\n  { id: 2, name: \"Keyboard\", price: 450000, in_stock: false },\n  { id: 3, name: \"Mouse\", price: 150000, in_stock: true, originalPrice: 200000 },\n];\n\n// 1) Generic wrapper — renders whatever is nested inside it\nfunction Card({ children }) {\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4 w-56\">\n      {/* TODO: render {children} */}\n    </div>\n  );\n}\n\n// 2) Badge — green for \"in-stock\", red for \"out-of-stock\"\nfunction Badge({ variant }) {\n  // TODO: pick classes + label from variant\n  return <span className=\"text-xs px-2 py-1 rounded-full\">{/* TODO label */}</span>;\n}\n\n// 3) ProductCard — fed ONE product object; optional currency with a default\nfunction ProductCard({ product, currency = \"Rp\" }) {\n  return (\n    <Card>\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>\n      {/* TODO: product.name in a bold <h3> */}\n      {/* TODO: if product.originalPrice exists, show it struck-through (line-through) */}\n      {/* TODO: current price as {currency} {product.price.toLocaleString(\"id-ID\")} */}\n      {/* TODO: <Badge variant={...} /> based on product.in_stock */}\n    </Card>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"p-4 flex gap-4 flex-wrap\">\n      {/* TODO: map products -> <ProductCard key={p.id} product={p} /> */}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Card just renders {children}, <Card>{...card body...}</Card>. Build the card body inside ProductCard and wrap it in <Card>.",
+        "Badge: const isIn = variant === \"in-stock\"; pick \"bg-green-100 text-green-700\" vs \"bg-red-100 text-red-700\" and label \"In stock\" / \"Out of stock\".",
+        "Derive the variant inline: <Badge variant={product.in_stock ? \"in-stock\" : \"out-of-stock\"} />.",
+        "Optional price: {product.originalPrice && <p className=\"text-gray-500 line-through text-sm\">{currency} {product.originalPrice.toLocaleString(\"id-ID\")}</p>}.",
+        "Map the array: {products.map((p) => <ProductCard key={p.id} product={p} />)}, never copy-paste a card."
+      ],
+      "expectedOutput": "Target layout (your rendered page should match this):\n\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products                               │  < Header\n├──────────────────────────────────────────────────────────┤\n│ ( ProductCard now receives typed props )                 │  < note pill\n│ ┌────────────┐  ┌────────────┐  ┌────────────┐           │\n│ │    img     │  │    img     │  │    img     │           │\n│ │Laptop Stand│  │Keyboard    │  │Mouse       │           │  < ProductCard x3\n│ │Rp 250.000  │  │Rp 450.000  │  │Rp 200.000  │           │  < (Mouse: struck-through)\n│ │            │  │            │  │Rp 150.000  │           │  < (Mouse: current price)\n│ │[In stock]  │  │[Out stock] │  │[In stock]  │           │  < Badge variant\n│ └────────────┘  └────────────┘  └────────────┘           │\n├──────────────────────────────────────────────────────────┤\n│                       Footer                             │  < Footer\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- One ProductCard reused via products.map(...) — no copy-pasted cards\n- Each card wrapped in the generic <Card> wrapper (children)\n- Badge: green \"In stock\" (Laptop Stand, Mouse), red \"Out of stock\" (Keyboard)\n- Mouse shows struck-through Rp 200.000 above current Rp 150.000 (optional originalPrice)\n- currency defaults to \"Rp\" via a destructuring default\n- Prices formatted with toLocaleString(\"id-ID\")"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you learned the mechanism that makes components truly reusable: **props**, typed with **TypeScript interfaces** that mirror your real API. You separated structure from data, added optional props with defaults, constrained values with a union type, and built generic wrappers with `children`. Because your `Product` interface already matches the Flask response, the day live data arrives in Week 4, your components will not need to change at all, that is the payoff of typing against the real shape from the start.",
+      "reviewQuestions": [
+        "What problem do props solve, and how do they separate a component's structure from its data?",
+        "How do you pass a string prop vs a number prop in JSX, and why is price={150000} different from price=\"150000\"?",
+        "What does a ProductCardProps interface describe, and how does it catch mistakes before runtime?",
+        "Why is it valuable to make the Product interface mirror the Flask API response exactly?",
+        "How do you mark a prop optional in an interface, and how do you give it a default value?",
+        "When does a destructuring default actually apply, and what happens if you pass null?",
+        "What is a union literal type, and why use one for the Badge variant prop?",
+        "What is the children prop, and what type (React.ReactNode) describes it?",
+        "How does a wrapper component like Card or PageSection differ from a value-prop component like ProductCard?",
+        "How do you conditionally render an optional value such as a discounted originalPrice?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a fourth product and confirm the same ProductCard renders it with no new component.",
+        "**Exercise 2:** Add an optional rating?: number prop to ProductCard and show only when it is provided.",
+        "**Exercise 3:** Extend Badge with a third variant \"low-stock\" (yellow) and update the union type.",
+        "**Exercise 4:** Build a PageSection wrapper and place the whole product grid inside it with the title \"Products\".",
+        "**Exercise 5:** Build a Modal wrapper (header prop + children) and render an \"Add to cart?\" confirmation inside it."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Type the products array as Product[] and intentionally pass a wrong type to see the editor error.",
+        "**Challenge 2:** Make ProductCard accept an optional onAddToCart callback prop and render a Buy button only when it is passed.",
+        "**Challenge 3:** Build a generic Layout component that takes a header prop and children, and wrap a whole page in it."
+      ],
+      "explorationQuestions": [
+        "When live API data replaces the hardcoded array next week, which parts of your code change, and which stay exactly the same?",
+        "How might passing a whole product object vs separate name/price props affect a component as it grows?",
+        "When is a union literal type a better choice than a boolean for a prop?",
+        "Where else in a real app (chat, dashboard, settings) would a children-based wrapper component pay off?"
+      ],
+      "keyPoints": [
+        "**Props = a component's arguments:** they pass data parent -> child so one component produces many results.",
+        "**Structure vs data:** the component owns the markup; the caller supplies the values via props.",
+        "**Strings vs braces:** name=\"Mouse\" for text, price={150000} for numbers and expressions.",
+        "**One-way flow:** props are read-only inside the child, the parent owns the data.",
+        "**Type props with an interface:** ProductCardProps documents the exact shape and catches mistakes in the editor.",
+        "**Mirror the API:** name the entity interface after the backend entity (Product) and match its fields exactly for zero rework later.",
+        "**Optional props use ?:** currency?: string can be omitted by the caller.",
+        "**Destructuring defaults:** { product, currency = \"Rp\" } supplies a fallback when a prop is undefined.",
+        "**Union literal types:** variant: \"in-stock\" | \"out-of-stock\" restricts a prop to a fixed set of safe values.",
+        "**children holds JSX:** typed React.ReactNode, it is whatever you nest between a component's tags, rendered with {children}.",
+        "**Wrappers stay generic:** Card, PageSection, and Modal decorate any content, composition over duplication.",
+        "**Conditional optional rendering:** {product.originalPrice && <p>...</p>} shows optional data only when it exists."
+      ]
+    }
+  }
+]

@@ -1,0 +1,547 @@
+[
+  {
+    "id": "module-4-week-2-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Does the Codebase Look Like 10 Weeks From Now?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: Why Fix Now + Refinement Prompts -> Part 1B: Write Refinement Prompts (Hands-On) -> Part 2A: Generating & Evaluating Tests -> Part 2B: Generate pytest Tests (Hands-On 1 with AI) + Evaluate Quality & React Tests (Hands-On 2 with AI)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------------------------------|---------------------------|\n| 20 min | Part 1A: Compounding Debt + Anatomy of a Refinement Prompt | Theory + live demo |\n| 20 min | Part 1B: Write Refinement Prompts for Day 4 Violations (Hands-On)| Guided Kiro session |\n| 10 min | Break | — |\n| 15 min | Part 2A: Generating Tests with Kiro CLI + Quality Framework | Theory + walkthrough |\n| 25 min | Part 2B: Generate pytest Tests for reorder_card (Hands-On 1 with AI) | Independent build |\n| 25 min | Part 2B: Evaluate Test Quality + Generate React Tests (Hands-On 2 with AI)| Independent build |\n| 5 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): the violations you found yesterday\n\nOn Day 4 you produced violation reports for the generated code: a missing `@token_required` on a Flask Blueprint, business logic baked into a route handler, `AuthContext` bypassed in a component, an `AddCardForm` missing `\"use client\"`. You found them, but you have not fixed them yet.\n\n**Now imagine you commit them as-is and keep building on top.** Predict what the codebase looks like after 10 more weeks of AI-generated code stacked on those unfixed violations:\n\n```text\nViolation found on Day 4 (unfixed)        →  What it becomes after 10 weeks\n──────────────────────────────────────       ──────────────────────────────────────\n@token_required missing on a Blueprint    →  the Blueprint grows 8 more routes, each\n                                             copying the pattern → 8 unprotected routes\nreorder logic inside the route handler    →  business logic the test suite can never\n                                             reach → an untestable, fragile handler\nAuthContext bypassed in one component     →  every new component copies the bypass →\n                                             auth state is unpredictable app-wide\n```\n\n**The reveal:** AI generates *consistently*, including consistently copying a violation. Every unfixed violation is a **template** the agent reuses on the next generation. Fix it once now and the next generation inherits the fix; leave it and you inherit ten copies. **Fixing violations before moving forward is what stops technical debt from compounding.**\n\n**Discussion (5 min):** Of the three violations above, which compounds *fastest*, and which is the most *dangerous* even if it compounds slowly? (Hint: \"fast to spread\" and \"expensive to fix later\" are not the same thing.)\n\n### Recap: connecting to your journey\n- Day 4 you **generated** the models, Blueprints, Context, and components, then **reviewed** them and wrote violation reports.\n- Today you close the loop: turn each finding into a **refinement prompt** that fixes it, then **generate tests** so the fixed code stays fixed.\n- The full craft is now in view: context in -> code out -> review -> **refine -> test**.",
+      "learningObjectives": [
+        "Explain how unfixed guideline violations compound into technical debt, and why fixing them before adding more AI-generated code keeps the codebase coherent",
+        "Write targeted refinement prompts that follow the three-part pattern, reference the specific file and line, quote the violated guideline by section number, specify the exact code change, and submit them to Kiro",
+        "Generate pytest unit tests with Kiro CLI for reorder_card() covering all 5 required scenarios, using pytest fixtures for an isolated PostgreSQL database so every test is independently runnable",
+        "Apply the 3-dimension test-quality framework (Coverage, Assertion quality, Test independence) to score a generated test suite and write refinement prompts for any dimension below standard",
+        "Generate React Testing Library tests for BoardCard.tsx and CommentList.tsx that assert specific rendered values from props, not just that the component mounts"
+      ],
+      "context": "Yesterday you found the violations; today you fix them and prove the fix holds. You will write surgical refinement prompts that point Kiro at the exact file, guideline, and change, then use Kiro CLI (`kiro-cli chat`) to generate tests that lock in correct behavior. This is the day AI-generated code becomes trustworthy code, refined against your guidelines and covered by tests you can actually run.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Fix Now: Violations Compound Because AI Copies Itself",
+    "order": 2,
+    "content": {
+      "text": "## A violation is not a single bug: it is a pattern the agent will reuse\n\nWhen you fix a hand-written bug, you fix one line. When you leave an AI-generated violation in place, you leave a **pattern in the codebase that the agent reads as context next time.** Kiro's whole strength is consistency: it matches the conventions it sees. If the convention it sees is a route handler stuffed with business logic, the *next* handler it generates copies that shape. The violation breeds.\n\n## The three Day-4 violations, projected forward\n\n1. **Missing `@token_required` on a Blueprint**\n   - Week 0: one unprotected route, easy to miss in review.\n   - Week 10: the Blueprint has 9 routes and the pattern was copied, so there are 9 holes.\n   - Blast radius: security, because every route is a way in.\n2. **Business logic in a route handler** (the reorder calculation in `update_card_position`)\n   - Week 0: one fat handler that \"works\".\n   - Week 10: logic is scattered across handlers and none of it is unit-testable.\n   - Blast radius: testability, because you cannot test what lives in a request handler.\n3. **AuthContext bypassed in a component** (it reads the token straight from `localStorage`)\n   - Week 0: one component with its own auth read.\n   - Week 10: every component rolls its own, so auth state is unpredictable.\n   - Blast radius: correctness, because you log out in one place and are still \"logged in\" in another.\n\n## Fix-now is cheaper than fix-later by an order of magnitude\n\n| | Fix the violation **now** | Fix it **after 10 weeks** |\n| --- | --- | --- |\n| Surface area | 1 file | every file that copied the pattern |\n| Risk of the fix | tiny — nothing depends on it yet | large — many call sites, regressions likely |\n| What protects you | a quick re-review | a test suite you wish you had written |\n\n> The economics are not subtle: a violation caught at generation costs one refinement prompt; the same violation caught after the team built on it costs a refactor plus a test-writing project plus a bug hunt. **The cheapest moment to fix AI-generated code is the moment it is generated.**\n\n**\"It works, ship it\" is the trap.** Generated code that *runs* can still be a violation, an unprotected route returns 200 happily, a fat handler passes the happy path. Working code and conforming code are different things; only review tells them apart.\n\n This is why Day 4's review and today's refinement are one workflow, not two lectures: **review finds the pattern, refinement removes it before it can be copied.**",
+      "codeSnippets": [
+        {
+          "code": "# The compounding effect, made concrete — cards/routes.py\n# Day 4 review found ONE handler with logic inside it:\n\n@cards_bp.patch(\"/api/cards/<uuid:card_id>/position\")\n@token_required\ndef update_card_position(card_id):\n    data = CardPositionSchema().load(request.get_json())\n    card = Card.query.get(card_id)            # <- logic\n    for c in card.column.cards:               # <- logic (reorder calc)\n        c.order += 1                          # <- logic\n    db.session.commit()                       # <- logic\n    return jsonify({\"data\": card}), 200\n\n# Leave it, and the NEXT generated handler (move_column, archive_card, ...)\n# copies the same shape — because the agent matches the convention it sees.\n# Fix it once now and the convention becomes \"handlers are thin\".",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "cards/routes.py, one unfixed fat handler becomes the template for the next ten"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Anatomy of a Refinement Prompt: File Guideline Fix",
+    "order": 3,
+    "content": {
+      "text": "## A refinement prompt is a violation report entry, made executable\n\nYesterday's finding had three parts: the guideline reference, the violation, the fix. A **refinement prompt** is that same finding, addressed *to the agent* so it makes the change. The three parts map directly:\n\n| Violation report entry | Refinement prompt |\n| ---------------------- | ----------------- |\n| Guideline reference | \"Per backend guideline §2 ...\" (**quote** the rule) |\n| The violation (file and line) | \"In cards/routes.py, update_card_position ...\" (**point** at it) |\n| The concrete fix | \"move the calculation to cards/service.py as reorder_card(card_id, column_id, order, user_id)\" (**specify** it) |\n\n## The three-part pattern: write every refinement prompt this way\n\n| Part | What it does | Example |\n| ---- | ------------ | ------- |\n| **1. File reference** | points the agent at the exact file (and line/function) | \"In `cards/routes.py`, the `update_card_position` route handler ...\" |\n| **2. Guideline quote** | cites the violated rule **by section number** | \"Per backend guideline **§2**, business logic must live in the service layer ...\" |\n| **3. Fix specification** | states the exact change, leaving nothing to guess | \"... move the calculation to `cards/service.py` as `reorder_card(card_id, column_id, order, user_id)` and call it from the route handler.\" |\n\n## Why each part matters\n\n- **Without the file reference** the agent guesses *where*, and may \"fix\" the wrong file or refactor things you did not ask it to touch.\n- **Without the guideline quote** the agent guesses *what good looks like*, and may apply its own taste instead of your team's rule. Quoting the section number ties the fix to the written standard.\n- **Without the fix specification** the agent guesses *how*, and you get a different solution than the one your guidelines mandate (a new helper file, a renamed function, a different signature).\n\n> The difference is precision. \"Clean up the cards routes\" is a wish. \"In `cards/routes.py`, `update_card_position` holds the reorder calculation; per backend guideline §2 move it to `cards/service.py` as `reorder_card(...)`\" is an instruction the agent can execute in one shot.\n\n**Vague refinement prompts cause new violations.** \"Make it follow the guidelines\" forces the agent to interpret which guideline and how, and it may introduce a *different* problem while fixing the first. Specific in, correct out.\n\n### Example: the three parts in one prompt\n\nSubmitted to Kiro in agentic chat, in Supervised mode:\n\n> **File reference:** In cards/routes.py, the update_card_position route handler contains the reordering calculation directly (the for-loop that renumbers sibling cards, lines ~5-8).\n>\n> **Guideline quote:** Per backend guideline §2 (\"route handlers must stay thin and delegate all business logic to the service layer\"),\n>\n> **Fix spec:** move the calculation to cards/service.py as reorder_card(card_id, column_id, order, user_id) and call it from the route handler. The handler should validate, call the service, and return the { \"data\": ... } envelope.\n\n Keep refinement prompts **one violation each.** Bundling five fixes into one prompt makes the diff hard to review and lets a bad fix hide among good ones. One finding -> one prompt -> one reviewable diff.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "⌨ Surgical Refinement Prompts: Two Worked Examples",
+    "order": 4,
+    "content": {
+      "text": "## Example A: a backend violation: logic in the handler\n\nThe Day-4 finding: `update_card_position` does the reordering inline. The refinement prompt names the file, quotes the backend section, and specifies the exact function to extract:\n\n> \"In `cards/routes.py`, the `update_card_position` route handler contains the reordering calculation directly. Per **backend guideline §2**, move the calculation to `cards/service.py` as `reorder_card(card_id, column_id, order, user_id)` and call it from the route handler.\"\n\nNotice what is *not* left to chance: the **target file** (`cards/service.py`), the **function name and signature** (`reorder_card(card_id, column_id, order, user_id)`), and how the handler should use it. The agent has no room to invent a different shape.\n\n## Example B: a frontend violation: a one-off button\n\nThe Day-4 finding: `BoardCard` has its own `<button>` instead of the shared component. The refinement prompt also handles the case where the shared component does not exist yet:\n\n> \"In `BoardCard.tsx`, the edit button is a one-off `<button>` with inline Tailwind classes. Per **frontend guideline §5**, replace with `<BaseButton variant='secondary'>`. Create `BaseButton.tsx` in `components/shared/` if it does not exist.\"\n\nThis prompt does three precise things: points at the **exact element** (the edit button in `BoardCard.tsx`), quotes the **reuse rule (§5)**, and specifies the **replacement** including the variant and a fallback instruction to create the shared component.\n\n## The before/after the agent should produce\n\n**Before (violation):**\n\n```tsx\n<button className=\"rounded bg-gray-200 px-2 py-1 text-sm\">Edit</button>\n```\n\n**After (refined):** the button becomes `<BaseButton variant=\"secondary\" onClick={onEdit}>Edit</BaseButton>` in the `BoardCard` component shown in the snippet below. The refinement also creates `components/shared/BaseButton.tsx`.\n\n## Submit, then re-check: refinement is a loop, not a one-shot\n\nAfter you submit each refinement prompt to Kiro and approve the diff, **re-run the relevant part of yesterday's review.** Did the fix resolve the finding *without* introducing a new one? Keep iterating until **all critical violations are resolved.** A \"critical\" violation is one with a security, testability, or correctness blast radius, fix those before any nice-to-have style nits.\n\n**Re-check the diff, do not assume.** The agent occasionally \"fixes\" the named violation but touches an unrelated line, or extracts the function but forgets to call it. Approving in Supervised mode means you *see* the diff, read it against the prompt you wrote.\n\n Order your refinement prompts by **blast radius**: security (missing `@token_required`) first, then testability (logic in handlers), then correctness (bypassed Context), then style. Fix the dangerous, copy-prone violations before the cosmetic ones.",
+      "codeSnippets": [
+        {
+          "code": "// components/BoardCard.tsx (after refinement)\nimport { BaseButton } from \"@/components/shared/BaseButton\";\n\nexport function BoardCard({ title, assignee, onEdit }: BoardCardProps) {\n  return (\n    <div className=\"rounded border p-2\">\n      <p className=\"font-medium\">{title}</p>\n      <span className=\"text-sm text-gray-500\">{assignee}</span>\n      <BaseButton variant=\"secondary\" onClick={onEdit}>Edit</BaseButton>\n    </div>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "BoardCard.tsx after refinement, one-off button replaced by the shared BaseButton"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Write Refinement Prompts for Your Day 4 Violations",
+    "order": 5,
+    "content": {
+      "instructions": "Turn yesterday's violation report into **refinement prompts** and fix the code. For each critical violation you found on Day 4, the SQLAlchemy model issue, the Flask Blueprint issue (`@token_required` / fat handler), the React Context bypass, the Next.js component issue, write one refinement prompt that follows the **three-part pattern**: reference the specific file and line -> quote the violated guideline by section number -> specify the exact fix.\n\n**Where you work:** Kiro IDE, **agentic chat in Supervised mode**. Draft each prompt first (in the editor here), then submit it to Kiro, approve the diff, and **re-check** the finding. Order your prompts by blast radius: security first, then testability, then correctness, then style.\n\nYour deliverable is the **set of refinement prompts** (each three-part and surgical) plus a note of which diff resolved each finding. Iterate until **all critical violations are resolved**.\n\n---\n\n### Worksheet\n\nWrite one entry per violation, ordered by blast radius (security first). Each prompt has three parts:\n\n**Violation 1**\n\n- Blast radius: security / testability / correctness / style\n- **File:** which file, and which function or component?\n- **Guideline:** which guideline does it break, quoted by section number?\n- **Fix:** what exactly should change?\n- Which diff resolved it?\n\n**Violation 2**\n\n- Blast radius: security / testability / correctness / style\n- **File:** which file, and which function or component?\n- **Guideline:** which guideline does it break, quoted by section number?\n- **Fix:** what exactly should change?\n- Which diff resolved it?\n\n**Violation 3**\n\n- Blast radius: security / testability / correctness / style\n- **File:** which file, and which function or component?\n- **Guideline:** which guideline does it break, quoted by section number?\n- **Fix:** what exactly should change?\n- Which diff resolved it?\n",
+      "guidanceSteps": [
+        "Step 1: List your Day 4 critical violations and rank them by blast radius (security -> testability -> correctness -> style).",
+        "Step 2: For the fat handler, write the three-part prompt: \"In cards/routes.py, update_card_position contains the reorder calculation directly. Per backend guideline §2, move it to cards/service.py as reorder_card(card_id, column_id, order, user_id) and call it from the handler.\"",
+        "Step 3: For the one-off button, write: \"In BoardCard.tsx the edit button is a one-off <button> with inline Tailwind classes. Per frontend guideline §5, replace with <BaseButton variant='secondary'>. Create BaseButton.tsx in components/shared/ if it does not exist.\"",
+        "Step 4: Submit each prompt to Kiro (Supervised), approve the diff, and read the diff against your prompt, did it fix exactly the named violation and nothing else?",
+        "Step 5: Re-run the relevant part of the Day 4 review on the changed file. If a new violation appeared, write a follow-up refinement prompt.",
+        "Step 6: Repeat until every critical (security/testability/correctness) violation is resolved; note which diff closed each finding."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Start from yesterday's report, each finding already has the three ingredients (guideline, violation, fix). A refinement prompt is just that finding rephrased as an instruction to the agent.",
+        "Quote the guideline BY SECTION NUMBER (backend §2, frontend §5). The number ties the fix to the written rule and stops the agent from applying its own taste.",
+        "Specify the exact function name and signature when extracting logic (reorder_card(card_id, column_id, order, user_id)) so the agent produces the shape your service layer expects, not a guess.",
+        "One violation per prompt. Bundling fixes makes the diff hard to review and lets a bad fix hide among good ones.",
+        "After approving each diff, read it against the prompt you wrote: did it fix exactly the named violation and touch nothing unrelated? The agent sometimes over-reaches.",
+        "If a fix introduces a new violation (e.g. it extracts reorder_card but forgets @token_required on the handler), write a follow-up refinement prompt, refinement is a loop until all critical findings are closed."
+      ],
+      "expectedOutput": "A set of three-part refinement prompts, ordered by blast radius, each resolving a Day 4 violation. A strong result:\n\n## Violation 1 (blast radius: SECURITY)\n[1 FILE]      In cards/routes.py, DELETE /api/cards/<id> (delete_card handler).\n[2 GUIDELINE] Per backend guideline §3 (\"@token_required on every protected route\"),\n[3 FIX]       add @token_required above delete_card; the decorator already exists\n              in app/blueprints/auth/decorators.py.\nResolved by diff? YES — decorator added, route now 401s when unauthenticated.\n\n## Violation 2 (blast radius: TESTABILITY)\n[1 FILE]      In cards/routes.py, update_card_position holds the reorder for-loop.\n[2 GUIDELINE] Per backend guideline §2 (\"handlers thin; logic in the service layer\"),\n[3 FIX]       move it to cards/service.py as reorder_card(card_id, column_id, order,\n              user_id); handler validates, calls the service, returns the envelope.\nResolved by diff? YES — handler now 4 lines, logic in cards/service.py.\n\n## Violation 3 (blast radius: STYLE/REUSE)\n[1 FILE]      In BoardCard.tsx, the edit button is a one-off <button> + inline classes.\n[2 GUIDELINE] Per frontend guideline §5 (\"reuse BaseButton; no one-off buttons\"),\n[3 FIX]       replace with <BaseButton variant=\"secondary\">; create\n              components/shared/BaseButton.tsx if it does not exist.\nResolved by diff? YES — BaseButton created and reused.\n\nChecklist:\n- One refinement prompt per critical violation, ordered by blast radius\n- Each prompt names the file+line, quotes the guideline by section number, specifies the exact fix\n- Each prompt submitted to Kiro, diff approved and re-checked against the prompt\n- All critical (security/testability/correctness) violations resolved; no new violation introduced",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Compounding Debt & Refinement Prompts",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Compounding Debt & Refinement Prompts",
+      "description": "Tests why unfixed violations compound, and the three-part refinement-prompt pattern: file reference -> guideline quote (by section) -> exact fix.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Which refinement prompt follows the three-part pattern (file reference -> guideline quote -> exact fix) best?",
+          "codeSnippet": {
+            "code": "A) \"Clean up the cards routes, they look messy.\"\nB) \"In cards/routes.py, update_card_position holds the reorder calc.\n    Per backend guideline §2, move it to cards/service.py as\n    reorder_card(card_id, column_id, order, user_id) and call it.\"\nC) \"Make the backend follow the guidelines.\"\nD) \"Fix the handler somehow.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Pick the surgical prompt"
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B names the exact file and function, quotes the guideline by section number (§2), and specifies the exact fix (target file, function name, signature). A, C, and D are vague wishes the agent must interpret, and may \"fix\" by introducing a different problem.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Why does leaving an unfixed violation in the codebase make the NEXT generation worse?",
+          "codeSnippet": {
+            "code": "# cards/routes.py (violation left in place)\n@cards_bp.patch(\"/api/cards/<id>/position\")\ndef update_card_position(card_id):\n    for c in card.column.cards:   # business logic IN the handler\n        c.order += 1\n    db.session.commit()",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "What happens on the next generation?"
+          },
+          "options": [
+            "Nothing, each generation is independent",
+            "The agent matches the conventions it sees; an unfixed fat handler becomes the template the next generated handler copies, so the violation spreads",
+            "The code stops compiling",
+            "The agent deletes the file"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Kiro generates consistently, it copies the conventions already in the codebase. An unfixed violation is a pattern the agent reuses on the next generation, so the violation multiplies. Fixing it once now means the next generation inherits the fix.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "What is missing from this refinement prompt that will cause the agent to guess?",
+          "codeSnippet": {
+            "code": "\"In BoardCard.tsx the edit button is a one-off button.\n Please use the shared button component instead.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the gap"
+          },
+          "options": [
+            "Nothing, it is complete",
+            "It points at the file but does not quote the guideline by section, nor specify the exact replacement (e.g. <BaseButton variant=\"secondary\">) or where to create BaseButton if missing",
+            "It should not name the file",
+            "Refinement prompts must be written in JSON"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The prompt has the file reference but lacks the guideline quote (frontend §5) and the exact fix specification (replace with <BaseButton variant=\"secondary\">, create components/shared/BaseButton.tsx if it does not exist). Without those two parts the agent guesses the standard and the implementation.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "You have four critical violations to fix. In what order should you submit the refinement prompts?",
+          "codeSnippet": {
+            "code": "Violations:\n- missing @token_required on a route        (security)\n- one-off <button> instead of BaseButton    (style/reuse)\n- reorder logic inside the route handler    (testability)\n- component reads token straight from localStorage, bypassing AuthContext (correctness)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Order by blast radius"
+          },
+          "options": [
+            "Style first, it is quickest",
+            "By blast radius: security (@token_required) -> testability (logic in handler) -> correctness (AuthContext bypass) -> style (one-off button)",
+            "Alphabetical by filename",
+            "Whichever the agent fixes fastest"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Fix the dangerous, copy-prone violations first. Security (an unprotected route) and testability (untestable logic) and correctness (unpredictable auth) compound far worse than a cosmetic one-off button. Order refinement by blast radius, not by ease.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "After submitting a refinement prompt and approving the diff, what must you do before calling the violation resolved?",
+          "codeSnippet": {
+            "code": "# prompt submitted, Kiro produced a diff, you approved it.\n# next step?",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "The loop step students skip"
+          },
+          "options": [
+            "Nothing, approving the diff is enough",
+            "Re-check the diff against the prompt and re-run that part of the review: confirm the fix resolved the finding WITHOUT introducing a new violation",
+            "Immediately commit and move on",
+            "Delete the guideline file"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Refinement is a loop, not a one-shot. The agent sometimes fixes the named violation but touches an unrelated line, or extracts a function but forgets to call it. Re-check the diff against your prompt and re-run the review until all critical violations are truly resolved.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "A teammate bundles five fixes into one refinement prompt. Why is that a problem?",
+          "codeSnippet": {
+            "code": "\"Fix the missing decorator, move the reorder logic, replace the\n one-off button, add the props interface, and remove the inline\n style — all in one go.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "One prompt, five fixes"
+          },
+          "options": [
+            "Nothing, bigger prompts are more efficient",
+            "A bundled prompt produces one large diff that is hard to review; a bad fix can hide among good ones, and a single missed instruction is easy to overlook, one violation per prompt keeps each diff reviewable",
+            "The agent can only fix one file ever",
+            "Refinement prompts cannot mention decorators"
+          ],
+          "correctAnswer": 1,
+          "explanation": "One violation per prompt yields one reviewable diff. Bundling makes the diff sprawling, lets a faulty fix slip past review, and makes it easy for the agent to silently skip one of the five instructions. Keep refinement prompts surgical and single-purpose.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Generating Tests with Kiro CLI: A Prompt That Names Every Scenario",
+    "order": 7,
+    "content": {
+      "text": "## Now that the code is refined, lock it in with tests\n\nYou moved the reorder logic into `cards/service.py` as `reorder_card(...)`. That function is now **unit-testable**, which was the point of extracting it. The next move is to generate tests that prove it behaves, and that keep it behaving as the app grows. For this you use **Kiro CLI**, the terminal agent from Kiro. From your project root run `kiro-cli chat`, then add the service file as context with `/context add app/blueprints/cards/service.py`, so the generated tests are grounded in the real function. Kiro CLI asks for your approval before it writes files or runs commands, so you read every change before it lands.\n\n## A test-generation prompt names the function, the framework, and every scenario\n\nA weak prompt (\"write tests for reorder_card\") gets you one happy-path test. A strong prompt **enumerates every scenario you require**, so the generated suite covers them:\n\nA test-generation prompt has four parts:\n\n- **Target:** `reorder_card(card_id, column_id, order, user_id)` in `app/blueprints/cards/service.py`\n- **Framework:** pytest\n- **Fixture strategy:** pytest fixtures that set up a test PostgreSQL database with SQLAlchemy\n- **Scenarios:** every case, one per line\n  1. move a card within the same column\n  2. move a card to a different column\n  3. `CardNotFoundException` when the card id does not exist\n  4. `UnauthorizedBoardAccessError` when the target column is on another board\n  5. correct order float values of the surrounding cards after the move\n\n## The same shape for the auth service\n\nYou also generate tests for the auth service, and again you spell out each case:\n\n| Scenario | Expected outcome |\n| -------- | ---------------- |\n| successful registration | a new user is created, success returned |\n| duplicate email | raises `ConflictError` |\n| successful login | returns a JWT |\n| wrong password | raises `InvalidCredentialsError` |\n\n> The principle is the same as a refinement prompt: **specific in, correct out.** If you do not name the error-path scenarios, the generated suite tests only the happy path, and the error paths (the parts most likely to break) go uncovered.\n\n## Why fixtures and a real test database matter\n\n`reorder_card` reads and writes the database, it queries the card, checks the board, renumbers siblings, commits. A test that mocks all of that tests nothing real. Instead the prompt asks for **pytest fixtures that spin up a test PostgreSQL database**, seed the rows each test needs, and **tear it down after**, so each test starts from a known, isolated state.\n\n**Generated tests are AI output too, review them.** A generated test can assert the wrong thing, share state between tests, or skip an error path entirely. The next step is a framework for judging whether the generated suite is actually good.\n\n### The full prompt\n\nRun it in your project, inside a `kiro-cli chat` session:\n\n> Generate pytest unit tests for reorder_card(card_id, column_id, order, user_id) in app/blueprints/cards/service.py. Use pytest fixtures to set up a test PostgreSQL database with SQLAlchemy. Include:\n>\n> - moving a card within the same column\n> - moving a card to a different column\n> - CardNotFoundException when the card id does not exist\n> - UnauthorizedBoardAccessError when the target column is on a different board\n> - correct order float values of the surrounding cards after the move\n>\n> Each test must be independently runnable (fixtures reset the DB state per test).\n\n You run the generated suite in **your local dev environment** (where PostgreSQL and pytest live), not in this platform editor, the platform cannot stand up a database. Here you draft and evaluate the test code; you execute it locally with `pytest`.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Evaluating Test Quality: Coverage, Assertions, Independence",
+    "order": 8,
+    "content": {
+      "text": "## A generated test suite is not \"done\" because it is green\n\nTests can pass and still be worthless: they can skip the error paths, assert nothing meaningful, or pass only because a previous test left the right data behind. Judge every generated suite against **three dimensions.**\n\n## Dimension 1: Coverage\n\nDoes the suite hit **every** path, not just the happy one?\n\n**Coverage checklist for `reorder_card`:** tick each one off.\n\n- Happy path: move within the same column, and move to a different column\n- Error paths: `CardNotFoundException`, and `UnauthorizedBoardAccessError`\n- Edge case: the surrounding cards' order values are correct after the move\n\nA suite with only the two happy-path tests is **40% covered**, the error paths, the ones most likely to regress, are untested.\n\n## Dimension 2: Assertion quality\n\nDoes each test assert the **exact expected outcome**, not merely that no exception was raised?\n\n```python\n# WEAK: passes even if the result is wrong\nresult = reorder_card(...)\nassert result is not None                # tests almost nothing\n\n# STRONG: pins the exact behavior\nreorder_card(card_id, col_b, 1, user_id)\nassert card.column_id == col_b           # moved to the right column\nassert card.order == 1                   # to the right position\nassert sibling.order == 2                # neighbor renumbered correctly\n```\n\nFor an error-path test, the strong form asserts the **specific exception**: `with pytest.raises(CardNotFoundException):`, not a bare `try/except` that swallows anything.\n\n## Dimension 3: Test independence\n\nDoes each test **reset its own state** via fixtures, so it passes when run alone and in any order?\n\n| Dependent (fragile) | Independent (correct) |\n| ------------------- | --------------------- |\n| `test_a` seeds a card | each test uses a fixture that creates a fresh DB and seed rows, torn down after |\n| `test_b` assumes `test_a`'s card exists | every test passes alone and in any order |\n| `test_b` fails if run alone | |\n\n> A test that only passes because another test ran first is a **false green**, it hides a real failure and breaks the moment the suite is reordered or a single test is run in isolation.\n\n## Score it, then refine the gaps\n\nScore each generated suite on the three dimensions. For any dimension below standard, write a **refinement prompt**, the same three-part shape as before:\n\n> \"In `test_cards_service.py`, the `reorder_card` tests cover only the two happy paths (Coverage gap). Add tests for `CardNotFoundException` (nonexistent card id) and `UnauthorizedBoardAccessError` (target column on a different board), each using `pytest.raises` to assert the specific exception.\"\n\n## React tests get the same treatment\n\nFor the frontend you generate **React Testing Library** tests with Kiro CLI, and they obey the same assertion-quality rule: **assert a specific rendered value, not just that the component mounted.**\n\n| Component | What the React Testing Library test must assert |\n| --------- | ------------------------------------------------ |\n| `BoardCard` | renders the card title and the assignee from props |\n| `CommentList` | renders the correct number of comment items from props |\n\n**`render(<BoardCard .../>)` with no assertion is not a test.** It only proves the component did not throw. A real RTL test queries the DOM (`screen.getByText(\"Ship the API\")`, `getAllByRole(\"listitem\")` length) and asserts the exact value.\n\n The framework turns \"is this a good test?\" from a vague debate into a **three-box checklist**: Coverage, Assertions, Independence. Score, find the gap, write the refinement prompt, re-generate.",
+      "codeSnippets": [
+        {
+          "code": "# test_cards_service.py — a STRONG generated test (all three dimensions)\nimport pytest\nfrom app.blueprints.cards.service import reorder_card\nfrom app.exceptions import CardNotFoundException, UnauthorizedBoardAccessError\n\n# INDEPENDENCE: a fixture gives every test a fresh, isolated DB + seed rows.\n@pytest.fixture\ndef seeded(db_session):                      # db_session = test PostgreSQL session\n    user = make_user()\n    board = make_board(owner=user)\n    col_a, col_b = make_column(board), make_column(board)\n    card = make_card(column=col_a, order=1.0, owner=user)\n    sibling = make_card(column=col_a, order=2.0, owner=user)\n    db_session.commit()\n    return dict(user=user, col_a=col_a, col_b=col_b, card=card, sibling=sibling)\n\ndef test_move_to_different_column(seeded):   # COVERAGE: happy path #2\n    reorder_card(seeded[\"card\"].id, seeded[\"col_b\"].id, 1, seeded[\"user\"].id)\n    # ASSERTION QUALITY: pin the exact outcome, not \"is not None\"\n    assert seeded[\"card\"].column_id == seeded[\"col_b\"].id\n    assert seeded[\"card\"].order == 1.0\n\ndef test_card_not_found_raises(seeded):      # COVERAGE: error path\n    with pytest.raises(CardNotFoundException):              # assert the SPECIFIC exception\n        reorder_card(\"does-not-exist\", seeded[\"col_a\"].id, 1, seeded[\"user\"].id)\n\ndef test_unauthorized_board_access_raises(seeded, other_board_column):\n    with pytest.raises(UnauthorizedBoardAccessError):\n        reorder_card(seeded[\"card\"].id, other_board_column.id, 1, seeded[\"user\"].id)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "test_cards_service.py, fixtures (independence), specific assertions, error-path coverage"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: From Violation to a Tested, Trustworthy reorder_card",
+    "order": 9,
+    "content": {
+      "text": "## One function, end to end: violation refinement tests evaluation\n\nHere is the whole loop on the function you have followed all lecture, `update_card_position` and its extracted `reorder_card`.\n\n1. **Violation (Day 4):** `update_card_position` holds the reorder calculation in the handler. Backend guideline §2 says logic belongs in the service layer.\n2. **Refinement prompt (to Kiro):** *\"In cards/routes.py, update_card_position contains the reorder calculation. Per backend guideline §2, move it to cards/service.py as reorder_card(card_id, column_id, order, user_id) and call it from the handler.\"*\n3. **Result:** a thin handler plus `reorder_card()` in `cards/service.py`, which is testable.\n4. **Test prompt (to Kiro CLI):** *\"Generate pytest tests for reorder_card(...). Use fixtures for a test PostgreSQL DB. Cover: same-column move, different-column move, CardNotFoundException, UnauthorizedBoardAccessError, correct order float values of surrounding cards.\"*\n5. **Evaluate:** score the suite on Coverage, Assertions, and Independence.\n6. **Refine the tests:** fill any gap with a follow-up prompt, re-generate, and re-score.\n\n## The evaluation that catches the generated suite's gaps\n\nThe first generated suite usually nails the happy paths and skimps on the rest. The 3-dimension score makes the gaps explicit, and each gap becomes a follow-up refinement prompt:\n\n**Test-quality scorecard: `reorder_card` (first generation)**\n\n| Dimension | Score | Why |\n| --------- | ----- | --- |\n| Coverage | 2/5 scenarios, fail | has same-column and different-column moves only; missing CardNotFound, UnauthorizedBoardAccess, and the surrounding-order edge case |\n| Assertions | weak, fail | asserts \"result is not None\" instead of the exact column_id and order values |\n| Independence | ok, pass | each test uses the db_session fixture, fresh per test |\n\n**Refinement prompts for the gaps:**\n\n> \"Add tests for CardNotFoundException (nonexistent id) and UnauthorizedBoardAccessError (target column on another board), each with pytest.raises asserting the specific exception.\"\n>\n> \"Strengthen the move assertions: assert card.column_id == target and card.order == expected, and assert each surrounding card's order float.\"\n\nAfter feeding the gaps back, the re-scored suite is **5/5 coverage, strong assertions, independent**, the function is now both refined *and* protected by tests that will catch the next regression.\n\n**This is the complete craft of AI-assisted development, in one function:** generate -> review -> refine -> test -> evaluate -> refine the tests. The guidelines make generation accurate, the review and refinement make the code correct, and the tests keep it correct as the app grows. Working code becomes trustworthy code only when the last two steps happen.",
+      "codeSnippets": [
+        {
+          "code": "# test_auth_service.py — the auth suite, evaluated the same way (4 scenarios)\nimport pytest\nfrom app.blueprints.auth.service import register, login\nfrom app.exceptions import ConflictError, InvalidCredentialsError\n\ndef test_register_creates_user(db_session):          # happy path\n    user = register(\"new@example.com\", \"password123\")\n    assert user.email == \"new@example.com\"           # specific assertion\n    assert user.id is not None\n\ndef test_duplicate_email_raises_conflict(db_session):# error path\n    register(\"taken@example.com\", \"password123\")\n    with pytest.raises(ConflictError):               # the SPECIFIC exception\n        register(\"taken@example.com\", \"password123\")\n\ndef test_login_returns_jwt(db_session):              # happy path\n    register(\"a@b.com\", \"password123\")\n    token = login(\"a@b.com\", \"password123\")\n    assert isinstance(token, str) and token.count(\".\") == 2   # looks like a JWT\n\ndef test_wrong_password_raises(db_session):          # error path\n    register(\"a@b.com\", \"password123\")\n    with pytest.raises(InvalidCredentialsError):\n        login(\"a@b.com\", \"wrong-password\")",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "test_auth_service.py, registration, duplicate-email ConflictError, login JWT, wrong-password error"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-10",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Generating & Evaluating Tests",
+    "order": 10,
+    "content": {
+      "title": "End-of-Lecture Quiz: Generating & Evaluating Tests",
+      "description": "Tests generating pytest and React Testing Library tests with Kiro CLI, and the 3-dimension test-quality framework (Coverage, Assertion quality, Test independence).",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "Judged by the 3-dimension framework, what is wrong with this generated test?",
+          "codeSnippet": {
+            "code": "def test_reorder_card():\n    result = reorder_card(card_id, col_b, 1, user_id)\n    assert result is not None",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Score this test"
+          },
+          "options": [
+            "Nothing, it passes",
+            "Assertion quality: \"result is not None\" does not pin the expected outcome; it should assert card.column_id == col_b and card.order == 1 (the exact behavior)",
+            "pytest cannot test functions with four arguments",
+            "It must not name the function"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The test passes even if the card moved to the wrong column or got the wrong order, \"is not None\" asserts almost nothing. A strong assertion pins the exact expected outcome: the new column_id and order, and the renumbered neighbors.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "For reorder_card, which set of tests achieves full Coverage per the lecture?",
+          "codeSnippet": {
+            "code": "Required scenarios:\nA) same-column move + different-column move only\nB) same-column move, different-column move, CardNotFoundException,\n   UnauthorizedBoardAccessError, correct surrounding order values\nC) just the happy path\nD) only the two exception cases",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which is full coverage?"
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Full coverage for reorder_card is all five scenarios: the two happy-path moves, both error paths (CardNotFoundException, UnauthorizedBoardAccessError), and the edge case that surrounding cards have correct order values after the move. A suite with only happy paths is undercovered.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Why is this pair of tests a Test-independence violation?",
+          "codeSnippet": {
+            "code": "def test_create_card():\n    global created\n    created = reorder_card(...)        # seeds data, stores it globally\n\ndef test_move_card():\n    reorder_card(created.id, ...)      # depends on test_create_card running first",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "What breaks?"
+          },
+          "options": [
+            "Nothing, sharing state is efficient",
+            "test_move_card only passes if test_create_card ran first; run alone or reordered, it fails, each test must set up its own state via fixtures",
+            "Tests cannot call the same function",
+            "global variables are required in pytest"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A test that depends on another test's leftover state is a false green: it breaks when run in isolation or when the suite is reordered. Each test must use a fixture that creates fresh, isolated data and tears it down, so it passes alone and in any order.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "What is wrong with this React Testing Library test for BoardCard?",
+          "codeSnippet": {
+            "code": "it(\"renders\", () => {\n  render(<BoardCard title=\"Ship the API\" assignee=\"Maya\" />);\n  // no assertion\n});",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Is this a real test?"
+          },
+          "options": [
+            "Nothing, rendering is enough",
+            "It only proves the component did not throw; a real test must assert a specific rendered value, e.g. expect(screen.getByText(\"Ship the API\")).toBeInTheDocument() and the assignee \"Maya\"",
+            "render() cannot take props",
+            "BoardCard must be a Client Component to be tested"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Rendering with no assertion only confirms the component mounted without error. An RTL test for BoardCard must assert the specific values rendered from props (the card title and the assignee) by querying the DOM (screen.getByText).",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Which RTL assertion correctly checks that CommentList renders the right number of comments from props?",
+          "codeSnippet": {
+            "code": "render(<CommentList comments={[c1, c2, c3]} />);\n// pick the assertion",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Assert the count"
+          },
+          "options": [
+            "expect(CommentList).toBeDefined()",
+            "expect(screen.getAllByRole(\"listitem\")).toHaveLength(3)",
+            "expect(render).not.toThrow()",
+            "expect(true).toBe(true)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Querying the rendered DOM for the comment items and asserting the count (toHaveLength(3)) verifies CommentList rendered the correct number of items from props. The other options assert nothing about the actual render.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "A generated reorder_card error-path test does this. What is the assertion-quality problem?",
+          "codeSnippet": {
+            "code": "def test_card_not_found():\n    try:\n        reorder_card(\"nope\", col, 1, user)\n    except Exception:\n        pass                       # swallow anything",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Annotate the error-path test"
+          },
+          "options": [
+            "Nothing, it handles the error",
+            "It passes for ANY exception (or even none caught), not specifically CardNotFoundException; use with pytest.raises(CardNotFoundException) to assert the exact exception",
+            "try/except is not allowed in tests",
+            "It should not pass arguments"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A bare try/except that swallows any exception passes even if the wrong error (or no error) is raised. The strong form asserts the specific exception: with pytest.raises(CardNotFoundException). Error-path tests must pin the exact exception type.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 1 with AI: Generate pytest Tests for reorder_card() + the Auth Service",
+    "order": 11,
+    "content": {
+      "instructions": "Use **Kiro CLI** (`kiro-cli chat`) to generate pytest unit tests for the refined service code. Write a test-generation prompt that names the target, the framework, the fixture strategy, and **every scenario**, then generate the suite for `reorder_card()` and for the auth service.\n\n**Where you work:** **Kiro CLI** (`kiro-cli chat`) in your project terminal, approving each file write or command it asks for, then draft and check the test code here. The generated tests run in your **local dev environment** with PostgreSQL + pytest, not in this platform editor.\n\nFor `reorder_card(card_id, column_id, order, user_id)` in `app/blueprints/cards/service.py`, the suite must cover **all 5 scenarios**: (1) moving a card within the same column, (2) moving to a different column, (3) `CardNotFoundException` when the card id does not exist, (4) `UnauthorizedBoardAccessError` when the target column belongs to a different board, and (5) correct order float values of the surrounding cards after the move. It must use **pytest fixtures** to set up a test PostgreSQL database with SQLAlchemy, and **every test must be independently runnable** (fixtures reset DB state per test). Then generate auth-service tests: successful registration, duplicate email raises `ConflictError`, successful login returns a JWT, wrong password raises `InvalidCredentialsError`.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**STEP 1, the Kiro CLI prompt (TARGET + FRAMEWORK + FIXTURES + EVERY SCENARIO)**\n\n- 1. (same-column move)\n- 2. (different-column move)\n- 3. (CardNotFoundException)\n- 4. (UnauthorizedBoardAccessError)\n- 5. (surrounding order float values)\n\n**STEP 2, sketch the generated reorder_card suite (fill in the assertions)**\n\n- def test_move_same_column(seeded): assert card.order ==\n- def test_move_different_column(seeded): assert card.column_id ==\n- def test_card_not_found(seeded): with pytest.raises():...\n- def test_unauthorized_board(seeded): with pytest.raises():...\n- def test_surrounding_order(seeded): assert sibling.order ==\n\n**STEP 3, auth-service suite (4 scenarios)**\n\n- def test_register_creates_user(db_session): assert\n- def test_duplicate_email(db_session): with pytest.raises():...\n- def test_login_returns_jwt(db_session): assert\n- def test_wrong_password(db_session): with pytest.raises():...\n",
+      "guidanceSteps": [
+        "Step 1: Write a Kiro CLI test-generation prompt that names: the target function + file, the framework (pytest), the fixture strategy (test PostgreSQL DB via SQLAlchemy), and all 5 reorder_card scenarios.",
+        "Step 2: Generate reorder_card tests covering: same-column move, different-column move, CardNotFoundException, UnauthorizedBoardAccessError, and correct order float values of surrounding cards after the move.",
+        "Step 3: Use pytest fixtures to create an isolated test database and seed rows; each test must reset state so it is independently runnable in any order.",
+        "Step 4: Make each error-path test assert the SPECIFIC exception with pytest.raises (not a bare try/except that swallows anything).",
+        "Step 5: Make each happy-path test assert the exact outcome (card.column_id, card.order, and the renumbered siblings' order values), not just that the result is not None.",
+        "Step 6: Generate auth-service tests: successful registration, duplicate email raises ConflictError, successful login returns a JWT, wrong password raises InvalidCredentialsError.",
+        "Step 7: Confirm the suite runs locally with pytest and that each test passes when run in isolation."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Name EVERY scenario in the prompt. If you omit the error paths, the generated suite will test only the two happy moves, the error paths are exactly the code most likely to regress.",
+        "Ask for pytest fixtures that stand up a test PostgreSQL database and seed the rows each test needs. A suite that mocks the DB tests nothing real about reorder_card, which reads and writes rows.",
+        "For independence, each test must get fresh data from a fixture and have it torn down after, verify by running a single test in isolation: pytest path::test_name.",
+        "Error-path tests use with pytest.raises(CardNotFoundException) / pytest.raises(UnauthorizedBoardAccessError), assert the SPECIFIC exception, never a bare except that swallows anything.",
+        "For the surrounding-order scenario, assert the actual float values of the neighbor cards after the move (e.g. sibling.order == 2.0), not just that the moved card changed.",
+        "The auth suite mirrors the shape: two happy paths (register creates a user, login returns a JWT) and two error paths (ConflictError on duplicate email, InvalidCredentialsError on wrong password)."
+      ],
+      "expectedOutput": "A pytest suite for reorder_card (all 5 scenarios) and the auth service (4 scenarios), using fixtures and specific assertions. A strong result:\n\n## reorder_card suite (test_cards_service.py)\n@pytest.fixture\ndef seeded(db_session):                       # INDEPENDENCE: fresh DB per test\n    ... user, board, col_a, col_b, card(order=1.0), sibling(order=2.0) ...\n    return locals-dict\n\ntest_move_same_column        assert card.order == 2.0                      ✅\ntest_move_different_column   assert card.column_id == col_b.id and order==1.0 ✅\ntest_card_not_found          with pytest.raises(CardNotFoundException)      ✅\ntest_unauthorized_board      with pytest.raises(UnauthorizedBoardAccessError) ✅\ntest_surrounding_order       assert sibling.order == 1.0 (renumbered)       ✅\n\n## auth suite (test_auth_service.py)\ntest_register_creates_user   assert user.email == \"new@example.com\"        ✅\ntest_duplicate_email         with pytest.raises(ConflictError)             ✅\ntest_login_returns_jwt       assert token.count(\".\") == 2                  ✅\ntest_wrong_password          with pytest.raises(InvalidCredentialsError)   ✅\n\nChecklist:\n- Prompt named target + framework + fixture strategy + all 5 reorder_card scenarios\n- All 5 reorder_card scenarios present; both error paths use pytest.raises with the specific exception\n- pytest fixtures create an isolated test DB; each test passes when run alone (independence verified)\n- Happy-path tests assert exact column_id / order / surrounding order values (not \"is not None\")\n- Auth suite covers register, duplicate-email ConflictError, login JWT, wrong-password InvalidCredentialsError\n- Suite runs green locally with pytest",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 2 with AI: Score Test Quality (3 Dimensions) + Generate React Tests",
+    "order": 12,
+    "content": {
+      "instructions": "Apply the **3-dimension test-quality framework** to the suite from Hands-On 1, then generate **React Testing Library** tests for two components.\n\n**Where you work:** draft the scorecard and React tests here; generate with **Kiro CLI** (`kiro-cli chat`, approving each change) in your project and run the React tests locally with your test runner.\n\n**Part A, score the pytest suite.** For your `reorder_card` and auth suites, score each on: **Coverage** (happy path, all error paths, edge cases), **Assertion quality** (does each test assert the exact expected outcome, not just that no exception was raised?), and **Test independence** (does each test use fixtures to reset the PostgreSQL database state?). For any dimension below standard, write a **three-part refinement prompt** (file -> which dimension/guideline -> exact addition) and re-generate.\n\n**Part B, generate React tests.** Use Kiro CLI to generate React Testing Library tests for **`BoardCard.tsx`** and **`CommentList.tsx`**: `BoardCard` renders the card **title** and **assignee** correctly from props; `CommentList` renders the **correct number** of comment items from props. Each test must **assert at least one specific rendered value** (title, assignee name, or comment count), not just that the component mounts without error. Score these on the same three dimensions and refine any gaps.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**PART A, score the Exercise 1 suites (3 dimensions)**\n\n- Coverage  / 5 scenarios (which are missing?)\n- Assertions strong / weak (any \"is not None\"?)\n- Independence ok / fragile (fixtures per test?)\n- Coverage  / 4 Assertions Independence\n- [FILE] In [DIMENSION] gap\n- [FIX] add\n\n**PART B, React Testing Library tests (assert SPECIFIC rendered values)**\n\n- render(<BoardCard title=\"\" assignee=\"\" />);\n- expect(screen.getByText(\"\")).toBeInTheDocument(); // title\n- expect(screen.getByText(\"\")).toBeInTheDocument(); // assignee\n",
+      "guidanceSteps": [
+        "Step 1: Score the reorder_card and auth suites on Coverage (happy path + all error paths + edge cases), Assertion quality (exact outcome vs \"no exception\"), and Test independence (fixtures reset DB state).",
+        "Step 2: For every dimension below standard, write a three-part refinement prompt (file -> dimension/guideline -> exact tests to add) and re-generate, then re-score.",
+        "Step 3: Generate a React Testing Library test for BoardCard.tsx asserting it renders the card title AND the assignee from props (e.g. screen.getByText(title), getByText(assignee)).",
+        "Step 4: Generate a React Testing Library test for CommentList.tsx asserting it renders the correct NUMBER of comment items from props (e.g. getAllByRole(\"listitem\")).toHaveLength(n)).",
+        "Step 5: Make sure each React test asserts at least one specific rendered value, never just render() with no assertion.",
+        "Step 6: Score the React tests on the same three dimensions and refine any gap (e.g. add the assignee assertion if only the title was checked).",
+        "Step 7: Confirm all suites run green locally and each test passes in isolation."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Score honestly: a suite that passes but only tests happy paths is a Coverage fail; a suite full of \"assert result is not None\" is an Assertion-quality fail even if every test is green.",
+        "A refinement prompt for a test gap is the same three-part shape: name the test file, name the dimension/guideline gap, and specify the exact tests to add (\"add pytest.raises(CardNotFoundException) and pytest.raises(UnauthorizedBoardAccessError) cases\").",
+        "For BoardCard, assert BOTH rendered values (the title and the assignee) by querying the DOM with screen.getByText. A test that checks only the title under-covers the props the component renders.",
+        "For CommentList, pass a known-length array of comments and assert the rendered item count with getAllByRole(\"listitem\").toHaveLength(n), this proves it renders one item per comment.",
+        "Never submit a React test that is just render(<Component />) with no assertion, that only proves it did not throw. Every test must assert a specific rendered value.",
+        "React tests are independent by default if each render() call is self-contained, but check there is no shared mutable module state between tests; re-render fresh in each it() block."
+      ],
+      "expectedOutput": "A 3-dimension scorecard with refinement prompts for the gaps, plus React Testing Library tests that assert specific rendered values. A strong result:\n\n## PART A — scorecard (first generation)\nreorder_card:  Coverage 2/5 ❌ (missing both error paths + edge case)\n               Assertions weak ❌ (\"is not None\")    Independence ok ✅\nauth:          Coverage 4/4 ✅  Assertions strong ✅  Independence ok ✅\n\nRefinement prompt (reorder_card, Coverage + Assertions):\n  In test_cards_service.py, add CardNotFoundException and\n  UnauthorizedBoardAccessError tests (each with pytest.raises), and strengthen\n  the move tests to assert card.column_id, card.order, and sibling.order values.\n→ re-scored: Coverage 5/5 ✅  Assertions strong ✅\n\n## PART B — React Testing Library tests\nit(\"BoardCard renders title and assignee\", () => {\n  render(<BoardCard title=\"Ship the API\" assignee=\"Maya\" />);\n  expect(screen.getByText(\"Ship the API\")).toBeInTheDocument();  // title CORRECT\n  expect(screen.getByText(\"Maya\")).toBeInTheDocument();          // assignee CORRECT\n});\n\nit(\"CommentList renders one item per comment\", () => {\n  render(<CommentList comments={[c1, c2, c3]} />);\n  expect(screen.getAllByRole(\"listitem\")).toHaveLength(3);       // count CORRECT\n});\n\nChecklist:\n- Both pytest suites scored on Coverage, Assertion quality, Test independence\n- Refinement prompt written for every below-standard dimension; re-scored after re-generating\n- BoardCard test asserts BOTH title and assignee from props\n- CommentList test asserts the exact number of rendered items\n- No React test is render-only; each asserts a specific rendered value\n- All suites green locally; each test passes in isolation",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you closed the AI-development loop. You saw why unfixed violations compound, the agent copies the conventions it sees, so every violation left in place becomes a template for the next ten, and you fixed them with surgical refinement prompts: file reference -> guideline quote by section -> exact fix. Then you locked the refined code in with tests generated by Kiro CLI, named scenario by scenario, and you learned to judge those tests on three dimensions. Coverage, Assertion quality, Test independence, refining any gap. Generate -> review -> refine -> test -> evaluate: that loop is what turns code that merely runs into code you can trust in production.",
+      "reviewQuestions": [
+        "Why does an unfixed violation get worse over time when the codebase is built with an AI agent?",
+        "What are the three parts of a refinement prompt, and what does each prevent the agent from guessing?",
+        "In what order should you fix multiple violations, and why blast radius rather than ease?",
+        "What must a test-generation prompt name so the suite covers more than the happy path?",
+        "Name the three dimensions of the test-quality framework and what each one checks.",
+        "What are the 5 scenarios a complete reorder_card test suite must cover?",
+        "Why is \"assert result is not None\" a weak assertion, and what would a strong one look like?",
+        "What makes a test independent, and how do you verify it?",
+        "What must a React Testing Library test for BoardCard assert beyond \"it rendered\"?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Take three Day-4 violations and write a three-part refinement prompt for each, ordered by blast radius.",
+        "**Exercise 2:** Score a teammate's generated test suite on Coverage, Assertion quality, and Test independence, then write the refinement prompt for the weakest dimension.",
+        "**Exercise 3:** Generate pytest tests for delete_card() covering the happy path, CardNotFoundException, and UnauthorizedBoardAccessError.",
+        "**Exercise 4:** Write a React Testing Library test for ColumnHeader that asserts it renders the column title and the card count from props.",
+        "**Exercise 5:** Turn a bare try/except error-path test into a pytest.raises test that asserts the specific exception."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add the surrounding-order edge case for the FLOAT fractional-ordering variant, assert that a card dropped between order 1.0 and 2.0 lands at 1.5 and the neighbors keep their values.",
+        "**Challenge 2:** Build a reusable conftest.py with fixtures that stand up an isolated test PostgreSQL database and seed a board/column/card graph, so every service test starts from a known state.",
+        "**Challenge 3:** Write a one-page test-quality rubric (Coverage / Assertions / Independence) a teammate could apply to any generated suite in under two minutes."
+      ],
+      "explorationQuestions": [
+        "Where is the line between a refinement a human must drive and one a linter, type-checker, or CI gate should enforce automatically?",
+        "If the agent keeps regenerating the same violation, is the fix a sharper refinement prompt, a stronger guideline, or a test that fails on it? Why?",
+        "How much test coverage is enough for AI-generated code, and does the answer differ from hand-written code?",
+        "When does generating tests with AI risk \"teaching to the test\", tests that codify the code's current behavior rather than its intended behavior?"
+      ],
+      "keyPoints": [
+        "**Violations compound:** AI generates consistently, so an unfixed violation becomes a template the agent copies on the next generation, fix it once now and the next generation inherits the fix.",
+        "**Blast radius decides order:** fix security (missing @token_required), then testability (logic in handlers), then correctness (bypassed Context), then style, dangerous, copy-prone violations first.",
+        "**Fix-now beats fix-later:** a violation caught at generation costs one refinement prompt; the same one caught after the team built on it costs a refactor, a test-writing project, and a bug hunt.",
+        "**Refinement prompt = three parts:** file reference (where) -> guideline quote by section number (the standard) -> exact fix specification (the change), leaving nothing for the agent to guess.",
+        "**One violation per prompt:** bundling fixes makes the diff unreviewable and lets a bad fix hide; surgical, single-purpose prompts keep each diff readable.",
+        "**Refinement is a loop:** after each diff, re-check it against the prompt and re-run the review, confirm the fix resolved the finding without introducing a new one.",
+        "**Test-generation prompts name every scenario:** target + framework + fixture strategy + each scenario; omit the error paths and the suite covers only the happy path.",
+        "**reorder_card needs 5 scenarios:** same-column move, different-column move, CardNotFoundException, UnauthorizedBoardAccessError, and correct surrounding order float values.",
+        "**Coverage:** the suite must hit the happy path, every error path, and the edge cases, not just the two happy moves.",
+        "**Assertion quality:** assert the exact expected outcome (column_id, order, the specific exception via pytest.raises), never just \"result is not None\" or a bare try/except.",
+        "**Test independence:** each test resets its own state via fixtures so it passes alone and in any order; a test that needs another test's leftover data is a false green.",
+        "**React tests assert real values:** an RTL test for BoardCard asserts the rendered title and assignee, and for CommentList the exact item count, render() with no assertion is not a test."
+      ]
+    }
+  }
+]

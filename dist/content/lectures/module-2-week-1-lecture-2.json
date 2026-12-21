@@ -1,0 +1,522 @@
+[
+  {
+    "id": "module-2-week-1-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Plain Text vs. Formatted Docs",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: VS Code Tour] -> [Part 1B: Extensions & Markdown Setup] -> [Part 2A: Markdown Syntax] -> [Part 2B: README Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------|--------------------------------|\n| 25 min | Part 1A: VS Code Interface | Instructor-guided tour |\n| 25 min | Part 1B: Extensions & First .md | Guided installation + hands-on |\n| 10 min | Break | — |\n| 25 min | Part 2A: Markdown Syntax Deep Dive | Theory + live demos |\n| 25 min | Part 2B: README Exercise | Independent practice |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\nImagine joining a new team and opening the project folder. You find two files side by side:\n\n- **notes.txt**: walls of unformatted text, no structure, hard to scan\n- **README.md**: a clean, structured document with headers, a features list, and a ready-to-copy installation command\n\n**Discussion (5 min):** Which file would you rather read as a teammate? What does documentation quality say about the engineer who wrote it?\n\n**Recap from Lecture 1 (SDLC & Toolkit Overview):**\n- What are the six phases of the Software Development Life Cycle?\n- Which phase involves creating documentation and API contracts?\n- Name three developer tools mentioned in Lecture 1 and their purpose.",
+      "learningObjectives": [
+        "Navigate VS Code's core interface: file explorer, editor area, and terminal panel",
+        "Install and configure essential VS Code extensions for development",
+        "Write formatted Markdown using headings, bold/italic, lists, and code blocks",
+        "Use Markdown tables and links to structure professional documentation",
+        "Create a complete README.md from scratch following real-world conventions"
+      ],
+      "context": "VS Code is the most widely used code editor in the industry, and Markdown is the universal format for project documentation, GitHub READMEs, and team wikis. Every project you build from here will have a README, mastering both tools on day one sets you up to work like a professional from the start.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "VS Code Interface: Your Developer Cockpit",
+    "order": 2,
+    "content": {
+      "text": "## What is VS Code?\n\nVisual Studio Code (VS Code) is a free, open-source code editor built by Microsoft. It is lightweight and fast by default, yet becomes as powerful as a full IDE through extensions. It is used by millions of developers worldwide for everything from Python scripts to full-stack web apps.\n\n> **VS Code vs. an IDE:** VS Code is a code editor, it opens fast and stays minimal. IDEs like PyCharm or IntelliJ include built-in compilers and debuggers. VS Code gains those capabilities through extensions, giving you the best of both worlds.\n\n---\n\n## The VS Code Interface at a Glance\n\n```\n┌──────────────────────────────────────────────────────────┐\n│ Activity Bar │ Side Bar (Explorer) │  Editor Area         │\n│  🗂 Files    │ 📁 my-project/      │  README.md  ×        │\n│  🔍 Search   │   ├── app.py        │                      │\n│  🔌 Ext.     │   ├── README.md     │  (your code here)    │\n│  🐛 Debug    │   └── tests/        │                      │\n│──────────────────────────────────────────────────────────│\n│              Terminal Panel                              │\n│  $ python app.py                                         │\n└──────────────────────────────────────────────────────────┘\n```\n\n### The Four Core Panels\n\n| Panel | Purpose | Open With |\n|-------|---------|-----------|\n| **Activity Bar** | Switch between Explorer, Search, Source Control, Extensions, and Debug | Click icon on far left |\n| **Side Bar / File Explorer** | Browse, create, rename, and delete project files and folders | `Ctrl+Shift+E` |\n| **Editor Area** | Where you read and write code; supports tabs and split-view | Click any file |\n| **Terminal Panel** | Run commands without leaving VS Code | `Ctrl+`` (backtick) |\n\n---\n\n## Essential Keyboard Shortcuts\n\n| Action | Windows / Linux | macOS |\n|--------|----------------|-------|\n| Open terminal | `Ctrl+`` | `Cmd+`` |\n| Open file explorer | `Ctrl+Shift+E` | `Cmd+Shift+E` |\n| Quick file open | `Ctrl+P` | `Cmd+P` |\n| Command palette | `Ctrl+Shift+P` | `Cmd+Shift+P` |\n| Split editor | `Ctrl+\\` | `Cmd+\\` |\n| Toggle sidebar | `Ctrl+B` | `Cmd+B` |\n\n> **Common mistake:** Closing the terminal with the icon only hides the panel, the process keeps running in the background. Click the **trash icon** () to kill the process entirely.\n\n---\n\n## Opening a Project Correctly\n\nAlways open a project folder, not individual files. This gives VS Code full context: the complete file tree, relative paths, and Git status all work correctly when you open from the project root.",
+      "codeSnippets": [
+        {
+          "code": "# Navigate to your project folder in the terminal, then launch VS Code\ncd ~/projects/my-project\ncode .\n\n# The dot (.) means \"open this directory as the VS Code workspace\"\n# You should see all project files in the Explorer panel on the left",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Opening VS Code from the terminal, the professional way"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "VS Code Extensions: Supercharge Your Editor",
+    "order": 3,
+    "content": {
+      "text": "## Why Extensions?\n\nVS Code ships minimal by design. Extensions add language support, live previews, formatting, and productivity tools. You install only what your project needs, no bloat.\n\n---\n\n## How to Install an Extension\n\n1. Click the **Extensions icon** in the Activity Bar (or press `Ctrl+Shift+X`)\n2. Type the extension name in the search bar\n3. Click **Install**\n4. Some extensions prompt a reload, click **Reload Window** if asked\n\n---\n\n## Must-Have Extensions for This Course\n\n| Extension | Publisher | What It Does |\n|-----------|-----------|-------------|\n| **Markdown Preview Enhanced** | Yiyi Wang | Live side-by-side preview of .md files |\n| **Prettier - Code Formatter** | Prettier | Auto-formats code on save (JS, HTML, CSS) |\n| **Python** | Microsoft | Python language support, IntelliSense, linting |\n| **GitLens** | GitKraken | Shows who changed each line and when (inline git blame) |\n| **Error Lens** | Alexander | Highlights errors and warnings inline — no hovering needed |\n\n---\n\n## Configuring Prettier: Format on Save\n\nAfter installing Prettier, add these lines to your VS Code settings to enable automatic formatting every time you save a file.\n\nOpen settings with: `Ctrl+Shift+P` -> type **\"Open User Settings (JSON)\"**\n\n> **Why format on save?** Consistent code style reduces diff noise in pull requests and makes code review faster. You spend mental energy on logic, not spacing.\n\n---\n\n## Markdown Preview: Side-by-Side View\n\nAfter installing **Markdown Preview Enhanced**:\n\n1. Open any `.md` file in the editor\n2. Press `Ctrl+K` then `V` (two-key chord, press K first, release, then press V)\n3. The rendered preview opens in a split panel on the right\n4. Edit the file on the left, the preview updates live as you type\n\n> **Common mistake:** Pressing `Ctrl+K V` too fast (as one chord). It must be: hold `Ctrl+K`, release, then press `V`. Alternatively, right-click inside the .md file and choose \"Open Preview to the Side\".",
+      "codeSnippets": [
+        {
+          "code": "// VS Code settings.json — add these to enable Prettier format on save\n// Access via: Ctrl+Shift+P \"Open User Settings (JSON)\"\n{\n  \"editor.formatOnSave\": true,\n  \"editor.defaultFormatter\": \"esbenp.prettier-vscode\",\n  \"editor.tabSize\": 2,\n  \"editor.wordWrap\": \"on\",\n  \"[python]\": {\n    \"editor.defaultFormatter\": \"ms-python.python\"\n  }\n}",
+          "language": "javascript",
+          "lineNumbers": true,
+          "label": "settings.json, format on save with Prettier"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Markdown Fundamentals: Headings, Text & Lists",
+    "order": 4,
+    "content": {
+      "text": "## What is Markdown?\n\nMarkdown is a lightweight markup language created in 2004 by John Gruber. You write plain text with simple symbols, and it renders as formatted HTML. It is now the standard format for:\n\n- **GitHub READMEs**: every public repository\n- **Technical documentation**. Notion, Confluence, GitBook\n- **Chat apps**. Slack, Discord (partial support)\n- **This platform**: all lecture content is written in Markdown\n\n> **Key insight:** Markdown files are plain text (`.md`). They are readable even without rendering, the formatting symbols are human-friendly even as raw text.\n\n---\n\n## Headings\n\nUse `#` to create headings. Each additional `#` creates a smaller heading level.\n\n| Syntax | HTML Equivalent | Use For |\n|--------|----------------|---------|\n| `# Title` | `<h1>` | Page or document title (once per document) |\n| `## Section` | `<h2>` | Major sections |\n| `### Subsection` | `<h3>` | Subsections within a section |\n| `#### Detail` | `<h4>` | Fine-grained detail |\n\n> **Common mistake:** Forgetting the space after `#`. Writing `#Heading` does **not** render as a heading, the rendered output will literally show `#Heading` as text. Always write `# Heading` with a space.\n\n---\n\n## Text Formatting\n\n| Syntax | What You Write | What Renders |\n|--------|---------------|-------------|\n| Bold | `**important**` | **important** |\n| Italic | `*emphasized*` | *emphasized* |\n| Bold + Italic | `***critical***` | ***critical*** |\n| Strikethrough | `~~removed~~` | ~~removed~~ |\n| Inline code | ``command`` | `command` |\n\n---\n\n## Lists\n\n**Unordered list**, use `-`, `*`, or `+` followed by a space:\n\n```\n- Item one\n- Item two\n  - Nested item (indent with 2 spaces)\n  - Another nested item\n- Item three\n```\n\n**Ordered list**, use numbers followed by a period:\n\n```\n1. Install Python\n2. Create a virtual environment\n3. Install dependencies\n```\n\n> **Common mistake:** Mixing list markers (`-` and `*`) in the same list block. While technically valid, it creates inconsistency. Pick one marker and use it throughout.",
+      "codeSnippets": [
+        {
+          "code": "# QuickBite API\n\n## About\nThis project builds a **REST API** for a food delivery platform using *Flask* and PostgreSQL.\n\n## Features\n- User registration and authentication\n- Restaurant and menu management\n- Order placement and status tracking\n  - Real-time order updates via WebSocket\n- Payment processing integration\n\n## Installation Steps\n1. Clone the repository\n2. Run `pip install -r requirements.txt`\n3. Set the `DATABASE_URL` environment variable\n4. Start with `flask run`",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Markdown, headings, bold, italic, inline code, and lists"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Setup VS Code & Write Your First Markdown File",
+    "order": 5,
+    "content": {
+      "instructions": "Set up your VS Code environment, install essential extensions, and write a formatted Markdown file with a live preview open beside you. You will see your formatting render in real time as you type.",
+      "guidanceSteps": [
+        "Step 1: Open VS Code, go to File -> Open Folder, create a new folder called \"week-1-lab\" and open it as the workspace",
+        "Step 2: Open the Extensions panel (Ctrl+Shift+X), search for \"Markdown Preview Enhanced\" by Yiyi Wang, and click Install",
+        "Step 3: Create a new file (right-click in the Explorer panel -> New File) name it \"first-readme.md\"",
+        "Step 4: Open the Markdown preview side-by-side: press Ctrl+K then V (or right-click -> \"Open Preview to the Side\")",
+        "Step 5: Type the starter code below in the left panel and watch the preview update live as you type each line"
+      ],
+      "starterCode": "# My First Markdown File\n\n## About This File\nThis is a **formatted** document written in *Markdown*.\nMarkdown uses plain symbols to create rich formatting.\n\n## What I Learned Today\n- VS Code interface: file explorer, editor, terminal\n- How to install and use extensions\n- Markdown syntax: headings, bold, italic, lists\n\n## A Code Example\n```bash\necho \"Hello, Markdown!\"\n```\n\n## My Setup\n| Tool | Purpose |\n|------|---------|\n| VS Code | Code editor |\n| Markdown Preview Enhanced | Live preview |\n| Prettier | Auto-format on save |\n\n## Next Steps\n1. Practice writing Markdown every day\n2. Use it for all project documentation\n3. Write a README for every project",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "If the preview panel is blank, click once inside the .md file editor, the preview only activates when a Markdown file is focused",
+        "The backtick key (`) is usually in the top-left corner of your keyboard, below the Escape key",
+        "If your table does not render, check that you have the separator row (|------|---------|) between the header and data rows",
+        "Use Ctrl+Z to undo if formatting looks wrong. Markdown is very forgiving and easy to fix"
+      ],
+      "expectedOutput": "A live Markdown preview showing:\n- A large H1 title \"My First Markdown File\"\n- An H2 section with bold and italic text inline\n- A bulleted list with three items\n- A syntax-highlighted bash code block\n- A two-column table with a header row\n- A numbered ordered list"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: VS Code & Markdown Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: VS Code & Markdown Basics",
+      "description": "Test your understanding of the VS Code interface and core Markdown syntax from Part 1.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What will this Markdown render as?",
+          "codeSnippet": {
+            "code": "## Getting Started\n\n- Install dependencies\n- Run the development server",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "A large H1 heading followed by a numbered list",
+            "A medium H2 heading followed by a bulleted list",
+            "A paragraph of text followed by two lines starting with dashes",
+            "An error, ## is not valid Markdown syntax"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`##` creates an H2 (second-level) heading. Hyphens followed by a space (`- `) create an unordered (bulleted) list. Both are core Markdown syntax.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this Markdown heading?",
+          "codeSnippet": {
+            "code": "#Installation Guide\n\nFollow these steps to get started.",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong, this is valid Markdown",
+            "Missing a space between # and the heading text",
+            "Should use ## instead of # for a document title",
+            "The heading text must be wrapped in double quotes"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Markdown headings require a space after the `#` symbol. `#Installation` renders as literal text, not a heading. The correct syntax is `# Installation Guide`.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Which keyboard shortcut opens the integrated terminal in VS Code?",
+          "codeSnippet": {
+            "code": "# VS Code Panel Shortcuts (Windows/Linux)\n# Action               | Shortcut\n# --------------------|------------\n# Open file explorer   | Ctrl+Shift+E\n# Open extensions      | Ctrl+Shift+X\n# Open terminal        | ???\n# Open command palette | Ctrl+Shift+P",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Ctrl+T",
+            "Ctrl+` (backtick)",
+            "Ctrl+Shift+T",
+            "Ctrl+Enter"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Ctrl+` (backtick) on Windows/Linux (or Cmd+` on macOS) toggles the integrated terminal panel in VS Code. The backtick key is typically in the top-left of the keyboard.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which option makes the word \"critical\" appear bold in Markdown?",
+          "codeSnippet": {
+            "code": "# How do you make \"critical\" appear bold?\n\nOption A: *critical*\nOption B: **critical**\nOption C: __critical__\nOption D: Both B and C are valid",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Bold text syntax options"
+          },
+          "options": [
+            "Option A only, single asterisk",
+            "Option B only, double asterisk",
+            "Option C only, double underscore",
+            "Option D, both B and C are valid"
+          ],
+          "correctAnswer": 3,
+          "explanation": "Both `**text**` (double asterisk) and `__text__` (double underscore) produce bold text in Markdown. Single `*` or `_` produces italic, not bold.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What does running this command in the terminal do?",
+          "codeSnippet": {
+            "code": "cd ~/projects/week-1-lab\ncode .",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Opens VS Code showing a list of recently opened files",
+            "Navigates to the project folder and opens it as a VS Code workspace",
+            "Creates a new file called \"code\" in the current directory",
+            "Installs VS Code extensions from the command line"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`cd` changes the terminal directory to the project folder. `code .` launches VS Code and opens the current directory (`.`) as the workspace, the standard way to start working on a project.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Markdown Code Blocks: Show Code Clearly",
+    "order": 7,
+    "content": {
+      "text": "## Why Code Blocks Matter\n\nIn software documentation, code blocks do two things:\n1. **Visual clarity**, code stands out from prose, impossible to misread as prose\n2. **Syntax highlighting**. GitHub and most renderers apply colors based on the declared language\n\n---\n\n## Inline Code vs. Code Blocks\n\n| Type | When to Use | Syntax |\n|------|------------|--------|\n| **Inline code** | Short commands or file names within a sentence | Single backtick on each side |\n| **Fenced code block** | Multi-line code, full commands to run, complete examples | Triple backtick on each delimiter line |\n\nExample of inline code in a sentence:\n\n> Run `pip install flask` to install Flask in your virtual environment.\n\n---\n\n## Fenced Code Blocks with Language Identifiers\n\nWrap code between triple backtick lines. Add the language name immediately after the opening triple backtick to enable syntax highlighting.\n\n**How it looks in the raw Markdown file:**\n\n```\n```python\ndef greet(name):\n return f\"Hello, {name}!\"\n```\n```\n\n**Supported language identifiers used in this course:**\n\n| Language | Identifier |\n|----------|-----------|\n| Python | `python` |\n| SQL | `sql` |\n| Bash / shell commands | `bash` |\n| JavaScript | `javascript` |\n| Markdown syntax examples | `markdown` |\n| JSON config files | `json` |\n\n---\n\n## Commands in Documentation\n\nUse inline code for commands that appear within a sentence. Use fenced code blocks for commands users need to copy and run.\n\n> **Common mistake:** Writing commands in plain text. If a reader sees \"run python app.py\" as plain text, they may misread or mis-type it. The backtick-formatted version `python app.py` is visually distinct and easy to copy precisely.",
+      "codeSnippets": [
+        {
+          "code": "## Installation\n\nInstall the project dependencies using pip:\n\n```bash\npip install -r requirements.txt\n```\n\nSet your environment variable before running the server:\n\n```bash\nexport DATABASE_URL=postgresql://localhost/mydb\nexport SECRET_KEY=your-secret-key-here\n```\n\n## Running the Application\n\nStart the development server:\n\n```bash\nflask run\n```\n\nYou should see this output:\n```\n * Running on http://127.0.0.1:5000\n * Debug mode: on\n```",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "README Installation section, inline code and fenced code blocks"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Markdown Tables & Links",
+    "order": 8,
+    "content": {
+      "text": "## Tables\n\nTables organize information in rows and columns. In READMEs, they are ideal for: API endpoint references, keyboard shortcuts, comparison data, and feature lists.\n\n### Table Syntax Rules\n\n```\n| Column A | Column B | Column C |\n|----------|----------|----------|\n| Cell 1   | Cell 2   | Cell 3   |\n| Cell 4   | Cell 5   | Cell 6   |\n```\n\n**Three rules:**\n1. The header row comes first\n2. The separator row (dashes between `|`) is **mandatory**, without it, no table renders\n3. Columns are separated by `|`, leading and trailing pipes are optional but recommended for readability\n\n### Column Alignment (Optional)\n\n| Separator Syntax | Alignment |\n|:----------------:|-----------|\n| `:---` | Left-aligned (default) |\n| `:---:` | Center-aligned |\n| `---:` | Right-aligned |\n\n> **Common mistake:** Forgetting the separator row. Without `|---|---|` between the header and data rows, Markdown displays raw text with pipe characters instead of a rendered table.\n\n---\n\n## Links\n\n### External Links\n```\n[Display text](https://full-url.com)\n```\n\n### Relative Links (within the same repository)\n```\n[See contributing guide](./CONTRIBUTING.md)\n[View source file](./src/app.py)\n```\n\n### Image Links\n```\n![Alt text](./assets/logo.png)\n![Alt text](https://example.com/image.png)\n```\n\n> **Tip:** Always add alt text to images. It improves accessibility and appears as fallback text if the image fails to load.\n\n---\n\n## Blockquotes\n\nUse `>` to create blockquotes, great for notes, warnings, and tips:\n\n```\n> **Note:** This feature requires Python 3.10 or higher.\n\n> ⚠️ **Warning:** This command permanently deletes all data.\n```",
+      "codeSnippets": [
+        {
+          "code": "## API Endpoints\n\n| Method | Endpoint          | Description            | Auth |\n|:------:|-------------------|------------------------|:----:|\n| GET    | `/users`          | List all users         | ✅   |\n| POST   | `/users`          | Create a new user      | ✅   |\n| GET    | `/users/:id`      | Get user by ID         | ✅   |\n| PUT    | `/users/:id`      | Update user details    | ✅   |\n| DELETE | `/users/:id`      | Delete user            | ✅   |\n| POST   | `/auth/login`     | Authenticate user      | ❌   |\n\n## Resources\n\n- [Flask Documentation](https://flask.palletsprojects.com)\n- [PostgreSQL Docs](https://www.postgresql.org/docs/)\n- [Project Wiki](./docs/wiki.md)\n- [Contributing Guide](./CONTRIBUTING.md)\n\n> **Note:** All endpoints marked CORRECT require a Bearer token in the `Authorization` header.",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "README. API table, links, and blockquotes"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Anatomy of a Great README.md",
+    "order": 9,
+    "content": {
+      "text": "## Why README Files Matter\n\nThe README is the front page of every software project. It is the first file a developer, recruiter, or open-source contributor opens. A great README answers four questions immediately:\n\n1. **What does this project do?** (Description + Features)\n2. **How do I get it running?** (Installation)\n3. **How do I use it?** (Usage)\n4. **Can I contribute?** (Contributing)\n\n---\n\n## Standard README Sections\n\n| Section | Purpose | Priority |\n|---------|---------|---------|\n| **Project Title** | Name + one-sentence description | Required |\n| **Description** | What it does, who it is for, why it exists | Required |\n| **Features** | Bulleted list of key capabilities | Required |\n| **Tech Stack** | Languages, frameworks, and tools used | Recommended |\n| **Installation** | Step-by-step setup with code blocks | Required |\n| **Usage** | How to run and interact with the project | Required |\n| **API Reference** | Table of endpoints (backend projects) | Optional |\n| **Screenshots** | Visual preview of the UI | Optional |\n| **Contributing** | How others can submit changes | Recommended |\n| **License** | Legal usage terms | Recommended |\n\n---\n\n## README Quality Levels\n\n| Level | What it Has |\n|-------|------------|\n| no **Missing** | No README, or a single line: \"This is my project.\" |\n| **Minimal** | Title and description only — no setup instructions |\n| yes **Good** | Title, description, features, installation, usage |\n| **Professional** | All of the above + API table, tech stack, links, license |\n\n---\n\n## Common README Mistakes\n\n- **No code blocks**: installation commands written as plain text are error-prone\n- **Missing installation steps**: assumes the reader knows your exact environment\n- **Vague description**: \"This is a Flask app\" tells a reader nothing useful\n- **Outdated content**: instructions that no longer work destroy trust in the project\n\n> **Professional habit:** Write your README before you write your first line of code. It forces you to clarify what you're building and prevents scope creep.",
+      "codeSnippets": [
+        {
+          "code": "# README Structure — Standard Template\n# (Replace each placeholder in square brackets with real content)\n\n# [Project Name]\n> [One sentence: what it does and for whom]\n\n## Description\n[2–3 sentences: the problem this project solves and why this solution]\n\n## Features\n- [Feature 1]\n- [Feature 2]\n- [Feature 3]\n\n## Tech Stack\n- Python 3.11 + Flask 3.0\n- PostgreSQL 16\n- SQLAlchemy ORM\n\n## Installation\n```bash\ngit clone https://github.com/username/project.git\ncd project\npip install -r requirements.txt\n```\n\n## Usage\n```bash\nflask run\n```\n\n## License\nMIT",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "Standard README.md template with all required sections"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Production-Quality README",
+    "order": 10,
+    "content": {
+      "text": "## Case Study: TaskFlow API\n\nThe README below is a complete, production-quality example for a real Flask REST API project. Notice how every Markdown element from this lecture appears in context:\n\n- **H1 and H2 headings** for clear document structure\n- **Bold text** for emphasis on key terms\n- **Bulleted lists** for features and prerequisites\n- **Fenced code blocks** with language identifiers for every command\n- **A table** for the API endpoint reference with column alignment\n- **External links** to framework documentation\n- **A blockquote** for an important setup note\n\n**Study this carefully, your exercise README should follow this same quality standard. Notice that every piece of information a new developer needs is present and easy to find.**",
+      "codeSnippets": [
+        {
+          "code": "# TaskFlow API\n> A RESTful task management API built with Flask and PostgreSQL — designed for teams that track work without heavy project management overhead.\n\n## Description\nTaskFlow API is the backend for a productivity application that lets users create, assign, and track tasks across projects. It was built to be a lightweight alternative to tools like Jira for small engineering teams who need task tracking without the enterprise complexity.\n\n## Features\n- User registration and JWT-based authentication\n- Full CRUD operations for tasks and projects\n- Task filtering by status, priority, and assignee\n- Pagination on all list endpoints\n- Descriptive error responses with appropriate HTTP status codes\n\n## Tech Stack\n- **Language:** Python 3.11\n- **Framework:** Flask 3.0\n- **Database:** PostgreSQL 16 with SQLAlchemy ORM\n- **Migrations:** Flask-Migrate\n- **Testing:** pytest + pytest-flask\n\n## Prerequisites\n- Python 3.10 or higher\n- PostgreSQL running locally (or a connection string to a remote instance)\n- pip and virtualenv\n\n## Installation\n\n```bash\n# 1. Clone the repository\ngit clone https://github.com/team/taskflow-api.git\ncd taskflow-api\n\n# 2. Create and activate a virtual environment\npython -m venv venv\nsource venv/bin/activate        # Windows: venvScriptsactivate\n\n# 3. Install dependencies\npip install -r requirements.txt\n\n# 4. Set environment variables\nexport DATABASE_URL=postgresql://localhost/taskflow\nexport SECRET_KEY=your-secret-key-here\n\n# 5. Apply database migrations\nflask db upgrade\n```\n\n## Usage\n\nStart the development server:\n\n```bash\nflask run\n```\n\nThe API will be available at `http://localhost:5000`.\n\nExample request — create a new task:\n\n```bash\ncurl -X POST http://localhost:5000/tasks \\\n  -H \"Authorization: Bearer <your-token>\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\": \"Write unit tests\", \"priority\": \"high\"}'\n```\n\n## API Reference\n\n| Method | Endpoint            | Description             | Auth     |\n|:------:|---------------------|-------------------------|:--------:|\n| POST   | `/auth/login`       | Authenticate and get token | ❌    |\n| GET    | `/tasks`            | List tasks (paginated)  | ✅       |\n| POST   | `/tasks`            | Create a task           | ✅       |\n| GET    | `/tasks/:id`        | Get task by ID          | ✅       |\n| PUT    | `/tasks/:id`        | Update task             | ✅       |\n| DELETE | `/tasks/:id`        | Delete task             | ✅       |\n\n> **Note:** All protected endpoints require a Bearer token in the `Authorization` header. Obtain a token via `POST /auth/login`.\n\n## Contributing\nRead [CONTRIBUTING.md](./CONTRIBUTING.md) for our pull request process, coding standards, and commit message format.\n\n## License\n[MIT](./LICENSE) © 2026 TaskFlow Team",
+          "language": "bash",
+          "lineNumbers": true,
+          "label": "TaskFlow API. Complete production-quality README.md"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Markdown Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Markdown Mastery",
+      "description": "Test your understanding of Markdown syntax, code blocks, tables, links, and README structure from the full lecture.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What will this Markdown render as?",
+          "codeSnippet": {
+            "code": "| Tool     | Purpose         |\n|----------|-----------------|\n| VS Code  | Code editor     |\n| Prettier | Format on save  |",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "A formatted two-column table with \"Tool\" and \"Purpose\" as column headers",
+            "Four lines of plain text with pipe characters visible",
+            "An error. Markdown tables require at least three columns",
+            "A bulleted list with two items"
+          ],
+          "correctAnswer": 0,
+          "explanation": "This is a valid Markdown table. The separator row (`|----------|---------|`) signals the renderer to draw a table. \"Tool\" and \"Purpose\" become column headers; VS Code and Prettier are data rows.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "What is wrong with this code block in a README?",
+          "codeSnippet": {
+            "code": "## Installation\n\n``python\npip install -r requirements.txt\n``",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong, this is valid Markdown",
+            "The code block delimiter needs three backticks, not two",
+            "Python code cannot be displayed in a Markdown README",
+            "The language identifier must be uppercase: PYTHON"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Fenced code blocks require exactly three backticks (```) on each delimiter line. Two backticks do not open or close a code block, the content will render as inline code or plain text instead.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A new developer clones your project and wants to get it running as fast as possible. Which three README sections are most critical for them?",
+          "codeSnippet": {
+            "code": "# README Sections\n## Description what the project does\n## Features what capabilities it has\n## Tech Stack languages and tools used\n## Installation how to set it up\n## Usage how to run it\n## API Reference endpoints table\n## Contributing how to submit changes\n## License legal terms",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "Tech Stack, API Reference, and License",
+            "Description, Installation, and Usage",
+            "Features, Contributing, and Screenshots",
+            "All sections are equally important for a new developer"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Description, Installation, and Usage are the minimum a developer needs to understand what a project does and get it running locally. The other sections add value but do not block someone from starting.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which syntax correctly creates a clickable link in Markdown?",
+          "codeSnippet": {
+            "code": "# Which option is correct Markdown link syntax?\n\n# Option A:\n[Flask Docs](https://flask.palletsprojects.com)\n\n# Option B:\n(Flask Docs)[https://flask.palletsprojects.com]\n\n# Option C:\n{Flask Docs | https://flask.palletsprojects.com}\n\n# Option D:\n<Flask Docs: https://flask.palletsprojects.com>",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Link syntax, which is correct?"
+          },
+          "options": [
+            "Option A, square brackets then parentheses",
+            "Option B, parentheses then square brackets",
+            "Option C, curly braces with pipe separator",
+            "Option D, angle brackets with colon separator"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Markdown link syntax is `[display text](URL)`, square brackets for the visible text, then the URL in parentheses immediately after, with no space between `]` and `(`.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What does this Markdown render as?",
+          "codeSnippet": {
+            "code": "> **Warning:** Always back up your database before running migrations.",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "A plain paragraph with the word \"Warning\" in bold",
+            "A blockquote containing the word \"Warning\" in bold followed by plain text",
+            "An error, blockquotes cannot contain bold formatting",
+            "A fenced code block with the text \"Warning\""
+          ],
+          "correctAnswer": 1,
+          "explanation": "`>` creates a blockquote, an indented, visually distinct callout block. All standard Markdown formatting (including `**bold**`) still works inside a blockquote.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "This Markdown table does not render correctly. Why?",
+          "codeSnippet": {
+            "code": "| Name  | Role     |\n| Alice | Backend  |\n| Bob   | Frontend |",
+            "language": "bash",
+            "lineNumbers": true,
+            "label": "Table rendering issue"
+          },
+          "options": [
+            "The table has too few columns. Markdown requires at least three",
+            "Missing the separator row (|-------|---------|) between the header and data rows",
+            "Table cells cannot contain spaces",
+            "The table needs a blank line before it to render correctly"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Markdown tables require a separator row (made of dashes) between the header row and the data rows. Without `|-------|---------|`, the renderer does not recognize the structure as a table.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Write a README.md for Your Project",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are starting a new side project and need to write its README.md before writing any code. Choose an imaginary project of your choice, for example: a recipe app, a study-session tracker, a weather CLI tool, a movie watchlist API, or a personal finance dashboard. Write a complete, professional README.md that a teammate could open and immediately understand.",
+      "requirements": [
+        "Include a project title as an H1 heading (`# Project Name`)",
+        "Include a short description of 2–3 sentences explaining what the project does and who it is for",
+        "Include a features section with at least 3 bullet points",
+        "Include an installation section with at least one fenced code block that has a correct language identifier (e.g., ```bash)",
+        "Use at least 5 distinct Markdown elements across the file: headings, bold/italic text, lists, code blocks, tables, or links all count separately",
+        "All fenced code blocks must include a language identifier immediately after the opening triple backtick",
+        "Render the file in Markdown Preview Enhanced and verify the output looks correct before submitting"
+      ],
+      "starterCode": "# [Your Project Name Here]\n> [One sentence: what does it do and for whom?]\n\n## Description\n[Write 2–3 sentences explaining the problem your project solves]\n\n## Features\n- [Feature 1]\n- [Feature 2]\n- [Feature 3]\n\n## Installation\n```bash\n# YOUR SETUP COMMANDS HERE\n```\n\n## Usage\n[Explain how someone runs or uses your project]",
+      "language": "bash",
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "hints": [
+        "Pick a project you are genuinely interested in, it is much easier to write clear documentation about something that excites you",
+        "Add a table for your tech stack or a comparison of features, a table counts as one of the 5 required Markdown elements",
+        "Use `> **Note:**` blockquotes to add tips or warnings inside your installation section, it makes the README look polished",
+        "Check your preview for rendering errors: missing spaces after `#`, unclosed `**` pairs, and missing separator rows in tables are the most common issues",
+        "Add at least one link to a real framework or tool your project would use, `[Flask Docs](https://flask.palletsprojects.com)` for example"
+      ],
+      "expectedOutput": "Expected output:\n> A rendered README.md that includes:\n> - An H1 project title and one-sentence description\n> - A description paragraph (2–3 sentences)\n> - A bulleted features list with 3+ items\n> - An installation section with at least one fenced code block with a language identifier\n> - At least 5 distinct Markdown elements visible and correctly rendered in the preview\n> - No rendering errors (no raw # symbols, no unrendered pipe characters, no unclosed bold markers)"
+    }
+  },
+  {
+    "id": "module-2-week-1-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you gained two professional tools you will use every single day as a developer: VS Code (the workspace where all your code lives) and Markdown, the language where all your documentation lives. Every project from here gets a README, every team contribution comes with documentation, and every installation instruction lives in a code block. You now know exactly how to do all of that.",
+      "reviewQuestions": [
+        "What keyboard shortcut opens the integrated terminal in VS Code?",
+        "What is the difference between VS Code and a full IDE like PyCharm?",
+        "Why should you open a project folder in VS Code rather than individual files?",
+        "What does the Prettier extension do, and how do you configure it to run on save?",
+        "What is the most common Markdown heading mistake, and how do you fix it?",
+        "What is the difference between inline code (single backtick) and a fenced code block (triple backtick)?",
+        "What happens if you forget the separator row in a Markdown table?",
+        "What are the three required README sections that a new developer needs most?",
+        "What is the correct Markdown syntax for a clickable link?",
+        "What does a fenced code block language identifier do, and what happens if you omit it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Open any project you worked on previously and add a README.md using the standard template from Step 9. Include all required sections.",
+        "**Exercise 2:** Find a popular open-source project on GitHub (e.g., Flask, FastAPI, or Django). Read its README and list every Markdown element it uses.",
+        "**Exercise 3:** Install one more VS Code extension not covered in class. Read what it does, install it, and write a short .md note documenting what it does and why you chose it.",
+        "**Exercise 4:** Write a Markdown cheat sheet file for yourself, a one-page reference covering every syntax rule from this lecture that you can refer back to later.",
+        "**Exercise 5:** Convert a plain .txt file from a previous project into a formatted .md file using at least 6 distinct Markdown elements."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Research GitHub-flavored Markdown collapsible sections using `<details>` and `<summary>` HTML tags. Add a collapsible \"Advanced Configuration\" section to your README using this technique.",
+        "**Challenge 2:** Add a status badge to your README title using the `![badge](url)` image syntax. Use shields.io to generate a custom badge for your project's license or language.",
+        "**Challenge 3:** Write a CONTRIBUTING.md for your imaginary project that describes the process for submitting a pull request, including code style rules and commit message format.",
+        "**Challenge 4:** Create a `.vscode/settings.json` workspace settings file for your project that enforces consistent formatting. Document what each setting does in the README's \"Development Setup\" section."
+      ],
+      "explorationQuestions": [
+        "Why do you think Markdown became the standard for GitHub documentation instead of HTML or plain text?",
+        "What would happen to open-source projects if README files did not exist? How would developers know what a project does or how to set it up?",
+        "As AI tools begin generating documentation automatically, what responsibility does the human engineer still have for the quality of that documentation?",
+        "What other standard files do professional projects keep in their repository root beyond README.md? (Research: CONTRIBUTING.md, CHANGELOG.md, .gitignore, LICENSE)"
+      ],
+      "keyPoints": [
+        "**VS Code is not just a text editor:** it understands project structure, language syntax, Git state, and errors through its panel system and extensions.",
+        "**`code .` opens a project correctly:** always launch VS Code from the terminal at your project root, not by opening individual files.",
+        "**The command palette (Ctrl+Shift+P) is the power tool:** almost every VS Code action is accessible by typing its name, use it when you forget a shortcut.",
+        "**Extensions are intentional, not automatic:** install only what you need. For this course: Markdown Preview Enhanced, Prettier, and Python are your starting set.",
+        "**Markdown headings require a space:** `#Title` does not render as a heading. `# Title` does. This is the single most common beginner mistake.",
+        "**Fenced code blocks need three backticks and a language identifier:** two backticks do not work; omitting the language disables syntax highlighting.",
+        "**Tables require a separator row:** the `|---|---|` row between header and data is mandatory, without it, pipes render as plain text characters.",
+        "**Link syntax is `[text](url):`** square brackets for display text, parentheses for the URL, no space between them.",
+        "**Three README sections are non-negotiable:** Description, Installation, and Usage, everything else is valuable but optional.",
+        "**Inline code vs. code blocks:** use single backticks for short commands within sentences; use triple backticks for multi-line code examples or commands to copy-run.",
+        "**Write the README before the code:** it forces clarity about what you are building and prevents scope creep before you have invested weeks in code.",
+        "**Documentation is part of done:** every feature, every API endpoint, every configuration option should be documented in the same PR that introduces it."
+      ]
+    }
+  }
+]

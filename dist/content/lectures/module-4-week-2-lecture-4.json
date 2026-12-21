@@ -1,0 +1,553 @@
+[
+  {
+    "id": "module-4-week-2-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: In What Order Would You Generate the Code?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: Context & Generation Order -> Part 1B: Generate Models + Auth Blueprint (Hands-On) -> Part 2A: Reviewing Generated Code -> Part 2B: Generate Flask Blueprints (Exercise 1) + Generate React Context & Components (Exercise 2)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------------------------------|---------------------------|\n| 20 min | Part 1A: Providing Context + Generation Order | Theory + live Kiro demo |\n| 20 min | Part 1B: Generate Models + Auth Blueprint (Hands-On) | Guided Kiro session |\n| 10 min | Break | — |\n| 15 min | Part 2A: Reviewing Generated Code Against Guidelines | Theory + walkthrough |\n| 25 min | Part 2B: Generate Flask Feature Blueprints (Exercise 1) | Independent build |\n| 25 min | Part 2B: Generate React Context & Components (Exercise 2) | Independent build |\n| 5 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): in what order would you generate it?\n\nOpen the project repository. You have everything Kiro needs: the `/specs` folder with Week 1 documents (`requirements.md`, `design.md`), and the `/guidelines` folder with last week's `frontend.md`, `backend.md`, and `database.md`. Now you must turn the plan into code.\n\n**In what order would you ask Kiro to generate it?** Reconstruct the sequence before reading on:\n\n```text\nPieces to generate:                       Correct order (by dependency):\n─────────────────────                     ─────────────────────────────────\n• React Context for auth state            1. SQLAlchemy models (User, Board,\n• Flask auth Blueprint                       BoardColumn, Card, CardComment)\n• SQLAlchemy models                       2. Flask AUTH Blueprint + @token_required\n• Next.js components                      3. remaining feature Blueprints\n• remaining Flask Blueprints                 (boards_bp, cards_bp, ...)\n                                          4. React Context for auth state\n                                          5. Next.js components\n```\n\n**The reveal:** the **auth Blueprint must come before all other Blueprints**, because every other route depends on the `@token_required` decorator that auth defines. Generate `boards_bp` first and you produce routes that import a decorator that does not exist yet, routes with no working auth. Models come first because every Blueprint queries them; the frontend comes last because it consumes the API the backend exposes. **Dependencies decide the order, not preference.**\n\n**Discussion (5 min):** If you skipped order and generated `cards_bp` before `auth_bp`, what exactly breaks, a syntax error, a runtime error, or a silent security hole? (All three are possible, name which and why.)\n\n### Recap: connecting to your journey\n- Lecture 1–3 you wrote the **complete `/guidelines` set**: `frontend.md`, `backend.md`, `database.md`.\n- A guideline file only matters when the agent actually **reads it during generation**. Today you do exactly that: provide `design.md` + the matching guideline as context, generate code, and **review what comes back against the rules you wrote.**\n- This is the heart of AI-assisted development: not \"generate and hope,\" but **context in -> code out -> review against guidelines**.",
+      "learningObjectives": [
+        "Provide the right context to Kiro's agent, design.md plus the matching guideline file (#database, #backend, #frontend) and previously generated artifacts, before asking it to generate code",
+        "Reconstruct the correct generation ORDER from dependencies: SQLAlchemy models -> auth Blueprint (and @token_required) -> feature Blueprints -> React Context -> Next.js components, and explain why auth must come before any protected route",
+        "Generate the 5 SQLAlchemy models and the auth Blueprint (register, login, @token_required), then review each generated file against guidelines/database.md and annotate every rule with (correct) or (wrong)",
+        "Generate boards_bp and cards_bp (including PATCH /api/cards/<id>/position with a CardPositionSchema) and produce a written violation report citing at least 3 specific guideline sections with concrete fixes",
+        "Generate AuthContext and the React/Next.js components (BoardCard, ColumnHeader, AddCardForm, CommentList) and review Server vs Client Component rules, Tailwind-only styling, and reuse of BaseButton/BaseModal"
+      ],
+      "context": "You have the full plan (design.md) and the full constraint set (frontend.md, backend.md, database.md). Today you turn them into code with Kiro, providing the right context, generating in dependency order, and reviewing every generated file against the guidelines so violations are caught before they ship. This is the day the spec-driven plan becomes a working, reviewed codebase.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Context Is the Multiplier: What to Hand Kiro Before \"Generate\"",
+    "order": 2,
+    "content": {
+      "text": "## The same prompt, two different results: context is the difference\n\n\"Generate the Card model\" with no context gives you a generic SQLAlchemy class: an integer `id`, a guessed table name, no timestamps. The **identical prompt** with `#database` and `#design` loaded gives you a UUID `id`, `__tablename__ = \"cards\"`, the four required columns, and the right types, because the agent read your rules and your plan. **The prompt barely changed. The context did all the work.**\n\n## The three kinds of context you provide\n\n| Context | How you reference it in Kiro | What it gives the agent |\n| ------- | ---------------------------- | ----------------------- |\n| **The plan** — `design.md` | `#design` (or open the spec) | data models, endpoints, component list, data flow |\n| **The rules** — a guideline file | `#database`, `#backend`, `#frontend` | the conventions every generated file must follow |\n| **Prior artifacts** — already-generated code | `#models`, `#auth`, or the open files | what new code must integrate with (imports, decorators, types) |\n\n> In agentic chat you pull a file into context by typing `#` and the file name, `#design.md`, `#database.md`. Steering files with `inclusion: fileMatch` also load **automatically** when you edit a matching path (e.g. `database.md` loads when the agent touches `app/models/**`). Providing context explicitly with `#` guarantees it is there even before any matching file exists.\n\n## Why \"prior artifacts\" is the context students forget\n\nWhen you generate `cards_bp`, the agent needs more than `design.md` and `backend.md`, it needs the **already-generated** `@token_required` decorator and the `Card` model, or it will invent a different decorator name and a mismatched model. So the context for each step **grows**:\n\n| Generate | Context to load |\n| -------- | --------------- |\n| models | `#design` `#database` |\n| auth | `#design` `#backend` and the models |\n| `cards_bp` | `#design` `#backend`, the models, and the auth Blueprint |\n| `AuthContext` | `#design` `#frontend` and the auth API shape |\n| `BoardCard` | `#design` `#frontend`, `AuthContext`, and the base components |\n\n**The \"cold generate\" anti-pattern:** asking for `cards_bp` with *only* `design.md` loaded (no `#backend`, no models) produces routes that look plausible but violate the envelope, skip `@token_required`, and import a model that does not match. The fix is never a cleverer prompt; it is **loading the right context first.**\n\n Rule of thumb: **before every \"generate,\" ask \"does the agent have the plan, the rules, and the pieces this depends on?\"** If any of the three is missing, load it before you hit send.",
+      "codeSnippets": [
+        {
+          "code": "# Agentic chat (Supervised mode) — context loaded BEFORE the prompt\n#design.md #database.md\n\nGenerate the SQLAlchemy models for User, Board, BoardColumn, Card, and\nCardComment. Follow database.md exactly: plural snake_case table names,\nUUID primary keys, created_at/updated_at/deleted_at on every model, and\nboth sides of every relationship with an explicit backref.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "A generation prompt with the plan (#design) and the rules (#database) loaded"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Generation Order: Dependencies Decide, Not Preference",
+    "order": 3,
+    "content": {
+      "text": "## The five-stage order, and the one rule that fixes it\n\nThe warm-up's correct sequence is not a style choice, each stage **depends on** the one before it:\n\n1. **SQLAlchemy models:** nothing depends on them, everything depends on them. Every Blueprint queries these models.\n2. **Auth Blueprint:** defines `@token_required`, the critical gate. Every protected route imports this decorator.\n3. **Feature Blueprints:** `boards_bp`, `columns_bp`, `cards_bp`, `comments_bp`. The frontend consumes the API these expose.\n4. **React Context (auth):** `currentUser`, `token`, `login()`, `logout()`. Components read auth state from the context.\n5. **Next.js components:** `BoardCard`, `ColumnHeader`, `AddCardForm`, `CommentList`.\n\n## Why auth must come before every other Blueprint\n\nThis is the rule worth memorizing: **the auth Blueprint defines `@token_required`, and every other route depends on it.** Generate `boards_bp` first and one of three things goes wrong:\n\n| If you generate boards_bp before auth_bp | What breaks |\n| ---------------------------------------- | ----------- |\n| The agent imports `@token_required` that does not exist yet | **ImportError** at startup — a runtime crash |\n| The agent invents its own inline auth check | **Inconsistency** — two different auth mechanisms to reconcile later |\n| The agent simply omits auth on the routes | **Silent security hole** — protected routes with no protection |\n\nAll three trace back to the same mistake: **building a dependent before its dependency.** Generate `auth_bp` first and `@token_required` exists, is consistent, and is ready for every Blueprint that follows.\n\n## Models first, frontend last: the same logic at both ends\n\n- **Models first** because a Blueprint with no model has nothing to query, `Card.query.get(id)` needs `Card` to exist.\n- **Frontend last** because a component that calls `GET /api/boards` needs that endpoint to exist and to return the `{ \"data\": ... }` shape the component parses.\n\n**Do not batch-generate the whole app in one prompt.** \"Generate the entire backend and frontend\" produces a wall of code you cannot review, with dependency mistakes baked in. Generate **one stage at a time**, review it, then feed it as context to the next stage. Order plus review is what keeps the codebase coherent.\n\n The order is also your **review checklist**: when you reach stage 3, you already have stage 2's `@token_required` to check every new route against. Each reviewed stage becomes the standard for the next.",
+      "codeSnippets": [
+        {
+          "code": "# app/blueprints/auth/decorators.py generated in STAGE 2, before any feature route\nfrom functools import wraps\nfrom flask import request, g, jsonify\nimport jwt\n\ndef token_required(f):\n    @wraps(f)\n    def wrapper(*args, **kwargs):\n        token = (request.headers.get(\"Authorization\") or \"\").replace(\"Bearer \", \"\")\n        if not token:\n            return jsonify({\"error\": \"Unauthorized\"}), 401\n        payload = jwt.decode(token, current_app.config[\"SECRET_KEY\"], algorithms=[\"HS256\"])\n        g.current_user = User.query.get(payload[\"sub\"])   # attach user to Flask's g\n        return f(*args, **kwargs)\n    return wrapper\n# Every feature Blueprint in stage 3 imports THIS. Generate it first.",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "auth/decorators.py, the dependency every protected route needs (generate it before stage 3)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Review the Output: Annotate Every Guideline or",
+    "order": 4,
+    "content": {
+      "text": "## Generation is half the job: review is the other half\n\nKiro generates fast, but it is not infallible. A model can come back with the right `__tablename__` and a missing `deleted_at`. A Blueprint can have the envelope right and `@token_required` missing on one route. **You are the reviewer.** The discipline: take the guideline file the code was generated against, and check the generated file **rule by rule**, marking each (followed) or (violated).\n\n## The annotation pass: database example\n\nFor each generated model, walk `database.md` top to bottom and annotate:\n\n| `database.md` rule | `CardEntity` (generated) | Verdict |\n| ------------------ | ------------------------ | ------- |\n| plural snake_case table name | `__tablename__ = \"cards\"` | pass |\n| UUID primary key | `id = db.UUID, default=uuid4` | pass |\n| created_at / updated_at / deleted_at | created_at and updated_at present, `deleted_at` missing | **violation** |\n| `db.Integer` on `Card.order` | `position = db.Integer` | pass |\n| `db.Text` on `CardComment.content` | `content = db.String(255)` | **wrong type** |\n| both sides of the relationship (backref) | `column.cards` via backref | pass |\n\nEach (wrong) is a **finding**, and a good finding is specific: *which* rule, *which* line, *what* the fix is.\n\n## A violation report that a teammate can act on\n\nFor the Blueprint and component reviews you produce a **written violation report**. Every entry has three parts:\n\n| Part | Example |\n| ---- | ------- |\n| **The guideline reference** | \"backend.md Authentication\" |\n| **The violation** | \"`DELETE /api/cards/<id>` has no `@token_required` — anyone can delete a card\" |\n| **The concrete fix** | \"Add `@token_required` above the handler; the decorator already exists in auth\" |\n\n> A report that says \"the code looks a bit off\" is useless. A report that says \"**backend.md -> Response Envelope:** `GET /api/boards` returns a bare list instead of `{ \"data\": [...] }`; wrap the return value\" is something Kiro (or you) can fix in one edit.\n\n## Two checks you make on the backend, two on the frontend\n\n**Backend (against `backend.md` / `database.md`):**\n- Is `@token_required` on every protected route? Is the password excluded from every response?\n- Is every response in the `{ \"data\" }` / `{ \"error\" }` envelope, and does the handler stay thin (service calls only)?\n\n**Frontend (against `frontend.md`):**\n- Server vs Client Component, does an interactive component carry `\"use client\"`, and does a render-only one stay a Server Component?\n- Are styles Tailwind utilities (no inline styles), and are `BaseButton` / `BaseModal` reused instead of one-off implementations?\n\n**Review with the AI turned off in your head.** When you are reviewing, you are not asking Kiro to fix it yet, you are forming the judgment yourself, citing the guideline. Only after the report is written do you hand the findings back to the agent to fix.\n\n### Example: two violation report entries\n\n- **Guideline:** `backend.md`, Authentication\n  - **Violation:** `DELETE /api/cards/<id>` is missing `@token_required`, so any unauthenticated request can delete a card.\n  - **Fix:** add `@token_required` above the handler. The decorator already exists in `app/blueprints/auth/decorators.py`.\n- **Guideline:** `database.md`, Required Columns\n  - **Violation:** the `CardComment` model has no `deleted_at` column, so there is no soft delete.\n  - **Fix:** add `deleted_at = db.Column(db.DateTime, nullable=True)`.\n\n The payoff of the whole `/guidelines` effort lands **here**: because the rules are written and specific, the review is mechanical, pass/fail per rule, not a vague \"is this good code?\" debate.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Generate the 5 Models + Auth Blueprint, then Annotate",
+    "order": 5,
+    "content": {
+      "instructions": "Generate the **first two stages** of the app and review them. Stage 1: the **5 SQLAlchemy models** (`User`, `Board`, `BoardColumn`, `Card`, `CardComment`. Stage 2: the **auth Blueprint**) `POST /api/auth/register`, `POST /api/auth/login`, and the `@token_required` decorator in `app/blueprints/auth/decorators.py`.\n\n**Where you work:** Kiro IDE, **agentic chat in Supervised mode**. For the models, load `#design.md` and `#database.md` first, then prompt. For the auth Blueprint, load `#design.md`, `#backend.md`, **and the generated models** so the agent reuses the `User` model. Approve each diff in Supervised mode so you see exactly what was created.\n\nThen put the AI down and **review by hand**: walk `database.md` rule by rule against each model and annotate (correct)/(wrong); check the auth Blueprint for the password-exclusion, JWT-expiry, and `g.current_user` rules. Your deliverable is the **annotated review**, at least one real violation found, with a specific guideline reference.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**STAGE 1, SQLAlchemy models (against database.md)**\n\n- User table= UUID id  created/updated/deleted_at  relationships \n- Board table= UUID id  timestamps  relationships(backref) \n- BoardColumn table= UUID id  timestamps  relationships(backref) \n- Card table= UUID id  timestamps  order = db. (Integer?) \n- CardComment table= UUID id  timestamps  content = db. (Text?) \n- 1.\n- 2.\n\n**STAGE 2, auth Blueprint (against backend.md)**\n\n- Q1: password excluded from ALL responses? CORRECT / WRONG\n- Q2: JWT generated WITH an expiry (exp claim)? CORRECT / WRONG\n- Q3: @token_required attaches current user to Flask g? CORRECT / WRONG\n- 1.\n",
+      "guidanceSteps": [
+        "Step 1: In agentic chat (Supervised mode), load #design.md and #database.md, then ask Kiro to generate the 5 SQLAlchemy models (User, Board, BoardColumn, Card, CardComment).",
+        "Step 2: Approve the diff, then annotate each model against database.md: plural snake_case table, UUID id, created_at/updated_at/deleted_at, db.Integer on Card.order, db.Text on CardComment.content, both sides of every relationship with backref. Mark each (correct) or (wrong).",
+        "Step 3: Now load #design.md, #backend.md AND the generated models, and ask Kiro to generate the auth Blueprint with POST /api/auth/register, POST /api/auth/login, and the @token_required decorator in app/blueprints/auth/decorators.py.",
+        "Step 4: Review the auth Blueprint: is the password excluded from every response? Is the JWT generated with an expiry (exp claim)? Does @token_required attach the current user to Flask's g object?",
+        "Step 5: Write each violation as a finding, guideline reference + what is wrong + the fix. Find at least one real (the generator usually slips on one rule).",
+        "Step 6: For any (wrong), hand the finding back to Kiro (\"database.md requires deleted_at on every model; add it to CardComment\") and confirm the fix in the diff."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Load context BEFORE prompting: #database.md for the models, #backend.md plus the generated models for the auth Blueprint. The models must exist before auth, because login queries the User model.",
+        "The five tables are plural snake_case: users, boards, board_columns, cards, card_comments. If the agent names one \"Card\" or \"BoardColumn\", that is a database.md -> Naming violation.",
+        "CardComment.content is long text, db.Text. If the generator uses db.String(255), that is a database.md -> Data Types (wrong). Card.order (or position) is db.Integer (db.Float only for the fractional-ordering challenge).",
+        "The most common auth slip: the password (or password_hash) leaks into the login/register response. The rule is it is NEVER serialized, check the schema excludes it.",
+        "A JWT with no expiry is a security finding: the token must include an exp claim so it cannot be replayed forever. Look for expiry in the token-generation code.",
+        "@token_required must attach the authenticated user to Flask's g (g.current_user) so handlers can read it, if it returns the user instead or attaches nothing, that is a backend.md -> Authentication (wrong)."
+      ],
+      "expectedOutput": "An annotated review of all 5 models and the auth Blueprint, with at least one violation cited against a specific guideline. A strong result:\n\n## STAGE 1 — models (against database.md)\nUser         users          ✅  UUID ✅  timestamps ✅  boards(backref) ✅\nBoard        boards         ✅  UUID ✅  timestamps ✅  columns(backref) ✅\nBoardColumn  board_columns  ✅  UUID ✅  timestamps ✅  cards(backref) ✅\nCard         cards          ✅  UUID ✅  timestamps ✅  order = db.Integer ✅\nCardComment  card_comments  ✅  UUID ✅  timestamps ❌  content = db.String(255) ❌\n\nViolations:\n1. database.md → Required Columns: CardComment is missing deleted_at.\n   FIX: add deleted_at = db.Column(db.DateTime, nullable=True).\n2. database.md → Data Types: CardComment.content is db.String(255) but a\n   comment body is long text. FIX: change to db.Text.\n\n## STAGE 2 — auth Blueprint (against backend.md)\nRoutes POST /api/auth/register ✅  POST /api/auth/login ✅\n@token_required in app/blueprints/auth/decorators.py ✅\nQ1 password excluded from all responses?  ✅ (schema has load_only password)\nQ2 JWT generated WITH an expiry?           ❌  no exp claim on the token\nQ3 @token_required attaches user to g?     ✅ (g.current_user = User.query.get(...))\n\nViolations:\n1. backend.md → Authentication: the JWT has no expiry. FIX: add an exp claim\n   (e.g. datetime.utcnow() + timedelta(hours=12)) when encoding the token.\n\nChecklist:\n- All 5 models generated and annotated rule-by-rule against database.md\n- At least one real ❌ found, each citing a specific guideline section\n- Auth Blueprint reviewed for password-exclusion, JWT expiry, g.current_user\n- Every ❌ has a concrete fix; fixes fed back to Kiro and confirmed in the diff",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Context, Order & Reviewing Generated Code",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Context, Order & Reviewing Generated Code",
+      "description": "Tests providing the right context, the dependency-driven generation order (why auth comes before feature Blueprints), and reviewing generated models/auth against the guidelines.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Per the generation-order rule, which piece MUST be generated before boards_bp and cards_bp?",
+          "codeSnippet": {
+            "code": "Stages to generate:\nA) React AuthContext\nB) Next.js BoardCard component\nC) the auth Blueprint (defines @token_required)\nD) the deploy script",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "What comes first?"
+          },
+          "options": [
+            "A) React AuthContext",
+            "B) Next.js BoardCard component",
+            "C) the auth Blueprint (defines @token_required)",
+            "D) the deploy script"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Every feature Blueprint imports @token_required, which the auth Blueprint defines. Generating boards_bp or cards_bp first produces routes that depend on a decorator that does not exist yet. Auth must come before all other Blueprints.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "A student asks Kiro to \"generate cards_bp\" with only design.md loaded, no #backend, no models. What is the problem?",
+          "codeSnippet": {
+            "code": "# context loaded: #design.md   (only)\nGenerate cards_bp with all card routes.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the missing context"
+          },
+          "options": [
+            "Nothing, design.md is enough context",
+            "The \"cold generate\" anti-pattern: without #backend.md and the models, the routes can skip @token_required, break the envelope, and import a mismatched model",
+            "design.md cannot be used as context",
+            "You must always load the deploy config to generate routes"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Generating with only the plan and not the rules (#backend.md) or the dependencies (models, auth) is the cold-generate anti-pattern. The output looks plausible but violates conventions. The fix is loading the right context first, not a cleverer prompt.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "Reviewing a generated model against database.md, which rules does this violate?",
+          "codeSnippet": {
+            "code": "class CardComment(db.Model):\n    __tablename__ = \"card_comments\"\n    id = db.Column(db.UUID, primary_key=True, default=uuid.uuid4)\n    created_at = db.Column(db.DateTime, default=datetime.utcnow)\n    content = db.Column(db.String(255))    # comment body\n    # no updated_at, no deleted_at",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Annotate (correct) / (wrong)"
+          },
+          "options": [
+            "None, it is fine",
+            "Two: content should be db.Text (long body, not String(255)), and the required columns updated_at and deleted_at are missing",
+            "Only the table name is wrong",
+            "UUID primary keys are not allowed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "database.md -> Data Types makes a comment body db.Text, not String(255); database.md -> Required Columns mandates created_at, updated_at, AND deleted_at on every model. This model is missing two of the four required columns and uses the wrong type for content.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "A teammate generated boards_bp before auth_bp. The app crashes at startup. Why?",
+          "codeSnippet": {
+            "code": "# app/blueprints/boards/routes.py  (generated FIRST, before auth)\nfrom app.blueprints.auth.decorators import token_required  # <- does not exist yet\n\n@boards_bp.get(\"/api/boards\")\n@token_required\ndef list_boards(): ...",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Trace the failure"
+          },
+          "options": [
+            "The route is too long",
+            "ImportError: token_required does not exist yet because the auth Blueprint that defines it has not been generated, a dependency built before its dependency",
+            "Flask does not allow GET routes",
+            "The envelope is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "boards_bp imports @token_required from the auth Blueprint. Generating boards_bp first means importing a decorator that does not exist, an ImportError at startup. This is exactly why auth must be generated before any feature Blueprint.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Reviewing the generated auth Blueprint, which check confirms @token_required is implemented correctly per backend.md?",
+          "codeSnippet": {
+            "code": "def token_required(f):\n    @wraps(f)\n    def wrapper(*args, **kwargs):\n        # ... verify JWT ...\n        g.current_user = User.query.get(payload[\"sub\"])\n        return f(*args, **kwargs)\n    return wrapper",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Is the decorator correct?"
+          },
+          "options": [
+            "It returns the user from the decorator instead of running the handler",
+            "It verifies the JWT and attaches the current user to Flask's g (g.current_user) before running the handler",
+            "It stores the password on g",
+            "It skips the handler entirely"
+          ],
+          "correctAnswer": 1,
+          "explanation": "backend.md requires @token_required to verify the JWT, load the user, and attach it to Flask's g so handlers can read g.current_user, or return 401 before the handler runs. This decorator does exactly that.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "A generated login response includes the password hash. What is the finding?",
+          "codeSnippet": {
+            "code": "# POST /api/auth/login response\n{ \"data\": { \"id\": \"u_1\", \"email\": \"a@b.com\",\n            \"password_hash\": \"$2b$12$...\" } }",
+            "language": "json",
+            "lineNumbers": true,
+            "label": "Spot the security violation"
+          },
+          "options": [
+            "Nothing, clients need the hash",
+            "backend.md -> Authentication: the password (hash) must be excluded from every response; serialize the user with the password field load_only",
+            "The id should be an integer",
+            "The envelope is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A password or password hash must never appear in any response. The fix is to mark the field load_only (or exclude it) in the Marshmallow schema so it is accepted on input but never serialized on output.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Generating Feature Blueprints: boards_bp, cards_bp & the Position Route",
+    "order": 7,
+    "content": {
+      "text": "## Stage 3: the feature Blueprints, generated against backend.md + the auth you already made\n\nWith models and auth in place, you generate the feature Blueprints. The two you focus on today:\n\n| `boards_bp` | `cards_bp` |\n| ----------- | ---------- |\n| `POST /api/boards` | `POST /api/columns/<id>/cards` |\n| `GET /api/boards` | `PATCH /api/cards/<id>` |\n| `GET /api/boards/<id>` | `DELETE /api/cards/<id>` |\n| `PATCH /api/boards/<id>` | `PATCH /api/cards/<id>/position` (the interesting one) |\n| `DELETE /api/boards/<id>` | |\n\n**Context to load:** `#design.md`, `#backend.md`, **plus the generated models and the auth Blueprint**, so the agent reuses `@token_required` and the real model classes instead of inventing them.\n\n## The position route is where validation earns its keep\n\n`PATCH /api/cards/<id>/position` is the drag-and-drop reorder. It must validate its body with a **`CardPositionSchema`** Marshmallow schema:\n\n| Field | Validation | Why |\n| ----- | ---------- | --- |\n| `column_id` | a **UUID** | the card may move to a different column |\n| `order` | a **non-negative integer** | the new position in the column |\n\n> **The FLOAT challenge:** students attempting fractional ordering validate `order` as a **positive float** instead, so a card can slot \"between\" two others without renumbering. The mandatory rule is a non-negative integer.\n\n## What to review on the generated Blueprints\n\nRun the backend review against `backend.md`, finding **at least 3 violations** to document:\n\n| Review checklist (`backend.md`) | Look for (a fail if you see it) |\n| ------------------------------- | ------------------------------- |\n| Thin handlers (5 lines or fewer, service calls only) | A loop, query, or commit in a handler |\n| `CardPositionSchema` validates `column_id` and `order` | Missing or wrong-typed validation |\n| `@token_required` on every route in both Blueprints | One route missing the decorator |\n| Custom exceptions from `exceptions.py` | A bare `return ..., 404` in a handler |\n| `{ \"data\" }` / `{ \"error\" }` envelope everywhere | A bare list or ad-hoc key returned |\n\n**The generator's favorite slip on the position route:** it puts the reorder logic (the loop that renumbers sibling cards) **inside the handler** instead of `cards/service.py`. That is two violations at once, fat handler *and* logic in the wrong file. Catch it, cite `backend.md → Blueprint Structure`, and move it.\n\n Because you already reviewed auth in the hands-on, you now have a **concrete standard** for \"what a correct `@token_required` route looks like\", hold every new route up against it.",
+      "codeSnippets": [
+        {
+          "code": "# app/blueprints/cards/schema.py — CardPositionSchema (mandatory: integer order)\nfrom marshmallow import Schema, fields, validate\n\nclass CardPositionSchema(Schema):\n    column_id = fields.UUID(required=True)                              # move target\n    order = fields.Integer(required=True, validate=validate.Range(min=0))  # >= 0\n\n# FLOAT challenge variant — fractional ordering between two cards:\n# order = fields.Float(required=True, validate=validate.Range(min=0, min_inclusive=False))\n\n# app/blueprints/cards/routes.py — the handler stays thin\n@cards_bp.patch(\"/api/cards/<uuid:card_id>/position\")\n@token_required\ndef move_card(card_id):\n    data = CardPositionSchema().load(request.get_json())   # validate\n    card = cards_service.reposition(g.current_user, card_id, data)  # service does the work\n    return jsonify({\"data\": card}), 200                    # envelope",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "cards/schema.py + the thin position handler. CardPositionSchema validates column_id + order"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Generating the Frontend: AuthContext, Components & the Review",
+    "order": 8,
+    "content": {
+      "text": "## Stage 4 & 5: the React Context and the components that read it\n\nThe backend exists; now the frontend consumes it. First the **AuthContext** (stage 4), then the **components** (stage 5).\n\n**AuthContext** holds the auth state the whole app reads, and **wraps the root layout** in `app/layout.tsx`:\n\n| Member | Purpose |\n| ------ | ------- |\n| `currentUser` | the logged-in user object (no password) |\n| `token` | the JWT used for authenticated requests |\n| `login()` | exchange credentials for a token, set state |\n| `logout()` | clear the token and user |\n| `updateProfile()` | update the current user |\n\nThen the four components: **`BoardCard.tsx`**, **`ColumnHeader.tsx`**, **`AddCardForm.tsx`**, **`CommentList.tsx`**.\n\n## The Server vs Client Component decision: the review's headline check\n\nThis is the frontend rule the generator most often gets wrong:\n\n| Component | Interactive? | Verdict |\n| --------- | ------------ | ------- |\n| `AddCardForm` | Yes, form state and `onSubmit` | `\"use client\"` required |\n| `BoardCard` | No, renders card data | Server Component is fine, no `\"use client\"` |\n| `ColumnHeader` | Usually no, renders a title | Server Component is fine |\n| `CommentList` | No, renders a list | Server Component is fine (unless it has live updates) |\n\n> **The rule:** a component needs `\"use client\"` only when it uses interactivity, state, effects, event handlers, or a browser API. `AddCardForm` has form state and an `onSubmit`, so it **must** be a Client Component. `BoardCard` only renders the data it is given, so it **can** stay a Server Component, and adding an unnecessary `\"use client\"` ships more JS to the browser for nothing.\n\n## The two other frontend checks\n\n**Styling. Tailwind utilities only.** Every style is a Tailwind class. An inline `style={{ ... }}` is a `frontend.md → Styling` violation.\n\n**Reuse the shared components.** Buttons use **`BaseButton.tsx`**; modals use **`BaseModal.tsx`**. A one-off `<button className=\"...\">` re-implementing what `BaseButton` already does is a reuse violation, flag it and swap it.\n\n| `frontend.md` review checklist | Verdict |\n| ------------------------------ | ------- |\n| Each component has a TypeScript props interface | pass or fail |\n| Server vs Client is correct (`AddCardForm` = client) | pass or fail |\n| Styles are Tailwind utilities (no inline style) | pass or fail |\n| `BaseButton` / `BaseModal` reused (no one-off button) | pass or fail |\n\n**The most-missed finding:** `AddCardForm` generated **without** `\"use client\"`. It will fail the moment a user types, because `useState` cannot run in a Server Component. Always confirm the interactive form carries the directive.\n\n Your frontend violation report uses the same three-part shape as the backend one: **guideline reference + violation + concrete fix**, e.g. \"`frontend.md → Server/Client:` `AddCardForm` is missing `\"use client\"`; add it at the top of the file.\"",
+      "codeSnippets": [
+        {
+          "code": "// app/context/AuthContext.tsx — stage 4, wraps the root layout\n\"use client\";   // a Context provider with state is a Client Component\nimport { createContext, useContext, useState } from \"react\";\n\ninterface AuthState {\n  currentUser: User | null;\n  token: string | null;\n  login: (email: string, password: string) => Promise<void>;\n  logout: () => void;\n  updateProfile: (patch: Partial<User>) => Promise<void>;\n}\nconst AuthContext = createContext<AuthState | null>(null);\nexport const useAuth = () => useContext(AuthContext)!;\n\n// components/AddCardForm.tsx — INTERACTIVE must be a Client Component\n\"use client\";   // REQUIRED: it has form state + onSubmit\nimport { useState } from \"react\";\nimport { BaseButton } from \"@/components/BaseButton\";   // reuse, not a one-off button\n\ninterface AddCardFormProps { columnId: string; onAdd: (title: string) => void; }\nexport function AddCardForm({ columnId, onAdd }: AddCardFormProps) {\n  const [title, setTitle] = useState(\"\");\n  return (\n    <form onSubmit={(e) => { e.preventDefault(); onAdd(title); }} className=\"flex gap-2\">\n      <input value={title} onChange={(e) => setTitle(e.target.value)}\n             className=\"rounded border px-2 py-1\" />\n      <BaseButton type=\"submit\">Add</BaseButton>\n    </form>\n  );\n}",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "AuthContext (Client) + AddCardForm (\"use client\" + BaseButton reuse)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Full Context Generate Review Loop",
+    "order": 9,
+    "content": {
+      "text": "## One feature, end to end: from context to a reviewed cards_bp\n\nHere is the whole loop on a single endpoint (`PATCH /api/cards/<id>/position`) the way you run it in practice.\n\n1. **Load context:** `#design.md`, `#backend.md`, the models, and the auth Blueprint.\n2. **Prompt:** *\"Generate cards_bp. Include PATCH /api/cards/<id>/position with a CardPositionSchema that validates column_id (UUID) and order (non-negative integer). @token_required on every route.\"*\n3. **Kiro generates** `routes.py`, `service.py`, and `schema.py` for cards.\n4. **Review:** walk `backend.md` rule by rule, mark each pass or fail, and write findings.\n5. **Fix:** hand each failure back to Kiro with the guideline reference.\n6. **Re-review:** confirm the fix in the diff, with all rules now passing.\n\n## The review that catches the three real violations\n\nWhen the first generation comes back, the review finds exactly the kind of slips the generator makes, and each becomes a report entry with a guideline reference and a fix:\n\n**Violation report: `cards_bp` (first generation)**\n\n1. **`backend.md`, Blueprint Structure.** The position handler renumbers sibling cards with a for-loop inside `routes.py` (a 12-line handler with a `db.session.commit()`).\n   - Fix: move the reorder logic to `cards/service.py`, and have the handler call `reposition()`.\n2. **`backend.md`, Authentication.** `DELETE /api/cards/<id>` is missing `@token_required`.\n   - Fix: add `@token_required` above the handler (the auth decorator already exists).\n3. **`backend.md`, Response Envelope.** A GET-style list returns a bare list instead of `{ \"data\": [...] }`.\n   - Fix: wrap the return value as `{ \"data\": cards }`.\n\nAfter feeding all three findings back, the re-review is clean: a thin handler that validates with `CardPositionSchema`, calls the service, returns the envelope, and carries `@token_required`, exactly what `backend.md` specifies.\n\n**This loop is the entire skill of AI-assisted development.** The plan (`design.md`) and the rules (`/guidelines`) make the generation accurate; the **review** makes it correct; the **specific, guideline-referenced findings** make the fixes one-shot. Generate -> review -> fix, one stage at a time, is how the spec becomes a production codebase.",
+      "codeSnippets": [
+        {
+          "code": "# cards/service.py — after fixing finding #1 (logic moved out of the handler)\nfrom app.exceptions import CardNotFoundException\n\ndef reposition(current_user, card_id, data):\n    card = CardEntity.query.get(card_id)\n    if card is None:\n        raise CardNotFoundException()              # typed exception -> global handler -> 404\n    card.column_id = data[\"column_id\"]\n    card.order = data[\"order\"]\n    _renumber_siblings(card.column_id)             # the loop lives HERE, not in the handler\n    db.session.commit()\n    return card\n\n# cards/routes.py — the handler is now thin and correct (all 3 findings fixed)\n@cards_bp.patch(\"/api/cards/<uuid:card_id>/position\")\n@token_required                                    # finding #2 fixed\ndef move_card(card_id):\n    data = CardPositionSchema().load(request.get_json())\n    card = reposition(g.current_user, card_id, data)\n    return jsonify({\"data\": card}), 200            # finding #3 fixed (envelope)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "cards_bp after the review, thin handler, service holds the logic, envelope + auth restored"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-10",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Generating & Reviewing the Full Stack",
+    "order": 10,
+    "content": {
+      "title": "End-of-Lecture Quiz: Generating & Reviewing the Full Stack",
+      "description": "Tests generating feature Blueprints (CardPositionSchema, the position route), generating the frontend (AuthContext, Server vs Client Components, BaseButton/BaseModal reuse), and producing guideline-referenced violation reports.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "multiple-choice-code",
+          "question": "Per the validation rule, what must CardPositionSchema validate on PATCH /api/cards/<id>/position?",
+          "codeSnippet": {
+            "code": "class CardPositionSchema(Schema):\n    column_id = fields.____(required=True)\n    order = fields.____(required=True, validate=validate.Range(min=0))",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the validation"
+          },
+          "options": [
+            "column_id as a String, order as any number",
+            "column_id as a UUID, order as a non-negative integer (positive float only for the FLOAT challenge)",
+            "column_id as an Integer, order as a String",
+            "Nothing, the position route needs no validation"
+          ],
+          "correctAnswer": 1,
+          "explanation": "CardPositionSchema validates column_id as a UUID (the card may move columns) and order as a non-negative integer. Students attempting fractional ordering validate order as a positive float instead, but the mandatory rule is a non-negative integer.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Reviewing this generated component against frontend.md, what is the violation?",
+          "codeSnippet": {
+            "code": "// components/AddCardForm.tsx   (no \"use client\" at the top)\nimport { useState } from \"react\";\n\nexport function AddCardForm({ onAdd }: { onAdd: (t: string) => void }) {\n  const [title, setTitle] = useState(\"\");\n  return <form onSubmit={() => onAdd(title)}>...</form>;\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Server or Client?"
+          },
+          "options": [
+            "Nothing, forms can be Server Components",
+            "frontend.md -> Server/Client: AddCardForm uses useState and onSubmit, so it must be a Client Component, it is missing \"use client\" and will fail when the user types",
+            "It must not have a props interface",
+            "useState must be imported differently"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A component using state, effects, or event handlers must be a Client Component. AddCardForm has useState and an onSubmit, so it needs \"use client\" at the top. Without it, useState cannot run and the form breaks on interaction.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "BoardCard only renders the card data it receives as props, no state, no handlers. Per frontend.md, what is the correct verdict?",
+          "codeSnippet": {
+            "code": "interface BoardCardProps { title: string; order: number; }\nexport function BoardCard({ title, order }: BoardCardProps) {\n  return <div className=\"rounded border p-2\">{title}</div>;\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Should this be a Client Component?"
+          },
+          "options": [
+            "It must add \"use client\" anyway",
+            "It can stay a Server Component, it only renders props, so adding \"use client\" would ship unnecessary JS to the browser",
+            "It is invalid without useState",
+            "It must use an inline style"
+          ],
+          "correctAnswer": 1,
+          "explanation": "BoardCard renders only the data it is given, with no interactivity, so it can stay a Server Component. Adding an unnecessary \"use client\" ships more JavaScript to the browser for no benefit. The rule: \"use client\" only when a component is actually interactive.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "A generated component re-implements a button instead of reusing BaseButton. What does the violation report say?",
+          "codeSnippet": {
+            "code": "// ColumnHeader.tsx\n<button className=\"rounded bg-blue-600 px-3 py-1 text-white\">\n  Add card\n</button>",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the reuse violation"
+          },
+          "options": [
+            "Nothing, a raw button is fine",
+            "frontend.md -> Reuse: a one-off button re-implements BaseButton; replace it with <BaseButton>Add card</BaseButton> so styling stays consistent",
+            "The button text is wrong",
+            "Buttons cannot use Tailwind classes"
+          ],
+          "correctAnswer": 1,
+          "explanation": "frontend.md requires buttons to use the shared BaseButton component (and modals BaseModal). A one-off <button> re-implementing it is a reuse violation: replace it with <BaseButton> so every button stays consistent and is restyled in one place.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "Reviewing the generated position route, what is wrong?",
+          "codeSnippet": {
+            "code": "@cards_bp.patch(\"/api/cards/<uuid:card_id>/position\")\n@token_required\ndef move_card(card_id):\n    data = CardPositionSchema().load(request.get_json())\n    card = CardEntity.query.get(card_id)\n    for c in card.column.cards:        # renumber siblings inline\n        c.order += 1\n    db.session.commit()\n    return jsonify({\"data\": card}), 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Annotate the handler"
+          },
+          "options": [
+            "Nothing, the handler is correct",
+            "backend.md -> Blueprint Structure: the reorder logic (query + loop + commit) is inside the handler instead of cards/service.py; move it so the handler stays thin",
+            "It must not use @token_required",
+            "CardPositionSchema is unnecessary"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The handler validates and returns the envelope correctly, but it holds business logic, a query, a renumbering loop, and a commit. backend.md requires that logic to live in cards/service.py so the handler stays at most 5 lines. The fix is to call a service function.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which violation-report entry is actionable enough for a one-shot fix?",
+          "codeSnippet": {
+            "code": "A) \"The cards code looks a bit off, please clean it up.\"\nB) \"backend.md -> Authentication: DELETE /api/cards/<id> is missing\n    @token_required; add it above the handler (decorator already exists).\"\nC) \"Something is wrong with the routes.\"\nD) \"Fix the backend.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Pick the usable finding"
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A usable finding names the guideline (backend.md -> Authentication), the exact violation (the missing decorator on a specific route), and a concrete fix. Vague entries (A, C, D) cannot be acted on. The three-part shape (reference + violation + fix) is what makes the fix one-shot.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Generate boards_bp + cards_bp, then Write the Violation Report",
+    "order": 11,
+    "content": {
+      "instructions": "Generate the two feature Blueprints (**`boards_bp`** and **`cards_bp`**) including `PATCH /api/cards/<id>/position` with a **`CardPositionSchema`** Marshmallow schema. Then review the generated code against `backend.md` and produce a **written violation report identifying at least 3 violations**, each with a specific guideline section and a concrete fix.\n\n**Where you work:** Kiro IDE, **agentic chat in Supervised mode**. Load `#design.md`, `#backend.md`, **plus the models and the auth Blueprint from the hands-on** so the agent reuses `@token_required` and the real models. Generate one Blueprint at a time and approve each diff.\n\nThen put the AI down and **review by hand**. Walk `backend.md` rule by rule: thin handlers (service calls only, ≤ 5 lines), `CardPositionSchema` validating `column_id` (UUID) and `order` (non-negative integer), `@token_required` on every route in both Blueprints, custom exceptions from `exceptions.py` (no ad-hoc `return ..., 404`), and the `{ \"data\" }` / `{ \"error\" }` envelope on every response. Document **at least 3** violations with the guideline reference and the fix, then feed each finding back to Kiro and confirm the diff.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**Rule-by-rule check (backend.md)**\n\n- thin handlers (<= 5 lines, service calls only)?\n- CardPositionSchema validates column_id(UUID)+order(int>=0)?\n- @token_required on EVERY route in BOTH bps?\n- custom exceptions (no ad-hoc \"return..., 404\")?\n- { \"data\" } / { \"error\" } envelope everywhere?\n\n**VIOLATION REPORT (>= 3 findings)**\n\n- 1. GUIDELINE: backend.md ->\n- VIOLATION:\n- FIX:\n- 2. GUIDELINE: backend.md ->\n- 3. GUIDELINE: backend.md ->\n",
+      "guidanceSteps": [
+        "Step 1: In Kiro's agentic chat (Supervised mode), load #design.md, #backend.md, plus the models and the auth Blueprint from the hands-on so the agent reuses @token_required and the real models.",
+        "Step 2: Generate boards_bp with POST/GET/GET<id>/PATCH<id>/DELETE<id> /api/boards routes, approving each diff as it comes in.",
+        "Step 3: Generate cards_bp with POST /api/columns/<id>/cards, PATCH /api/cards/<id>, DELETE /api/cards/<id>, and PATCH /api/cards/<id>/position using a CardPositionSchema that validates column_id as a UUID and order as a non-negative integer.",
+        "Step 4: Put the AI down and review by hand, walking backend.md rule by rule: thin handlers (service calls only, <= 5 lines), CardPositionSchema's validation, @token_required on every route in both Blueprints, custom exceptions (no ad-hoc return ..., 404), and the { \"data\" } / { \"error\" } envelope on every response.",
+        "Step 5: Document at least 3 findings, each citing a specific backend.md section (Blueprint Structure, Authentication, Response Envelope, Input Validation, or Error Handling) with a concrete fix.",
+        "Step 6: Feed each finding back to Kiro with its guideline reference and confirm the fix shows up correctly in the diff."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Load the models AND the auth Blueprint as context, not just #backend.md. Without them the agent invents a different decorator name and mismatched model imports, context is what keeps the new routes consistent.",
+        "The position route is the richest review target: check that CardPositionSchema validates column_id as a UUID and order as a non-negative integer, and that the renumbering logic is in cards/service.py, NOT the handler.",
+        "Scan every handler for the fat-handler smell: a for-loop, a db.session call, or a try/except inside a route handler is business logic in the wrong place, cite backend.md -> Blueprint Structure.",
+        "Check @token_required on EVERY route in BOTH Blueprints. The generator often drops it on DELETE or on the position route, a missing decorator is a backend.md -> Authentication security finding.",
+        "A bare \"return jsonify({'error': ...}), 404\" in a handler violates backend.md -> Error Handling: services should raise typed exceptions (CardNotFoundException) and let the global handler shape the response.",
+        "A usable finding is three parts: the guideline section, the exact violation (route + what is wrong), and a one-line fix. \"Fix the routes\" is not a finding; \"backend.md -> Response Envelope: GET /api/boards returns a bare list; wrap as { data: boards }\" is."
+      ],
+      "expectedOutput": "boards_bp + cards_bp generated, plus a violation report with 3+ guideline-referenced findings. A strong result:\n\n## Rule-by-rule check (backend.md)\nthin handlers?                       MOSTLY — position handler is fat  ❌\nCardPositionSchema column_id+order?  column_id UUID ✅  order Integer>=0 ✅\n@token_required on every route?      missing on DELETE /api/cards/<id>  ❌\ncustom exceptions?                   one ad-hoc return ..., 404         ❌\n{ data } / { error } envelope?       one bare list returned            ❌\n\n## VIOLATION REPORT\n1. GUIDELINE: backend.md -> Blueprint Structure\n   VIOLATION: PATCH /api/cards/<id>/position renumbers siblings with a\n              for-loop + db.session.commit() inside the handler (12 lines).\n   FIX:       move the reorder logic to cards/service.py; handler calls\n              reposition(g.current_user, card_id, data) and returns the envelope.\n2. GUIDELINE: backend.md -> Authentication\n   VIOLATION: DELETE /api/cards/<id> has no @token_required (anyone can delete).\n   FIX:       add @token_required above the handler; decorator exists in auth.\n3. GUIDELINE: backend.md -> Error Handling\n   VIOLATION: cards handler does \"return jsonify({'error':'not found'}), 404\".\n   FIX:       service raises CardNotFoundException; global handler maps to 404.\n\nAfter feeding findings back: position handler now thin (logic in service.py),\n@token_required added to DELETE, ad-hoc 404 replaced by CardNotFoundException.\n\nChecklist:\n- boards_bp + cards_bp generated, position route uses CardPositionSchema\n- column_id validated as UUID, order as non-negative integer\n- >= 3 findings, each with a specific backend.md section + concrete fix\n- @token_required confirmed on every route after fixes\n- Each fix confirmed in the Kiro diff",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise 2: Generate AuthContext + Components, then Write the Violation Report",
+    "order": 12,
+    "content": {
+      "problemStatement": "Generate the frontend layer and review it. First **`AuthContext`** with `currentUser`, `token`, `login()`, `logout()`, and `updateProfile()`, **wrapping the root layout in `app/layout.tsx`**. Then generate **`BoardCard.tsx`**, **`ColumnHeader.tsx`**, **`AddCardForm.tsx`**, and **`CommentList.tsx`**. Produce a **written violation report** that correctly identifies which components should be Server vs Client Components and flags any inline styles or one-off button implementations.\n\n**Where you work:** Kiro IDE, **agentic chat in Supervised mode**. Load `#design.md` and `#frontend.md` (and the auth API shape from Exercise 1 so `login()` calls the real endpoint). Generate AuthContext first, then the four components, approving each diff.\n\nThen **review by hand** against `frontend.md`: does each component have a TypeScript props interface? Are Server vs Client rules followed, `AddCardForm` needs `\"use client\"` for form interactivity; `BoardCard` can be a Server Component if it only renders data? Are all styles Tailwind utilities (no inline `style={{}}`)? Are `BaseButton.tsx` and `BaseModal.tsx` reused instead of one-off implementations? Your report must **correctly classify each component Server vs Client** and **flag every inline style or one-off button** with a guideline reference and a suggested fix.",
+      "requirements": [
+        "Generate AuthContext with currentUser, token, login(), logout(), and updateProfile(), and wrap the root layout in app/layout.tsx with the provider",
+        "Generate BoardCard.tsx, ColumnHeader.tsx, AddCardForm.tsx, and CommentList.tsx",
+        "The violation report correctly classifies each component: AddCardForm is a Client Component (\"use client\" for form state); BoardCard can be a Server Component if it only renders data",
+        "Each component has a TypeScript props interface, flag any component missing one",
+        "Flag every inline style (style={{}}) as a frontend.md -> Styling violation; all styles must be Tailwind utilities",
+        "Flag every one-off <button> or modal that re-implements BaseButton.tsx / BaseModal.tsx, with the fix to use the shared component",
+        "Each finding cites a specific frontend.md section and a concrete fix; feed findings back to Kiro and confirm the diffs"
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "The headline check is Server vs Client: AddCardForm has form state and an onSubmit, so it MUST carry \"use client\". BoardCard only renders props, so it can stay a Server Component, flag an unnecessary \"use client\" as wasted client JS.",
+        "AuthContext itself is a Client Component (it uses useState for currentUser/token), and its provider must wrap children in app/layout.tsx, check both.",
+        "ColumnHeader and CommentList are usually render-only (Server Components) unless they add interactivity. If CommentList has a \"load more\" button with state, then it needs \"use client\", classify by actual interactivity, not by guesswork.",
+        "Scan every className-vs-style: an inline style={{ color: ... }} is a frontend.md -> Styling violation. Every style should be a Tailwind utility class.",
+        "A raw <button className=\"bg-blue-600 ...\">Add</button> re-implements BaseButton, flag it (frontend.md -> Reuse) and replace with <BaseButton>. Same for any hand-rolled modal vs BaseModal.",
+        "Every component needs a TypeScript props interface (interface BoardCardProps { ... }). An untyped props: any is a finding. Make each report entry three parts: section + violation + fix."
+      ],
+      "expectedOutput": "AuthContext + 4 components generated, plus a violation report that classifies Server/Client and flags style/reuse issues. A strong result:\n\n## AuthContext\ncurrentUser/token/login/logout/updateProfile ✅  wraps app/layout.tsx ✅\n\n## Server vs Client classification\nAddCardForm   interactive (form state)   \"use client\" REQUIRED   generated WITHOUT it  ❌\nBoardCard     renders data only          Server Component OK      ✅\nColumnHeader  renders a title            Server Component OK      ✅\nCommentList   renders a list             Server Component OK      ✅\n\n## VIOLATION REPORT\n1. GUIDELINE: frontend.md -> Server/Client Components\n   VIOLATION: AddCardForm uses useState + onSubmit but is missing \"use client\";\n              it will crash the moment the user types.\n   FIX:       add \"use client\" at the top of AddCardForm.tsx.\n2. GUIDELINE: frontend.md -> Styling\n   VIOLATION: ColumnHeader uses style={{ fontWeight: 600 }} inline.\n   FIX:       replace with the Tailwind utility className=\"font-semibold\".\n3. GUIDELINE: frontend.md -> Reuse (shared components)\n   VIOLATION: AddCardForm renders a one-off <button className=\"bg-blue-600...\">.\n   FIX:       replace with <BaseButton type=\"submit\">Add</BaseButton>.\n\nAfter feeding findings back: \"use client\" added to AddCardForm, inline style\nswapped for font-semibold, raw button replaced by BaseButton.\n\nChecklist:\n- AuthContext has all 5 members and wraps app/layout.tsx\n- Server vs Client classified correctly (AddCardForm = Client, BoardCard = Server)\n- Every component has a TypeScript props interface\n- All inline styles flagged; all one-off buttons flagged against BaseButton\n- >= 3 findings, each with a frontend.md section + concrete fix, confirmed in the diff",
+      "instructions": "---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**AuthContext**\n\n- has currentUser, token, login(), logout(), updateProfile()?\n- wraps the root layout in app/layout.tsx?\n\n**Server vs Client classification (the headline check)**\n\n- AddCardForm YES (form state) \"use client\" REQUIRED\n- BoardCard NO (renders data) Server Component OK\n- ColumnHeader:\n- CommentList:\n\n**Per-component review (frontend.md)**\n\n- TypeScript props interface on each?\n- styles are Tailwind utilities (no inline)?\n- BaseButton / BaseModal reused (no one-off)?\n\n**VIOLATION REPORT**\n\n- 1. GUIDELINE: frontend.md ->\n- VIOLATION:\n- FIX:\n- 2. GUIDELINE: frontend.md ->\n- 3. GUIDELINE: frontend.md ->\n",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today the plan became code. You learned that context is the multiplier, design.md plus the matching guideline file plus the pieces a step depends on, and that dependencies, not preference, decide the generation order: models, then the auth Blueprint that defines @token_required, then feature Blueprints, then the React Context, then the components. And you learned that generation is only half the job: the other half is reviewing every generated file against the guidelines you wrote, annotating (correct)/(wrong), and turning each (wrong) into a guideline-referenced finding with a concrete fix. Context in -> code out -> review against guidelines, one stage at a time, that loop is the whole craft of AI-assisted development.",
+      "reviewQuestions": [
+        "Name the three kinds of context you load before a generation, and what each one gives the agent.",
+        "State the generation order for the full stack, and explain why the auth Blueprint must come before any feature Blueprint.",
+        "What exactly breaks if you generate cards_bp before auth_bp, name the import-level, consistency, and security failures.",
+        "What two fields must CardPositionSchema validate, and with what types?",
+        "Which of BoardCard, ColumnHeader, AddCardForm, CommentList must be a Client Component, and why?",
+        "What are the three parts of an actionable violation-report entry?",
+        "When reviewing the auth Blueprint, what three questions do you ask (password, JWT, g)?",
+        "Why is an unnecessary \"use client\" on BoardCard a finding, not just harmless?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Generate columns_bp and comments_bp with the right context, then annotate each route (correct)/(wrong) against backend.md.",
+        "**Exercise 2:** Review a generated User model and confirm the password is excluded and all four required columns are present.",
+        "**Exercise 3:** Generate a BoardList Server Component and a NewBoardModal that reuses BaseModal; verify the Server/Client split.",
+        "**Exercise 4:** Take a fat 15-line position handler and write the finding + fix that moves the logic into cards/service.py.",
+        "**Exercise 5:** Write the load context line (#files) you would use for each of the five generation stages."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Implement the FLOAT fractional-ordering variant of CardPositionSchema (order as a positive float) and explain when it beats integer ordering.",
+        "**Challenge 2:** Generate the entire backend in dependency order (models -> auth -> all 5 Blueprints) and produce one consolidated violation report grouped by guideline section.",
+        "**Challenge 3:** Build a review checklist that a teammate could run against any generated Blueprint in under two minutes, derived entirely from backend.md."
+      ],
+      "explorationQuestions": [
+        "Where is the line between a violation a human reviewer must catch and one a linter or type-checker should catch automatically?",
+        "If the agent keeps making the same violation across generations, is the fix a better prompt, a stronger guideline, or both? Why?",
+        "How does providing prior artifacts as context change the trade-off between Supervised and Autopilot mode?",
+        "At what app size does reviewing every generated file by hand stop scaling, and what would you automate first?"
+      ],
+      "keyPoints": [
+        "**Context is the multiplier:** the same prompt with #design.md + the matching guideline (#database/#backend/#frontend) + prior artifacts produces correct code; without them it produces plausible but non-conforming code.",
+        "**Three kinds of context:** the plan (design.md), the rules (a guideline file), and prior artifacts (already-generated code the new code must integrate with).",
+        "**The cold-generate anti-pattern:** asking for a Blueprint with only design.md loaded skips the rules and dependencies, the fix is loading context, not a cleverer prompt.",
+        "**Generation order is dependency-driven:** SQLAlchemy models -> auth Blueprint (+ @token_required) -> feature Blueprints -> React Context -> Next.js components.",
+        "**Auth before every feature Blueprint:** auth defines @token_required, which every protected route imports; generating boards_bp first causes an ImportError, inconsistent auth, or a silent security hole.",
+        "**Generate one stage at a time:** review each stage, then feed it as context to the next, never batch-generate the whole app in one prompt.",
+        "**Review is half the job:** walk the guideline file rule by rule against each generated file and annotate (correct)/(wrong); every (wrong) is a finding.",
+        "**An actionable finding has three parts:** the guideline reference, the exact violation, and a concrete fix, vague findings cannot be acted on.",
+        "**Auth Blueprint review:** is the password excluded from every response, is the JWT issued with an expiry, and does @token_required attach the user to Flask's g?",
+        "**CardPositionSchema:** validates column_id as a UUID and order as a non-negative integer (positive float only for the FLOAT challenge); the reorder logic lives in cards/service.py, not the handler.",
+        "**Server vs Client:** AddCardForm needs \"use client\" (form state + onSubmit); BoardCard can stay a Server Component if it only renders data, an unnecessary \"use client\" ships wasted JS.",
+        "**Frontend review:** each component has a TypeScript props interface, styles are Tailwind utilities (no inline style), and buttons/modals reuse BaseButton/BaseModal instead of one-off implementations."
+      ]
+    }
+  }
+]

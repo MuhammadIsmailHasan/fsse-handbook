@@ -1,0 +1,629 @@
+[
+  {
+    "id": "module-1-week-0-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Quick Recap",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Theory -> Demo -> Exercise -> Discussion\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 25 min | Part 1: Introduction to Conditionals | Theory + live demo |\n| 20 min | Part 2: IF, ELSE, ELSE IF | Theory + examples |\n| 10 min | Break | — |\n| 25 min | Part 3: Logical Operators & Nested Conditions | Theory + examples |\n| 30 min | Part 4: Hands-on Exercise | Build a grade calculator |\n| 10 min | Wrap-up & Q&A | Review questions + homework |\n\n---\n\n## Quick Recap from Last Lecture\n\nBefore we dive into conditionals, let's quickly review what we learned:\n\n**1. What are the five core data types we learned?**\n - String, Integer, Float, Boolean, List\n\n**2. What data type would you use for:**\n - A person's name? -> String\n - A product price? -> Float\n - Whether a user is logged in? -> Boolean\n - A list of student names? -> List/Array\n\n**3. What is the result of this code?**\n```\nSET score = 50\nSET score = score + 10\n```\n - Answer: score = 60\n\n**Discussion (5 min):** Any questions from the previous lecture? Let's clarify before moving forward!\n\n---\n\n## Today's Big Question\n\n> *\"How do we make our programs smart enough to make decisions?\"*\n\nThink about it: When you log into a website, how does it know whether to show you the dashboard or an error message? When you try to buy something, how does it know if you have enough money?\n\nThe answer: **Conditional statements**, the topic of today's lecture!",
+      "learningObjectives": [
+        "Understand what conditional statements are and why they are essential",
+        "Write IF statements to execute code based on conditions",
+        "Use ELSE to handle alternative scenarios",
+        "Chain multiple conditions using ELSE IF",
+        "Combine conditions using logical operators (AND, OR, NOT)",
+        "Recognize and avoid common mistakes in conditional logic",
+        "Apply conditionals to solve real-world problems"
+      ],
+      "context": "Conditional statements allow programs to make decisions and execute different code based on whether conditions are true or false. This is fundamental to creating dynamic, intelligent applications.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What Are Conditional Statements?",
+    "order": 2,
+    "content": {
+      "text": "A **conditional statement** allows your program to make decisions. It checks whether a condition is **true** or **false**, and then executes different code based on the result.\n\n## Analogy: Traffic Light\n\nImagine you're driving and you approach a traffic light:\n\n- **IF** the light is green -> Keep driving\n- **IF** the light is yellow -> Slow down\n- **IF** the light is red -> Stop\n\nYour brain is constantly making these kinds of decisions. Conditional statements let your code do the same thing.\n\n## Why Do We Need Conditionals?\n\nWithout conditionals, your program would execute every line of code in order, with no ability to adapt or respond to different situations. With conditionals, you can:\n\n- Show different messages to different users\n- Validate user input before processing it\n- Control access to features based on permissions\n- Handle errors gracefully\n- Create interactive, dynamic applications\n\n## The Basic Structure\n\n```\nIF condition is true THEN\n    execute this code\nEND IF\n```\n\nThe **condition** is any expression that evaluates to **true** or **false** (a boolean value).\n\n## Real-World Examples\n\n- **E-commerce:** IF user's cart total > 100000 THEN apply free shipping\n- **Social Media:** IF user is logged in THEN show profile, ELSE show login page\n- **Banking:** IF withdrawal amount > account balance THEN reject transaction\n- **Gaming:** IF player's health <= 0 THEN game over",
+      "codeSnippets": [
+        {
+          "code": "// Simple conditional example\n\nSET age = 20\n\nIF age >= 18 THEN\n    PRINT \"You are an adult\"\nEND IF\n\n// This code checks if age is 18 or more\n// If true, it prints the message\n// If false, nothing happens",
+          "language": "pseudocode",
+          "label": "Pseudocode - Basic IF Statement"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The IF Statement",
+    "order": 3,
+    "content": {
+      "text": "The **IF statement** is the most basic conditional. It says: \"IF this condition is true, THEN execute this block of code.\"\n\n## Syntax\n\n```\nIF condition THEN\n    // code to execute if condition is true\nEND IF\n```\n\n## How It Works\n\n1. The condition is evaluated (checked)\n2. If the result is **true**, the code inside the IF block runs\n3. If the result is **false**, the code inside is skipped\n4. Program continues after the IF block\n\n## Comparison Operators\n\nTo create conditions, we use **comparison operators**:\n\n| Operator | Meaning | Example | Result |\n|----------|---------|---------|--------|\n| `==` | Equal to | `5 == 5` | true |\n| `!=` | Not equal to | `5 != 3` | true |\n| `>` | Greater than | `10 > 5` | true |\n| `<` | Less than | `3 < 7` | true |\n| `>=` | Greater than or equal | `5 >= 5` | true |\n| `<=` | Less than or equal | `4 <= 3` | false |\n\n## Common Mistake\n\n**Don't confuse `=` with `==`!**\n\n- `=` is for **assignment** (storing a value): `SET age = 20`\n- `==` is for **comparison** (checking equality): `IF age == 20`\n\nUsing `=` in a condition is one of the most common beginner mistakes!",
+      "codeSnippets": [
+        {
+          "code": "// Example 1: Check if user is an adult\nSET age = 25\n\nIF age >= 18 THEN\n    PRINT \"You can vote\"\nEND IF\n\n// Output: \"You can vote\"",
+          "language": "pseudocode",
+          "label": "Example 1 - Age Check"
+        },
+        {
+          "code": "// Example 2: Check if password is correct\nSET password = \"secret123\"\nSET userInput = \"secret123\"\n\nIF userInput == password THEN\n    PRINT \"Login successful\"\nEND IF\n\n// Output: \"Login successful\"",
+          "language": "pseudocode",
+          "label": "Example 2 - Password Check"
+        },
+        {
+          "code": "// Example 3: Check if cart qualifies for free shipping\nSET cartTotal = 150000\n\nIF cartTotal >= 100000 THEN\n    PRINT \"You qualify for free shipping!\"\nEND IF\n\n// Output: \"You qualify for free shipping!\"",
+          "language": "pseudocode",
+          "label": "Example 3 - Free Shipping"
+        },
+        {
+          "code": "// WRONG - Using = instead of ==\nSET age = 20\n\nIF age = 18 THEN    // WRONG This is assignment, not comparison!\n    PRINT \"You are 18\"\nEND IF\n\n// CORRECT CORRECT\nIF age == 18 THEN   // CORRECT This is comparison\n    PRINT \"You are 18\"\nEND IF",
+          "language": "pseudocode",
+          "label": "Common Mistake - Assignment vs Comparison"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The ELSE Statement",
+    "order": 4,
+    "content": {
+      "text": "The **ELSE statement** provides an alternative path. It says: \"IF the condition is true, do this; OTHERWISE (else), do that.\"\n\n## Syntax\n\n```\nIF condition THEN\n    // code if condition is true\nELSE\n    // code if condition is false\nEND IF\n```\n\n## How It Works\n\n1. The condition is evaluated\n2. If **true**, the IF block runs and the ELSE block is skipped\n3. If **false**, the IF block is skipped and the ELSE block runs\n4. Only ONE of the two blocks will ever execute\n\n## When to Use ELSE\n\nUse ELSE when you have exactly **two possible outcomes**:\n- Login successful vs. login failed\n- Adult vs. minor\n- Passed vs. failed\n- Approved vs. rejected\n\n## Key Insight\n\nThink of IF-ELSE as a fork in the road. Your program must choose one path or the other, it cannot take both, and it cannot take neither.",
+      "codeSnippets": [
+        {
+          "code": "// Example 1: Login validation\nSET password = \"secret123\"\nSET userInput = \"wrong\"\n\nIF userInput == password THEN\n    PRINT \"Login successful\"\n    REDIRECT to dashboard\nELSE\n    PRINT \"Incorrect password\"\n    SHOW error message\nEND IF\n\n// Output: \"Incorrect password\"",
+          "language": "pseudocode",
+          "label": "Example 1 - Login Validation"
+        },
+        {
+          "code": "// Example 2: Age verification\nSET age = 16\n\nIF age >= 18 THEN\n    PRINT \"You can enter\"\n    ALLOW access\nELSE\n    PRINT \"You must be 18 or older\"\n    DENY access\nEND IF\n\n// Output: \"You must be 18 or older\"",
+          "language": "pseudocode",
+          "label": "Example 2 - Age Verification"
+        },
+        {
+          "code": "// Example 3: Exam result\nSET score = 75\nSET passingScore = 60\n\nIF score >= passingScore THEN\n    PRINT \"Congratulations! You passed.\"\n    SET status = \"PASSED\"\nELSE\n    PRINT \"Sorry, you did not pass.\"\n    SET status = \"FAILED\"\nEND IF\n\n// Output: \"Congratulations! You passed.\"",
+          "language": "pseudocode",
+          "label": "Example 3 - Exam Result"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-5",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The ELSE IF Statement",
+    "order": 5,
+    "content": {
+      "text": "The **ELSE IF statement** allows you to check multiple conditions in sequence. It says: \"IF this is true, do this; ELSE IF that is true, do that; ELSE IF another thing is true, do something else...\"\n\n## Syntax\n\n```\nIF condition1 THEN\n    // code if condition1 is true\nELSE IF condition2 THEN\n    // code if condition1 is false AND condition2 is true\nELSE IF condition3 THEN\n    // code if condition1 and condition2 are false AND condition3 is true\nELSE\n    // code if all conditions are false\nEND IF\n```\n\n## How It Works\n\n1. Conditions are checked **in order**, from top to bottom\n2. As soon as **one condition is true**, its code block runs\n3. All remaining conditions are **skipped** (not checked)\n4. If **no conditions are true**, the ELSE block runs (if present)\n\n## When to Use ELSE IF\n\nUse ELSE IF when you have **more than two possible outcomes**:\n- Letter grades (A, B, C, D, F)\n- Shipping methods (express, standard, economy)\n- User roles (admin, moderator, user, guest)\n- Traffic light states (red, yellow, green)\n\n## Important: Order Matters!\n\nThe order of your conditions is critical. Once a condition is true, the rest are skipped.\n\n## Best Practice\n\nPut the **most specific** or **most likely** conditions first. This makes your code more efficient and easier to understand.",
+      "codeSnippets": [
+        {
+          "code": "// Example 1: Letter grade calculator\nSET score = 85\n\nIF score >= 90 THEN\n    PRINT \"Grade: A\"\nELSE IF score >= 80 THEN\n    PRINT \"Grade: B\"\nELSE IF score >= 70 THEN\n    PRINT \"Grade: C\"\nELSE IF score >= 60 THEN\n    PRINT \"Grade: D\"\nELSE\n    PRINT \"Grade: F\"\nEND IF\n\n// Output: \"Grade: B\"\n// Note: Even though score >= 80, >= 70, and >= 60 are all true,\n// only the FIRST true condition executes",
+          "language": "pseudocode",
+          "label": "Example 1 - Grade Calculator"
+        },
+        {
+          "code": "// Example 2: Shipping cost calculator\nSET weight = 5  // kg\n\nIF weight <= 1 THEN\n    SET shippingCost = 10000\n    PRINT \"Shipping: Rp 10,000\"\nELSE IF weight <= 5 THEN\n    SET shippingCost = 25000\n    PRINT \"Shipping: Rp 25,000\"\nELSE IF weight <= 10 THEN\n    SET shippingCost = 50000\n    PRINT \"Shipping: Rp 50,000\"\nELSE\n    SET shippingCost = 100000\n    PRINT \"Shipping: Rp 100,000\"\nEND IF\n\n// Output: \"Shipping: Rp 25,000\"",
+          "language": "pseudocode",
+          "label": "Example 2 - Shipping Cost"
+        },
+        {
+          "code": "// Example 3: User role permissions\nSET userRole = \"moderator\"\n\nIF userRole == \"admin\" THEN\n    PRINT \"Access: Full system control\"\n    ALLOW all features\nELSE IF userRole == \"moderator\" THEN\n    PRINT \"Access: Can moderate content\"\n    ALLOW moderation features\nELSE IF userRole == \"user\" THEN\n    PRINT \"Access: Basic features\"\n    ALLOW basic features\nELSE\n    PRINT \"Access: View only\"\n    ALLOW read-only access\nEND IF\n\n// Output: \"Access: Can moderate content\"",
+          "language": "pseudocode",
+          "label": "Example 3 - User Permissions"
+        },
+        {
+          "code": "// WRONG ORDER - This will give incorrect results!\nSET score = 85\n\nIF score >= 60 THEN\n    PRINT \"Grade: D\"    // WRONG This will execute for score 85!\nELSE IF score >= 70 THEN\n    PRINT \"Grade: C\"    // Never reached\nELSE IF score >= 80 THEN\n    PRINT \"Grade: B\"    // Never reached\nELSE IF score >= 90 THEN\n    PRINT \"Grade: A\"    // Never reached\nEND IF\n\n// Output: \"Grade: D\" WRONG WRONG!\n// Problem: 85 >= 60 is true, so it stops there\n\n// CORRECT CORRECT ORDER - Most specific first\nIF score >= 90 THEN\n    PRINT \"Grade: A\"\nELSE IF score >= 80 THEN\n    PRINT \"Grade: B\"    // CORRECT This executes for score 85\nELSE IF score >= 70 THEN\n    PRINT \"Grade: C\"\nELSE IF score >= 60 THEN\n    PRINT \"Grade: D\"\nEND IF\n\n// Output: \"Grade: B\" CORRECT CORRECT!",
+          "language": "pseudocode",
+          "label": "Common Mistake - Wrong Order"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Conditional Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Conditional Basics",
+      "description": "Test your understanding of IF, ELSE, and ELSE IF statements",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "module-1-week-0-lecture-3-quiz-1-q1",
+          "type": "code-output",
+          "question": "What is the output of the following pseudocode?",
+          "codeSnippet": {
+            "code": "SET age = 20\n\nIF age >= 18 THEN\n    PRINT \"Adult\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Adult",
+            "Nothing is printed",
+            "Error",
+            "20"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The condition age >= 18 is true (20 >= 18), so \"Adult\" is printed.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-1-q2",
+          "type": "multiple-choice-code",
+          "question": "Which comparison operator checks if two values are equal?",
+          "codeSnippet": {
+            "code": "SET age = 18\n\nIF age __ 18 THEN\n    PRINT \"Exactly 18\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "=",
+            "==",
+            "!=",
+            ">="
+          ],
+          "correctAnswer": 1,
+          "explanation": "The == operator checks equality. The = operator is for assignment, not comparison.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-1-q3",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "SET score = 75\n\nIF score >= 90 THEN\n    PRINT \"A\"\nELSE IF score >= 80 THEN\n    PRINT \"B\"\nELSE IF score >= 70 THEN\n    PRINT \"C\"\nELSE\n    PRINT \"F\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "F"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The first true condition is score >= 70, so \"C\" is printed. Once a condition is true, the rest are skipped.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-1-q4",
+          "type": "error-identification",
+          "question": "What happens if you use = instead of == in a condition?",
+          "codeSnippet": {
+            "code": "SET age = 20\n\nIF age = 18 THEN\n    PRINT \"You are 18\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The code works the same way",
+            "It assigns a value instead of comparing",
+            "It always returns false",
+            "It causes a syntax error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The = operator performs assignment, not comparison. This is a very common mistake! It should be: IF age == 18 THEN",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-1-q5",
+          "type": "logic-analysis",
+          "question": "In an IF-ELSE IF-ELSE structure, how many code blocks will execute?",
+          "codeSnippet": {
+            "code": "IF condition1 THEN\n    // Block A\nELSE IF condition2 THEN\n    // Block B\nELSE IF condition3 THEN\n    // Block C\nELSE\n    // Block D\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "All of them",
+            "None of them",
+            "Exactly one",
+            "It depends on the conditions"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Only the first true condition's block executes. If no conditions are true, the ELSE block executes. Only one block ever runs.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-1-q6",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "SET age = 25\n\nIF age >= 60 THEN\n    PRINT \"Senior\"\nELSE IF age >= 40 THEN\n    PRINT \"Middle-aged\"\nELSE IF age >= 18 THEN\n    PRINT \"Adult\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Senior",
+            "Middle-aged",
+            "Adult",
+            "Nothing is printed"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The conditions are in the correct order (most specific first). For age 25, the first true condition is age >= 18, so \"Adult\" is printed.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-1-q7",
+          "type": "logic-analysis",
+          "question": "What does the ELSE statement do?",
+          "codeSnippet": {
+            "code": "IF condition THEN\n    // Code A\nELSE\n    // Code B\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Checks another condition",
+            "Executes when all previous conditions are false",
+            "Always executes",
+            "Ends the IF statement"
+          ],
+          "correctAnswer": 1,
+          "explanation": "ELSE provides a default action when none of the IF or ELSE IF conditions are true.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Logical Operators: AND, OR, NOT",
+    "order": 7,
+    "content": {
+      "text": "**Logical operators** allow you to combine multiple conditions into a single, more complex condition.\n\n## The Three Logical Operators\n\n| Operator | Symbol | Meaning | Result is TRUE when... |\n|----------|--------|---------|------------------------|\n| AND | `&&` or `AND` | Both conditions must be true | **Both** sides are true |\n| OR | <code>&#124;&#124;</code> or `OR` | At least one condition must be true | **Either** side is true (or both) |\n| NOT | `!` or `NOT` | Reverses the condition | The condition is **false** |\n\n## AND Operator\n\nReturns **true** only if **both** conditions are true.\n\n```\ncondition1 AND condition2\n```\n\n**Truth Table for AND:**\n\n| Condition 1 | Condition 2 | Result |\n|-------------|-------------|--------|\n| true | true | **true** |\n| true | false | false |\n| false | true | false |\n| false | false | false |\n\n## OR Operator\n\nReturns **true** if **at least one** condition is true.\n\n```\ncondition1 OR condition2\n```\n\n**Truth Table for OR:**\n\n| Condition 1 | Condition 2 | Result |\n|-------------|-------------|--------|\n| true | true | **true** |\n| true | false | **true** |\n| false | true | **true** |\n| false | false | false |\n\n## NOT Operator\n\nReverses the boolean value.\n\n```\nNOT condition\n```\n\n**Truth Table for NOT:**\n\n| Condition | Result |\n|-----------|--------|\n| true | **false** |\n| false | **true** |\n\n## Real-World Analogy\n\n- **AND:** \"You can enter IF you have a ticket AND you are 18 or older\"\n- **OR:** \"You get a discount IF you are a student OR a senior citizen\"\n- **NOT:** \"You cannot enter IF you are NOT on the guest list\"\n\n## Common Mistake\n\nWhen using AND, beginners often write:\n```\nIF age >= 18 AND <= 65  // ❌ WRONG\n```\n\nYou must repeat the variable:\n```\nIF age >= 18 AND age <= 65  // ✅ CORRECT\n```",
+      "codeSnippets": [
+        {
+          "code": "// Example 1: AND operator - Both conditions must be true\nSET age = 25\nSET hasLicense = true\n\nIF age >= 18 AND hasLicense == true THEN\n    PRINT \"You can drive\"\nELSE\n    PRINT \"You cannot drive\"\nEND IF\n\n// Output: \"You can drive\"\n// Both conditions are true: age >= 18 (true) AND hasLicense (true)",
+          "language": "pseudocode",
+          "label": "Example 1 - AND Operator"
+        },
+        {
+          "code": "// Example 2: OR operator - At least one condition must be true\nSET isStudent = false\nSET isSenior = true\n\nIF isStudent == true OR isSenior == true THEN\n    PRINT \"You get a 20% discount\"\nELSE\n    PRINT \"Regular price\"\nEND IF\n\n// Output: \"You get a 20% discount\"\n// At least one is true: isStudent (false) OR isSenior (true)",
+          "language": "pseudocode",
+          "label": "Example 2 - OR Operator"
+        },
+        {
+          "code": "// Example 3: NOT operator - Reverse the condition\nSET isLoggedIn = false\n\nIF NOT isLoggedIn THEN\n    PRINT \"Please log in to continue\"\n    REDIRECT to login page\nELSE\n    PRINT \"Welcome back!\"\nEND IF\n\n// Output: \"Please log in to continue\"\n// NOT false = true",
+          "language": "pseudocode",
+          "label": "Example 3 - NOT Operator"
+        },
+        {
+          "code": "// Example 4: Combining multiple operators\nSET age = 30\nSET income = 50000000\nSET hasGoodCredit = true\n\nIF (age >= 21 AND age <= 65) AND (income >= 30000000 OR hasGoodCredit == true) THEN\n    PRINT \"Loan approved\"\nELSE\n    PRINT \"Loan denied\"\nEND IF\n\n// Output: \"Loan approved\"\n// Breaking it down:\n// - age >= 21 AND age <= 65 true (30 is between 21 and 65)\n// - income >= 30000000 OR hasGoodCredit true (both are actually true)\n// - true AND true true",
+          "language": "pseudocode",
+          "label": "Example 4 - Complex Conditions"
+        },
+        {
+          "code": "// WRONG - Missing variable in second condition\nSET age = 25\n\nIF age >= 18 AND <= 65 THEN    // WRONG WRONG!\n    PRINT \"Valid age range\"\nEND IF\n\n// CORRECT CORRECT - Repeat the variable\nIF age >= 18 AND age <= 65 THEN    // CORRECT CORRECT!\n    PRINT \"Valid age range\"\nEND IF",
+          "language": "pseudocode",
+          "label": "Common Mistake - Missing Variable"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Nested Conditionals",
+    "order": 8,
+    "content": {
+      "text": "A **nested conditional** is an IF statement inside another IF statement. This allows you to check additional conditions only after a first condition is met.\n\n## Syntax\n\n```\nIF condition1 THEN\n    IF condition2 THEN\n        // code if both condition1 AND condition2 are true\n    END IF\nEND IF\n```\n\n## When to Use Nested Conditionals\n\nUse nested conditionals when:\n- You need to check a second condition **only if** the first is true\n- The logic has a clear hierarchy or sequence\n- You want to avoid checking unnecessary conditions\n\n## Nested vs. AND Operator\n\nSometimes you can use either approach:\n\n**Using AND:**\n```\nIF age >= 18 AND hasLicense == true THEN\n    PRINT \"You can drive\"\nEND IF\n```\n\n**Using Nested IF:**\n```\nIF age >= 18 THEN\n    IF hasLicense == true THEN\n        PRINT \"You can drive\"\n    END IF\nEND IF\n```\n\nBoth work, but nested conditionals are useful when you want to provide different messages at each level.\n\n## Warning: Don't Over-Nest!\n\nToo many levels of nesting make code hard to read and maintain. If you find yourself nesting more than 2-3 levels deep, consider:\n- Using logical operators (AND, OR) instead\n- Breaking the logic into separate functions\n- Restructuring your conditions\n\n## Best Practice\n\nUse nesting when each level represents a distinct decision point. Use AND/OR when conditions are equally important and checked together.",
+      "codeSnippets": [
+        {
+          "code": "// Example 1: Nested conditionals with different messages at each level\nSET age = 25\nSET hasLicense = false\n\nIF age >= 18 THEN\n    PRINT \"You are old enough to drive\"\n    \n    IF hasLicense == true THEN\n        PRINT \"You can drive\"\n    ELSE\n        PRINT \"But you need to get a license first\"\n    END IF\nELSE\n    PRINT \"You are too young to drive\"\nEND IF\n\n// Output:\n// \"You are old enough to drive\"\n// \"But you need to get a license first\"",
+          "language": "pseudocode",
+          "label": "Example 1 - Age and License Check"
+        },
+        {
+          "code": "// Example 2: Online shopping eligibility\nSET isLoggedIn = true\nSET cartTotal = 150000\nSET hasAddress = true\n\nIF isLoggedIn == true THEN\n    PRINT \"Welcome back!\"\n    \n    IF cartTotal > 0 THEN\n        PRINT \"You have items in your cart\"\n        \n        IF hasAddress == true THEN\n            PRINT \"Ready to checkout\"\n            SHOW checkout button\n        ELSE\n            PRINT \"Please add a delivery address\"\n            SHOW address form\n        END IF\n    ELSE\n        PRINT \"Your cart is empty\"\n        SHOW products page\n    END IF\nELSE\n    PRINT \"Please log in to continue\"\n    SHOW login form\nEND IF\n\n// Output:\n// \"Welcome back!\"\n// \"You have items in your cart\"\n// \"Ready to checkout\"",
+          "language": "pseudocode",
+          "label": "Example 2 - Shopping Flow"
+        },
+        {
+          "code": "// Example 3: Exam eligibility and grading\nSET hasRegistered = true\nSET attendanceRate = 0.85\nSET examScore = 88\n\nIF hasRegistered == true THEN\n    IF attendanceRate >= 0.75 THEN\n        PRINT \"You are eligible to take the exam\"\n        \n        IF examScore >= 60 THEN\n            PRINT \"You passed!\"\n            \n            IF examScore >= 90 THEN\n                PRINT \"Excellent work!\"\n            ELSE IF examScore >= 80 THEN\n                PRINT \"Great job!\"\n            ELSE\n                PRINT \"Good effort!\"\n            END IF\n        ELSE\n            PRINT \"You did not pass\"\n        END IF\n    ELSE\n        PRINT \"Insufficient attendance. You cannot take the exam.\"\n    END IF\nELSE\n    PRINT \"You are not registered for this course\"\nEND IF\n\n// Output:\n// \"You are eligible to take the exam\"\n// \"You passed!\"\n// \"Great job!\"",
+          "language": "pseudocode",
+          "label": "Example 3 - Exam Eligibility"
+        },
+        {
+          "code": "// TOO MUCH NESTING - Hard to read!\nIF condition1 THEN\n    IF condition2 THEN\n        IF condition3 THEN\n            IF condition4 THEN\n                IF condition5 THEN\n                    // This is too deep! WRONG\n                END IF\n            END IF\n        END IF\n    END IF\nEND IF\n\n// CORRECT BETTER - Use logical operators\nIF condition1 AND condition2 AND condition3 AND condition4 AND condition5 THEN\n    // Much clearer! CORRECT\nEND IF",
+          "language": "pseudocode",
+          "label": "Warning - Avoid Deep Nesting"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Common Mistakes & Best Practices",
+    "order": 9,
+    "content": {
+      "text": "Let's review the most common mistakes beginners make with conditionals, and learn best practices to avoid them.\n\n## Mistake 1: Using = Instead of ==\n\n**Wrong:**\n```\nIF age = 18 THEN    // ❌ This is assignment, not comparison!\n```\n\n**Correct:**\n```\nIF age == 18 THEN   // ✅ This is comparison\n```\n\n## Mistake 2: Wrong Order in ELSE IF\n\n**Wrong:**\n```\nIF score >= 60 THEN\n    PRINT \"D\"\nELSE IF score >= 70 THEN    // Never reached!\n    PRINT \"C\"\n```\n\n**Correct:**\n```\nIF score >= 90 THEN\n    PRINT \"A\"\nELSE IF score >= 80 THEN\n    PRINT \"B\"\nELSE IF score >= 70 THEN\n    PRINT \"C\"\n```\n\n## Mistake 3: Missing Variable in Compound Conditions\n\n**Wrong:**\n```\nIF age >= 18 AND <= 65 THEN    // ❌ Missing 'age' in second part\n```\n\n**Correct:**\n```\nIF age >= 18 AND age <= 65 THEN    // ✅ Variable repeated\n```\n\n## Mistake 4: Redundant Conditions\n\n**Wrong:**\n```\nIF isLoggedIn == true THEN    // Redundant comparison\n```\n\n**Correct:**\n```\nIF isLoggedIn THEN    // ✅ Cleaner - isLoggedIn is already boolean\n```\n\n## Mistake 5: Not Handling All Cases\n\n**Wrong:**\n```\nIF age >= 18 THEN\n    PRINT \"Adult\"\n// What if age < 18? No message!\n```\n\n**Correct:**\n```\nIF age >= 18 THEN\n    PRINT \"Adult\"\nELSE\n    PRINT \"Minor\"\nEND IF\n```\n\n## Best Practice 1: Use Clear Variable Names\n\n**Bad:**\n```\nIF x == true AND y > 100 THEN\n```\n\n**Good:**\n```\nIF isLoggedIn == true AND cartTotal > 100 THEN\n```\n\n## Best Practice 2: Keep Conditions Simple\n\n**Complex:**\n```\nIF (age >= 18 AND age <= 65) AND (income > 50000 OR (hasJob == true AND yearsEmployed >= 2)) THEN\n```\n\n**Better:**\n```\nSET isValidAge = age >= 18 AND age <= 65\nSET hasStableIncome = income > 50000 OR (hasJob == true AND yearsEmployed >= 2)\n\nIF isValidAge AND hasStableIncome THEN\n```\n\n## Best Practice 3: Use Positive Conditions When Possible\n\n**Harder to read:**\n```\nIF NOT isInvalid THEN\n```\n\n**Easier to read:**\n```\nIF isValid THEN\n```\n\n## Best Practice 4: Add Comments for Complex Logic\n\n```\n// Check if user qualifies for premium membership\n// Requirements: age 18+, active for 6+ months, spent 1M+ total\nIF age >= 18 AND monthsActive >= 6 AND totalSpent >= 1000000 THEN\n    UPGRADE to premium\nEND IF\n```",
+      "codeSnippets": [
+        {
+          "code": "// Example: Applying best practices\n\n// Clear variable names\nSET isEligibleAge = age >= 21 AND age <= 65\nSET hasGoodCredit = creditScore >= 700\nSET hasSufficientIncome = monthlyIncome >= 5000000\n\n// Simple, readable condition\nIF isEligibleAge AND (hasGoodCredit OR hasSufficientIncome) THEN\n    PRINT \"Loan application approved\"\n    PROCESS loan\nELSE\n    PRINT \"Loan application denied\"\n    \n    // Provide specific feedback\n    IF NOT isEligibleAge THEN\n        PRINT \"Reason: Age requirement not met\"\n    ELSE IF NOT hasGoodCredit AND NOT hasSufficientIncome THEN\n        PRINT \"Reason: Credit score or income requirement not met\"\n    END IF\nEND IF",
+          "language": "pseudocode",
+          "label": "Best Practices Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Movie Ticket Pricing System",
+    "order": 10,
+    "content": {
+      "text": "Let's put everything together in a realistic scenario: a movie ticket pricing system that considers age, day of the week, and membership status.\n\n## Business Rules\n\n1. **Base price:** Rp 50,000\n2. **Age discounts:**\n - Children (under 12): 50% off\n - Seniors (65+): 30% off\n3. **Day discounts:**\n - Weekday (Monday-Thursday): 20% off\n - Weekend (Friday-Sunday): No discount\n4. **Membership bonus:**\n - Premium members: Additional 10% off final price\n5. **Special rule:** Children and seniors cannot combine their age discount with weekday discount (they get the better of the two)\n\n## Step-by-Step Implementation\n\nWe'll build this system step by step, applying all the concepts we learned today.",
+      "codeSnippets": [
+        {
+          "code": "// Movie Ticket Pricing System\n// Complete implementation with all business rules\n\n// Input data\nSET age = 10\nSET dayOfWeek = \"Wednesday\"  // Options: Monday-Sunday\nSET isPremiumMember = true\n\n// Constants\nSET basePrice = 50000\n\n// Step 1: Determine age category and discount\nSET ageDiscount = 0\nSET ageCategory = \"Adult\"\n\nIF age < 12 THEN\n    ageDiscount = 0.50  // 50% off\n    ageCategory = \"Child\"\nELSE IF age >= 65 THEN\n    ageDiscount = 0.30  // 30% off\n    ageCategory = \"Senior\"\nEND IF\n\nPRINT \"Age category: \" + ageCategory\n\n// Step 2: Determine day discount\nSET dayDiscount = 0\nSET isWeekday = false\n\nIF dayOfWeek == \"Monday\" OR dayOfWeek == \"Tuesday\" OR dayOfWeek == \"Wednesday\" OR dayOfWeek == \"Thursday\" THEN\n    dayDiscount = 0.20  // 20% off\n    isWeekday = true\n    PRINT \"Weekday discount available\"\nELSE\n    PRINT \"Weekend - no day discount\"\nEND IF\n\n// Step 3: Apply discount rules\nSET finalPrice = basePrice\n\nIF ageCategory == \"Child\" OR ageCategory == \"Senior\" THEN\n    // Special rule: Choose the better discount\n    IF ageDiscount > dayDiscount THEN\n        finalPrice = basePrice - (basePrice * ageDiscount)\n        PRINT \"Applied age discount: \" + (ageDiscount * 100) + \"%\"\n    ELSE\n        finalPrice = basePrice - (basePrice * dayDiscount)\n        PRINT \"Applied weekday discount: \" + (dayDiscount * 100) + \"%\"\n    END IF\nELSE\n    // Adults can get weekday discount\n    IF isWeekday == true THEN\n        finalPrice = basePrice - (basePrice * dayDiscount)\n        PRINT \"Applied weekday discount: \" + (dayDiscount * 100) + \"%\"\n    ELSE\n        PRINT \"No discount applied\"\n    END IF\nEND IF\n\n// Step 4: Apply premium membership bonus\nIF isPremiumMember == true THEN\n    SET memberDiscount = finalPrice * 0.10\n    finalPrice = finalPrice - memberDiscount\n    PRINT \"Premium member bonus: -Rp \" + memberDiscount\nEND IF\n\n// Step 5: Display final price\nPRINT \"-------------------\"\nPRINT \"Base price: Rp \" + basePrice\nPRINT \"Final price: Rp \" + finalPrice\nPRINT \"Total savings: Rp \" + (basePrice - finalPrice)\n\n// Expected Output for age=10, Wednesday, Premium member:\n// Age category: Child\n// Weekday discount available\n// Applied age discount: 50%\n// Premium member bonus: -Rp 2500\n// -------------------\n// Base price: Rp 50000\n// Final price: Rp 22500\n// Total savings: Rp 27500",
+          "language": "pseudocode",
+          "label": "Complete Movie Ticket System"
+        },
+        {
+          "code": "// Let's trace through different scenarios\n\n// Scenario 1: Adult on weekend, no membership\nSET age = 30\nSET dayOfWeek = \"Saturday\"\nSET isPremiumMember = false\n\n// Result:\n// - No age discount (adult)\n// - No day discount (weekend)\n// - No membership bonus\n// Final price: Rp 50,000 (full price)\n\n// ---\n\n// Scenario 2: Senior on weekday, with membership\nSET age = 70\nSET dayOfWeek = \"Monday\"\nSET isPremiumMember = true\n\n// Result:\n// - Age discount: 30% (better than 20% weekday)\n// - Price after age discount: Rp 35,000\n// - Membership bonus: 10% of 35,000 = Rp 3,500\n// Final price: Rp 31,500\n\n// ---\n\n// Scenario 3: Child on weekend, with membership\nSET age = 8\nSET dayOfWeek = \"Sunday\"\nSET isPremiumMember = true\n\n// Result:\n// - Age discount: 50%\n// - Price after age discount: Rp 25,000\n// - Membership bonus: 10% of 25,000 = Rp 2,500\n// Final price: Rp 22,500\n\n// ---\n\n// Scenario 4: Adult on weekday, with membership\nSET age = 25\nSET dayOfWeek = \"Tuesday\"\nSET isPremiumMember = true\n\n// Result:\n// - Weekday discount: 20%\n// - Price after weekday discount: Rp 40,000\n// - Membership bonus: 10% of 40,000 = Rp 4,000\n// Final price: Rp 36,000",
+          "language": "pseudocode",
+          "label": "Different Scenarios"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Conditionals Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Conditionals Mastery",
+      "description": "Test your complete understanding of conditional statements, logical operators, and nested conditionals",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "module-1-week-0-lecture-3-quiz-2-q1",
+          "type": "code-output",
+          "question": "What is the output of the following pseudocode?",
+          "codeSnippet": {
+            "code": "SET age = 25\nSET hasLicense = true\n\nIF age >= 18 AND hasLicense == true THEN\n    PRINT \"Can drive\"\nELSE\n    PRINT \"Cannot drive\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Can drive",
+            "Cannot drive",
+            "Nothing is printed",
+            "Error"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Both conditions are true (age >= 18 is true AND hasLicense is true), so the AND operator returns true and \"Can drive\" is printed.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-2-q2",
+          "type": "logic-analysis",
+          "question": "What is the result of: true OR false?",
+          "codeSnippet": {
+            "code": "SET isStudent = true\nSET isSenior = false\n\nIF isStudent OR isSenior THEN\n    PRINT \"Discount available\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "Error",
+            "Depends on the context"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The OR operator returns true if at least one condition is true. Since isStudent is true, the result is true.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-2-q3",
+          "type": "code-output",
+          "question": "What is the output of this code?",
+          "codeSnippet": {
+            "code": "SET score = 85\n\nIF score >= 60 THEN\n    PRINT \"D\"\nELSE IF score >= 70 THEN\n    PRINT \"C\"\nELSE IF score >= 80 THEN\n    PRINT \"B\"\nELSE IF score >= 90 THEN\n    PRINT \"A\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 3,
+          "explanation": "The conditions are in the wrong order. Since 85 >= 60 is true, it prints \"D\" and stops. The order should be from highest to lowest (90, 80, 70, 60).",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-2-q4",
+          "type": "code-output",
+          "question": "What is the output of this code using the NOT operator?",
+          "codeSnippet": {
+            "code": "SET isLoggedIn = false\n\nIF NOT isLoggedIn THEN\n    PRINT \"Please log in\"\nELSE\n    PRINT \"Welcome\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Please log in",
+            "Welcome",
+            "Both messages",
+            "Nothing"
+          ],
+          "correctAnswer": 0,
+          "explanation": "NOT false equals true, so the IF block executes and prints \"Please log in\".",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-2-q5",
+          "type": "logic-analysis",
+          "question": "In a nested conditional, when is the inner IF checked?",
+          "codeSnippet": {
+            "code": "IF condition1 THEN\n    IF condition2 THEN\n        PRINT \"Both true\"\n    END IF\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Always",
+            "Only if the outer IF is true",
+            "Only if the outer IF is false",
+            "Before the outer IF"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The inner IF is only evaluated if the outer IF condition is true. This is the key concept of nested conditionals.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-2-q6",
+          "type": "error-identification",
+          "question": "What is wrong with this code?",
+          "codeSnippet": {
+            "code": "SET age = 25\n\nIF age >= 18 AND <= 65 THEN\n    PRINT \"Valid age\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong",
+            "Should use OR instead of AND",
+            "Missing variable in second condition",
+            "Should use = instead of >="
+          ],
+          "correctAnswer": 2,
+          "explanation": "It should be: IF age >= 18 AND age <= 65 THEN. You must repeat the variable name in compound conditions.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-3-quiz-2-q7",
+          "type": "code-output",
+          "question": "What is the output of this nested conditional?",
+          "codeSnippet": {
+            "code": "SET age = 20\nSET hasTicket = false\n\nIF age >= 18 THEN\n    IF hasTicket == true THEN\n        PRINT \"Enter\"\n    ELSE\n        PRINT \"Buy ticket first\"\n    END IF\nELSE\n    PRINT \"Too young\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Enter",
+            "Buy ticket first",
+            "Too young",
+            "Nothing is printed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "age >= 18 is true, so we enter the outer IF. Then hasTicket == false, so the inner ELSE executes and prints \"Buy ticket first\".",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-on: Build a Grade Calculator",
+    "order": 12,
+    "content": {
+      "instructions": "Create a program that takes a student's score (0-100) and outputs their letter grade using conditional statements. This exercise will help you practice using IF-ELSE IF-ELSE chains to make decisions based on different conditions.",
+      "guidanceSteps": [
+        "Create a variable to store the student score (use a test value like 85)",
+        "Use IF-ELSE IF-ELSE statements to determine the grade based on the score",
+        "Print the corresponding letter grade (A, B, C, D, or F)",
+        "Test your program with different scores to verify it works correctly",
+        "Make sure your conditions cover all possible score ranges"
+      ],
+      "starterCode": "// Grade Calculator Exercise\nSET score = 85\n\n// Your code here\n// Use IF-ELSE IF-ELSE to determine the grade\n// Grade ranges:\n// A: 90-100\n// B: 80-89\n// C: 70-79\n// D: 60-69\n// F: Below 60\n\nPRINT \"Grade: \" + grade",
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "hints": [
+        "Start with the highest grade first (A: score >= 90), then work your way down",
+        "Use comparison operators (>=, <) to check score ranges",
+        "Remember that ELSE IF conditions are only checked if previous conditions are false",
+        "Make sure your conditions don't overlap (e.g., don't use >= 80 and >= 70 without proper logic)",
+        "The final ELSE will catch any score below 60 (F grade)"
+      ],
+      "expectedOutput": "Example outputs for different scores:\n- Score 95 → \"Grade: A\"\n- Score 85 → \"Grade: B\"\n- Score 75 → \"Grade: C\"\n- Score 65 → \"Grade: D\"\n- Score 55 → \"Grade: F\"\n- Score 100 → \"Grade: A\"\n- Score 60 → \"Grade: D\""
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Congratulations! You've learned how to make your programs intelligent and responsive using conditional statements. You now understand how to use IF, ELSE, ELSE IF, logical operators, and nested conditionals to control the flow of your code based on different conditions.",
+      "reviewQuestions": [
+        "What is the difference between = and == in programming?",
+        "When would you use ELSE IF instead of just IF and ELSE?",
+        "What is the result of: true AND false?",
+        "What is the result of: true OR false?",
+        "Why does order matter in ELSE IF statements?",
+        "When should you use nested conditionals vs. logical operators?",
+        "What happens if none of the conditions in an IF-ELSE IF chain are true and there's no ELSE?",
+        "How would you check if a number is between 10 and 20 (inclusive)?"
+      ],
+      "practiceExercises": [
+        "**Grade Calculator:** Write a program that takes a score (0-100) and outputs the letter grade (A, B, C, D, F) with the following rules: A: 90-100, B: 80-89, C: 70-79, D: 60-69, F: Below 60",
+        "**Login Validator:** Create a login system that checks: Username must be \"admin\", Password must be \"secret123\", Account must not be locked (isLocked = false). Print appropriate messages for each failure case.",
+        "**Shipping Calculator:** Build a shipping cost calculator: Free shipping if total >= Rp 100,000, Express shipping (Rp 25,000) if total >= Rp 50,000, Standard shipping (Rp 15,000) for all others. Add 50% surcharge for remote areas (isRemote = true)."
+      ],
+      "challengeProblems": [
+        "**Leap Year Checker:** A year is a leap year if: It's divisible by 4 AND (Not divisible by 100 OR divisible by 400). Examples: 2000 (yes), 1900 (no), 2024 (yes)",
+        "**Tax Calculator:** Calculate income tax with progressive rates: First Rp 50,000,000: 5%, Next Rp 200,000,000: 15%, Next Rp 250,000,000: 25%, Above Rp 500,000,000: 30%",
+        "**Access Control System:** Create a system that grants access based on: User role (admin, moderator, user, guest), Time of day (business hours: 9 AM - 5 PM), Day of week (weekday vs weekend), Account status (active, suspended, banned)"
+      ],
+      "explorationQuestions": [
+        "What happens if you have overlapping conditions in ELSE IF? How does the program decide which one to execute?",
+        "Can you think of a real-world scenario where you would need 4+ levels of nested conditionals? How could you simplify it?",
+        "Research: What is a \"ternary operator\" and how is it related to IF-ELSE statements?",
+        "Think about a mobile app you use daily. What are 5 conditional statements that app probably uses behind the scenes?"
+      ],
+      "keyPoints": [
+        "Conditional statements enable decision-making in programs",
+        "IF checks a condition; ELSE provides an alternative; ELSE IF chains multiple conditions",
+        "Comparison operators (==, !=, >, <, >=, <=) create boolean conditions",
+        "Logical operators (AND, OR, NOT) combine multiple conditions",
+        "Order matters in ELSE IF chains - most specific conditions should come first",
+        "Use == for comparison, not = (which is for assignment)",
+        "Nested conditionals check conditions within conditions",
+        "Keep conditions simple and readable using clear variable names"
+      ]
+    }
+  }
+]

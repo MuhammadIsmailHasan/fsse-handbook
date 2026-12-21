@@ -1,0 +1,553 @@
+[
+  {
+    "id": "module-2-week-3-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Dictionary vs. Class, What's the Difference?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Warm-up] -> [Part 1 Theory] -> [Hands-On 1] -> [Break + Mid-Quiz] -> [Part 2 Theory] -> [Hands-On 2] -> [Exercise + Wrap-up]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|---------------------------------|\n| 10 min | Warm-up: Dict vs. Class | Discussion + intuition building |\n| 20 min | Part 1: Classes & Objects | Theory + code examples |\n| 15 min | Hands-On 1: Product Class | Guided coding — attributes |\n| 10 min | Break + Mid-Quiz | — |\n| 20 min | Part 2: Methods & Composition | Theory + method design |\n| 20 min | Hands-On 2: Add Methods to Product | Guided coding — methods |\n| 25 min | Exercise: Shop System | Independent practice |\n\n---\n\n## The Contact Book Problem\n\nImagine you're building a contact book. Here's the first approach, using dictionaries:\n\n```python\ncontact1 = {\"name\": \"Alice\", \"phone\": \"0812-3456\", \"email\": \"alice@email.com\"}\ncontact2 = {\"name\": \"Bob\",   \"phone\": \"0813-9999\", \"email\": \"bob@email.com\"}\n\ndef format_contact(contact):\n    return f\"{contact['name']} — {contact['phone']}\"\n\nprint(format_contact(contact1))\n```\n\nNow here's a second approach, using a class:\n\n```python\nclass Contact:\n    def __init__(self, name, phone, email):\n        self.name  = name\n        self.phone = phone\n        self.email = email\n\n    def format(self):\n        return f\"{self.name} — {self.phone}\"\n\ncontact1 = Contact(\"Alice\", \"0812-3456\", \"alice@email.com\")\nprint(contact1.format())\n```\n\n**Discussion (5 min):** Look at both versions above.\n- What is the same? What is different?\n- The dictionary version works fine for 2 contacts. What might go wrong when you have 200 contacts and 10 different functions operating on them?\n- OOP is about grouping **data and behavior together** so they scale. When would you choose a class over a dictionary?",
+      "learningObjectives": [
+        "Understand what Object-Oriented Programming is and why it scales better than plain data structures",
+        "Define a Python class using __init__ and self to group related data",
+        "Create multiple independent object instances from a single class",
+        "Write instance methods that read and modify object state",
+        "Build a multi-class system where objects interact with each other"
+      ],
+      "context": "Object-Oriented Programming is the dominant paradigm in backend development. Flask models, SQLAlchemy, Django, and virtually every Python library you will use is built with classes. Understanding OOP now means you can read, extend, and debug real production code.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Object-Oriented Programming?",
+    "order": 2,
+    "content": {
+      "text": "## The Core Idea\n\n**Procedural programming** groups code by *actions*, functions that operate on data passed as arguments.\n\n**Object-Oriented Programming (OOP)** groups code by *things*, you bundle data (**attributes**) and the actions that operate on it (**methods**) into a single unit called a **class**.\n\n---\n\n## The Blueprint Analogy\n\n| Blueprint concept | OOP equivalent |\n|-------------------|----------------|\n| Architectural blueprint | **Class** — the template / definition |\n| House built from that blueprint | **Object (instance)** — a concrete thing in memory |\n| Rooms, walls, windows | **Attributes** — data the object holds |\n| Lock the door, open the window | **Methods** — actions the object can perform |\n\nOne blueprint -> many independent houses. Painting one house does **not** affect another.\n\n---\n\n## Why OOP?\n\n| Problem (procedural) | OOP solution |\n|----------------------|--------------|\n| Data and functions live separately | Class keeps them together |\n| Adding a new field means updating every function | Update the class once |\n| Hard to model real-world \"things\" | Each class = one concept |\n| Code becomes a pile of unrelated functions | Organised into logical units |\n\n---\n\n## Four Pillars (Preview)\n\nToday we focus on **Encapsulation**, bundling data and behavior in one class.\n\n| Pillar | Simple definition |\n|--------|-------------------|\n| **Encapsulation** | Data + behavior bundled in one class today |\n| Inheritance | A class extends another class |\n| Polymorphism | Different classes respond to the same method differently |\n| Abstraction | Hide complexity, expose only what's needed |\n\n> You don't need all four pillars to start writing OOP. Encapsulation alone makes your code dramatically better.\n\n---\n\n## A Minimal Class in Python\n\n```python\nclass Dog:        # class keyword + PascalCase name\n    pass          # empty class — valid Python!\n\nmy_dog = Dog()    # create an instance (object)\nprint(type(my_dog))   # <class '__main__.Dog'>\n```\n\n> **Class names** use **PascalCase** (e.g., `ProductItem`, `ShoppingCart`). Variables and functions use snake_case.",
+      "codeSnippets": [
+        {
+          "code": "# Procedural — data and behavior are separate\nproduct_data = {\"name\": \"Laptop\", \"price\": 15_000_000, \"stock\": 5}\n\ndef is_available(product):\n    return product[\"stock\"] > 0\n\ndef apply_discount(product, pct):\n    product[\"price\"] *= (1 - pct / 100)\n\n# OOP — data and behavior live together\nclass Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\n    def is_available(self):\n        return self.stock > 0\n\n    def apply_discount(self, pct):\n        self.price *= (1 - pct / 100)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Procedural vs OOP, same logic, different structure"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Defining a Class: __init__ and self",
+    "order": 3,
+    "content": {
+      "text": "## The `__init__` Method\n\n`__init__` is Python's **constructor**, it runs automatically every time you create a new object. Its job is to set the object's initial state by assigning values to attributes.\n\n```python\nclass Person:\n    def __init__(self, name, age):   # constructor\n        self.name = name             # set attribute\n        self.age  = age              # set attribute\n```\n\n> The double underscores (`__`) are pronounced **\"dunder\"**. `__init__` is a **dunder method** (also called a magic method). Python calls it for you automatically.\n\n---\n\n## What is `self`?\n\n`self` is a reference to the **specific object** that called the method. Python passes it automatically, you never write it when *calling* a method, only when *defining* one.\n\nIf you have 100 `Person` objects, `self` tells Python *which* person's data to use.\n\n```python\nclass Person:\n    def __init__(self, name, age):\n        self.name = name    # this Person's name\n        self.age  = age     # this Person's age\n\nalice = Person(\"Alice\", 25)\nbob   = Person(\"Bob\",   30)\n\nprint(alice.name)   # Alice\nprint(bob.name)     # Bob  ← completely separate from alice\n```\n\n---\n\n## Anatomy of a Class\n\n```\nclass ClassName:                ← PascalCase name\n    def __init__(self, p1, p2):\n        self.attr1 = p1         ← instance attribute\n        self.attr2 = p2         ← instance attribute\n```\n\n| Part | Meaning |\n|------|---------|\n| `class ClassName:` | Declares the class |\n| `def __init__(self, ...):` | Constructor method |\n| `self` | Reference to the current instance |\n| `self.attr = value` | Creates an attribute on the object |\n\n---\n\n## Common Mistakes\n\n```python\n# ❌ Missing self in __init__ — Python raises TypeError\nclass Bad:\n    def __init__(name):\n        self.name = name\n\n# ✅ Correct\nclass Good:\n    def __init__(self, name):\n        self.name = name\n\n\n# ❌ Forgetting self. — creates a local variable, not an attribute\nclass Bad2:\n    def __init__(self, name):\n        name = name          # disappears when __init__ returns!\n\n# ✅ Correct\nclass Good2:\n    def __init__(self, name):\n        self.name = name     # persists on the object\n```",
+      "codeSnippets": [
+        {
+          "code": "class Book:\n    def __init__(self, title, author, pages):\n        self.title  = title    # instance attribute\n        self.author = author\n        self.pages  = pages\n\nbook1 = Book(\"Clean Code\", \"Robert Martin\", 431)\nbook2 = Book(\"Python Crash Course\", \"Eric Matthes\", 544)\n\nprint(book1.title)   # Clean Code\nprint(book2.author)  # Eric Matthes\nprint(book1.pages)   # 431",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. Class with __init__ and attribute access"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Creating Objects: Instances and Independence",
+    "order": 4,
+    "content": {
+      "text": "## Instantiation\n\nCreating an object from a class is called **instantiation**. You call the class like a function. Python automatically calls `__init__`.\n\n```python\nmy_object = ClassName(arg1, arg2, ...)\n```\n\n---\n\n## Each Instance is Independent\n\nEach object gets its own copy of the attributes. Changing one object does **not** affect another.\n\n```python\nclass Counter:\n    def __init__(self, start):\n        self.count = start\n\nc1 = Counter(0)\nc2 = Counter(100)\n\nc1.count += 1\nprint(c1.count)   # 1\nprint(c2.count)   # 100 — unaffected\n```\n\n> This independence is what makes OOP so powerful for managing many similar things, 1000 user accounts, 500 products, 50 orders. Each is its own object.\n\n---\n\n## Reading and Updating Attributes\n\n```python\nclass Item:\n    def __init__(self, name, price):\n        self.name  = name\n        self.price = price\n\nitem = Item(\"Coffee\", 25_000)\n\nprint(item.name)      # Coffee\nprint(item.price)     # 25000\n\nitem.price = 30_000   # update directly\nprint(item.price)     # 30000\n```\n\n> Updating attributes directly from outside the class works, but methods provide a cleaner, controlled way, we'll add those next.\n\n---\n\n## A List of Objects\n\nIn real applications you'll work with collections of objects:\n\n```python\nclass Student:\n    def __init__(self, name, score):\n        self.name  = name\n        self.score = score\n\nstudents = [\n    Student(\"Alice\", 92),\n    Student(\"Bob\",   78),\n    Student(\"Carol\", 85),\n]\n\nfor s in students:\n    print(f\"{s.name}: {s.score}\")\n# Alice: 92\n# Bob:   78\n# Carol: 85\n```",
+      "codeSnippets": [
+        {
+          "code": "class Car:\n    def __init__(self, brand, model, year):\n        self.brand = brand\n        self.model = model\n        self.year  = year\n\nfleet = [\n    Car(\"Toyota\", \"Avanza\",  2021),\n    Car(\"Honda\",  \"Brio\",    2022),\n    Car(\"Suzuki\", \"Ertiga\",  2020),\n]\n\nfleet[0].year = 2023    # only updates the first car\n\nfor car in fleet:\n    print(f\"{car.year} {car.brand} {car.model}\")\n# 2023 Toyota Avanza\n# 2022 Honda Brio\n# 2020 Suzuki Ertiga",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. Multiple independent instances in a list"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Build the Product Class",
+    "order": 5,
+    "content": {
+      "instructions": "Together with the instructor, define a `Product` class from scratch. By the end you will have multiple independent product objects and will prove that changing one does not affect another. This class will be the foundation for the rest of the lecture.",
+      "guidanceSteps": [
+        "Step 1: Define the Product class, write the class keyword and the __init__ method with self, name, price, stock parameters",
+        "Step 2: Assign each parameter to self inside __init__ (self.name, self.price, self.stock)",
+        "Step 3: Create three different Product instances (e.g., Laptop, Mouse, Keyboard) with realistic prices and stock values",
+        "Step 4: Print each product's attributes individually using dot notation",
+        "Step 5: Modify one product's price directly and print all three again to confirm the others are unchanged",
+        "Step 6: Put the three products in a list and loop over it to print a one-line summary for each"
+      ],
+      "starterCode": "# Hands-On 1: Product Class\n\nclass Product:\n    def __init__(self, name, price, stock):\n        # TODO: assign name, price, stock to self\n        pass\n\n\n# TODO: create three Product instances\n# product1 = ...\n# product2 = ...\n# product3 = ...\n\n\n# TODO: print each product's name, price, and stock\n\n\n# TODO: update one product's price and confirm the others are unchanged\n\n\n# TODO: put the three products in a list and print a summary line for each",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "Inside __init__, write: self.name = name (repeat for price and stock)",
+        "Create an instance: product1 = Product(\"Laptop\", 15_000_000, 10)",
+        "Access an attribute: print(product1.name)",
+        "Update: product1.price = 14_000_000, this only changes product1, not the others"
+      ],
+      "expectedOutput": "Laptop        price=15000000  stock=10\nMouse         price=150000    stock=50\nKeyboard      price=500000    stock=25\n\nAfter price update on Laptop:\nLaptop        price=14000000  stock=10\nMouse         price=150000    stock=50  (unchanged)\nKeyboard      price=500000    stock=25  (unchanged)"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Classes and Objects",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Classes and Objects",
+      "description": "Check your understanding of class definitions, __init__, self, and object instantiation.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "class Box:\n    def __init__(self, label, size):\n        self.label = label\n        self.size  = size\n\nb = Box(\"Books\", 3)\nprint(b.label)\nprint(b.size)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Books\n3",
+            "label\nsize",
+            "Box\nBox",
+            "Error"
+          ],
+          "correctAnswer": 0,
+          "explanation": "b.label accesses the label attribute (\"Books\") and b.size accesses the size attribute (3).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this class definition?",
+          "codeSnippet": {
+            "code": "class Person:\n    def __init__(name, age):\n        self.name = name\n        self.age  = age\n\np = Person(\"Alice\", 25)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "PascalCase should not be used for class names",
+            "self is missing as the first parameter of __init__",
+            "age should be a string, not an integer",
+            "Nothing is wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`self` must always be the first parameter of __init__ (and all instance methods). Without it Python passes the instance as `name` and raises a TypeError.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "class Counter:\n    def __init__(self, value):\n        self.value = value\n\na = Counter(10)\nb = Counter(10)\na.value += 5\n\nprint(a.value)\nprint(b.value)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "15\n15",
+            "15\n10",
+            "10\n10",
+            "10\n15"
+          ],
+          "correctAnswer": 1,
+          "explanation": "a and b are independent instances. Changing a.value only affects a. b.value stays at 10.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly creates a Product object with name \"Headphone\", price 300000, stock 20?",
+          "codeSnippet": {
+            "code": "class Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\n# Which line is correct?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "p = Product.create(\"Headphone\", 300000, 20)",
+            "p = new Product(\"Headphone\", 300000, 20)",
+            "p = Product(\"Headphone\", 300000, 20)",
+            "p = Product(name=\"Headphone\")"
+          ],
+          "correctAnswer": 2,
+          "explanation": "In Python you instantiate a class by calling it like a function: ClassName(args). There is no `new` keyword (that's JavaScript). `.create()` would only work if you defined it yourself.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Inside a class method, what does `self` refer to?",
+          "codeSnippet": {
+            "code": "class Lamp:\n    def __init__(self, color):\n        self.color = color\n\n    def describe(self):\n        print(f\"This lamp is {self.color}\")\n\nred_lamp  = Lamp(\"red\")\nblue_lamp = Lamp(\"blue\")\nred_lamp.describe()   # prints: This lamp is red",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "The Lamp class itself",
+            "The specific instance that called the method",
+            "A global variable named self",
+            "The first argument passed by the programmer"
+          ],
+          "correctAnswer": 1,
+          "explanation": "`self` always refers to the specific instance that called the method. When red_lamp.describe() is called, self is red_lamp, so self.color is \"red\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "Why does this code raise an AttributeError on the last line?",
+          "codeSnippet": {
+            "code": "class Cat:\n    def __init__(self, name):\n        name = name         # bug here\n\nc = Cat(\"Mimi\")\nprint(c.name)               # AttributeError",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Attribute not set correctly"
+          },
+          "options": [
+            "Cat is not a valid class name",
+            "name = name creates a local variable, not an instance attribute",
+            "print() cannot access object attributes",
+            "__init__ should be called manually"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without `self.`, `name = name` creates a local variable inside __init__ that disappears when the method returns. You must write `self.name = name` to store it on the object.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Instance Methods: Giving Objects Behaviour",
+    "order": 7,
+    "content": {
+      "text": "## What is a Method?\n\nA **method** is a function defined inside a class. Because it receives `self`, it can read and modify the object's attributes.\n\n```python\nclass Circle:\n    def __init__(self, radius):\n        self.radius = radius\n\n    def area(self):                          # method\n        return 3.14159 * self.radius ** 2    # reads self.radius\n\nc = Circle(5)\nprint(c.area())   # 78.53975\n```\n\n---\n\n## Methods vs. Plain Functions\n\n| Feature | Plain function | Instance method |\n|---------|---------------|-----------------|\n| Defined | Outside a class | Inside a class |\n| First param | Any name or none | Always `self` |\n| Access to object data | No (must be passed in) | Yes, via `self` |\n| Called | `func(obj)` | `obj.method()` |\n\n---\n\n## Methods That Return Values\n\n```python\nclass BankAccount:\n    def __init__(self, owner, balance):\n        self.owner   = owner\n        self.balance = balance\n\n    def get_balance(self):\n        return self.balance        # return a value\n\n    def is_overdrawn(self):\n        return self.balance < 0    # return a boolean\n\nacc = BankAccount(\"Alice\", -500)\nprint(acc.is_overdrawn())   # True\n```\n\n---\n\n## Methods That Modify State\n\n```python\nclass BankAccount:\n    def __init__(self, owner, balance):\n        self.owner   = owner\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount    # updates self.balance\n\nacc = BankAccount(\"Bob\", 1000)\nacc.deposit(500)\nprint(acc.balance)   # 1500\n```\n\n> Methods that return booleans often start with `is_` or `has_` by convention.\n\n---\n\n## Call on the Instance, Not the Class\n\n```python\n# ✅ Correct\nacc.deposit(500)\n\n# ❌ Wrong — self is not passed automatically when calling on the class\nBankAccount.deposit(500)   # TypeError\n```",
+      "codeSnippets": [
+        {
+          "code": "class Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    def to_fahrenheit(self):\n        return self.celsius * 9 / 5 + 32   # returns a value\n\n    def is_freezing(self):\n        return self.celsius <= 0            # returns a boolean\n\n    def increase(self, degrees):\n        self.celsius += degrees             # modifies state\n\nt = Temperature(20)\nprint(t.to_fahrenheit())   # 68.0\nprint(t.is_freezing())     # False\nt.increase(5)\nprint(t.celsius)           # 25",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Python. Methods that return values and modify state"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Designing the Three Product Methods",
+    "order": 8,
+    "content": {
+      "text": "## Planning Before Writing\n\nFor our `Product` class we need three methods. Think about each one before writing a single line:\n\n| Method | What it does | Returns | Modifies self? |\n|--------|-------------|---------|----------------|\n| `is_available()` | Checks if stock > 0 | `bool` | No |\n| `apply_discount(percentage)` | Reduces price by a percentage | `None` | Yes — updates `self.price` |\n| `display()` | Prints a formatted product summary | `None` | No |\n\n---\n\n## is_available()\n\n```python\ndef is_available(self):\n    return self.stock > 0\n```\n\n- `self.stock > 0` is a boolean expression, evaluates to `True` or `False`\n- No extra parameter needed\n- Usage: `if product.is_available(): ...`\n\n---\n\n## apply_discount(percentage)\n\n```python\ndef apply_discount(self, percentage):\n    self.price *= (1 - percentage / 100)\n```\n\n- `percentage` is a number like `10` meaning \"10%\"\n- Modifies `self.price` in-place, the price is permanently updated on this object\n- A 10% discount: `price * (1 - 0.10) = price * 0.90`\n\n---\n\n## display()\n\n```python\ndef display(self):\n    status = \"In Stock\" if self.stock > 0 else \"Out of Stock\"\n    print(f\"{self.name:<20} Rp {self.price:>12,.0f}   [{status}]\")\n```\n\n- Uses an f-string with alignment formatting for clean column output\n- Reads `self.name`, `self.price`, `self.stock` from `self`\n- Does **not** return anything, its job is to print\n\n---\n\n## return vs. print: Don't Mix Them Up\n\n```python\n# ✅ is_available — return so the caller can use the result in logic\nif product.is_available():\n    cart.add(product)\n\n# ✅ display — print directly, the caller just wants output\nproduct.display()\n\n# ❌ Anti-pattern: printing instead of returning a boolean\ndef is_available(self):\n    print(self.stock > 0)   # prints but returns None → can't use in if-statement!\n```\n\n> **Rule of thumb:** if the caller needs to *use* the result (in an `if` or assignment), use `return`. If the method's only job is to *show* something, use `print`.",
+      "codeSnippets": [
+        {
+          "code": "class Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\n    def is_available(self):\n        return self.stock > 0\n\n    def apply_discount(self, percentage):\n        self.price *= (1 - percentage / 100)\n\n    def display(self):\n        status = \"In Stock\" if self.stock > 0 else \"Out of Stock\"\n        print(f\"{self.name:<20} Rp {self.price:>12,.0f}   [{status}]\")\n\n# Usage\nlaptop = Product(\"Laptop\", 15_000_000, 5)\nlaptop.display()\n# Laptop               Rp   15,000,000   [In Stock]\n\nlaptop.apply_discount(10)\nlaptop.display()\n# Laptop               Rp   13,500,000   [In Stock]\n\nprint(laptop.is_available())   # True",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Product class with all three methods"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Multiple Classes: Composition",
+    "order": 9,
+    "content": {
+      "text": "## Classes Can Hold Other Objects\n\n**Composition** is when one class stores instances of another class as an attribute. It models **\"has-a\"** relationships:\n\n- A **Cart** *has* a list of **Product** objects\n- A **Library** *has* a list of **Book** objects\n- An **Order** *has* a list of **OrderLine** objects\n\n---\n\n## Designing the Cart Class\n\n```python\nclass Cart:\n    def __init__(self):\n        self.items = []          # starts empty — will hold Product objects\n\n    def add_item(self, product):\n        self.items.append(product)\n\n    def remove_item(self, product):\n        self.items.remove(product)\n\n    def calculate_total(self):\n        total = 0\n        for item in self.items:\n            total += item.price  # access Product's attribute\n        return total\n```\n\n- `self.items` is a list of `Product` objects\n- `add_item` appends a `Product` to the list\n- `calculate_total` loops over the list and reads each `item.price`\n\n---\n\n## Wiring Two Classes Together\n\n```python\ncart = Cart()\ncart.add_item(Product(\"Laptop\",  15_000_000, 5))\ncart.add_item(Product(\"Mouse\",      150_000, 20))\n\nprint(cart.calculate_total())   # 15150000\n```\n\n---\n\n## Why Composition?\n\n| Without composition | With composition |\n|---------------------|-----------------|\n| Cart stores raw dicts | Cart stores Product objects |\n| Must keep data in sync manually | Object bundles its own data |\n| To call display(), must pass the dict everywhere | `product.display()` works anywhere |\n\n---\n\n## Iterating Over a List of Objects\n\n```python\nfor product in cart.items:\n    product.display()   # call a method on each object\n```\n\n> \"Loop over a list of objects and call a method on each\" is one of the most common patterns in real backend code, rendering users, processing orders, displaying products.",
+      "codeSnippets": [
+        {
+          "code": "class Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\n    def display(self):\n        print(f\"  - {self.name:<18} Rp {self.price:>12,.0f}\")\n\n\nclass Cart:\n    def __init__(self):\n        self.items = []\n\n    def add_item(self, product):\n        self.items.append(product)\n\n    def calculate_total(self):\n        return sum(item.price for item in self.items)\n\n    def show_receipt(self):\n        print(\"====== CART RECEIPT ======\")\n        for item in self.items:\n            item.display()\n        print(f\"{'TOTAL':>22}  Rp {self.calculate_total():>12,.0f}\")\n\n\ncart = Cart()\ncart.add_item(Product(\"Laptop\",   15_000_000, 5))\ncart.add_item(Product(\"Mouse\",       150_000, 20))\ncart.add_item(Product(\"USB Hub\",     250_000, 15))\ncart.show_receipt()",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Cart + Product, composition in action"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Add Methods to Product",
+    "order": 10,
+    "content": {
+      "instructions": "Take the Product class from Hands-On 1 and add the three methods: is_available(), apply_discount(percentage), and display(). Build each method step by step and call each one on different product instances.",
+      "guidanceSteps": [
+        "Step 1: Add is_available(self), one line: return self.stock > 0",
+        "Step 2: Add apply_discount(self, percentage), multiply self.price by (1 - percentage / 100)",
+        "Step 3: Add display(self), print a formatted line using an f-string with name, price, and stock status",
+        "Step 4: Create three products and call display() on each to see the formatted output",
+        "Step 5: Apply a 20% discount to one product, then call display() again to see the updated price",
+        "Step 6: Loop over a products list and use is_available() to print only the available products"
+      ],
+      "starterCode": "# Hands-On 2: Add Methods to Product\n\nclass Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\n    # TODO 1: add is_available(self)\n\n    # TODO 2: add apply_discount(self, percentage)\n\n    # TODO 3: add display(self)\n\n\n# --- Test your methods ---\n\nproducts = [\n    Product(\"Laptop\",    15_000_000, 5),\n    Product(\"Mouse\",        150_000, 0),   # out of stock\n    Product(\"Keyboard\",     500_000, 12),\n]\n\n# TODO 4: call display() on each product\n\n# TODO 5: apply a 20% discount to the Laptop, then display it again\n\n# TODO 6: print only the available products using is_available()",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "is_available: return self.stock > 0",
+        "apply_discount: self.price *= (1 - percentage / 100)",
+        "display: status = \"In Stock\" if self.stock > 0 else \"Out of Stock\" then print with an f-string",
+        "Step 6: for p in products: if p.is_available(): p.display()"
+      ],
+      "expectedOutput": "Laptop               Rp   15,000,000   [In Stock]\nMouse                Rp      150,000   [Out of Stock]\nKeyboard             Rp      500,000   [In Stock]\n\n--- After 20% discount ---\nLaptop               Rp   12,000,000   [In Stock]\n\n--- Available products only ---\nLaptop               Rp   12,000,000   [In Stock]\nKeyboard             Rp      500,000   [In Stock]"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Methods & Composition",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Methods & Composition",
+      "description": "Test your understanding of instance methods, return values, state modification, and multi-class composition.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What does this code print?",
+          "codeSnippet": {
+            "code": "class Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\n    def is_available(self):\n        return self.stock > 0\n\np = Product(\"Charger\", 200_000, 0)\nprint(p.is_available())",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "True",
+            "False",
+            "0",
+            "Error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "stock is 0, so self.stock > 0 evaluates to False. is_available() returns False.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "code-output",
+          "question": "What is the value of laptop.price after this runs?",
+          "codeSnippet": {
+            "code": "class Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\n    def apply_discount(self, percentage):\n        self.price *= (1 - percentage / 100)\n\nlaptop = Product(\"Laptop\", 10_000_000, 3)\nlaptop.apply_discount(10)\nprint(laptop.price)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "10000000",
+            "9000000",
+            "1000000",
+            "9000000.0"
+          ],
+          "correctAnswer": 3,
+          "explanation": "10000000 * (1 - 10/100) = 10000000 * 0.9 = 9000000.0. Python returns a float because the division operator (/) always returns float.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "What is wrong with the add_item method?",
+          "codeSnippet": {
+            "code": "class Cart:\n    def __init__(self):\n        self.items = []\n\n    def add_item(product):          # something is wrong here\n        self.items.append(product)\n\ncart = Cart()\ncart.add_item(Product(\"Pen\", 5000, 100))",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Cart should not have an items list",
+            "self is missing as the first parameter of add_item",
+            "append() is not a valid list method",
+            "Product must be imported before use"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Every instance method needs `self` as its first parameter. Without it, Python passes the Cart instance as `product` and raises a TypeError.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "What does calculate_total() return?",
+          "codeSnippet": {
+            "code": "class Product:\n    def __init__(self, name, price):\n        self.name  = name\n        self.price = price\n\nclass Cart:\n    def __init__(self):\n        self.items = []\n\n    def add_item(self, product):\n        self.items.append(product)\n\n    def calculate_total(self):\n        return sum(item.price for item in self.items)\n\ncart = Cart()\ncart.add_item(Product(\"A\", 100))\ncart.add_item(Product(\"B\", 250))\ncart.add_item(Product(\"C\", 150))\nprint(cart.calculate_total())",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "100",
+            "250",
+            "500",
+            "3"
+          ],
+          "correctAnswer": 2,
+          "explanation": "100 + 250 + 150 = 500. sum() with a generator expression loops over cart.items and sums each item.price.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "What design pattern does Cart + Product demonstrate?",
+          "codeSnippet": {
+            "code": "class Product:\n    def __init__(self, name, price, stock):\n        self.name  = name\n        self.price = price\n        self.stock = stock\n\nclass Cart:\n    def __init__(self):\n        self.items = []         # Cart stores Product objects\n\n    def add_item(self, product):\n        self.items.append(product)\n\ncart = Cart()\ncart.add_item(Product(\"Laptop\", 15_000_000, 5))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Inheritance. Cart inherits from Product",
+            "Composition. Cart has a list of Product objects (has-a relationship)",
+            "Polymorphism. Cart and Product share the same interface",
+            "Abstraction. Cart hides the Product implementation"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Composition is a \"has-a\" relationship: Cart *has* Product objects stored in self.items. This is different from inheritance where one class *is* another.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly removes a specific product from cart.items?",
+          "codeSnippet": {
+            "code": "class Cart:\n    def __init__(self):\n        self.items = []\n\n    def add_item(self, product):\n        self.items.append(product)\n\n    def remove_item(self, product):\n        # Which line goes here?\n        pass",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "self.items.delete(product)",
+            "self.items.pop(product)",
+            "self.items.remove(product)",
+            "del self.items[product]"
+          ],
+          "correctAnswer": 2,
+          "explanation": "list.remove(value) removes the first occurrence of a specific value. list.pop(index) removes by index position, not by object reference.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build a Simple Shop System",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are building a small shop management system. Using the Product class from the hands-on sessions as your base, add all three methods. Then build a Cart class that holds a list of Product objects with methods to add, remove, and total items. Wire everything together to simulate a customer browsing, adding products to a cart, and checking out.",
+      "requirements": [
+        "Define a Product class with __init__(self, name, price, stock) that correctly assigns all three attributes using self",
+        "Implement is_available(self), returns True if stock > 0, False otherwise",
+        "Implement apply_discount(self, percentage), reduces self.price by the given percentage",
+        "Implement display(self), prints a formatted summary line showing name, price, and stock status",
+        "Define a Cart class with an empty items list initialized in __init__",
+        "Implement Cart.add_item(self, product), only adds the product if it is available (use is_available()); print a message if it cannot be added",
+        "Implement Cart.remove_item(self, product), removes the product from items",
+        "Implement Cart.calculate_total(self), returns the sum of prices of all items in the cart",
+        "Simulate: create at least 4 products (one out of stock), apply a discount to one, add products to cart, remove one, then print all cart items and the total"
+      ],
+      "starterCode": "# Exercise: Simple Shop System\n\nclass Product:\n    def __init__(self, name, price, stock):\n        # YOUR CODE HERE\n        pass\n\n    def is_available(self):\n        # YOUR CODE HERE\n        pass\n\n    def apply_discount(self, percentage):\n        # YOUR CODE HERE\n        pass\n\n    def display(self):\n        # YOUR CODE HERE\n        pass\n\n\nclass Cart:\n    def __init__(self):\n        # YOUR CODE HERE — initialize an empty items list\n        pass\n\n    def add_item(self, product):\n        # YOUR CODE HERE — only add if product.is_available()\n        # print a message if the product is out of stock\n        pass\n\n    def remove_item(self, product):\n        # YOUR CODE HERE\n        pass\n\n    def calculate_total(self):\n        # YOUR CODE HERE\n        pass\n\n\n# --- Simulation ---\n# TODO: Create at least 4 products (one should be out of stock)\n# TODO: Apply a discount to one product\n# TODO: Try adding all products to the cart\n# TODO: Remove one product from the cart\n# TODO: Display all remaining cart items and print the total",
+      "language": "python",
+      "aiMode": "no-ai",
+      "hints": [
+        "is_available: return self.stock > 0",
+        "apply_discount: self.price *= (1 - percentage / 100)",
+        "display: status = \"In Stock\" if self.stock > 0 else \"Out of Stock\" then build an f-string",
+        "Cart.__init__: self.items = []",
+        "add_item: if product.is_available(): self.items.append(product) else: print a message",
+        "remove_item: self.items.remove(product)",
+        "calculate_total: return sum(item.price for item in self.items)"
+      ],
+      "expectedOutput": "Expected output (values vary based on your products):\n\n--- Products ---\nLaptop               Rp   15,000,000   [In Stock]\nMouse                Rp      135,000   [In Stock]    ← after 10% discount\nKeyboard             Rp      500,000   [In Stock]\nHeadphone            Rp      750,000   [Out of Stock]\n\n--- Adding to cart ---\nAdded: Laptop\nAdded: Mouse\nAdded: Keyboard\nCannot add Headphone — out of stock\n\n--- After removing Mouse ---\nLaptop               Rp   15,000,000\nKeyboard             Rp      500,000\n\n--- TOTAL ---\nRp 15,500,000"
+    }
+  },
+  {
+    "id": "module-2-week-3-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You've built a working OOP system from scratch today, a Product class with attributes and methods, and a Cart class that composes Product objects, and that is exactly the pattern Flask's SQLAlchemy models follow. Every backend model you write from here on is a class, and today you understand why.",
+      "reviewQuestions": [
+        "What is the difference between a class and an object (instance)?",
+        "Why must self always be the first parameter of __init__ and all instance methods?",
+        "What is the difference between writing self.name = name and name = name inside __init__?",
+        "What does it mean for two instances to be \"independent\"? Give a concrete example.",
+        "What is the difference between a method that uses return and one that uses print?",
+        "When would you name a method starting with is_?",
+        "What does \"modify state\" mean inside a method?",
+        "What is composition? How does the Cart + Product example demonstrate it?",
+        "Why is it useful for add_item to check is_available() before appending?",
+        "How do you call a method on every object stored in a list?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a restock(self, quantity) method to Product that increases self.stock by the given amount.",
+        "**Exercise 2:** Add a show_items(self) method to Cart that calls display() on every product in self.items.",
+        "**Exercise 3:** Create a Student class with name, grade, and score attributes; add a passed(self) method that returns True if score >= 60.",
+        "**Exercise 4:** Create a Library class that holds a list of Book objects with add_book(), remove_book(), and find_by_author(author) methods.",
+        "**Exercise 5:** Modify Cart.add_item() so that adding a product that is already in the cart prints \"Already in cart\" instead of adding a duplicate."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add a quantity parameter to Cart.add_item(self, product, quantity=1) and update calculate_total() to multiply each item's price by its quantity.",
+        "**Challenge 2:** Add a Cart.apply_cart_discount(self, percentage) method that calls apply_discount() on every product currently in the cart.",
+        "**Challenge 3:** Design an Order class that takes a Cart and a customer name, stores the total at creation time, and has a summary() method. Ensure discounting a product after creating the Order does not change the Order's stored total.",
+        "**Challenge 4:** Refactor Product.display() to return a formatted string instead of printing directly, then write Cart.print_receipt() that assembles and prints the full receipt using those strings."
+      ],
+      "explorationQuestions": [
+        "How does SQLAlchemy use classes to represent database tables? Can you spot the __init__ and instance attributes in a Flask-SQLAlchemy model?",
+        "What are the other three OOP pillars (Inheritance, Polymorphism, Abstraction)? When would each one make code better?",
+        "In a real Flask app, when would you put logic inside a class method vs. a standalone utility function in a helpers.py file?",
+        "What would happen if self.items in Cart.__init__ were a class-level variable (defined outside __init__)? Try it, does each Cart still get its own list?"
+      ],
+      "keyPoints": [
+        "**Class vs. object:** A class is a blueprint; an object is a concrete instance created from it, each with its own data in memory.",
+        "**__init__:** Python's constructor, runs automatically on instantiation to set up the object's initial attributes.",
+        "**self:** A reference to the specific instance calling the method. Python passes it automatically; you write it only in the definition.",
+        "**self.attr = value:** The only correct way to create an instance attribute inside __init__. Without self., you create a throwaway local variable.",
+        "**Instance independence:** Each object has its own copy of attributes. Changing one does not affect another.",
+        "**Methods:** Functions inside a class that have access to object data via self.",
+        "**is_available():** Returns a boolean, the is_ prefix signals a yes/no question.",
+        "**apply_discount(pct):** Modifies self.price in-place, the object remembers the new price after the method returns.",
+        "**display():** Prints directly, returns nothing, useful when the caller just wants human-readable output.",
+        "**Composition:** A \"has-a\" relationship. Cart has a list of Product objects stored in self.items.",
+        "**Iterating over objects:** for item in self.items: item.method() is a fundamental OOP pattern that appears throughout real backend code.",
+        "**OOP scales:** Bundling data and behavior in classes keeps code organised, testable, and extendable, far better than passing dictionaries everywhere."
+      ]
+    }
+  }
+]

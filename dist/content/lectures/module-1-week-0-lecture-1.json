@@ -1,0 +1,581 @@
+[
+  {
+    "id": "module-1-week-0-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Happens When You Visit a Website?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Theory -> Demo -> Real-World Example -> Discussion\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 30 min | Part 1A: Frontend (Client) | Theory + live demo |\n| 25 min | Part 1B: Backend & Communication | Theory + diagram walkthrough |\n| 10 min | Break | — |\n| 30 min | Part 2A: Variables & Data Types | Theory + examples |\n| 15 min | Part 2B: Real-World Example | Registration system walkthrough |\n| 10 min | Wrap-up & Q&A | Review questions + homework |\n\n---\n\nBefore diving in, let's think about this together:\n\n> *\"When you type google.com into your browser and press Enter, what actually happens?\"*\n\nTake a moment. What do you think? Write down your answer.\n\n**Discussion (5 min):** Please share your guess with the class! There are no wrong answers, just think out loud and we'll explore the answer together.",
+      "learningObjectives": [
+        "Explain the difference between Frontend (Client) and Backend (Server)",
+        "Describe how the two sides communicate using HTTP requests and responses",
+        "Identify real-world examples of frontend and backend responsibilities",
+        "Understand what a variable is and why it matters in programming",
+        "Declare variables using correct syntax and assign the right data types",
+        "Recognize and use the five core data types: string, integer, float, boolean, list",
+        "Avoid common mistakes when working with variables and types"
+      ],
+      "context": "The short answer: your browser (the **client**) sends a request over the internet to Google's **server**, which sends back the page you see. That's the core of frontend vs. backend.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is the Frontend (Client)?",
+    "order": 2,
+    "content": {
+      "text": "The **Frontend** (also called the **Client**) is the part of an application that runs *in the user's browser or device*. It is what the user **sees, touches, and interacts with**.\n\n## Analogy\n\nThink of a restaurant. The **frontend** is the *dining area*, the décor, the menu, the tables, the waiter who takes your order. It's everything the customer (the user) directly experiences.\n\n## What Does the Frontend Do?\n\n- **Renders** content on screen (text, images, buttons, forms)\n- **Responds** to user interactions (clicks, scrolls, form input)\n- **Sends requests** to the backend when data is needed\n- **Displays** the data it receives back from the backend\n\n## Frontend Technologies\n\n| Technology | Role | Analogy |\n|------------|------|---------|\n| HTML | Structure of the page | The skeleton / bones |\n| CSS | Styling and layout | Skin, clothes, appearance |\n| JavaScript | Interactivity and logic | Muscles and nervous system |\n\n## Real-World Examples of Frontend Work\n\n- A login form with username and password fields\n- A button that shows/hides a password\n- A product list page on an e-commerce site\n- A real-time search bar that filters results as you type\n- A navigation menu that collapses on mobile\n\n## Try it yourself\n\nOpen any website (e.g., tokopedia.com or shopee.co.id), right-click anywhere on the page -> select **\"Inspect Element\"**. Take a look at the HTML structure. Try double-clicking on a heading text and changing it, what happens?",
+      "codeSnippets": [
+        {
+          "code": "<!-- Pseudocode: Simple Page Structure -->\n\nDISPLAY page with:\n    TITLE: \"My First Page\"\n    \n    HEADING: \"Welcome to My Website\"\n    PARAGRAPH: \"This is the frontend!\"\n    BUTTON: \"Click Me\"",
+          "language": "pseudocode",
+          "label": "Pseudocode"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is the Backend (Server)?",
+    "order": 3,
+    "content": {
+      "text": "The **Backend** (also called the **Server**) is the part of the application that runs *on a remote machine*, not on the user's device. Users **cannot see or directly interact** with it.\n\n## Analogy\n\nThe **backend** is the *kitchen*, the chefs prepare the food, ingredients are stored in the pantry (database), and all the real cooking happens behind the scenes. The customer never steps into the kitchen.\n\n## What Does the Backend Do?\n\n- **Receives** requests from the frontend\n- **Processes** business logic (e.g., \"Is this password correct?\")\n- **Reads and writes** data to a database (e.g., \"Fetch all products\")\n- **Sends responses** back to the frontend (usually as JSON data)\n- **Handles security**: authentication, authorization, validation\n\n## Backend Technologies (Examples)\n\n- **Languages:** Python, JavaScript (Node.js), Java, PHP, Ruby\n- **Frameworks:** Django, Express, Laravel, Spring\n- **Databases:** MySQL, PostgreSQL, MongoDB\n\n## Real-World Examples of Backend Work\n\n- Checking if a username + password combination is correct\n- Saving a new user's registration data to a database\n- Fetching a list of the latest products from a database\n- Sending a password reset email to a user\n- Processing a payment transaction securely\n\n## Key Insight\n\nThe backend should **never trust** data sent from the frontend. It must always validate and verify inputs independently. This is a core principle of application security.",
+      "codeSnippets": [
+        {
+          "code": "// Pseudocode: Backend API Endpoint\n\nFUNCTION handleLogin(username, password):\n    // Check database for user\n    user = DATABASE.findUser(username)\n    \n    IF user EXISTS AND user.password EQUALS password THEN\n        RETURN response with:\n            status: 200\n            message: \"Login successful\"\n            token: \"abc123\"\n    ELSE\n        RETURN response with:\n            status: 401\n            message: \"Invalid credentials\"\n    END IF\nEND FUNCTION",
+          "language": "pseudocode",
+          "label": "Pseudocode"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "How Frontend and Backend Communicate",
+    "order": 4,
+    "content": {
+      "text": "This is the most important concept of Part 1: **the two sides talk to each other using HTTP**.\n\n## The Request–Response Cycle\n\nEvery interaction follows this pattern:\n\n1. **User** performs an action (e.g., clicks \"Login\")\n2. **Frontend** sends an **HTTP Request** to the backend\n3. **Backend** receives the request, processes it, queries the database if needed\n4. **Backend** sends back an **HTTP Response** (usually with JSON data)\n5. **Frontend** receives the response and updates the UI\n\n```\n[ User clicks \"Login\" ]\n         |\n         ↓\n  [ Frontend ]\n  Collects: username = \"Ali\", password = \"secret\"\n  Sends: POST /api/login  →  { \"username\": \"Ali\", \"password\": \"secret\" }\n         |\n         ↓\n  [ Backend Server ]\n  Receives request\n  Checks database: Does user \"Ali\" exist? Is password correct?\n         |\n         ↓\n  [ Database ]\n  Returns: { id: 1, username: \"Ali\", role: \"student\" }\n         |\n         ↑\n  [ Backend ]\n  Sends response: { \"status\": 200, \"token\": \"abc123\", \"message\": \"Login successful\" }\n         |\n         ↑\n  [ Frontend ]\n  Stores the token, redirects user to dashboard\n         |\n         ↑\n  [ User sees: Dashboard page ]\n```\n\n## HTTP Methods (Quick Reference)\n\n| Method | Purpose | Example |\n|--------|---------|---------|\n| `GET` | Retrieve data | Fetch a list of products |\n| `POST` | Send / create new data | Submit a registration form |\n| `PUT` | Update existing data (full replace) | Edit a user's full profile |\n| `PATCH` | Update existing data (partial) | Change only a user's email |\n| `DELETE` | Remove data | Delete a post or account |\n\n## HTTP Status Codes (Common Ones)\n\n| Code | Meaning | Scenario |\n|----------|---------|----------|\n| `200 OK` | Success | Login worked, data fetched successfully |\n| `201 Created` | Resource created | New user registered successfully |\n| `400 Bad Request` | Invalid input | Missing required field in form |\n| `401 Unauthorized` | Not logged in | Tried to access a protected page |\n| `403 Forbidden` | No permission | Regular user tried to access admin page |\n| `404 Not Found` | Resource doesn't exist | Page or product ID not found |\n| `500 Internal Server Error` | Server crashed | Bug in the backend code |\n\n## Key Takeaway\n\nThe frontend and backend communicate through **HTTP requests and responses**. The frontend *asks*, the backend *answers*. They are completely separate systems that can even be built by different teams in different programming languages.",
+      "codeSnippets": [
+        {
+          "code": "// Pseudocode: Frontend Sending a Request\n\n// User clicks \"Login\" button\nusername = \"Ali\"\npassword = \"secret\"\n\n// Frontend sends request to backend\nSEND HTTP POST request to \"/api/login\" with data:\n    {\n        username: \"Ali\",\n        password: \"secret\"\n    }\n\n// Wait for response from backend\nRECEIVE response from backend\n\n// Handle the response\nIF response.status EQUALS 200 THEN\n    DISPLAY \"Login successful\"\n    SAVE token\n    REDIRECT to dashboard\nELSE\n    DISPLAY \"Login failed: \" + response.message\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-5",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Frontend vs Backend",
+    "order": 5,
+    "content": {
+      "title": "Mid-Lecture Quiz: Frontend vs Backend",
+      "description": "Test your understanding of frontend, backend, and how they communicate",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "module-1-week-0-lecture-1-quiz-1-q1",
+          "type": "logic-analysis",
+          "question": "Which part of the application is responsible for displaying a list of products on screen?",
+          "options": [
+            "Frontend (Client)",
+            "Backend (Server)",
+            "Database",
+            "Both Frontend and Backend"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The Frontend is responsible for rendering and displaying content on the user's screen.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-1-quiz-1-q2",
+          "type": "logic-analysis",
+          "question": "Where should you check if a user's email is already registered in the database?",
+          "options": [
+            "Frontend only",
+            "Backend only",
+            "Database only",
+            "It doesn't matter"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The Backend handles database queries and business logic like checking for duplicate emails.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-1-quiz-1-q3",
+          "type": "multiple-choice-code",
+          "question": "Animating a dropdown menu when a user clicks on it is a responsibility of:",
+          "options": [
+            "Backend (Server)",
+            "Database",
+            "Frontend (Client)",
+            "HTTP Protocol"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Frontend handles all visual interactions and animations that users see and interact with.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-1-quiz-1-q4",
+          "type": "logic-analysis",
+          "question": "When a user completes a purchase, where should the order data be stored?",
+          "options": [
+            "In the browser's local storage",
+            "In the backend database",
+            "In the frontend code",
+            "In the user's cookies"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The Backend is responsible for storing data persistently in the database.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-1-quiz-1-q5",
+          "type": "logic-analysis",
+          "question": "Showing a red error message when a required field is empty is handled by:",
+          "options": [
+            "Backend only",
+            "Frontend only",
+            "Database",
+            "Both Frontend and Backend"
+          ],
+          "correctAnswer": 3,
+          "explanation": "Frontend can show immediate visual feedback, but Backend must also validate to ensure security. Never trust the client!",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-1-quiz-1-q6",
+          "type": "logic-analysis",
+          "question": "Generating a secure password reset token should be done on the:",
+          "options": [
+            "Frontend - it's faster",
+            "Backend - for security",
+            "User's browser",
+            "It doesn't matter"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Security-sensitive operations like generating tokens must be done on the Backend where the user cannot tamper with the code.",
+          "points": 1
+        },
+        {
+          "id": "module-1-week-0-lecture-1-quiz-1-q7",
+          "type": "multiple-choice-code",
+          "question": "Showing a loading spinner while data is being fetched is a:",
+          "options": [
+            "Backend responsibility",
+            "Database responsibility",
+            "Frontend responsibility",
+            "Server responsibility"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The Frontend is responsible for providing visual feedback to users during operations.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-6",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Part 2: What is a Variable?",
+    "order": 6,
+    "content": {
+      "text": "A **variable** is a *named storage location* in memory that holds a value. Think of it as giving a name to a piece of data so you can refer to it, reuse it, and change it later.\n\n## Analogy\n\nImagine a row of labeled boxes in a storage room. Each box has a **name** (the variable name) and holds something **inside** (the value). You can open a box, look at what's inside, replace the contents, or use the contents to do something.\n\n## Why Do We Need Variables?\n\nWithout variables, you would have to repeat the same value everywhere. With variables, you can write clean, maintainable code.\n\n## General Syntax\n\n```\nSET variableName = value\n```\n\n**Naming rules:**\n\n- Use clear, descriptive names (`username` is better than `u`)\n- No spaces, use camelCase: `firstName`, `totalPrice`, `isLoggedIn`\n- Names are case-sensitive: `username` ≠ `Username`\n- Should not start with a number: `2name` (wrong) -> `name2` (correct)",
+      "codeSnippets": [
+        {
+          "code": "// Without variables — messy and hard to maintain\n\nPRINT \"Hello, Ali!\"\nSEND_EMAIL to \"Ali\" with message \"Welcome to the course!\"\nLOG \"User Ali has logged in.\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - Without Variables"
+        },
+        {
+          "code": "// With variables — clean and easy to update\n\nSET username = \"Ali\"\n\nPRINT \"Hello, \" + username + \"!\"\nSEND_EMAIL to username with message \"Welcome to the course!\"\nLOG \"User \" + username + \" has logged in.\"",
+          "language": "pseudocode",
+          "label": "Pseudocode - With Variables"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Data Type 1: String",
+    "order": 7,
+    "content": {
+      "text": "A **string** is a sequence of characters, basically, text. It is always wrapped in quotes.\n\n## Examples\n\n```\nSET username = \"Ali\"\nSET city = \"Jakarta\"\nSET greeting = \"Selamat datang!\"\nSET email = \"ali@email.com\"\n```\n\n## Operations you can do with strings\n\nYou can concatenate (join) strings, convert to uppercase/lowercase, and get the length.\n\n## Common Mistake\n\nNumbers inside quotes are strings, not numbers!\n\n- `SET age = \"25\"` -> This is a *string*, not an integer. You cannot do math with it.\n- `SET age = 25` -> This is an *integer*. You can do math with this.",
+      "codeSnippets": [
+        {
+          "code": "SET firstName = \"Ali\"\nSET lastName = \"Baba\"\n\n// Concatenate (join) strings\nSET fullName = firstName + \" \" + lastName\n// Result: \"Ali Baba\"\n\n// Convert to uppercase\nSET shout = UPPERCASE(firstName)\n// Result: \"ALI\"\n\n// Get the length\nSET length = LENGTH(firstName)\n// Result: 3",
+          "language": "pseudocode",
+          "label": "Pseudocode"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Data Types 2 & 3: Integer and Float",
+    "order": 8,
+    "content": {
+      "text": "## Integer\n\nAn **integer** is a whole number, no decimal point. Used for counting, ages, quantities, IDs, etc.\n\n```\nSET age = 25\nSET score = 100\nSET itemCount = 3\nSET userId = 4821\n```\n\n## Float\n\nA **float** is a number *with a decimal point*. Used for prices, measurements, percentages, etc.\n\n```\nSET price = 19.99\nSET taxRate = 0.11\nSET height = 170.5\nSET gpa = 3.75\n```\n\n## Operations\n\nYou can perform mathematical operations on both integers and floats.",
+      "codeSnippets": [
+        {
+          "code": "// Integer operations\nSET price = 50000\nSET quantity = 3\nSET total = price * quantity\n// Result: 150000\n\nSET nextYear = 25 + 1\n// Result: 26",
+          "language": "pseudocode",
+          "label": "Pseudocode - Integer Operations"
+        },
+        {
+          "code": "// Float operations\nSET price = 100000.0\nSET tax = price * 0.11\n// Result: 11000.0\n\nSET finalPrice = price + tax\n// Result: 111000.0",
+          "language": "pseudocode",
+          "label": "Pseudocode - Float Operations"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Data Types 4 & 5: Boolean, List, and Variable Updates",
+    "order": 9,
+    "content": {
+      "text": "## Boolean\n\nA **boolean** can only hold one of two values: `true` or `false`. Used for conditions, flags, and on/off states.\n\n```\nSET isLoggedIn = false\nSET isPremiumUser = true\nSET hasCompletedProfile = false\nSET isEmailVerified = true\n```\n\nBooleans become very powerful when combined with **conditions** (which we'll cover in a future lecture):\n\n```\nSET isLoggedIn = true\n\nIF isLoggedIn == true:\n    SHOW dashboard\nELSE:\n    REDIRECT to login page\n```\n\n## Tip\n\nName boolean variables as questions or statements: `isLoggedIn`, `hasPermission`, `isActive`. This makes your code read like a sentence.\n\n## List / Array\n\nA **list** (also called an **array**) stores *multiple values* in a single variable, in an ordered sequence.\n\n```\nSET colors = [\"red\", \"blue\", \"green\"]\nSET scores = [88, 92, 75, 100]\nSET students = [\"Ali\", \"Budi\", \"Citra\"]\n```\n\n## Accessing items by index\n\nPositions start at 0!\n\n```\nSET fruits = [\"apple\", \"banana\", \"mango\"]\n\nSET first = fruits[0]   // \"apple\"\nSET second = fruits[1]  // \"banana\"\nSET third = fruits[2]   // \"mango\"\n```\n\n## Useful operations\n\n```\nSET students = [\"Ali\", \"Budi\", \"Citra\"]\n\n// Add an item\nstudents.push(\"Dina\")\n// Result: [\"Ali\", \"Budi\", \"Citra\", \"Dina\"]\n\n// Count items\nSET total = students.length\n// Result: 4\n```\n\n## Updating and Reassigning Variables\n\nVariables can have their value **changed** after they are first set. The new value *replaces* the old one.\n\n## Key Insight\n\n`SET score = score + 10` means \"take the current value of score, add 10 to it, and store the result back into score.\" This pattern is extremely common in programming.\n\nVariables are the building blocks of every program. They let you *store state*, keeping track of what is currently true about your application and its users.",
+      "codeSnippets": [
+        {
+          "code": "// Boolean example with conditions\nSET isLoggedIn = true\n\nIF isLoggedIn EQUALS true THEN\n    DISPLAY \"Show dashboard\"\nELSE\n    DISPLAY \"Redirect to login page\"\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode - Boolean Example"
+        },
+        {
+          "code": "// Array examples\nSET fruits = [\"apple\", \"banana\", \"mango\"]\n\n// Access items by index (starting at 0)\nSET first = fruits[0]   // \"apple\"\nSET second = fruits[1]  // \"banana\"\nSET third = fruits[2]   // \"mango\"\n\n// Add an item to the end\nADD \"orange\" to fruits\n// Result: [\"apple\", \"banana\", \"mango\", \"orange\"]\n\n// Count items\nSET total = LENGTH(fruits)\n// Result: 4",
+          "language": "pseudocode",
+          "label": "Pseudocode - Array Example"
+        },
+        {
+          "code": "// Variable reassignment\nSET score = 0\nPRINT score      // Output: 0\n\nSET score = 50\nPRINT score      // Output: 50\n\nSET score = score + 10\nPRINT score      // Output: 60",
+          "language": "pseudocode",
+          "label": "Pseudocode - Variable Reassignment"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: User Registration System",
+    "order": 10,
+    "content": {
+      "text": "Let's put everything together in a realistic scenario: a complete user registration flow that demonstrates all the concepts we've learned.\n\nThis example shows how frontend and backend work together, and how variables and data types are used to track user information throughout the registration process.\n\n## Key Takeaway\n\nThis example demonstrates how all the pieces fit together: frontend collects data, backend validates and stores it, and variables of different types work together to represent real-world information.",
+      "codeSnippets": [
+        {
+          "code": "// --- FRONTEND: User fills in registration form ---\n\nSET username        = \"ali_baba\"\nSET email           = \"ali@email.com\"\nSET age             = 20\nSET password        = \"secret123\"\nSET agreeToTerms    = true\n\n// Frontend validation\nIF username is empty OR email is empty OR password is empty THEN\n    SHOW error message \"All fields are required\"\n    STOP\nEND IF\n\nIF agreeToTerms EQUALS false THEN\n    SHOW error message \"You must agree to terms\"\n    STOP\nEND IF\n\n// Send registration request to backend\nSEND HTTP POST to \"/api/register\" with data:\n    {\n        username: \"ali_baba\",\n        email: \"ali@email.com\",\n        age: 20,\n        password: \"secret123\"\n    }",
+          "language": "pseudocode",
+          "label": "Pseudocode - Frontend Registration"
+        },
+        {
+          "code": "// --- BACKEND: Process registration request ---\n\nFUNCTION handleRegistration(username, email, age, password):\n    // Backend validation (never trust the client!)\n    IF username is empty OR email is empty OR password is empty THEN\n        RETURN error response \"All fields are required\"\n    END IF\n    \n    IF age < 13 THEN\n        RETURN error response \"Must be at least 13 years old\"\n    END IF\n    \n    // Check if email already exists\n    SET existingUser = DATABASE.findUser(email)\n    IF existingUser EXISTS THEN\n        RETURN error response \"Email already registered\"\n    END IF\n    \n    // Create new user record\n    SET newUser = {\n        id: GENERATE_UNIQUE_ID(),\n        username: username,\n        email: email,\n        age: age,\n        password: HASH(password),\n        isPremiumUser: false,\n        isEmailVerified: false,\n        courses: [],\n        createdAt: CURRENT_TIMESTAMP()\n    }\n    \n    // Save to database\n    DATABASE.saveUser(newUser)\n    \n    // Send verification email\n    SEND_EMAIL to email with verification link\n    \n    // Return success response\n    RETURN success response with:\n        status: 201\n        message: \"Registration successful\"\n        userId: newUser.id\nEND FUNCTION",
+          "language": "pseudocode",
+          "label": "Pseudocode - Backend Registration Handler"
+        },
+        {
+          "code": "// --- FRONTEND: Handle registration response ---\n\nRECEIVE response from backend\n\nIF response.status EQUALS 201 THEN\n    // Success!\n    SHOW success message \"Registration successful! Check your email.\"\n    \n    // Store user info locally\n    SET currentUserId = response.userId\n    SET isLoggedIn = false  // Not logged in until email verified\n    \n    // Redirect to verification page\n    REDIRECT to \"/verify-email\"\nELSE\n    // Error occurred\n    SHOW error message response.message\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode - Frontend Response Handler"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Variables and Data Types Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Variables and Data Types Mastery",
+      "description": "Test your complete understanding of variables, data types, and web architecture",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-var-1",
+          "type": "multiple-choice-code",
+          "question": "Which of the following is a valid variable name?",
+          "options": [
+            "2username",
+            "user name",
+            "userName",
+            "user-name"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Variable names should use camelCase, no spaces, and cannot start with a number. \"userName\" follows all these rules.",
+          "points": 1
+        },
+        {
+          "id": "q-var-2",
+          "type": "logic-analysis",
+          "question": "What data type should you use to store a person's age?",
+          "options": [
+            "String",
+            "Integer",
+            "Boolean",
+            "List"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Age is a whole number (no decimals), so Integer is the correct data type.",
+          "points": 1
+        },
+        {
+          "id": "q-var-3",
+          "type": "code-output",
+          "question": "What is the result of: SET x = \"25\" + \"30\"",
+          "options": [
+            "55 (number)",
+            "\"2530\" (string)",
+            "55 (string)",
+            "Error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When you add two strings together, they concatenate (join). \"25\" + \"30\" = \"2530\" as a string, not a number.",
+          "points": 1
+        },
+        {
+          "id": "q-var-4",
+          "type": "logic-analysis",
+          "question": "A boolean variable can only store true or false values.",
+          "options": [
+            "True",
+            "False"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Correct! Boolean data type has only two possible values: true or false.",
+          "points": 1
+        },
+        {
+          "id": "q-var-5",
+          "type": "logic-analysis",
+          "question": "Which data type would you use to store a product price like 19.99?",
+          "options": [
+            "Integer",
+            "String",
+            "Float",
+            "Boolean"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Float is used for numbers with decimal points. 19.99 has a decimal, so Float is correct.",
+          "points": 1
+        },
+        {
+          "id": "q-var-6",
+          "type": "logic-analysis",
+          "question": "What is the index of the first item in a list?",
+          "options": [
+            "1",
+            "0",
+            "-1",
+            "It depends on the programming language"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In most programming languages, list indices start at 0. So the first item is at index 0.",
+          "points": 1
+        },
+        {
+          "id": "q-var-7",
+          "type": "logic-analysis",
+          "question": "Variable names are case-sensitive (username is different from Username).",
+          "options": [
+            "True",
+            "False"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Correct! Variable names are case-sensitive in most programming languages. \"username\" and \"Username\" are two different variables.",
+          "points": 1
+        },
+        {
+          "id": "q-var-8",
+          "type": "multiple-choice-code",
+          "question": "Which of these is the best variable name for storing whether a user is logged in?",
+          "options": [
+            "login",
+            "user",
+            "isLoggedIn",
+            "status"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Boolean variables should be named as questions or statements. \"isLoggedIn\" clearly indicates it's a true/false value.",
+          "points": 1
+        },
+        {
+          "id": "q-var-9",
+          "type": "code-output",
+          "question": "What will be stored in the variable: SET result = 10 + 5 * 2",
+          "options": [
+            "30",
+            "20",
+            "25",
+            "15"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Following order of operations (PEMDAS), multiplication happens first: 5 * 2 = 10, then 10 + 10 = 20.",
+          "points": 1
+        },
+        {
+          "id": "q-var-10",
+          "type": "logic-analysis",
+          "question": "Which data type would you use to store a list of student names?",
+          "options": [
+            "String",
+            "Integer",
+            "Boolean",
+            "List/Array"
+          ],
+          "correctAnswer": 3,
+          "explanation": "A List (or Array) is used to store multiple values in a single variable. Perfect for storing multiple student names.",
+          "points": 1
+        },
+        {
+          "id": "q-var-11",
+          "type": "logic-analysis",
+          "question": "What is the correct data type for: SET productName = \"Laptop\"",
+          "options": [
+            "Integer",
+            "String",
+            "Boolean",
+            "Float"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Text wrapped in quotes is a String data type.",
+          "points": 1
+        },
+        {
+          "id": "q-var-12",
+          "type": "logic-analysis",
+          "question": "What is the correct data type for: SET discount = 0.15",
+          "options": [
+            "Integer",
+            "String",
+            "Float",
+            "Boolean"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Numbers with decimal points are Float data type.",
+          "points": 1
+        },
+        {
+          "id": "q-var-13",
+          "type": "error-identification",
+          "question": "What is wrong with this variable declaration: SET 1username = \"Ali\"",
+          "options": [
+            "Nothing is wrong",
+            "Variable names cannot start with a number",
+            "Should use uppercase",
+            "Missing semicolon"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Variable names cannot start with a number. It should be something like \"username1\" instead.",
+          "points": 1
+        },
+        {
+          "id": "q-var-14",
+          "type": "error-identification",
+          "question": "What is wrong with this variable declaration: SET total price = 150000",
+          "options": [
+            "Nothing is wrong",
+            "Should use quotes around the number",
+            "Variable names cannot contain spaces - use camelCase like totalPrice",
+            "The number is too large"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Variable names cannot contain spaces. Use camelCase: totalPrice instead of \"total price\".",
+          "points": 1
+        },
+        {
+          "id": "q-var-15",
+          "type": "logic-analysis",
+          "question": "What is the data type of: SET rating = \"4.5\"",
+          "options": [
+            "Float",
+            "Integer",
+            "String",
+            "Boolean"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Even though it looks like a number, the quotes make it a String. To be a Float, it should be: SET rating = 4.5 (without quotes).",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-1-step-12",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 12,
+    "content": {
+      "closingStatement": "In this lecture, we covered the fundamental concepts of web architecture and data containers. You learned how frontend and backend communicate, and how to work with variables and data types in programming.",
+      "reviewQuestions": [
+        "What is the difference between a **client** and a **server**?",
+        "Name **two** things a frontend handles and **two** things a backend handles.",
+        "What HTTP method would you use to *fetch* a list of courses? What about *submitting* a new registration?",
+        "What is the difference between SET age = 25 and SET age = \"25\"? Why does it matter?",
+        "What does SET total = total + 1 mean? When would you use this?",
+        "A user adds an item to a shopping cart. Which parts of that action are **frontend** and which are **backend**?"
+      ],
+      "practiceExercises": [
+        "Practice: write a full variable declaration block for a **product page** (product name, price, stock count, is on sale, list of tags)",
+        "Create a simple user profile with variables: username (string), age (integer), email (string), isPremium (boolean), and courses (list)",
+        "Write pseudocode for a shopping cart that stores: item names (list), prices (list), quantities (list), and calculates the total"
+      ],
+      "challengeProblems": [
+        "Optional challenge: find a real API (e.g., a weather API) and read its documentation, identify what requests you can make and what responses it returns",
+        "Research and explain: What is the difference between **client-side rendering** and **server-side rendering**?",
+        "Advanced: Design a complete data structure for a social media post (author info, content, timestamps, likes, comments)"
+      ],
+      "explorationQuestions": [
+        "Look up: what is **JSON** and why is it used to send data between frontend and backend?",
+        "Think about your favorite website. What data do you think is stored on the frontend vs. the backend?",
+        "Why is it important to validate data on the backend even if the frontend already validates it?",
+        "Research: What are some common security vulnerabilities when trusting frontend data?"
+      ],
+      "keyPoints": [
+        "Frontend (Client) runs in the browser and handles what users see and interact with",
+        "Backend (Server) runs on a remote machine and handles business logic, data processing, and database operations",
+        "Frontend and Backend communicate via HTTP requests and responses",
+        "Variables are named storage locations that hold values",
+        "Every variable has a data type: string, integer, float, boolean, or list",
+        "Never trust data from the frontend - always validate on the backend"
+      ]
+    }
+  }
+]

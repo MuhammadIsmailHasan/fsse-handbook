@@ -1,0 +1,557 @@
+[
+  {
+    "id": "module-4-week-2-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Three Developers, Three Components, Now Compose Them",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: Frontend Composition Problem + Component Structure -> Part 1B: Define 4 Component Structures (Hands-On) -> Part 2A: Naming + Styling + State Management -> Part 2B: Naming Conventions (Exercise 1) + Consolidate frontend.md (Exercise 2)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------------------------|---------------------------|\n| 20 min | Part 1A: Composition Problem + Component Structure | Theory + live Kiro demo |\n| 20 min | Part 1B: Define 4 Component Structures (Hands-On) | Guided Kiro session |\n| 10 min | Break | — |\n| 20 min | Part 2A: Naming + Styling + State Management Guidelines | Theory + walkthrough |\n| 25 min | Part 2B: Naming Convention Guidelines (Exercise 1) | Independent build |\n| 25 min | Part 2B: Consolidate guidelines/frontend.md (Exercise 2) | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): the composition problem\n\nOpen the task-management-app `design.md` and find the key frontend entities Kiro will generate: **BoardsPage**, **BoardDetailPage**, **ColumnList**, **CardItem**, **CardDetailModal**, **CommentList**, **NotificationBell**, and **SearchBar**.\n\nNow imagine three developers each prompt Kiro to build one of these components, with **no shared guidelines**. Then you try to assemble them on one page. What breaks?\n\n```text\n┌──────────────────────────────────────────────────────────────────────────┐\n│ Dev A built CardItem          Dev B built CommentList    Dev C: SearchBar  │\n│  props: { card }               props: { commentsData }    props: { query } │\n│  export function CardItem      export const CommentList   default export   │\n│  className uses inline style    className random order      \"use client\"    │\n│  added \"use client\" (no need)   forgot \"use client\"        magic numbers    │\n└──────────────────────────────────────────────────────────────────────────┘\n            ↓  compose them on BoardDetailPage  ↓\n   • mismatched prop names: { card } vs { commentsData } vs { query }\n   • mixed export styles: named vs default — imports break inconsistently\n   • Tailwind classes in random order — impossible to diff or review\n   • Server/Client boundary is guesswork — one over-uses \"use client\",\n     another forgets it and a server-only API call crashes in the browser\n```\n\n**The reveal:** none of these components are *wrong* on their own. They fail at the **seams**, the moment you compose them. A spec says *what* each component does; it does not say a component must be a TypeScript functional component, expose a `CardItemProps` interface, default to a Server Component, and order its Tailwind classes the same way every time. That is the job of **frontend steering guidelines**.\n\n**Discussion (5 min):** Of the four failures above, which would a TypeScript compiler catch, and which would only a human reviewer notice? Which steering guideline would have prevented each one?\n\n### Recap: connecting to your journey\n- Last lecture you wrote **backend** steering guidelines for the Flask API and proved a guideline changes Kiro's output.\n- Today you do the same for the **frontend**: Next.js + React + TypeScript + Tailwind. Same 3-part structure (rule, rationale, example), new domain.\n- By the end you will have a single `guidelines/frontend.md` with four sections. Component Structure, Naming Conventions, Styling Standards, State Management, that Kiro reads on every component it generates.",
+      "learningObjectives": [
+        "Define component structure guidelines so Kiro generates consistent React components (TypeScript functional components, explicit props interfaces, single responsibility, Server vs Client rule, custom hooks)",
+        "Decide whether a component is a Server or Client Component and justify the choice from its need for interactivity or browser APIs",
+        "Write enforceable naming-convention guidelines for component files, hook files, props interfaces, event-handler props, and Next.js page files, each with rationale and example",
+        "Write styling and state-management guidelines (Tailwind-only, no magic numbers, semantic colors, mobile-first, shared base components, useState vs Context)",
+        "Consolidate all frontend guidelines into a single guidelines/frontend.md the Kiro agent reads on every frontend interaction"
+      ],
+      "context": "The task-management-app frontend is built from many small React components Kiro generates one prompt at a time. Without shared guidelines, those components do not compose: mismatched props, mixed Server/Client boundaries, random Tailwind ordering. Today you author frontend steering guidelines (component structure, naming, styling, state management) so every component Kiro produces fits the others.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why the Frontend Needs Its Own Steering File",
+    "order": 2,
+    "content": {
+      "text": "## Backend rules do not constrain frontend code\n\nLast lecture's `card-conventions.md` told Kiro about snake_case handlers and typed `AppError` exceptions. None of that constrains a React component. The frontend has its **own** set of decisions a spec never specifies:\n\n- Is a component a **Server Component** or a **Client Component**?\n- Named export or default export? Where does the props `interface` go?\n- Which Tailwind classes, in which order?\n- Where does state live, local `useState`, or a shared React Context?\n\nSo the frontend gets its **own steering file**. A clean pattern is one file scoped to the frontend layer with `inclusion: fileMatch` so it loads only when Kiro is editing frontend code:\n\nThe steering folder after today:\n\n- `product.md`: always, what the app is\n- `tech.md`: always, the stack\n- `structure.md`: always, repo layout\n- `card-conventions.md`: the Flask API rules from last lecture\n- `frontend.md`: fileMatch on `app/**` and `components/**`, the file we write today\n\n## The frontend steering file has four sections\n\nEverything you write today slots into one of four sections. Keep this map in mind, it is the table of contents of the `guidelines/frontend.md` you finish in the last exercise:\n\n| Section | Answers the question | Example rule |\n| ------- | -------------------- | ------------ |\n| **Component Structure** | How is a component built? | \"Every component is a TypeScript functional component with an explicit props interface.\" |\n| **Naming Conventions** | What is everything called? | \"Component files are PascalCase: `CardDetailModal.tsx`.\" |\n| **Styling Standards** | How is it styled? | \"Styling is Tailwind utilities only — never inline styles.\" |\n| **State Management** | Where does state live? | \"Local UI state uses `useState`; cross-page state uses React Context.\" |\n\n**A spec cannot do this job.** A `requirements.md` says \"a Member can drag a card to another column.\" It never says the drag logic belongs in a `useDragAndDrop.ts` hook, or that `CardItem.tsx` must default to a Server Component. That is exactly the *how* steering owns.\n\n Every guideline you write today uses the **same 3-part structure** from last lecture: **the rule** (enforceable), **the rationale** (why), **a concrete example** (a real task-management component, not `Foo`).",
+      "codeSnippets": [
+        {
+          "code": "---\ninclusion: fileMatch\nfileMatchPattern: \"{app,components,hooks}/**/*\"\n---\n\n# Frontend Guidelines (Next.js + React + TypeScript + Tailwind)\n\n## Component Structure\n## Naming Conventions\n## Styling Standards\n## State Management",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": ".kiro/steering/frontend.md, scoped to the frontend layer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Component Structure Guidelines: Anatomy & Single Responsibility",
+    "order": 3,
+    "content": {
+      "text": "## Five structure rules that make components composable\n\nThese are the **Component Structure** guidelines. Each one removes a class of \"fails at the seams\" bug from the warm-up.\n\n**1. TypeScript functional component with an explicit props interface.** No `function Foo(props: any)`, no class components. The props interface is the component's contract, it is what lets Kiro (and your teammates) compose it without guessing.\n\n**2. A fixed file & folder structure.** Feature components live under their feature; shared primitives live in `shared`:\n\nGroup components by feature under `components/`:\n\n- `board/`: `BoardCard.tsx`, `ColumnHeader.tsx`, `CardDragHandle.tsx`\n- `card/`: `CardItem.tsx`, `CardDetailModal.tsx`\n- `shared/`: `BaseButton.tsx`, `BaseBadge.tsx`\n\n**3. A fixed component anatomy.** Every file reads in the same order: **props interface above the function -> the component function -> `export default` at the bottom.** When every file has the same shape, a reviewer (and the agent) knows exactly where to look.\n\n**4. Single responsibility.** One component owns one job. `BoardCard.tsx` *renders* a board's summary; `CardDragHandle.tsx` *handles* the drag interaction, **never both in one file**. The moment a component both renders data and manages a complex interaction, split it.\n\n**5. Reusable logic goes in a custom hook.** Drag-and-drop, notifications, anything stateful and reused, becomes `hooks/useDragAndDrop.ts`, `hooks/useNotifications.ts`, not copy-pasted `useState`/`useEffect` blocks across components.\n\n**The single-responsibility test:** if you cannot describe what a component does in one sentence without the word \"and\", it is doing too much. \"CardItem renders a card **and** handles its drag **and** opens the modal\" -> three components.",
+      "codeSnippets": [
+        {
+          "code": "// components/board/BoardCard.tsx\n// 1. props interface ABOVE the function\ninterface BoardCardProps {\n  board: Board;\n}\n\n// 2. the component function (single responsibility: render one board summary)\nfunction BoardCard({ board }: BoardCardProps) {\n  return (\n    <article className=\"rounded-lg bg-white p-4 shadow\">\n      <h3 className=\"text-lg font-semibold text-slate-800\">{board.name}</h3>\n      <p className=\"text-sm text-slate-500\">{board.cardCount} cards</p>\n    </article>\n  );\n}\n\n// 3. default export at the BOTTOM\nexport default BoardCard;",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Component anatomy: props interface -> function -> default export"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Server vs Client Component Rule (the one Kiro gets wrong most)",
+    "order": 4,
+    "content": {
+      "text": "## Default to Server Components: add \"use client\" only when you must\n\nIn the Next.js App Router, every component is a **Server Component by default**. A Server Component renders on the server, can fetch data directly, and ships **zero JavaScript** to the browser. You opt into a **Client Component** by putting `\"use client\"` at the very top of the file.\n\nThe steering rule is a single, enforceable sentence:\n\n> **Default to Server Components. Add `\"use client\"` only when the component needs interactivity (`onClick`, `onChange`, form state) or a browser API (`useState`, `useEffect`, `window`, `localStorage`).**\n\n| Need | Component type | Why |\n| ---- | -------------- | --- |\n| Display data fetched on the server | **Server** | No interactivity ship no JS |\n| `onClick` / `onChange` / form input | **Client** | Event handlers need the browser |\n| `useState` / `useEffect` / `useContext` | **Client** | Hooks run in the browser |\n| `window` / `localStorage` / drag events | **Client** | Browser-only APIs |\n\n- `BoardsPage` (Server): fetches boards, no interactivity\n  - `BoardCard` (Server): pure display of one board\n- `BoardDetailPage` (Server): fetches one board and its columns\n  - `ColumnHeader` (Server): renders title and card count\n  - `AddCardForm` (`\"use client\"`): `useState` for the input, `onSubmit`\n  - `CardDetailModal` (`\"use client\"`): open/close state, `onClick`\n\n**The two failure modes Kiro must avoid:**\n- **Over-using `\"use client\"`**: slapping it on a pure display component ships needless JavaScript and gives up server rendering.\n- **Forgetting `\"use client\"`**: a component that calls `useState` or `onClick` without it **crashes**: \"You're importing a component that needs useState. This React hook only works in a Client Component.\"\n\n## Reusable logic custom hooks\n\nWhen two components need the same stateful logic, it moves into a hook. The drag behaviour shared by every `CardItem` lives once in `hooks/useDragAndDrop.ts`; the bell's polling lives in `hooks/useNotifications.ts`. A hook that uses `useState`/`useEffect` is **client-side**, so any component that calls it becomes a Client Component too.\n\n**The decision is mechanical, which is why it is a great steering rule:** scan the component for `useState`, `useEffect`, `on*` handlers, or `window`. Found one? It is a Client Component. Found none? Leave it a Server Component.",
+      "codeSnippets": [
+        {
+          "code": "// hooks/useNotifications.ts reusable stateful logic, client-side\n\"use client\";\nimport { useState, useEffect } from \"react\";\n\nexport function useNotifications(userId: string) {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => fetchUnreadCount(userId).then(setCount), 5000);\n    return () => clearInterval(id);\n  }, [userId]);\n  return { count };\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "hooks/useNotifications.ts, shared logic in a custom hook"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Define the Structure for 4 Components",
+    "order": 5,
+    "content": {
+      "instructions": "Define the component structure for **BoardCard.tsx**, **ColumnHeader.tsx**, **AddCardForm.tsx**, and **CommentList.tsx**. For each, you decide: **Server or Client Component (with a one-line justification)**, the **single responsibility** it owns, and its **props interface name**.\n\n**Where you work:** Kiro IDE. Open the Steering panel and start a `frontend.md` file (set `inclusion: fileMatch`, `fileMatchPattern: \"{app,components,hooks}/**/*\"`). Draft the four component definitions in the **Component Structure** section. Then open **agentic chat in Supervised mode** and ask Kiro: \"Given #frontend, generate a skeleton for AddCardForm.tsx\", and confirm it adds `\"use client\"` and an `AddCardFormProps` interface because your guideline told it to.\n\nThis is the structure decision only, props interface, Server/Client, single responsibility. You are not writing the full render body.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**BoardCard**\n\n- TYPE: Server Component, (why?)\n- RESPONSIBILITY: (one sentence, no \"and\")\n- PROPS: interface BoardCardProps { }\n\n**ColumnHeader**\n\n- TYPE: Component\n- RESPONSIBILITY:\n- PROPS: interface ColumnHeaderProps { }\n\n**AddCardForm**\n\n- TYPE: Component, (hint: form input state?)\n- RESPONSIBILITY:\n- PROPS: interface AddCardFormProps { }\n\n**CommentList**\n\n- TYPE: Component\n- RESPONSIBILITY:\n- PROPS: interface CommentListProps { }\n- Why is AddCardForm the only Client Component of the four?\n",
+      "guidanceSteps": [
+        "Step 1: In Kiro, open the Steering panel and create frontend.md with inclusion: fileMatch and fileMatchPattern \"{app,components,hooks}/**/*\".",
+        "Step 2: For each of the 4 components, write: file path, Server/Client + one-line justification, single responsibility (one sentence, no \"and\"), and props interface name.",
+        "Step 3: Apply the Server vs Client rule, scan for useState / onClick / browser APIs. AddCardForm has form state + onSubmit; the other three are pure display.",
+        "Step 4: In agentic chat (Supervised mode), reference #frontend and ask Kiro to scaffold AddCardForm.tsx; verify it includes \"use client\" and an AddCardFormProps interface.",
+        "Step 5: Ask Kiro to scaffold CommentList.tsx; verify it does NOT add \"use client\" (pure display), if it does, that is a guideline-wording problem to fix.",
+        "Step 6: Write one sentence on why AddCardForm is the only Client Component of the four."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "The Server/Client test is mechanical: does the component use useState/useEffect/onClick/onChange or a browser API? Yes -> Client. No -> Server. Only AddCardForm does (it tracks the input value and handles submit).",
+        "A single responsibility has no \"and\". \"ColumnHeader renders the column title and the card count and a menu\" is too much, split the menu into ColumnMenu.tsx (Client).",
+        "Props interface name = component name + Props: BoardCardProps, ColumnHeaderProps, AddCardFormProps, CommentListProps. Define it ABOVE the function.",
+        "CommentList just maps over comments passed as props, it is a Server Component. Adding a comment belongs in a separate AddCommentForm (Client), not in CommentList.",
+        "If Kiro adds \"use client\" to CommentList, your guideline wording is too weak, add the explicit rule \"add use client ONLY for interactivity or browser APIs\" and an example, then resubmit."
+      ],
+      "expectedOutput": "Four component definitions, each with a justified Server/Client choice and a single responsibility. A strong result:\n\n## BoardCard\nPATH: components/board/BoardCard.tsx\nTYPE: Server Component — pure display of one board's summary, no interactivity\nRESPONSIBILITY: Render one board's name and card count.\nPROPS: interface BoardCardProps { board: Board }\n\n## ColumnHeader\nPATH: components/board/ColumnHeader.tsx\nTYPE: Server Component — renders title + count, no event handlers or hooks\nRESPONSIBILITY: Render a column's title and its card count.\nPROPS: interface ColumnHeaderProps { title: string; cardCount: number }\n\n## AddCardForm\nPATH: components/board/AddCardForm.tsx\nTYPE: Client Component — uses useState for the input and an onSubmit handler\nRESPONSIBILITY: Capture and submit the new-card title.\nPROPS: interface AddCardFormProps { columnId: string; onCardAdd: (title: string) => void }\n\n## CommentList\nPATH: components/card/CommentList.tsx\nTYPE: Server Component — maps over comments passed as props, no interactivity\nRESPONSIBILITY: Render the list of comments for a card.\nPROPS: interface CommentListProps { comments: Comment[] }\n\nWhy AddCardForm is the only Client Component: it is the only one that manages\nstate (the input value) and handles a browser event (onSubmit); the other three\nonly display data passed as props, so they stay Server Components.\n\nChecklist:\n- All 4 components have a Server/Client decision WITH a one-line justification\n- Each single responsibility is one sentence with no \"and\"\n- Each props interface is named <Component>Props\n- AddCardForm is the only Client Component, and the reason is stated",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Component Structure & Server/Client",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Component Structure & Server/Client",
+      "description": "Tests the component structure guidelines: TypeScript functional components, props interfaces, single responsibility, custom hooks, and the Server vs Client Component rule.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "This component is declared as a Server Component (no \"use client\"). What happens when Kiro generates it this way?",
+          "codeSnippet": {
+            "code": "// components/board/AddCardForm.tsx  (NO \"use client\")\nimport { useState } from \"react\";\n\nfunction AddCardForm({ onCardAdd }: AddCardFormProps) {\n  const [title, setTitle] = useState(\"\");\n  return <input value={title} onChange={e => setTitle(e.target.value)} />;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the boundary problem"
+          },
+          "options": [
+            "It works fine, useState runs on the server",
+            "It crashes: useState/onChange need a Client Component, so the file must start with \"use client\"",
+            "It works but ships extra JavaScript",
+            "Nothing renders, but there is no error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "useState and onChange are browser-side. Without \"use client\" at the top, Next.js throws: this hook only works in a Client Component. The guideline \"add use client when the component needs interactivity or browser APIs\" exists to catch exactly this.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Per the component structure guidelines, which component should stay a Server Component (no \"use client\")?",
+          "codeSnippet": {
+            "code": "A) CardDetailModal — opens/closes with onClick + useState\nB) CommentList — maps over comments passed in as props\nC) AddCardForm — tracks input value with useState\nD) NotificationBell — polls unread count with useEffect",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Which one stays Server?"
+          },
+          "options": [
+            "A) CardDetailModal",
+            "B) CommentList",
+            "C) AddCardForm",
+            "D) NotificationBell"
+          ],
+          "correctAnswer": 1,
+          "explanation": "CommentList only renders data passed as props (no useState, useEffect, onClick, or browser API) so it stays a Server Component. The other three all use client-side hooks or handlers.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "Which component structure guideline does this file violate?",
+          "codeSnippet": {
+            "code": "// CardItem.tsx renders the card, handles drag, AND opens the modal\nfunction CardItem({ card }: CardItemProps) {\n  const { onDragStart } = useDragAndDrop(card.id);\n  const [modalOpen, setModalOpen] = useState(false);\n  // ...renders card body, drag handle, and the full detail modal\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the violated rule"
+          },
+          "options": [
+            "It is missing a default export",
+            "Single responsibility, one component renders, handles drag, AND owns the modal; split into CardItem, CardDragHandle, CardDetailModal",
+            "Props interfaces are not allowed on functional components",
+            "Nothing, combining concerns is more efficient"
+          ],
+          "correctAnswer": 1,
+          "explanation": "If you describe a component with \"and\", it is doing too much. Rendering, drag handling, and the modal are three responsibilities, split them into CardItem, CardDragHandle, and CardDetailModal.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Per the file & folder structure guideline, where does a reusable BaseButton belong?",
+          "codeSnippet": {
+            "code": "components/\n├── board/      (feature: boards & columns)\n├── card/       (feature: cards & comments)\n└── _____/      (reusable primitives: BaseButton, BaseBadge, BaseModal)",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the folder"
+          },
+          "options": [
+            "components/shared/BaseButton.tsx",
+            "components/board/BaseButton.tsx",
+            "app/BaseButton.tsx",
+            "hooks/BaseButton.tsx"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Reusable, feature-agnostic primitives live in components/shared/. Feature components live under their feature folder; hooks live in hooks/.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Two components both need the same drag-and-drop logic. What does the component structure guideline say to do?",
+          "codeSnippet": {
+            "code": "// CardItem.tsx and ColumnList.tsx both need:\nconst [dragging, setDragging] = useState(false);\nfunction onDragStart() { /* identical 15 lines */ }\nfunction onDrop() { /* identical 12 lines */ }",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Reusable stateful logic"
+          },
+          "options": [
+            "Copy the logic into both components",
+            "Extract it into a custom hook, hooks/useDragAndDrop.ts, and call it from both",
+            "Put it in a Server Component so it runs once",
+            "Inline it as a Tailwind class"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Reusable stateful logic goes in a custom hook (hooks/useDragAndDrop.ts), not copy-pasted useState/useEffect blocks. Because it uses useState, any component calling it becomes a Client Component.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "What does this component file violate about the required component anatomy?",
+          "codeSnippet": {
+            "code": "export default function BoardCard({ board }) {\n  return <article>{board.name}</article>;\n}\n\ninterface BoardCardProps {\n  board: Board;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Anatomy + props"
+          },
+          "options": [
+            "Nothing is wrong",
+            "The props interface is below the function and is not used (props is untyped), the interface must be ABOVE the function and typed onto the params",
+            "Default exports are forbidden",
+            "Components cannot accept a board prop"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The anatomy rule is: props interface ABOVE the function, then the function (with the interface applied, { board }: BoardCardProps), then the export. Here the interface is defined but never applied, so board is effectively untyped.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Naming Convention Guidelines: Predictable Names for Everything",
+    "order": 7,
+    "content": {
+      "text": "## A name should tell you what kind of thing it is\n\nWhen names are predictable, Kiro generates the right one and you import it without checking. These are the **Naming Conventions** section of `frontend.md`. Each is a 5-second pass/fail check.\n\n| What | Rule | Example |\n| ---- | ---- | ------- |\n| Component files | **PascalCase** `.tsx` | `CardDetailModal.tsx`, `NotificationBell.tsx` |\n| Custom hook files | **camelCase**, `use` prefix | `useDragAndDrop.ts`, `useNotifications.ts` |\n| Props interfaces | component name **+ `Props`** | `interface BoardCardProps` |\n| Event handler props | **`on` + Event** (PascalCase) | `onCardMove`, `onCommentAdd` |\n| Next.js page files | lowercase, file-based routing | `app/boards/page.tsx`, `app/boards/[id]/page.tsx` |\n| Boolean props | `is` / `has` prefix | `isLoading`, `hasError` |\n\n### Next.js page files are special\n\nIn the App Router, a route is a **folder** with a `page.tsx` inside it; the file name is fixed by the framework. The URL comes from the folder path; dynamic segments are square brackets:\n\n- `app/boards/page.tsx` serves `/boards` (`BoardsPage`)\n- `app/boards/[id]/page.tsx` serves `/boards/:id` (`BoardDetailPage`)\n- `app/search/page.tsx` serves `/search`\n\n**Careful:** A page file is **always** `page.tsx`, you do **not** name it `BoardsPage.tsx`. The component *inside* it is `BoardsPage`; the file is `app/boards/page.tsx`.\n\n### Event handler props read like sentences\n\nA prop that passes a callback up to a parent is named for the **event**, not the implementation: `onCardMove`, `onCommentAdd`, `onCardDelete`. This is why the warm-up's mismatched `{ card }` vs `{ commentsData }` hurt, without a naming rule, every developer (and every Kiro run) picks a different name for the same idea.\n\n### Tailwind class ordering\n\nEven the **order** of Tailwind classes is a naming-style rule, because consistent order makes diffs reviewable. Order: **layout -> spacing -> sizing -> typography -> color -> interactive states.**\n\n| Group | Classes |\n| ----- | ------- |\n| layout | `flex items-center` |\n| spacing | `gap-2 p-4` |\n| size | `w-full` |\n| typography | `text-sm font-medium` |\n| color | `text-slate-700` |\n| interactive | `hover:bg-slate-50` |\n\n**Note:** Each rule still gets all three parts in the file (rule, rationale, example) even though the table above shows only rule + example for brevity.",
+      "codeSnippets": [
+        {
+          "code": "## Naming Conventions\n\n### Component files use PascalCase with a .tsx extension.\nRATIONALE: A PascalCase file name signals \"this default-exports a React component\",\n           so imports are predictable and the file sorts with its peers.\nEXAMPLE:   CardDetailModal.tsx, NotificationBell.tsx, SearchBar.tsx\n\n### Event handler props are named on + Event in PascalCase.\nRATIONALE: A name like onCardMove describes the event, not the handler body, so a\n           parent can wire any implementation without renaming the prop.\nEXAMPLE:   <CardItem card={card} onCardMove={handleMove} onCardDelete={remove} />",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "frontend.md, two naming guidelines (3-part)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Styling Standards & State Management Guidelines",
+    "order": 8,
+    "content": {
+      "text": "## Styling Standards: Tailwind only, no exceptions\n\n**1. No inline styles. Tailwind utilities only.** `style={{ ... }}` bypasses the design system and is invisible to a Tailwind audit.\n\n**2. No magic numbers.** `style={{ marginTop: 13 }}` is forbidden, there is no `13` in the spacing scale. Use a scale class: `mt-3` (12px) or `mt-4` (16px).\n\n**3. Semantic color roles.** Decide once which Tailwind colors mean what, so \"primary action\" is the same blue everywhere:\n\n| Role | Tailwind | Used for |\n| ---- | -------- | -------- |\n| Primary action | `bg-blue-600` | Add Card, Save |\n| Destructive action | `bg-red-600` | Delete board, Remove |\n| Neutral background | `bg-slate-50` | Page / column background |\n| Body text | `text-slate-700` | Default text |\n\n**4. Mobile-first responsive.** Base classes target mobile; `sm:` / `md:` / `lg:` add larger screens. Never write desktop-first.\n\n**5. Shared base components.** `BaseButton.tsx`, `BaseBadge.tsx`, `BaseModal.tsx` in `components/shared/` own the styling once. A feature button renders `<BaseButton variant=\"primary\">`, it does not re-list Tailwind classes.\n\n- (wrong) magic number, inline style, and ad-hoc color:\n\n```tsx\n<div style={{ marginTop: 13 }} className=\"bg-[#3b82f6]\">Add Card</div>\n```\n\n- (correct) scale spacing and semantic color through a shared base component:\n\n```tsx\n<BaseButton variant=\"primary\" className=\"mt-3\">Add Card</BaseButton>\n```\n\n## State Management: useState local, Context global\n\nThe App Router fetches data on the **server**, so most \"state\" is just server data passed down as props. You need very little client state, and **no third-party state library**.\n\n| State | Where it lives | Example |\n| ----- | -------------- | ------- |\n| Local UI state | `useState` in a Client Component | `AddCardForm` input value, modal open/closed |\n| Global, cross-page state | **React Context** | `AuthContext` — current user + JWT token |\n| Server data | fetched in a Server Component, passed as props | the list of boards, a board's columns |\n\n> **The rule:** `useState` for local UI state; **React Context** for global state shared across pages (`AuthContext` holds the current user and JWT). **No Redux / Zustand / etc.**. App Router server-side data fetching removes the need.\n\n**Do not reach for Context too early.** A value used by one component is `useState`. Promote to Context **only** when it is genuinely shared across pages, the logged-in user and token (`AuthContext`) qualify; a single form's input does not.",
+      "codeSnippets": [
+        {
+          "code": "## State Management\n\n### Global state shared across pages uses React Context; local UI state uses useState.\nRATIONALE: App Router fetches data on the server, so the only true client-global\n           state is the current user + JWT. A Context avoids prop-drilling the user\n           through every page; a third-party store would be dead weight.\nEXAMPLE:   // context/AuthContext.tsx\n           \"use client\";\n           const AuthContext = createContext<{ user: User | null; token: string | null }>(...);\n           // a page reads it with: const { user } = useContext(AuthContext);\n           // a form's input value stays local: const [title, setTitle] = useState(\"\");",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "frontend.md, state management guideline (3-part)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete guidelines/frontend.md",
+    "order": 9,
+    "content": {
+      "text": "## From four scattered ideas to one file Kiro reads on every component\n\nHere is the payoff: a single `guidelines/frontend.md` with the four sections you built today. This is the reference artifact, the file you finish in the last exercise. Notice every guideline keeps the **3-part structure** (rule, rationale, example), and the front matter scopes it to the frontend layer so it loads automatically whenever Kiro touches `app/`, `components/`, or `hooks/`.\n\n`.kiro/steering/frontend.md` (or `guidelines/frontend.md`, referenced from steering) has four sections:\n\n- **Component Structure:** TS functional components, anatomy, single responsibility, Server/Client, hooks\n- **Naming Conventions:** files, hooks, props interfaces, event props, page files, Tailwind order\n- **Styling Standards:** Tailwind only, no magic numbers, semantic colors, mobile-first, base components\n- **State Management:** `useState` local, `AuthContext` global, no third-party store\n\nWith this loaded, the warm-up's three-developer disaster cannot happen: every component Kiro generates is a TypeScript functional component, with a `<Component>Props` interface, a justified Server/Client boundary, ordered Tailwind classes, and state in the right place, **on the fiftieth component as on the first.**",
+      "codeSnippets": [
+        {
+          "code": "---\ninclusion: fileMatch\nfileMatchPattern: \"{app,components,hooks}/**/*\"\n---\n\n# Frontend Guidelines (Next.js + React + TypeScript + Tailwind)\n\n## Component Structure\n- RULE: Every component is a TypeScript functional component with an explicit props interface.\n  RATIONALE: The interface is the component's contract, so it composes without guessing.\n  EXAMPLE: function BoardCard({ board }: BoardCardProps) { ... }\n- RULE: Anatomy is props interface (above) -> component function -> default export (bottom).\n  RATIONALE: Every file has the same shape, so reviewers and the agent know where to look.\n  EXAMPLE: see components/board/BoardCard.tsx\n- RULE: One component = one responsibility (no \"and\").\n  RATIONALE: BoardCard renders; CardDragHandle handles drag — split mixed concerns.\n  EXAMPLE: CardItem (render) + CardDragHandle (drag) + CardDetailModal (modal)\n- RULE: Default to Server Components; add \"use client\" only for interactivity or browser APIs.\n  RATIONALE: Server Components ship zero JS; \"use client\" is opt-in for useState/onClick/window.\n  EXAMPLE: CommentList = Server; AddCardForm = \"use client\" (useState + onSubmit)\n- RULE: Reusable stateful logic lives in a custom hook.\n  RATIONALE: One source of truth beats copy-pasted useState/useEffect.\n  EXAMPLE: hooks/useDragAndDrop.ts, hooks/useNotifications.ts\n\n## Naming Conventions\n- Component files PascalCase .tsx — CardDetailModal.tsx\n- Hook files camelCase, use prefix — useDragAndDrop.ts\n- Props interface = name + Props — BoardCardProps\n- Event handler props = on + Event — onCardMove, onCommentAdd\n- Page files are app/<route>/page.tsx — app/boards/[id]/page.tsx\n- Tailwind order: layout -> spacing -> sizing -> typography -> color -> interactive\n\n## Styling Standards\n- Tailwind utilities only; never inline style={{ }}.\n- No magic numbers — use the spacing scale (mt-3, not marginTop: 13).\n- Semantic colors — primary bg-blue-600, destructive bg-red-600, neutral bg-slate-50.\n- Mobile-first — base classes, then sm:/md:/lg:.\n- Shared base components in components/shared/ — BaseButton, BaseBadge, BaseModal.\n\n## State Management\n- Local UI state -> useState (AddCardForm input, modal open/closed).\n- Global cross-page state -> React Context (AuthContext: user + JWT token).\n- No third-party state library — App Router server fetching removes the need.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "guidelines/frontend.md, the complete reference artifact"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-10",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Naming, Styling & State Mastery",
+    "order": 10,
+    "content": {
+      "title": "End-of-Lecture Quiz: Naming, Styling & State Mastery",
+      "description": "Tests the naming convention, styling standard, and state management guidelines, plus how they combine in guidelines/frontend.md.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "multiple-choice-code",
+          "question": "Per the naming conventions, what should this props interface be named?",
+          "codeSnippet": {
+            "code": "function ColumnHeader({ title, cardCount }: ??? ) {\n  return <header>{title} ({cardCount})</header>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Name the interface"
+          },
+          "options": [
+            "ColumnHeaderProps",
+            "PropsColumnHeader",
+            "IColumnHeader",
+            "ColumnHeaderType"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Props interfaces are component name + Props: ColumnHeaderProps. This predictable pairing is why Kiro generates the right name and you import it without checking.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Which styling guidelines does this JSX violate?",
+          "codeSnippet": {
+            "code": "<div style={{ marginTop: 13 }} className=\"bg-[#3b82f6] text-white p-2\">\n  Add Card\n</div>",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the violations"
+          },
+          "options": [
+            "None, this is valid Tailwind",
+            "Two: an inline style with a magic number (13), and an ad-hoc hex color instead of a semantic role (bg-blue-600)",
+            "Only the text color is wrong",
+            "p-2 is not a real Tailwind class"
+          ],
+          "correctAnswer": 1,
+          "explanation": "It breaks \"no inline styles\" and \"no magic numbers\" (marginTop: 13 -> use mt-3), and \"semantic colors\" (bg-[#3b82f6] -> bg-blue-600 for a primary action). The fix is <BaseButton variant=\"primary\" className=\"mt-3\">.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Per the Tailwind class-ordering guideline (layout -> spacing -> sizing -> typography -> color -> interactive), which className is correctly ordered?",
+          "codeSnippet": {
+            "code": "A) \"text-sm flex p-4 hover:bg-slate-50 w-full text-slate-700\"\nB) \"flex p-4 w-full text-sm text-slate-700 hover:bg-slate-50\"\nC) \"hover:bg-slate-50 text-slate-700 w-full p-4 flex text-sm\"",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Which order is correct?"
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "All three are equivalent so order does not matter"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B follows layout (flex) -> spacing (p-4) -> sizing (w-full) -> typography (text-sm) -> color (text-slate-700) -> interactive (hover:). Consistent ordering is what makes class-list diffs reviewable.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "A CardItem needs to tell its parent that a card was moved. Per the event-handler naming rule, what is the prop called?",
+          "codeSnippet": {
+            "code": "<CardItem\n  card={card}\n  ____={(from, to) => reorder(card.id, from, to)}\n/>",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Name the event prop"
+          },
+          "options": [
+            "onCardMove",
+            "moveCard",
+            "handleCardMove",
+            "cardMoved"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Event handler props are on + Event: onCardMove. moveCard/handleCardMove are handler names (used in the parent), not the prop; the prop describes the event.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "The current user and JWT token are needed by BoardsPage, BoardDetailPage, and NotificationBell. Per the state management guideline, where should they live?",
+          "codeSnippet": {
+            "code": "// Needed across multiple pages:\n//   current user object + JWT token\n// Options: useState in each page | React Context | Redux store",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Where does this state live?"
+          },
+          "options": [
+            "useState in each page, passed down by props",
+            "React Context (AuthContext), it is global state shared across pages",
+            "A Redux store",
+            "localStorage read directly in every component"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Global state shared across pages uses React Context. AuthContext holds the user + JWT. useState is for local UI state; the guideline explicitly rules out a third-party store because App Router server fetching removes the need.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "What is wrong with this Next.js page file, per the naming conventions?",
+          "codeSnippet": {
+            "code": "app/\n└── boards/\n    └── BoardsPage.tsx     ← intended route: /boards",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the routing problem"
+          },
+          "options": [
+            "Nothing. BoardsPage.tsx is correct",
+            "A route file must be named page.tsx (app/boards/page.tsx); the component inside is BoardsPage, but the file is page.tsx",
+            "The folder must be app/Boards/",
+            "Page files must use .jsx not .tsx"
+          ],
+          "correctAnswer": 1,
+          "explanation": "In the App Router the route file is always page.tsx, the URL comes from the folder (app/boards/ -> /boards). You name the component BoardsPage, but the file is app/boards/page.tsx, and a dynamic route is app/boards/[id]/page.tsx.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Write 8+ Naming Convention Guidelines",
+    "order": 11,
+    "content": {
+      "instructions": "Write **at least 8 naming convention rules** for the task-management-app frontend, each following the **3-part structure** (rule, rationale, concrete Next.js/React example).\n\n**Where you work:** Kiro IDE. Draft these in the **Naming Conventions** section of your `frontend.md` steering file. Then prove they work in **agentic chat (Supervised mode)**: with `#frontend` loaded, ask Kiro to scaffold `CardDetailModal.tsx` and a `useNotifications` hook, and confirm it produces the file names, props interface, and event-prop names your rules require.\n\nYour 8 rules must collectively cover all five required categories: **component files, custom hook files, props interfaces, event handler props, and Next.js page files**, plus at least three more of your choice (boolean props, Tailwind class order, shared-component prefix, folder structure, etc.). Every rule must be **enforceable**, a 5-second pass/fail check on a snippet, no \"good\" or \"clean\".\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**1. Component files, [required: component files]**\n\n- RULE: (PascalCase + extension?)\n- RATIONALE:\n- EXAMPLE:\n\n**2. Custom hook files, [required: hook files]**\n\n- RULE: (casing + prefix?)\n- RATIONALE:\n- EXAMPLE:\n\n**3. Props interfaces, [required: props interfaces]**\n\n- RULE:\n- RATIONALE:\n- EXAMPLE:\n\n**4. Event handler props, [required: event props]**\n\n- RULE: (on + Event?)\n- RATIONALE:\n- EXAMPLE:\n\n**5. Next.js page files, [required: page files]**\n\n- RULE: (app/<route>/page.tsx?)\n- RATIONALE:\n- EXAMPLE:\n\n**6. [your choice, boolean props? is/has prefix]**\n\n- RULE / RATIONALE / EXAMPLE\n\n**7. [your choice, Tailwind class ordering?]**\n\n- RULE / RATIONALE / EXAMPLE\n\n**8. [your choice, shared-component prefix / folder structure?]**\n\n- RULE / RATIONALE / EXAMPLE\n",
+      "guidanceSteps": [
+        "Step 1: In Kiro's Steering panel, open your frontend.md and work in the Naming Conventions section.",
+        "Step 2: Write at least 8 naming convention rules, each with all three parts: the rule, the rationale, and a concrete Next.js/React example.",
+        "Step 3: Cover the 5 required categories: component files (PascalCase .tsx), custom hook files (camelCase, use prefix), props interfaces (name + Props), event handler props (on + Event), and Next.js page files (app/<route>/page.tsx).",
+        "Step 4: Add at least 3 more rules of your choice (boolean props, Tailwind class order, shared-component prefix, or folder structure) to go beyond the 5 required categories.",
+        "Step 5: Make every rule enforceable, a 5-second pass/fail check, with no vague words like \"good\", \"clean\", or \"proper\". Use real task-management entities (BoardCard, CardDetailModal, useDragAndDrop, onCardMove, app/boards/[id]/page.tsx) in every example, not Foo/Bar.",
+        "Step 6: Load #frontend in agentic chat (Supervised mode) and ask Kiro to scaffold CardDetailModal.tsx and a useNotifications hook; confirm it produces the file names, props interface, and event-prop names your rules require."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "The 5-second test: read your rule, look at a file name, decide pass/fail without debating. \"Component files are PascalCase .tsx\" passes CardDetailModal.tsx and fails cardDetailModal.tsx instantly.",
+        "Page files are the trap: the FILE is always page.tsx; the COMPONENT inside is BoardsPage. Your rule should make that distinction explicit with app/boards/page.tsx and app/boards/[id]/page.tsx.",
+        "Event handler props describe the EVENT (onCardMove), not the handler (handleMove). Show both in the example so the distinction is unmistakable.",
+        "For your 3 extra rules, boolean props (is/has -> isLoading, hasError) and Tailwind ordering (layout -> spacing -> sizing -> typography -> color -> interactive) are easy, high-value picks.",
+        "Always include the example, a rule with no example is the one Kiro interprets loosely. Use a real entity from BoardsPage/CardDetailModal/useDragAndDrop.",
+        "If Kiro names the hook NotificationsHook.ts instead of useNotifications.ts, your hook rule is missing the \"must start with use\" clause, add it and resubmit."
+      ],
+      "expectedOutput": "At least 8 enforceable naming rules, each 3-part, covering the 5 required categories plus 3 more. A strong result:\n\n## 1. Component files\nRULE:      Component files are PascalCase with a .tsx extension.\nRATIONALE: PascalCase signals a default-exported React component; predictable imports.\nEXAMPLE:   CardDetailModal.tsx, NotificationBell.tsx, SearchBar.tsx\n\n## 2. Custom hook files\nRULE:      Hook files are camelCase and start with \"use\".\nRATIONALE: The use prefix is how React (and a reader) identifies a hook.\nEXAMPLE:   useDragAndDrop.ts, useNotifications.ts\n\n## 3. Props interfaces\nRULE:      A props interface is the component name + \"Props\".\nRATIONALE: Predictable pairing; the interface is the component's contract.\nEXAMPLE:   interface BoardCardProps { board: Board }\n\n## 4. Event handler props\nRULE:      Callback props are named on + Event in PascalCase.\nRATIONALE: The name describes the event, so any handler can be wired in.\nEXAMPLE:   <CardItem onCardMove={handleMove} onCardDelete={remove} />\n\n## 5. Next.js page files\nRULE:      A route is a folder with page.tsx; the component is named for the page.\nRATIONALE: The App Router derives the URL from the folder, not the file name.\nEXAMPLE:   app/boards/page.tsx (BoardsPage), app/boards/[id]/page.tsx (BoardDetailPage)\n\n## 6. Boolean props use an is/has prefix.   (e.g. isLoading, hasError)\n## 7. Tailwind classes: layout -> spacing -> sizing -> typography -> color -> interactive.\n## 8. Shared primitives use a Base prefix in components/shared/ (BaseButton.tsx).\n\nPROOF: With #frontend loaded, Kiro scaffolded CardDetailModal.tsx (PascalCase),\na CardDetailModalProps interface, and useNotifications.ts (use prefix). It first\nnamed the hook notifications.ts; after adding \"must start with use\" it complied.\n\nChecklist:\n- 8+ rules, each rule + rationale + concrete Next.js/React example\n- All 5 required categories covered\n- Every rule enforceable (5-second pass/fail, no vague words)\n- 3+ rules beyond the required five\n- Verified Kiro applies the rules when scaffolding",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise 2: Consolidate the Complete guidelines/frontend.md",
+    "order": 12,
+    "content": {
+      "problemStatement": "Produce the **complete `guidelines/frontend.md`** with all **four sections**. Component Structure, Naming Conventions, Styling Standards, State Management, where **every guideline follows the 3-part structure** (rule, rationale, example).\n\n**Where you work:** Kiro IDE. Assemble the file in the Steering panel (front matter `inclusion: fileMatch`, `fileMatchPattern: \"{app,components,hooks}/**/*\"`). Pull in your component structure work (Hands-On) and your naming rules (Exercise 1), then **write the Styling Standards and State Management sections** so all four are complete. Finally, prove the whole file works in **agentic chat (Supervised mode)**: with `#frontend` loaded, ask Kiro to generate `AddCardForm.tsx` and confirm it satisfies a rule from **every** section at once.\n\nThis is the deliverable the whole lecture builds toward, one file the agent reads on every frontend interaction.",
+      "requirements": [
+        "The file has all four sections: Component Structure, Naming Conventions, Styling Standards, State Management",
+        "Every guideline in every section follows the 3-part structure: the rule, the rationale, and a concrete example",
+        "Styling Standards covers: no inline styles, no magic numbers, semantic color roles, mobile-first breakpoints, and shared base components",
+        "State Management covers: useState for local UI state, React Context (AuthContext for user + JWT) for global state, and no third-party state library",
+        "The file has correct steering front matter (inclusion: fileMatch scoped to app/components/hooks)",
+        "Verify in Kiro: with #frontend loaded, a generated AddCardForm.tsx satisfies one rule from each of the four sections (e.g. \"use client\" + AddCardFormProps + Tailwind-only + useState)"
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Do not re-derive sections 1 and 2, paste your Hands-On component-structure rules and your Exercise 1 naming rules, then focus your time on writing Styling Standards and State Management.",
+        "For \"no magic numbers\", the example sells the rule: show style={{ marginTop: 13 }} forbidden vs className=\"mt-3\" required.",
+        "Semantic colors are a small table in prose: primary = bg-blue-600, destructive = bg-red-600, neutral = bg-slate-50. The rationale is \"one role, one color, everywhere\".",
+        "For State Management, make the boundary concrete: AddCardForm input value = useState (local); current user + JWT = AuthContext (global). That contrast IS the rule.",
+        "The \"no third-party library\" rule needs a rationale, not just a ban: App Router server-side data fetching means most state is server data passed as props, so Redux/Zustand would be dead weight.",
+        "For the proof, AddCardForm is ideal because one generated component can satisfy all four sections at once: \"use client\" + AddCardFormProps + Tailwind-only classes + useState for the input."
+      ],
+      "expectedOutput": "A complete four-section guidelines/frontend.md where every rule is 3-part. Abbreviated:\n\n---\ninclusion: fileMatch\nfileMatchPattern: \"{app,components,hooks}/**/*\"\n---\n# Frontend Guidelines (Next.js + React + TypeScript + Tailwind)\n\n## Component Structure   (5 rules, 3-part — from the Hands-On)\n## Naming Conventions     (8+ rules, 3-part — from Exercise 1)\n\n## Styling Standards\n- RULE: Tailwind utilities only; never inline style={{ }}.\n  RATIONALE: Inline styles bypass the design system and a Tailwind audit.\n  EXAMPLE: <div className=\"mt-3 bg-slate-50\"> not style={{ marginTop: 13 }}\n- RULE: No magic numbers — use the spacing scale.\n  RATIONALE: 13px is off-scale and untraceable; mt-3 is a known token.\n  EXAMPLE: mt-3 (12px) / mt-4 (16px), never marginTop: 13\n- RULE: Semantic color roles — primary bg-blue-600, destructive bg-red-600, neutral bg-slate-50.\n  RATIONALE: One role -> one color everywhere, so the UI stays consistent.\n  EXAMPLE: <BaseButton variant=\"primary\"> renders bg-blue-600\n- RULE: Mobile-first — base classes, then sm:/md:/lg:.\n  RATIONALE: Smallest screen first scales up cleanly.\n  EXAMPLE: className=\"grid grid-cols-1 md:grid-cols-3\"\n- RULE: Shared primitives in components/shared/ own styling once.\n  RATIONALE: Buttons/badges/modals stay identical app-wide.\n  EXAMPLE: BaseButton.tsx, BaseBadge.tsx, BaseModal.tsx\n\n## State Management\n- RULE: Local UI state uses useState in a Client Component.\n  RATIONALE: Form/modal state is component-scoped; no global store needed.\n  EXAMPLE: const [title, setTitle] = useState(\"\") in AddCardForm\n- RULE: Global cross-page state uses React Context (AuthContext: user + JWT).\n  RATIONALE: Avoids prop-drilling the user through every page.\n  EXAMPLE: const { user, token } = useContext(AuthContext)\n- RULE: No third-party state library (Redux/Zustand).\n  RATIONALE: App Router server fetching means most state is server data as props.\n  EXAMPLE: boards fetched in a Server Component, passed to BoardCard as props\n\nPROOF (generated AddCardForm.tsx with #frontend loaded):\n  Structure: starts with \"use client\" + AddCardFormProps interface\n  Naming:    file is AddCardForm.tsx, prop is onCardAdd\n  Styling:   Tailwind-only classes, ordered, no inline style\n  State:     useState(\"\") for the input — local, not Context\n\nChecklist:\n- All four sections present\n- Every rule is rule + rationale + example\n- Styling covers inline styles, magic numbers, semantic colors, mobile-first, base components\n- State covers useState (local), AuthContext (global), no third-party library\n- Correct fileMatch front matter\n- Generated AddCardForm satisfies one rule from each section",
+      "instructions": "---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**State Management <-- WRITE THIS SECTION**\n\n- Structure: Naming: Styling: State\n",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "The frontend has its own set of \"how\" decisions a spec never makes. Server or Client, what to name a prop, which Tailwind classes in which order, where state lives. Today you captured all of them in one guidelines/frontend.md with four sections, each rule written as rule + rationale + example. With that file loaded, the three-developer composition disaster cannot happen: every component Kiro generates fits the others, on the fiftieth as on the first.",
+      "reviewQuestions": [
+        "Why does the frontend need its own steering file separate from the backend conventions?",
+        "State the Server vs Client Component rule in one sentence, and name two signals that force a component to be a Client Component.",
+        "For BoardCard, ColumnHeader, AddCardForm, and CommentList, which is the Client Component and why?",
+        "What are the three parts every guideline must have, and which part is most often skipped?",
+        "Why is a Next.js page file named page.tsx and not BoardsPage.tsx?",
+        "Name the event-handler prop naming rule and give two examples from the task-management-app.",
+        "What is the difference between state that belongs in useState and state that belongs in AuthContext?",
+        "Why does this stack need no third-party state library?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write the component structure (Server/Client + single responsibility + props interface) for CardDetailModal.tsx and NotificationBell.tsx.",
+        "**Exercise 2:** Convert three vague frontend rules (\"style things consistently\", \"name things well\", \"keep components small\") into enforceable 3-part guidelines.",
+        "**Exercise 3:** Add a custom-hook guideline to frontend.md and have Kiro extract useDragAndDrop.ts from a component that inlines drag logic.",
+        "**Exercise 4:** Write the semantic-color table as a guideline and test it by asking Kiro to generate a destructive \"Delete board\" button.",
+        "**Exercise 5:** Stress-test your page-file naming rule by asking Kiro to scaffold the /boards/[id] route and confirm it produces app/boards/[id]/page.tsx."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Author both frontend.md (fileMatch app/components/hooks) and the Flask card-conventions.md (fileMatch the API), and demonstrate each loads only for its own layer.",
+        "**Challenge 2:** Design an AuthContext guideline so Kiro generates a Client Context provider plus a useAuth() hook, and prove a Server page reads the user without prop-drilling.",
+        "**Challenge 3:** Take a single 200-line CardItem that renders, drags, and modals, and use your single-responsibility guideline to have Kiro split it into CardItem + CardDragHandle + CardDetailModal."
+      ],
+      "explorationQuestions": [
+        "When does over-using \"use client\" actually hurt performance, and how would you detect it in a generated codebase?",
+        "Could a styling guideline ever conflict with a shared base component? How would you resolve it?",
+        "Which of your naming rules could a linter (ESLint) enforce instead of steering, and what is the value of having both?",
+        "How would frontend.md need to change if the app added a real-time feature (live card updates) that needs client state everywhere?"
+      ],
+      "keyPoints": [
+        "**Frontend gets its own steering file:** scope frontend.md with inclusion: fileMatch to app/, components/, hooks/ so it loads only when Kiro touches the frontend.",
+        "**Four sections:** Component Structure, Naming Conventions, Styling Standards, State Management, the table of contents of frontend.md.",
+        "**Component structure:** TypeScript functional components, props interface above the function, default export at the bottom, one responsibility per file, reusable logic in custom hooks.",
+        "**Server by default:** every App Router component is a Server Component; add \"use client\" ONLY for interactivity (onClick/onChange) or browser APIs (useState/useEffect/window).",
+        "**The Server/Client check is mechanical:** scan for useState/useEffect/on* handlers/window. Found one -> Client. None -> Server. That is why it makes a great steering rule.",
+        "**Naming is predictability:** PascalCase component files, use-prefixed hook files, <Component>Props interfaces, on+Event handler props, app/<route>/page.tsx page files.",
+        "**Page files are page.tsx:** the App Router derives the URL from the folder; the component is BoardsPage, the file is app/boards/page.tsx (dynamic: app/boards/[id]/page.tsx).",
+        "**Styling is Tailwind-only:** no inline styles, no magic numbers (use the scale), semantic color roles, mobile-first (sm:/md:/lg:), shared base components in components/shared/.",
+        "**State has a home:** useState for local UI state, React Context (AuthContext) for global user + JWT, no third-party store. App Router server fetching removes the need.",
+        "**Every guideline is 3-part:** rule (enforceable) + rationale (why) + example (a real task-management component). The example is the part that makes the agent comply.",
+        "**The payoff is composition:** with frontend.md loaded, components fit at the seams (matching props, consistent boundaries, ordered classes) every time."
+      ]
+    }
+  }
+]

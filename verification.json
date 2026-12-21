@@ -1,0 +1,25 @@
+{
+  "checkedOn": "2026-11-24",
+  "results": [
+    "Syllabus renders without login and with external HTTPS blocked",
+    "Lesson loaded: Web Architecture & Data Containers",
+    "Lesson loaded: Problem Solving & Mini Project",
+    "Lesson loaded: Introduction to Software Engineering",
+    "Lesson loaded: Deployment: Hosting the Flask API",
+    "Lesson loaded: HTML & CSS Fundamentals",
+    "Lesson loaded: Deployment & Full Production Launch",
+    "Lesson loaded: Introduction to AI Development Lifecycle",
+    "Lesson loaded: Production Deployment & Documentation",
+    "Theory renders its actual lesson body",
+    "Next-step navigation changes the lesson body",
+    "Quiz accepts a correct answer and shows its explanation",
+    "Quiz renders without server",
+    "Special module loaded: Upgrading to Tailwind CSS v4",
+    "Special module loaded: Enhancing Your Software Engineering Portfolio",
+    "Full-text catalog search returns PostgreSQL results",
+    "Mobile lesson renders at 390px"
+  ],
+  "uncaughtErrors": 0,
+  "originalBackendRequests": 0,
+  "externalHttpsBlocked": true
+}

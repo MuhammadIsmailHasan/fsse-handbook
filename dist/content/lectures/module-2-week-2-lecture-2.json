@@ -1,0 +1,529 @@
+[
+  {
+    "id": "module-2-week-2-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: When Data Has No Rules",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A] -> [Part 1B] -> [Part 2A] -> [Part 2B]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|------------------------------------------------|---------------------------------|\n| 25 min | Part 1A: Schema & Data Types (Theory) | Discussion + lecture |\n| 25 min | Part 1B: Schema Design Exercise | Independent practice |\n| 10 min | Break | — |\n| 25 min | Part 2A: Constraints (Theory) | Lecture |\n| 25 min | Part 2B: Create Tables in pgAdmin | Guided hands-on (with AI) |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Discussion Opener\n\nLook at this spreadsheet. It was used by a small online shop to track customer orders before they switched to a database:\n\n| customer_name | phone | email | email | order_total | date |\n|---------------|-------------|---------------------|---------------------|-------------|------------|\n| Budi | 08123456789 | budi@mail.com | budi@mail.com | 150000 | 2024-01-05 |\n| Siti | +6281234567 | siti@mail.com | | 75,000 | Jan 5 |\n| Ahmad | 81234567 | AHMAD@MAIL.COM | AHMAD@MAIL.COM | -500 | 2024-01-06 |\n| Budi | 08123456789 | budi@mail.com | budi@mail.com | 150000 | 2024-01-05 |\n\n**Discussion (5 min):** What problems do you see in this data?\n\n- Phone numbers are stored in three different formats, how would you sort or validate them?\n- There are two email columns, which one is correct? Which should the app send a receipt to?\n- The \"Budi\" row appears twice, is this the same order or a duplicate entry?\n- Order total \"75,000\" has a comma, is this a number or text?\n- The date \"Jan 5\" is a string, not a date, how would you sort orders chronologically?\n\nThis is what happens when data has no rules. A database schema is how we define the rules up-front, before any data enters the system.\n\n---\n\n## Recap from Lecture 1\n\n- **Relational database:** data stored in tables with rows and columns\n- **PostgreSQL:** the database server running on your machine on port 5432\n- **pgAdmin:** the GUI tool for connecting to PostgreSQL and running queries\n- **revoshop_db:** your project database, we will create tables inside it today",
+      "learningObjectives": [
+        "Explain what a database schema is and why structure prevents bad data",
+        "Identify the correct PostgreSQL data type for different kinds of data",
+        "Apply schema design principles: snake_case naming, required fields, primary keys",
+        "Design a normalized schema for a real-world online store independently",
+        "Apply database constraints (NOT NULL, UNIQUE, PRIMARY KEY, DEFAULT, CHECK) in pgAdmin"
+      ],
+      "context": "In every production backend, the schema is the first thing a senior engineer designs, it shapes every query, every API response, and every migration for the life of the product. Getting it right now saves months of painful refactoring later.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is a Database Schema?",
+    "order": 2,
+    "content": {
+      "text": "## Schema = The Blueprint of Your Database\n\nA **schema** is the structure that defines how data is organized in a database. It describes:\n\n- **Which tables exist** (e.g., `users`, `products`, `orders`)\n- **Which columns each table has** (e.g., `email`, `price`, `created_at`)\n- **What type of data each column stores** (e.g., text, number, date)\n- **Which rules apply** (e.g., email must be unique, price cannot be negative)\n\nThink of it like an architect's floor plan, the building doesn't exist yet, but the plan defines exactly what rooms there will be, what size they are, and what rules the building code requires.\n\n---\n\n## Tables, Rows, and Columns\n\n| Concept | What it means | Real example |\n|----------|-----------------------------------|-----------------------------------|\n| Table | A category of data | `users` — one row per account |\n| Column | A specific attribute of that data | `email`, `created_at` |\n| Row | One complete record | One user's full information |\n| Cell | One value at the intersection | `budi@mail.com` |\n\n---\n\n## Every Table Needs an Identity Column\n\nEvery table should have a column that **uniquely identifies each row**. This is called a **primary key**.\n\nIn PostgreSQL, we typically use an auto-incrementing integer:\n\n```sql\nid SERIAL PRIMARY KEY\n```\n\n- `SERIAL` automatically generates the next number (1, 2, 3, ...) for each new row\n- `PRIMARY KEY` means: this value must be unique AND cannot be empty\n- You never set this manually. PostgreSQL fills it in automatically\n\n---\n\n## One Table = One Concept\n\nA well-designed database uses **one table per real-world concept**:\n\n| Concept | Table name | What each row represents |\n|--------------|--------------|--------------------------|\n| Person/User | `users` | One account |\n| Product | `products` | One item for sale |\n| Transaction | `orders` | One purchase |\n\n**Anti-pattern:** Don't put unrelated data in one table just because it seems convenient. A \"customer_orders\" mega-table that stores user info AND order info together will cause duplication and inconsistency, exactly like the spreadsheet in the warm-up.\n\n---\n\n## Schema vs Database vs Table\n\n| Term | Analogy | In PostgreSQL |\n|----------|-----------------------|--------------------------------------|\n| Server | Filing cabinet | PostgreSQL process (port 5432) |\n| Database | A drawer in cabinet | `revoshop_db` |\n| Schema | Folder labels | `public` (the default namespace) |\n| Table | A document in folder | `users`, `products` |\n| Column | Field on a form | `email`, `price` |\n| Row | One filled-out form | One user's record |\n\n In PostgreSQL, every database has a `public` schema by default. When you write `CREATE TABLE users`, it creates `public.users`. You don't need to specify the schema name unless you have multiple schemas.",
+      "codeSnippets": [
+        {
+          "code": "-- This is what a schema definition looks like in SQL\n-- We are telling PostgreSQL: \"Create a table called users\n-- with these columns and these types\"\n\nCREATE TABLE users (\n    id         SERIAL PRIMARY KEY,   -- auto-incrementing unique ID\n    username   VARCHAR(50),           -- text up to 50 characters\n    email      VARCHAR(255),          -- text up to 255 characters\n    age        INTEGER,               -- whole number\n    is_active  BOOLEAN,               -- true or false\n    created_at TIMESTAMP              -- date + time\n);",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. Basic CREATE TABLE structure"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Data Types in PostgreSQL",
+    "order": 3,
+    "content": {
+      "text": "## Why Data Types Matter\n\nA data type tells PostgreSQL **what kind of value** a column can store. Choosing the right type:\n\n- **Prevents bad data**: a `price` column of type `NUMERIC` will reject \"abc\"\n- **Saves storage**: `BOOLEAN` uses 1 byte; storing \"true\"/\"false\" as `VARCHAR` wastes space\n- **Enables correct operations**: you can do math on `INTEGER`, sort `DATE` chronologically, and compare `BOOLEAN` with `AND`/`OR`\n\n---\n\n## Text Types\n\n| Type | Max length | When to use |\n|----------------|---------------------|---------------------------------------------------------|\n| `VARCHAR(n)` | Up to `n` chars | Short text with a known max: name, email, username |\n| `TEXT` | Unlimited | Long text without a limit: descriptions, comments, notes |\n| `CHAR(n)` | Exactly `n` chars | Fixed-length codes (e.g., country code \"ID\", \"US\") |\n\n```sql\n-- Good: email addresses rarely exceed 255 chars\nemail       VARCHAR(255)\n\n-- Good: product descriptions can be very long\ndescription TEXT\n\n-- Good: country code is always exactly 2 letters\ncountry_code CHAR(2)\n```\n\n**Rule of thumb:** Use `VARCHAR(255)` for emails, usernames, and titles. Use `TEXT` for anything open-ended like descriptions or notes.\n\n---\n\n## Numeric Types\n\n| Type | Range / Precision | When to use |\n|-------------------|--------------------------------|-----------------------------------|\n| `INTEGER` | -2.1 billion to +2.1 billion | Counts, ages, quantities, IDs |\n| `BIGINT` | Much larger numbers | Very large IDs, high-volume data |\n| `NUMERIC(p, s)` | Exact decimal (p digits, s after point) | Money, prices, measurements |\n| `REAL` | Approximate float | Scientific values (avoid for money) |\n\n```sql\n-- Good: stock quantity is always a whole number\nstock_quantity  INTEGER\n\n-- Good: price must be exact to 2 decimal places\nprice           NUMERIC(10, 2)   -- up to 10 digits total, 2 after decimal\n\n-- Bad: don't use REAL for money — rounding errors!\nprice           REAL   -- ⚠️ 10.1 + 0.2 might equal 10.299999...\n```\n\n---\n\n## Boolean Type\n\n| Type | Values | When to use |\n|-------------|----------------|------------------------------------|\n| `BOOLEAN` | TRUE or FALSE | Flags, toggles, yes/no fields |\n\n```sql\nis_active    BOOLEAN   -- TRUE = active account, FALSE = deactivated\nis_verified  BOOLEAN   -- TRUE = email confirmed\nin_stock     BOOLEAN   -- TRUE = product available\n```\n\n---\n\n## Date and Time Types\n\n| Type | Stores | When to use |\n|-----------------|----------------------------------|--------------------------------------|\n| `DATE` | Year, month, day | Birthdays, order dates |\n| `TIMESTAMP` | Date + time (no timezone) | Created/updated timestamps (most common) |\n| `TIMESTAMPTZ` | Date + time + timezone | Apps with international users |\n\n```sql\nbirthdate   DATE         -- e.g. 2000-05-15\ncreated_at  TIMESTAMP    -- e.g. 2024-01-05 14:30:00\nupdated_at  TIMESTAMP    -- auto-updated when row changes\n```\n\n**Common mistake:** Storing dates as `VARCHAR` (e.g., \"Jan 5\" or \"05/01/2024\"). This prevents sorting, filtering by date range, and age calculations. Always use `DATE` or `TIMESTAMP`.\n\n---\n\n## SERIAL: The Special Auto-Increment Type\n\n`SERIAL` is not a pure type, it's shorthand for \"create an auto-incrementing INTEGER sequence\":\n\n```sql\nid SERIAL PRIMARY KEY\n-- Is equivalent to:\nid INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY\n```\n\nUse `SERIAL` for every primary key. PostgreSQL automatically assigns the next number each time you insert a new row, you never have to track IDs yourself.\n\n---\n\n## Quick Reference Cheat Sheet\n\n| Data you want to store | Use this type |\n|----------------------------|----------------------|\n| Name, email, username | `VARCHAR(255)` |\n| Long description or notes | `TEXT` |\n| Whole number (age, qty) | `INTEGER` |\n| Money / price | `NUMERIC(10, 2)` |\n| True/false flag | `BOOLEAN` |\n| Calendar date only | `DATE` |\n| Date + time of event | `TIMESTAMP` |\n| Auto-incrementing ID | `SERIAL` |",
+      "codeSnippets": [
+        {
+          "code": "-- Choosing the right data type prevents bad data at the source\n\n-- WRONG Wrong: storing price as text\nprice VARCHAR(20)   -- \"abc\" would be accepted; math would fail\n\n-- CORRECT Correct: storing price as exact decimal\nprice NUMERIC(10, 2)  -- only numbers accepted; \"abc\" error immediately\n\n-- WRONG Wrong: storing a date as text\norder_date VARCHAR(20)  -- \"Jan 5\", \"05-01-2024\", \"2024/1/5\" all possible\n\n-- CORRECT Correct: storing a date as DATE\norder_date DATE    -- only valid dates accepted; consistent format\n\n-- WRONG Wrong: storing boolean as text\nis_active VARCHAR(10)  -- \"yes\", \"true\", \"True\", \"1\" — all inconsistent\n\n-- CORRECT Correct\nis_active BOOLEAN  -- only TRUE or FALSE",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. Correct vs incorrect data types"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Schema Design Principles",
+    "order": 4,
+    "content": {
+      "text": "## Principle 1: Use snake_case for All Names\n\nPostgreSQL is case-insensitive for identifiers by default. Mixing cases creates confusion:\n\n| no Inconsistent | yes Consistent (snake_case) |\n|------------------------------------|------------------------------------|\n| `UserName`, `userName` | `username` |\n| `FirstName`, `first_name` | `first_name` |\n| `OrderTotal`, `orderTotal` | `order_total` |\n| `createdAt`, `Created_At` | `created_at` |\n\n**Rule:** All table names and column names in lowercase, words separated by underscores.\n\n---\n\n## Principle 2: Column Names Must Be Descriptive\n\nA column name should clearly say **what the value represents**:\n\n| no Vague | yes Descriptive |\n|--------------|-------------------|\n| `col1` | `email` |\n| `flag` | `is_active` |\n| `dt` | `created_at` |\n| `amt` | `total_amount` |\n| `num` | `stock_quantity`|\n\n---\n\n## Principle 3: Every Table Gets a Primary Key\n\nEvery table must have one column that **uniquely identifies each row**. Convention for this course:\n\n- Name it `id`\n- Type: `SERIAL PRIMARY KEY`\n- PostgreSQL assigns the number automatically\n\n```sql\nCREATE TABLE products (\n    id   SERIAL PRIMARY KEY,   -- 1, 2, 3, ... auto-assigned\n    name VARCHAR(255),\n    price NUMERIC(10, 2)\n);\n```\n\n---\n\n## Principle 4: Decide Which Fields Are Required\n\nNot every column needs a value for every row. Plan which fields must always be filled:\n\n| Always required (NOT NULL) | Optional (NULL allowed) |\n|---------------------------------|--------------------------------------|\n| User's email | User's bio/profile photo |\n| Product's name | Product's discount percentage |\n| Order's total amount | Order's shipping notes |\n| Timestamps (`created_at`) | `updated_at` (only set on changes) |\n\n Marking a field as NOT NULL **at the schema level** is the strongest guarantee, you don't need to write validation code in your application for it.\n\n---\n\n## Principle 5: Standard Timestamp Columns\n\nAlmost every production table includes these two columns:\n\n```sql\ncreated_at  TIMESTAMP DEFAULT NOW(),\nupdated_at  TIMESTAMP DEFAULT NOW()\n```\n\n- `created_at`: automatically set to the current time when a row is inserted\n- `updated_at`: should be updated by the application (or a trigger) whenever the row changes\n- These tell you when each record was created and last modified, critical for debugging and auditing\n\n---\n\n## Bringing It Together: A Minimal but Complete Table\n\n```sql\nCREATE TABLE users (\n    id          SERIAL PRIMARY KEY,       -- unique identifier\n    username    VARCHAR(50)  NOT NULL,    -- required, max 50 chars\n    email       VARCHAR(255) NOT NULL,    -- required, max 255 chars\n    bio         TEXT,                     -- optional, no max length\n    is_active   BOOLEAN      DEFAULT TRUE,-- optional, defaults to active\n    created_at  TIMESTAMP    DEFAULT NOW() -- auto-set on insert\n);\n```\n\nRead this table as: \"Every user has a unique ID (auto), must have a username and email, may have a bio, is active by default, and we always record when they registered.\"\n\n---\n\n## Design Checklist Before You Create Any Table\n\n- [ ] Does every table have an `id SERIAL PRIMARY KEY`?\n- [ ] Are all names in snake_case?\n- [ ] Is each column name self-explanatory?\n- [ ] Have I decided which columns are required (NOT NULL)?\n- [ ] Have I chosen the right data type for each column?\n- [ ] Does the table have a single, clear responsibility?",
+      "codeSnippets": [
+        {
+          "code": "-- WRONG Poorly designed schema (common beginner mistakes)\nCREATE TABLE UserData (\n    UserID    INT,             -- not SERIAL, must be managed manually\n    Name      VARCHAR(100),   -- ambiguous: first name? full name? display name?\n    Ph        VARCHAR(50),    -- column name is abbreviated and unclear\n    dt        VARCHAR(30),    -- date stored as text\n    Active    VARCHAR(5)      -- boolean stored as text (\"yes\"/\"no\")\n);\n\n-- CORRECT Well-designed equivalent\nCREATE TABLE users (\n    id          SERIAL PRIMARY KEY,\n    full_name   VARCHAR(100) NOT NULL,\n    phone       VARCHAR(20),\n    is_active   BOOLEAN      DEFAULT TRUE,\n    created_at  TIMESTAMP    DEFAULT NOW()\n);",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. Bad vs good schema design"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-5",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Design a Schema for an Online Store",
+    "order": 5,
+    "content": {
+      "aiMode": "no-ai",
+      "hideEditor": true,
+      "problemStatement": "You are the backend developer for **RevoShop**, a simple online store. Before any code is written, you must design the database schema.\n\nYour schema must include three tables: **users**, **products**, and **orders**.\n\nFor each table, decide:\n1. What columns it needs\n2. The correct data type for each column\n3. Which columns are required (NOT NULL)\n4. The primary key\n\nUse the starter code below as your template. Replace each `-- YOUR DECISION` comment with the correct data type and any required keywords.\n\n**You cannot use AI for this exercise.** Think through each column, what kind of data goes there? What type makes sense? Is it always required?",
+      "requirements": [
+        "The users table must include: id (primary key), username, email, password_hash, is_active, created_at",
+        "The products table must include: id (primary key), name, description, price, stock_quantity, created_at",
+        "The orders table must include: id (primary key), user_id, total_amount, status, ordered_at",
+        "Primary keys must use SERIAL PRIMARY KEY and follow the naming convention id",
+        "All column names must be in snake_case (lowercase, words separated by underscores)",
+        "Each column must have an appropriate PostgreSQL data type (VARCHAR, TEXT, INTEGER, NUMERIC, BOOLEAN, TIMESTAMP, etc.)",
+        "Required fields must be marked NOT NULL; optional fields may be left nullable",
+        "Prices and monetary amounts must use NUMERIC(10, 2), not REAL or VARCHAR"
+      ],
+      "starterCode": "-- RevoShop Online Store — Schema Design Exercise\n-- Replace each \"-- YOUR DECISION\" with the correct data type and keywords\n\n-- Table 1: users\n-- Stores one row per registered customer account\nCREATE TABLE users (\n    id            -- YOUR DECISION: primary key, auto-increment\n    username      -- YOUR DECISION: short text, required\n    email         -- YOUR DECISION: text, required, max 255 chars\n    password_hash -- YOUR DECISION: text, required (stores hashed password)\n    is_active     -- YOUR DECISION: true/false flag, optional\n    created_at    -- YOUR DECISION: date + time, optional (auto-set)\n);\n\n-- Table 2: products\n-- Stores one row per item available for purchase\nCREATE TABLE products (\n    id             -- YOUR DECISION: primary key, auto-increment\n    name           -- YOUR DECISION: short text, required\n    description    -- YOUR DECISION: long text, optional\n    price          -- YOUR DECISION: exact decimal, required\n    stock_quantity -- YOUR DECISION: whole number, required\n    created_at     -- YOUR DECISION: date + time, optional (auto-set)\n);\n\n-- Table 3: orders\n-- Stores one row per purchase transaction\nCREATE TABLE orders (\n    id           -- YOUR DECISION: primary key, auto-increment\n    user_id      -- YOUR DECISION: whole number (references a user), required\n    total_amount -- YOUR DECISION: exact decimal, required\n    status       -- YOUR DECISION: short text (e.g. 'pending', 'shipped'), required\n    ordered_at   -- YOUR DECISION: date + time, optional (auto-set)\n);",
+      "language": "sql",
+      "acceptanceCriteria": [
+        "All three tables are defined with CREATE TABLE",
+        "Each table has an id column using SERIAL PRIMARY KEY",
+        "All column names are snake_case",
+        "price and total_amount use NUMERIC(10, 2)",
+        "Required fields are marked NOT NULL",
+        "Boolean fields use BOOLEAN type",
+        "Date/time fields use TIMESTAMP, not VARCHAR"
+      ],
+      "expectedOutput": "-- Example solution (your column order may differ):\n\nCREATE TABLE users (\n    id            SERIAL PRIMARY KEY,\n    username      VARCHAR(50)  NOT NULL,\n    email         VARCHAR(255) NOT NULL,\n    password_hash VARCHAR(255) NOT NULL,\n    is_active     BOOLEAN      DEFAULT TRUE,\n    created_at    TIMESTAMP    DEFAULT NOW()\n);\n\nCREATE TABLE products (\n    id             SERIAL PRIMARY KEY,\n    name           VARCHAR(255) NOT NULL,\n    description    TEXT,\n    price          NUMERIC(10, 2) NOT NULL,\n    stock_quantity INTEGER        NOT NULL,\n    created_at     TIMESTAMP      DEFAULT NOW()\n);\n\nCREATE TABLE orders (\n    id           SERIAL PRIMARY KEY,\n    user_id      INTEGER        NOT NULL,\n    total_amount NUMERIC(10, 2) NOT NULL,\n    status       VARCHAR(50)    NOT NULL DEFAULT 'pending',\n    ordered_at   TIMESTAMP      DEFAULT NOW()\n);",
+      "teamLeadNote": "Check that students used NUMERIC(10, 2) for price and total_amount, not REAL or VARCHAR. Also verify that NOT NULL is applied to all required fields. Common errors: using TEXT for all columns, forgetting SERIAL PRIMARY KEY, or storing boolean as VARCHAR."
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Schema Design & Data Types",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Schema Design & Data Types",
+      "description": "Test your understanding of PostgreSQL data types and schema design principles.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Which data type should the price column use?",
+          "codeSnippet": {
+            "code": "CREATE TABLE products (\n    id    SERIAL PRIMARY KEY,\n    name  VARCHAR(255) NOT NULL,\n    price ___________  NOT NULL   -- product price, e.g. 149999.99\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "REAL",
+            "NUMERIC(10, 2)",
+            "VARCHAR(20)",
+            "INTEGER"
+          ],
+          "correctAnswer": 1,
+          "explanation": "NUMERIC(10, 2) stores exact decimals, essential for money. REAL uses floating-point math and can produce rounding errors (e.g., 10.1 + 0.2 ≠ 10.3 exactly). VARCHAR cannot do math. INTEGER cannot store cents.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this column definition?",
+          "codeSnippet": {
+            "code": "CREATE TABLE users (\n    id         SERIAL PRIMARY KEY,\n    username   VARCHAR(50) NOT NULL,\n    birthdate  VARCHAR(30),     -- stores dates like \"2000-05-15\"\n    is_active  VARCHAR(5)       -- stores \"true\" or \"false\"\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the design errors"
+          },
+          "options": [
+            "The id column should be INTEGER, not SERIAL",
+            "birthdate and is_active use text types instead of DATE and BOOLEAN",
+            "NOT NULL is missing from birthdate",
+            "VARCHAR(50) is too short for a username"
+          ],
+          "correctAnswer": 1,
+          "explanation": "birthdate should be DATE so PostgreSQL can sort and filter by date. is_active should be BOOLEAN, storing \"true\"/\"false\" as VARCHAR makes comparisons unreliable and wastes space.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "What value will the id column contain for the second row inserted into this table?",
+          "codeSnippet": {
+            "code": "CREATE TABLE categories (\n    id   SERIAL PRIMARY KEY,\n    name VARCHAR(100) NOT NULL\n);\n\nINSERT INTO categories (name) VALUES ('Electronics');\nINSERT INTO categories (name) VALUES ('Clothing');",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "0",
+            "1",
+            "2",
+            "NULL"
+          ],
+          "correctAnswer": 2,
+          "explanation": "SERIAL starts at 1 and increments by 1 for each new row. The first insert gets id = 1, the second gets id = 2. You never set id manually. PostgreSQL assigns it automatically.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Which principle is violated by this table design?",
+          "codeSnippet": {
+            "code": "-- A single table for all order information\nCREATE TABLE customer_orders (\n    order_id       SERIAL PRIMARY KEY,\n    customer_name  VARCHAR(100),\n    customer_email VARCHAR(255),\n    customer_phone VARCHAR(20),\n    product_name   VARCHAR(255),\n    product_price  NUMERIC(10, 2),\n    quantity       INTEGER,\n    order_date     TIMESTAMP\n);",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "The primary key is wrong",
+            "The data types are incorrect",
+            "One table should represent one concept, user data and product data should be in separate tables",
+            "TIMESTAMP cannot store order dates"
+          ],
+          "correctAnswer": 2,
+          "explanation": "This table mixes customer data with product and order data. If a customer places 100 orders, their name and email are duplicated 100 times. If they update their email, all 100 rows must be updated. Separate tables (users, products, orders) solve this.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Which column definition correctly stores a product description that can be any length?",
+          "codeSnippet": {
+            "code": "-- Option A:\ndescription  VARCHAR(255)\n\n-- Option B:\ndescription  TEXT\n\n-- Option C:\ndescription  CHAR(255)\n\n-- Option D:\ndescription  VARCHAR(50)",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Choose the correct type"
+          },
+          "options": [
+            "Option A. VARCHAR(255)",
+            "Option B. TEXT",
+            "Option C. CHAR(255)",
+            "Option D. VARCHAR(50)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "TEXT has no length limit, perfect for open-ended content like descriptions. VARCHAR(255) limits to 255 characters (may truncate long descriptions). CHAR(255) pads short values with spaces (wastes storage). VARCHAR(50) is far too short for a product description.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Introduction to Database Constraints",
+    "order": 7,
+    "content": {
+      "text": "## What Are Constraints?\n\nYou've learned how to define column names and data types. But data types only restrict **what kind** of value a column accepts (number vs text vs boolean). **Constraints** go further, they enforce **business rules** directly in the database.\n\n| Layer | Example | What it catches |\n|------------------|-------------------------------------------|--------------------------|\n| Data type | `price NUMERIC` | \"abc\" rejected |\n| Constraint | `price NUMERIC CHECK (price > 0)` | -500 rejected |\n\n---\n\n## Why Use Constraints at the Database Level?\n\nYou might think: \"I'll validate data in my Python code, why add database constraints too?\"\n\nBecause **the database is the last line of defense**:\n\n- Application code can have bugs\n- Multiple applications might write to the same database (API + admin panel + batch jobs)\n- Direct SQL commands bypass your application entirely\n- A constraint in the database catches bad data regardless of where it comes from\n\nThink of constraints as rules enforced by the filing cabinet itself, not just by the person filing.\n\n---\n\n## The Five Main Constraints\n\n| Constraint | What it enforces |\n|-----------------|----------------------------------------------------|\n| `NOT NULL` | Column must always have a value — never empty |\n| `UNIQUE` | No two rows can have the same value in this column |\n| `PRIMARY KEY` | Unique + NOT NULL — identifies each row |\n| `DEFAULT` | Fills in a value automatically if none is provided |\n| `CHECK` | Value must pass a logical condition |\n\nWe'll look at each one in detail.",
+      "codeSnippets": [
+        {
+          "code": "-- Without constraints: anything goes\nCREATE TABLE users_unsafe (\n    id    INTEGER,\n    email VARCHAR(255)\n    -- Nothing stopping: duplicate emails, empty emails, duplicate IDs\n);\n\n-- With constraints: rules enforced at the database level\nCREATE TABLE users_safe (\n    id    SERIAL PRIMARY KEY,   -- unique, not null, auto-assigned\n    email VARCHAR(255) NOT NULL UNIQUE  -- required AND no duplicates\n);\n\n-- Test: try inserting a duplicate email\nINSERT INTO users_safe (email) VALUES ('a@test.com');  -- CORRECT works\nINSERT INTO users_safe (email) VALUES ('a@test.com');  -- WRONG ERROR: duplicate key",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. Constraints vs no constraints"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "NOT NULL, UNIQUE, and PRIMARY KEY",
+    "order": 8,
+    "content": {
+      "text": "## NOT NULL: This Field Cannot Be Empty\n\n`NOT NULL` means the column **must** have a value for every row. An attempt to insert or update a row without providing this column will fail with an error.\n\n```sql\nemail VARCHAR(255) NOT NULL\n```\n\n- Without NOT NULL: the column accepts `NULL` (missing value)\n- With NOT NULL: PostgreSQL rejects any insert that doesn't provide this value\n\n**When to use:** Email addresses, passwords, names, prices, foreign keys, anything that must always be present for the row to make sense.\n\n---\n\n## UNIQUE: No Duplicates Allowed\n\n`UNIQUE` means no two rows in the table can have the same value in this column.\n\n```sql\nemail VARCHAR(255) NOT NULL UNIQUE\n```\n\n- PostgreSQL creates a hidden index to enforce this efficiently\n- Attempting to insert a duplicate triggers an error immediately\n- `NULL` values are exempt, multiple rows can have `NULL` in a UNIQUE column\n\n**When to use:** Email addresses, usernames, product SKUs, phone numbers, anything that should identify a person or thing uniquely.\n\n---\n\n## PRIMARY KEY: The Row's Identity\n\n`PRIMARY KEY` combines two rules in one:\n1. The value must be **UNIQUE** (no two rows share the same ID)\n2. The value must be **NOT NULL** (every row must have an ID)\n\n```sql\nid SERIAL PRIMARY KEY\n```\n\n**Rules for primary keys:**\n- Every table should have exactly **one** primary key\n- By convention, name it `id`\n- Use `SERIAL` so PostgreSQL assigns the number automatically\n- Never change or reuse a primary key value, it's permanent\n\n---\n\n## Combining Constraints\n\nYou can apply multiple constraints to a single column:\n\n```sql\nCREATE TABLE users (\n    id         SERIAL       PRIMARY KEY,           -- unique + not null + auto\n    username   VARCHAR(50)  NOT NULL UNIQUE,       -- required + no duplicates\n    email      VARCHAR(255) NOT NULL UNIQUE,       -- required + no duplicates\n    bio        TEXT,                                -- optional (NULL allowed)\n    is_active  BOOLEAN      DEFAULT TRUE,           -- optional, has default\n    created_at TIMESTAMP    DEFAULT NOW()           -- optional, auto-set\n);\n```\n\n---\n\n## What Happens When a Constraint Is Violated?\n\nPostgreSQL returns an error and **rolls back the insert**, no partial data is saved:\n\n```sql\n-- Attempt 1: missing required email\nINSERT INTO users (username) VALUES ('budi');\n-- ERROR: null value in column \"email\" violates not-null constraint\n\n-- Attempt 2: duplicate username\nINSERT INTO users (username, email) VALUES ('budi', 'budi@mail.com');\nINSERT INTO users (username, email) VALUES ('budi', 'other@mail.com');\n-- ERROR: duplicate key value violates unique constraint \"users_username_key\"\n```\n\nThe error message tells you exactly which constraint failed and on which column.\n\n---\n\n## Summary Table\n\n| Constraint | Accepts NULL? | Allows Duplicates? | Auto-assigned? |\n|-----------------|---------------|--------------------|----------------|\n| (no constraint) | yes Yes | yes Yes | no No |\n| `NOT NULL` | no No | yes Yes | no No |\n| `UNIQUE` | yes Yes* | no No | no No |\n| `PRIMARY KEY` | no No | no No | yes (with SERIAL)|\n\n*Multiple NULLs allowed in UNIQUE columns. NULL is treated as \"unknown\", not a duplicate.",
+      "codeSnippets": [
+        {
+          "code": "CREATE TABLE products (\n    id             SERIAL        PRIMARY KEY,\n    sku            VARCHAR(20)   NOT NULL UNIQUE,  -- product code, required + unique\n    name           VARCHAR(255)  NOT NULL,          -- required, duplicates allowed (two products can share a name)\n    description    TEXT,                            -- optional\n    price          NUMERIC(10,2) NOT NULL,          -- required\n    stock_quantity INTEGER       NOT NULL           -- required\n);\n\n-- Test the constraints\nINSERT INTO products (sku, name, price, stock_quantity)\nVALUES ('SKU-001', 'Kemeja Batik', 150000.00, 50);   -- CORRECT success\n\nINSERT INTO products (sku, name, price, stock_quantity)\nVALUES ('SKU-001', 'Kaos Polos', 75000.00, 100);     -- WRONG duplicate sku\n\nINSERT INTO products (name, price, stock_quantity)\nVALUES ('Celana Jeans', 200000.00, 30);               -- WRONG sku is NOT NULL",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. PRIMARY KEY, NOT NULL, UNIQUE in action"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "DEFAULT and CHECK Constraints",
+    "order": 9,
+    "content": {
+      "text": "## DEFAULT: Automatic Values\n\n`DEFAULT` lets you specify what value a column should receive when an `INSERT` statement does not provide one.\n\n```sql\nis_active  BOOLEAN   DEFAULT TRUE\ncreated_at TIMESTAMP DEFAULT NOW()\nstatus     VARCHAR(20) DEFAULT 'pending'\n```\n\n- If the inserting code omits a column with a `DEFAULT`, PostgreSQL fills it in automatically\n- If the inserting code explicitly passes a value, that value overrides the default\n- `NOW()` is a PostgreSQL function that returns the current date and time\n\n### Without DEFAULT vs With DEFAULT\n\n```sql\n-- Without DEFAULT: you must always supply the value\nINSERT INTO orders (user_id, total_amount, status, ordered_at)\nVALUES (1, 150000, 'pending', NOW());\n\n-- With DEFAULT on status and ordered_at: much cleaner\nINSERT INTO orders (user_id, total_amount)\nVALUES (1, 150000);\n-- PostgreSQL automatically sets: status = 'pending', ordered_at = NOW()\n```\n\n**When to use DEFAULT:**\n- Timestamps: `created_at DEFAULT NOW()`\n- Status fields: `status DEFAULT 'pending'`\n- Boolean flags: `is_active DEFAULT TRUE`, `is_verified DEFAULT FALSE`\n\n---\n\n## CHECK: Custom Validation Rules\n\n`CHECK` lets you define a logical condition that every value in the column must satisfy. The insert or update is rejected if the condition evaluates to FALSE.\n\n```sql\nprice   NUMERIC(10, 2) CHECK (price >= 0)\nage     INTEGER        CHECK (age >= 0 AND age <= 150)\nstatus  VARCHAR(20)    CHECK (status IN ('pending', 'processing', 'shipped', 'delivered', 'cancelled'))\nrating  INTEGER        CHECK (rating BETWEEN 1 AND 5)\n```\n\n### Giving CHECK Constraints a Name\n\nWhen a CHECK fails, the error message includes the constraint name, a named constraint makes debugging much easier:\n\n```sql\n-- Unnamed (harder to debug):\nprice NUMERIC(10, 2) CHECK (price >= 0)\n-- Error: \"check constraint violated\" — which constraint?\n\n-- Named (clear error message):\nprice NUMERIC(10, 2) CONSTRAINT price_non_negative CHECK (price >= 0)\n-- Error: 'check constraint \"price_non_negative\" violated'\n```\n\n---\n\n## Putting All Five Constraints Together\n\n```sql\nCREATE TABLE orders (\n    id           SERIAL        PRIMARY KEY,\n    user_id      INTEGER       NOT NULL,\n    total_amount NUMERIC(10,2) NOT NULL\n                               CONSTRAINT total_non_negative CHECK (total_amount >= 0),\n    status       VARCHAR(20)   NOT NULL DEFAULT 'pending'\n                               CONSTRAINT valid_status CHECK (\n                                   status IN ('pending', 'processing', 'shipped', 'delivered', 'cancelled')\n                               ),\n    ordered_at   TIMESTAMP     DEFAULT NOW()\n);\n```\n\nThis single table definition enforces:\n1. Unique, auto-assigned ID for every order (**PRIMARY KEY**)\n2. Every order must have a user_id (**NOT NULL**)\n3. Order total cannot be negative (**CHECK**)\n4. Status defaults to 'pending' if not specified (**DEFAULT**)\n5. Status must be one of the valid values (**CHECK**)\n\n---\n\n## When to Use Each Constraint\n\n| Situation | Use |\n|------------------------------------------------|-----------------------|\n| Column must always have a value | `NOT NULL` |\n| No two rows can share this value | `UNIQUE` |\n| Unique identifier for each row | `PRIMARY KEY` |\n| Column gets a sensible value if not specified | `DEFAULT` |\n| Value must satisfy a business rule | `CHECK` |\n\n**Common mistake:** Adding CHECK constraints only in application code. If the constraint belongs to the data model, put it in the database, it protects the data from every possible writer.",
+      "codeSnippets": [
+        {
+          "code": "-- Full constraints example: users table\nCREATE TABLE users (\n    id            SERIAL        PRIMARY KEY,\n    username      VARCHAR(50)   NOT NULL UNIQUE,\n    email         VARCHAR(255)  NOT NULL UNIQUE,\n    password_hash VARCHAR(255)  NOT NULL,\n    is_active     BOOLEAN       NOT NULL DEFAULT TRUE,\n    is_verified   BOOLEAN       NOT NULL DEFAULT FALSE,\n    created_at    TIMESTAMP     NOT NULL DEFAULT NOW()\n);\n\n-- Full constraints example: products table\nCREATE TABLE products (\n    id             SERIAL         PRIMARY KEY,\n    name           VARCHAR(255)   NOT NULL,\n    price          NUMERIC(10, 2) NOT NULL\n                                  CONSTRAINT price_positive CHECK (price > 0),\n    stock_quantity INTEGER        NOT NULL DEFAULT 0\n                                  CONSTRAINT stock_non_negative CHECK (stock_quantity >= 0),\n    created_at     TIMESTAMP      NOT NULL DEFAULT NOW()\n);\n\n-- Test CHECK constraint\nINSERT INTO products (name, price, stock_quantity)\nVALUES ('Kemeja Batik', -500, 10);\n-- WRONG ERROR: new row violates check constraint \"price_positive\"",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. All five constraints in one schema"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: RevoShop Full Schema",
+    "order": 10,
+    "content": {
+      "text": "## Scenario: Designing revoshop_db from Scratch\n\nYou are a backend engineer joining the RevoShop team. Before the first line of Python is written, you must design the database. Here is the requirements brief:\n\n> \"We sell books and electronics. Customers register with an email and username. They can place orders for multiple products. Each order has a status that changes as the package ships. We need to know when each record was created.\"\n\nFrom this brief, you identify **three entities**: users, books (products), and orders.\n\n---\n\n## Step 1: Identify Entities and Attributes\n\n| Entity | Attributes |\n|--------|-----------------------------------------------------------|\n| User | id, username, email, password_hash, is_active, created_at |\n| Book | id, title, author, price, stock_quantity, created_at |\n| Order | id, user_id, total_amount, status, ordered_at |\n\n---\n\n## Step 2: Choose Data Types\n\n| Column | Type | Reason |\n|------------------|-------------------|--------------------------------------------|\n| id | SERIAL | Auto-incrementing, managed by PostgreSQL |\n| username, title | VARCHAR(255) | Short-to-medium text with reasonable limit |\n| password_hash | VARCHAR(255) | Fixed-length bcrypt hash output |\n| author | VARCHAR(255) | Person's name |\n| price | NUMERIC(10, 2) | Exact decimal for money |\n| stock_quantity | INTEGER | Whole number, cannot be fractional |\n| is_active | BOOLEAN | Binary true/false flag |\n| status | VARCHAR(20) | Short enum-like value |\n| created_at | TIMESTAMP | Date + time of record creation |\n\n---\n\n## Step 3: Apply Constraints\n\n| Column | Constraints Applied | Reason |\n|----------------|----------------------------------------------------------|--------------------------------------------|\n| id | PRIMARY KEY | Every row needs a unique identity |\n| email | NOT NULL, UNIQUE | Required; one account per email |\n| username | NOT NULL, UNIQUE | Required; display name must be unique |\n| price | NOT NULL, CHECK (price > 0) | Every product must have a positive price |\n| stock_quantity | NOT NULL, DEFAULT 0, CHECK (stock_quantity >= 0) | Cannot have negative stock |\n| is_active | NOT NULL, DEFAULT TRUE | New users are active by default |\n| status | NOT NULL, DEFAULT 'pending', CHECK (IN valid values) | Must be a known status |\n| created_at | NOT NULL, DEFAULT NOW() | Always recorded, auto-set |",
+      "codeSnippets": [
+        {
+          "code": "-- ============================================================\n-- revoshop_db — Complete Schema (Production-quality)\n-- ============================================================\n\n-- Table 1: users\nCREATE TABLE users (\n    id            SERIAL        PRIMARY KEY,\n    username      VARCHAR(50)   NOT NULL UNIQUE,\n    email         VARCHAR(255)  NOT NULL UNIQUE,\n    password_hash VARCHAR(255)  NOT NULL,\n    is_active     BOOLEAN       NOT NULL DEFAULT TRUE,\n    created_at    TIMESTAMP     NOT NULL DEFAULT NOW()\n);\n\n-- Table 2: books\nCREATE TABLE books (\n    id             SERIAL         PRIMARY KEY,\n    title          VARCHAR(255)   NOT NULL,\n    author         VARCHAR(255)   NOT NULL,\n    price          NUMERIC(10, 2) NOT NULL\n                                  CONSTRAINT book_price_positive CHECK (price > 0),\n    stock_quantity INTEGER        NOT NULL DEFAULT 0\n                                  CONSTRAINT book_stock_non_negative CHECK (stock_quantity >= 0),\n    created_at     TIMESTAMP      NOT NULL DEFAULT NOW()\n);\n\n-- Table 3: orders\nCREATE TABLE orders (\n    id           SERIAL         PRIMARY KEY,\n    user_id      INTEGER        NOT NULL,\n    total_amount NUMERIC(10, 2) NOT NULL\n                                CONSTRAINT order_total_non_negative CHECK (total_amount >= 0),\n    status       VARCHAR(20)    NOT NULL DEFAULT 'pending'\n                                CONSTRAINT order_valid_status CHECK (\n                                    status IN ('pending', 'processing', 'shipped', 'delivered', 'cancelled')\n                                ),\n    ordered_at   TIMESTAMP      NOT NULL DEFAULT NOW()\n);\n\n-- ── Verify the schema was created ─────────────────────────\nSELECT table_name, column_name, data_type, is_nullable, column_default\nFROM information_schema.columns\nWHERE table_schema = 'public'\nORDER BY table_name, ordinal_position;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "SQL. Complete revoshop_db schema (all constraints applied)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Schema Design & Constraints Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Schema Design & Constraints Mastery",
+      "description": "Test your understanding of database constraints and their application.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What happens when this INSERT is executed?",
+          "codeSnippet": {
+            "code": "CREATE TABLE users (\n    id       SERIAL       PRIMARY KEY,\n    username VARCHAR(50)  NOT NULL UNIQUE,\n    email    VARCHAR(255) NOT NULL UNIQUE\n);\n\nINSERT INTO users (username, email) VALUES ('budi', 'budi@mail.com');\nINSERT INTO users (username, email) VALUES ('siti', 'budi@mail.com');",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "Both inserts succeed; budi and siti share the same email",
+            "The second insert fails with a UNIQUE constraint violation on email",
+            "The second insert fails with a NOT NULL constraint violation",
+            "Both inserts fail because email must be unique globally"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The email column has a UNIQUE constraint. The first insert succeeds (budi@mail.com is new). The second insert tries to insert the same email for a different username. PostgreSQL rejects it with a unique constraint violation.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Which constraint is missing that would prevent a negative product price?",
+          "codeSnippet": {
+            "code": "CREATE TABLE products (\n    id    SERIAL        PRIMARY KEY,\n    name  VARCHAR(255)  NOT NULL,\n    price NUMERIC(10,2) NOT NULL\n    -- price can currently be -99999.99\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Spot the missing constraint"
+          },
+          "options": [
+            "UNIQUE on price",
+            "DEFAULT 0 on price",
+            "CHECK (price > 0) on price",
+            "NOT NULL is already sufficient"
+          ],
+          "correctAnswer": 2,
+          "explanation": "NOT NULL only prevents NULL, it still allows negative numbers. CHECK (price > 0) adds a logical condition that rejects any insert where price is 0 or negative. NOT NULL + CHECK together ensure the value is both present and valid.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "A new order is inserted without specifying the status. What value does status get?",
+          "codeSnippet": {
+            "code": "CREATE TABLE orders (\n    id           SERIAL         PRIMARY KEY,\n    user_id      INTEGER        NOT NULL,\n    total_amount NUMERIC(10, 2) NOT NULL,\n    status       VARCHAR(20)    NOT NULL DEFAULT 'pending'\n);\n\nINSERT INTO orders (user_id, total_amount)\nVALUES (42, 250000.00);\n\n-- What is the status of this order?",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "NULL, because status was not provided",
+            "'pending', because of the DEFAULT constraint",
+            "An error, status is NOT NULL so it must be provided",
+            "'processing', the first value in the CHECK list"
+          ],
+          "correctAnswer": 1,
+          "explanation": "DEFAULT 'pending' tells PostgreSQL to use 'pending' whenever an insert omits the status column. NOT NULL ensures the column never holds NULL, and the DEFAULT satisfies that requirement automatically. The insert succeeds and status = 'pending'.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which constraint keyword should replace the blank?",
+          "codeSnippet": {
+            "code": "CREATE TABLE books (\n    id     SERIAL       _________,  -- must be unique and never NULL\n    title  VARCHAR(255) NOT NULL,\n    price  NUMERIC(10,2)\n);",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "NOT NULL UNIQUE",
+            "PRIMARY KEY",
+            "UNIQUE",
+            "NOT NULL"
+          ],
+          "correctAnswer": 1,
+          "explanation": "PRIMARY KEY is shorthand for NOT NULL + UNIQUE, plus it designates this column as the table's row identifier. Every table should have exactly one PRIMARY KEY.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What does this query return after both inserts?",
+          "codeSnippet": {
+            "code": "CREATE TABLE categories (\n    id         SERIAL       PRIMARY KEY,\n    name       VARCHAR(100) NOT NULL,\n    created_at TIMESTAMP    DEFAULT NOW()\n);\n\nINSERT INTO categories (name) VALUES ('Electronics');\nINSERT INTO categories (name) VALUES ('Books');\n\nSELECT id, name FROM categories ORDER BY id;",
+            "language": "sql",
+            "lineNumbers": true
+          },
+          "options": [
+            "One row: (1, Electronics)",
+            "Two rows: (0, Electronics), (1, Books)",
+            "Two rows: (1, Electronics), (2, Books)",
+            "Error: created_at cannot be NULL"
+          ],
+          "correctAnswer": 2,
+          "explanation": "SERIAL starts at 1. The first insert gets id = 1, the second gets id = 2. created_at is filled automatically by DEFAULT NOW(), no error. The query returns both rows ordered by id: (1, Electronics), (2, Books).",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Which of the following correctly enforces that a user rating must be between 1 and 5?",
+          "codeSnippet": {
+            "code": "-- Option A:\nrating INTEGER NOT NULL\n\n-- Option B:\nrating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5)\n\n-- Option C:\nrating INTEGER UNIQUE\n\n-- Option D:\nrating INTEGER DEFAULT 3",
+            "language": "sql",
+            "lineNumbers": true,
+            "label": "Choose the correct constraint"
+          },
+          "options": [
+            "Option A. NOT NULL is enough",
+            "Option B. CHECK with range condition",
+            "Option C. UNIQUE prevents duplicates",
+            "Option D. DEFAULT sets a starting value"
+          ],
+          "correctAnswer": 1,
+          "explanation": "CHECK (rating >= 1 AND rating <= 5) is a custom validation rule. NOT NULL only prevents NULL, it still allows 0, -1, or 999. UNIQUE prevents duplicates (not the goal). DEFAULT sets a fallback (also not the goal). Only CHECK enforces the valid range.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Create Tables with Constraints in pgAdmin",
+    "order": 12,
+    "content": {
+      "instructions": "You will create three tables (**users**, **books**, and **orders**) inside `revoshop_db` using pgAdmin's Query Tool. Each table must have the correct data types and all required constraints.\n\nThis hands-on uses **AI assistance**, use it to check your SQL syntax, ask what a constraint does, or troubleshoot an error message. Do not ask AI to write the complete solution for you.\n\nOpen pgAdmin, connect to `revoshop_db`, and open the **Query Tool** (Tools -> Query Tool). Then follow the guidance steps below.",
+      "guidanceSteps": [
+        "Step 1: In pgAdmin, double-click revoshop_db to connect to it (it should appear bold). Open Tools -> Query Tool.",
+        "Step 2: Create the users table, type the CREATE TABLE statement for users with id (SERIAL PRIMARY KEY), username (VARCHAR NOT NULL UNIQUE), email (VARCHAR NOT NULL UNIQUE), password_hash (VARCHAR NOT NULL), is_active (BOOLEAN DEFAULT TRUE), created_at (TIMESTAMP DEFAULT NOW()). Press F5 to run.",
+        "Step 3: Create the books table, add id, title (VARCHAR NOT NULL), author (VARCHAR NOT NULL), price (NUMERIC NOT NULL with CHECK price > 0), stock_quantity (INTEGER NOT NULL DEFAULT 0 with CHECK stock_quantity >= 0), created_at (TIMESTAMP DEFAULT NOW()). Run with F5.",
+        "Step 4: Create the orders table, add id, user_id (INTEGER NOT NULL), total_amount (NUMERIC NOT NULL with CHECK >= 0), status (VARCHAR NOT NULL DEFAULT pending with CHECK for valid statuses), ordered_at (TIMESTAMP DEFAULT NOW()). Run with F5.",
+        "Step 5: Verify the tables exist, in the browser tree, expand revoshop_db -> Schemas -> public -> Tables. You should see users, books, and orders. Click each table to view its columns in the Properties panel.",
+        "Step 6: Test your constraints, run the verification queries below to confirm constraints are working correctly."
+      ],
+      "starterCode": "-- Run each block separately (highlight + F5)\n\n-- ── Block 1: Create users ──────────────────────────────────\nCREATE TABLE users (\n    id            SERIAL        PRIMARY KEY,\n    username      VARCHAR(50)   NOT NULL UNIQUE,\n    email         VARCHAR(255)  NOT NULL UNIQUE,\n    password_hash VARCHAR(255)  NOT NULL,\n    is_active     BOOLEAN       NOT NULL DEFAULT TRUE,\n    created_at    TIMESTAMP     NOT NULL DEFAULT NOW()\n);\n\n-- ── Block 2: Create books ──────────────────────────────────\nCREATE TABLE books (\n    id             SERIAL         PRIMARY KEY,\n    title          VARCHAR(255)   NOT NULL,\n    author         VARCHAR(255)   NOT NULL,\n    price          NUMERIC(10, 2) NOT NULL\n                                  CONSTRAINT book_price_positive CHECK (price > 0),\n    stock_quantity INTEGER        NOT NULL DEFAULT 0\n                                  CONSTRAINT book_stock_non_negative CHECK (stock_quantity >= 0),\n    created_at     TIMESTAMP      NOT NULL DEFAULT NOW()\n);\n\n-- ── Block 3: Create orders ─────────────────────────────────\nCREATE TABLE orders (\n    id           SERIAL         PRIMARY KEY,\n    user_id      INTEGER        NOT NULL,\n    total_amount NUMERIC(10, 2) NOT NULL\n                                CONSTRAINT order_total_non_negative CHECK (total_amount >= 0),\n    status       VARCHAR(20)    NOT NULL DEFAULT 'pending'\n                                CONSTRAINT order_valid_status CHECK (\n                                    status IN ('pending', 'processing', 'shipped', 'delivered', 'cancelled')\n                                ),\n    ordered_at   TIMESTAMP      NOT NULL DEFAULT NOW()\n);\n\n-- ── Block 4: Verify constraints ────────────────────────────\n-- Test 1: Insert valid user (should succeed)\nINSERT INTO users (username, email, password_hash)\nVALUES ('budi123', 'budi@mail.com', 'hashed_password_here');\n\n-- Test 2: Insert duplicate email (should fail with UNIQUE error)\nINSERT INTO users (username, email, password_hash)\nVALUES ('budi456', 'budi@mail.com', 'another_hash');\n\n-- Test 3: Insert book with negative price (should fail with CHECK error)\nINSERT INTO books (title, author, price, stock_quantity)\nVALUES ('Pemrograman Python', 'Ani Rahayu', -50000, 10);\n\n-- Test 4: Insert valid book (should succeed)\nINSERT INTO books (title, author, price, stock_quantity)\nVALUES ('Pemrograman Python', 'Ani Rahayu', 85000, 10);\n\n-- Test 5: Confirm all tables exist\nSELECT table_name\nFROM information_schema.tables\nWHERE table_schema = 'public'\nORDER BY table_name;",
+      "language": "sql",
+      "aiMode": "with-ai",
+      "hideEditor": true,
+      "hints": [
+        "If you see \"ERROR: relation already exists\", the table was created in a previous run. Drop it first: DROP TABLE IF EXISTS users CASCADE; then re-run your CREATE TABLE.",
+        "If your CHECK constraint fails with \"syntax error\", make sure the CHECK expression is inside parentheses: CHECK (price > 0), not CHECK price > 0.",
+        "If pgAdmin shows no tables in the browser tree after running the SQL, right-click on 'Tables' -> 'Refresh', the browser doesn't auto-update.",
+        "To see a table's columns and constraints in pgAdmin, expand Tables -> right-click the table -> Properties -> Columns tab.",
+        "If Test 2 (duplicate email) does NOT fail, your UNIQUE constraint is missing, drop the table and recreate it with UNIQUE on the email column."
+      ],
+      "expectedOutput": "-- Test 1 (valid user insert): should return\nINSERT 0 1\n\n-- Test 2 (duplicate email): should return\nERROR:  duplicate key value violates unique constraint \"users_email_key\"\nDETAIL:  Key (email)=(budi@mail.com) already exists.\n\n-- Test 3 (negative price): should return\nERROR:  new row for relation \"books\" violates check constraint \"book_price_positive\"\nDETAIL:  Failing row contains (..., -50000, ...).\n\n-- Test 4 (valid book insert): should return\nINSERT 0 1\n\n-- Test 5 (list tables): should return\n table_name\n-----------\n books\n orders\n users\n(3 rows)"
+    }
+  },
+  {
+    "id": "module-2-week-2-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You now know how to design a database schema from scratch, choosing the right tables, picking the correct data types, and enforcing data integrity with constraints. The schema you designed and created today is the foundation that every query, every API route, and every Flask model in this module will build on top of.",
+      "reviewQuestions": [
+        "What is the difference between a data type and a constraint? Give one example of each.",
+        "Why should you use NUMERIC(10, 2) for a price column instead of REAL or VARCHAR?",
+        "What two rules does PRIMARY KEY enforce, and why does every table need one?",
+        "What is the difference between NOT NULL and UNIQUE? Can a column have both?",
+        "If a column has DEFAULT NOW(), when is that value applied, on INSERT or on SELECT?",
+        "What does a CHECK constraint do, and why is it better to add it to the database rather than only the application code?",
+        "If you insert a row without specifying status and the column has DEFAULT 'pending', what value is stored?",
+        "What naming convention should you use for table and column names in PostgreSQL? Give three examples.",
+        "Why is storing a date as VARCHAR a bad practice? What problems does it cause?",
+        "What error would you see if you try to insert two users with the same email into a UNIQUE column?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Design and create a reviews table for revoshop_db, each review belongs to a user, references a book, has a rating (1–5), optional text, and a created_at timestamp. Apply appropriate constraints.",
+        "**Exercise 2:** Add a categories table and a category_id column to the books table. Describe what additional constraint (foreign key, to be covered in Lecture 3) you would eventually add.",
+        "**Exercise 3:** Write SQL to insert three valid books and one invalid book (with a negative price) into your books table. Confirm the invalid insert is rejected with a meaningful error.",
+        "**Exercise 4:** Query the information_schema to list all columns, their data types, and whether they are nullable for all three tables in revoshop_db.",
+        "**Exercise 5:** Think about a \"wishlist\" feature, users can save books to a wishlist. Design the wishlist table: what columns does it need, what are the primary key and constraints?"
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Research what a FOREIGN KEY constraint is (not covered yet in this lecture). Write the SQL to add a foreign key from orders.user_id to users.id, and explain what problem it solves.",
+        "**Challenge 2:** The status column in orders uses a CHECK constraint with a list of valid values. What are the pros and cons of this approach versus creating a separate order_statuses table? Which would you choose for a production system and why?",
+        "**Challenge 3:** Design a schema for a library system: books can be borrowed by members, each borrow has a due_date and return_date, and a book can only be borrowed by one person at a time. Identify all tables, columns, data types, and constraints needed.",
+        "**Challenge 4:** Research PostgreSQL ENUM types as an alternative to VARCHAR + CHECK for the status column. Rewrite the orders table using an ENUM type for status. What are the trade-offs?"
+      ],
+      "explorationQuestions": [
+        "What is database normalization? How do the three tables you created today (users, books, orders) relate to the concept of \"First Normal Form\"?",
+        "Large companies like Tokopedia or Gojek have databases with hundreds of tables. How do engineers keep track of all the schemas? What tools do they use?",
+        "What happens to a CHECK constraint if you need to add a new valid status value (e.g., \"refunded\") six months after launch? How would you change the constraint in a live production database?",
+        "What is the difference between a soft delete (is_active = FALSE) and a hard delete (DELETE FROM users)? When would you choose each approach?"
+      ],
+      "keyPoints": [
+        "**Schema = blueprint:** A schema defines tables, columns, data types, and constraints before any data is stored.",
+        "**One table per concept:** users, products, and orders are separate entities, never mix unrelated data in one table.",
+        "**SERIAL PRIMARY KEY:** Every table needs one, it auto-assigns a unique integer ID to each row.",
+        "**Data types prevent bad data:** Use NUMERIC(10,2) for money, DATE for dates, BOOLEAN for flags, never store these as VARCHAR.",
+        "**snake_case everywhere:** All table names and column names must be lowercase with underscores.",
+        "**NOT NULL = required field:** Marks a column as mandatory, inserts without this value are rejected.",
+        "**UNIQUE = no duplicates:** Ensures no two rows share the same value, essential for emails and usernames.",
+        "**DEFAULT = automatic value:** Fills in a column when the insert omits it, most commonly used for timestamps and status fields.",
+        "**CHECK = custom rule:** Validates that a value satisfies a condition (e.g., price > 0, rating BETWEEN 1 AND 5).",
+        "**Constraints belong in the database:** Application validation can be bypassed; database constraints cannot, they protect data from every writer.",
+        "**PRIMARY KEY = NOT NULL + UNIQUE:** A shorthand that also designates the row identifier, one per table, named id by convention.",
+        "**Design before you build:** A well-designed schema saves months of painful migrations and data cleanup later."
+      ]
+    }
+  }
+]

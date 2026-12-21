@@ -1,0 +1,571 @@
+[
+  {
+    "id": "module-4-week-2-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Three Endpoints, No Guidelines, Predict the Mess",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: Endpoint Inconsistency Problem + Blueprint Structure -> Part 1B: Define the 5 Blueprints (Hands-On) -> Part 2A: Error Handling + PostgreSQL/SQLAlchemy -> Part 2B: Error Handling Standards (Exercise 1) + Card Model & database.md (Exercise 2)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------------------------------------------------------------|---------------------------|\n| 20 min | Part 1A: Endpoint Inconsistency Problem + Blueprint Structure | Theory + live Kiro demo |\n| 20 min | Part 1B: Define the 5 Blueprints (Hands-On) | Guided Kiro session |\n| 10 min | Break | — |\n| 20 min | Part 2A: Error Handling + PostgreSQL/SQLAlchemy Guidelines | Theory + walkthrough |\n| 25 min | Part 2B: Error Handling Standards (Exercise 1) | Independent build |\n| 25 min | Part 2B: Card Model & database.md (Exercise 2) | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): predict the inconsistencies\n\nOpen the task-management-app `design.md` and find the three most complex Flask endpoints Kiro will generate:\n\n```text\nPOST  /api/auth/login          → validate credentials, issue a JWT\nPATCH /api/cards/<id>/position → drag-and-drop reorder of a card\nGET   /api/boards/<id>         → a board with all its columns and cards nested\n```\n\nNow ask yourself: **if Kiro generates these three with no backend guidelines, what inconsistencies show up?** Take a guess before reading on.\n\n```text\n┌──────────────────────────────────────────────────────────────────────────┐\n│ POST /auth/login        PATCH /cards/<id>/position   GET /boards/<id>      │\n│  • all JWT + query        • reorder logic lives        • nests columns +   │\n│    logic crammed into       inside the route             cards by hand     │\n│    the route handler        handler (40+ lines)        • no @token_required│\n│  • no input validation    • raises a raw KeyError      • returns a bare    │\n│  • returns { \"token\" }      that 500s to the client      list, no envelope │\n└──────────────────────────────────────────────────────────────────────────┘\n            ↓  the four failures you predicted  ↓\n   • business logic inside route handlers (fat handlers, untestable)\n   • missing input validation (bad JSON reaches the database)\n   • raw Python exceptions leak to the client as 500 + a traceback\n   • missing @token_required on a protected route (anyone can reorder cards)\n```\n\n**The reveal:** every endpoint *works* in the happy path, but they disagree on **structure** (where logic lives), **validation** (whether bad input is caught), **errors** (what the client sees on failure), and **auth** (who is allowed in). A `requirements.md` says *what* each endpoint does; it never says \"no business logic in a route handler\" or \"every error is JSON, never a traceback\". That is the job of **backend and database steering guidelines**, and today you write both.\n\n**Discussion (5 min):** Of the four predicted failures, which one is a **security** bug, which is a **maintainability** bug, and which would crash a real production deploy first?\n\n### Recap: connecting to your journey\n- Lecture 1 you learned the **3-part guideline structure** (rule, rationale, example) and proved a guideline changes Kiro's output.\n- Lecture 2 you wrote `guidelines/frontend.md` for the Next.js layer.\n- Today you complete the set: `guidelines/backend.md` (Flask structure, validation, errors) and `guidelines/database.md` (PostgreSQL + SQLAlchemy). After today the `/guidelines` folder holds the **complete constraint set** the agent reads on every generation.",
+      "learningObjectives": [
+        "Define the Blueprint-per-feature backend structure so Kiro generates the same folder layout (routes.py, service.py, schema.py) for every feature, with thin route handlers that only call services",
+        "Write enforceable backend guidelines for input validation (Marshmallow), the response envelope ({ data } / { error }), and the @token_required auth decorator",
+        "Design error-handling standards: custom exception classes, a global Flask error handler that maps them to HTTP status codes, and structured JSON logging, and trace the error flow from service layer to JSON response",
+        "Write PostgreSQL + SQLAlchemy guidelines for table/column naming, required columns (UUID id, created_at, updated_at, deleted_at), data types, and relationship patterns",
+        "Consolidate everything into guidelines/backend.md and guidelines/database.md committed alongside guidelines/frontend.md, completing the /guidelines constraint set"
+      ],
+      "context": "The task-management-app backend is a Flask API over PostgreSQL that Kiro generates endpoint by endpoint. Without shared guidelines those endpoints disagree on structure, validation, error shape, and auth, and the database tables drift on naming and required columns. Today you author backend and database steering guidelines so every endpoint and every model Kiro produces is consistent, secure, and reviewable.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why the Backend & Database Get Their Own Steering Files",
+    "order": 2,
+    "content": {
+      "text": "## Frontend rules do not constrain a Flask endpoint or a Postgres table\n\nLast lecture's `frontend.md` told Kiro about Server vs Client Components and Tailwind ordering. None of that constrains a Flask route handler or a SQLAlchemy model. The backend and the database each have their **own** decisions a spec never specifies:\n\n**Backend (Flask):**\n- Where does an endpoint's logic live, in the route handler, or a separate service?\n- Is the incoming JSON validated before it touches the database?\n- What does the client see when something fails, a JSON error, or a Python traceback?\n- Which routes require authentication?\n\n**Database (PostgreSQL + SQLAlchemy):**\n- Are tables singular or plural? snake_case or camelCase?\n- Which columns must every table have (id, timestamps, soft-delete)?\n- What data type does a \"card order\" column use. Integer or Float?\n\nSo the backend layer gets **two** new steering files, scoped with `inclusion: fileMatch` so they load only when Kiro is editing the relevant code:\n\nThe steering folder after today:\n\n- `product.md`: always, what the app is\n- `tech.md`: always, the stack\n- `structure.md`: always, repo layout\n- `frontend.md`: fileMatch on `app/**`, `components/**`, `hooks/**` (last lecture)\n- `backend.md`: fileMatch on `app/blueprints/**` (today)\n- `database.md`: fileMatch on `app/models/**` (today)\n\n## What each file owns\n\n| File | Owns | Example rule |\n| ---- | ---- | ------------ |\n| **backend.md** | Blueprint structure, route-handler rules, validation, response envelope, auth, error handling | \"A route handler is at most 5 lines and calls a service function — no business logic.\" |\n| **database.md** | Table/column naming, required columns, data types, relationships | \"Every table has a UUID `id`, `created_at`, `updated_at`, and a nullable `deleted_at`.\" |\n\n**A spec cannot do this job.** A `requirements.md` says \"a Member can drag a card to a new position.\" It never says the reorder logic belongs in `cards/service.py`, that the request body is validated by a Marshmallow schema first, or that a `CardNotFoundException` maps to a 404. That *how* is exactly what these two steering files own.\n\n Every guideline you write today uses the **same 3-part structure** from Lecture 1: **the rule** (enforceable), **the rationale** (why), **a concrete example** (a real task-management endpoint or model, never `Foo`).",
+      "codeSnippets": [
+        {
+          "code": "---\ninclusion: fileMatch\nfileMatchPattern: \"app/blueprints/**/*\"\n---\n\n# Backend Guidelines (Flask + PostgreSQL + SQLAlchemy)\n\n## Blueprint Structure\n## Input Validation\n## Response Envelope\n## Authentication\n## Error Handling",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": ".kiro/steering/backend.md, scoped to the Flask blueprint layer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Blueprint-per-Feature Structure: Thin Handlers, Real Services",
+    "order": 3,
+    "content": {
+      "text": "## One Blueprint per feature, three files each\n\nThe core backend structure rule: **every feature is a Flask Blueprint** under `app/blueprints/`, and every Blueprint contains exactly three files. The task-management-app has **5 mandatory Blueprints**:\n\nOne Blueprint per feature under `app/blueprints/`:\n\n- `auth/`: register, login, JWT issuance\n- `boards/`: CRUD boards, nested board fetch\n- `columns/`: CRUD columns within a board\n- `cards/`: CRUD cards, drag-and-drop reorder\n- `comments/`: CRUD comments on a card\n\nEach Blueprint folder holds the **same three files**, every time:\n\n| File | Responsibility |\n| ---- | -------------- |\n| `routes.py` | URL routing + HTTP only — thin handlers that call the service |\n| `service.py` | All business logic — the work the endpoint actually does |\n| `schema.py` | Marshmallow schemas that validate input and serialize output |\n\n> **Additional challenge (optional):** students who want to extend the app define the same 3-file structure for up to 3 more Blueprints, `notifications/`, `analytics/`, and `users/`. They are not required, but they must follow the identical layout if added.\n\n## The route-handler rule: at most 5 lines, no business logic\n\nThis is the single most important backend guideline, and it is what kills the warm-up's \"40-line PATCH handler\":\n\n> **A route handler is at most 5 lines. It validates input, calls a service function, and returns the result. It contains no business logic, no database queries, and no error handling, those live in the service and the global error handler.**\n\nThe handler is a **traffic cop**: parse the request, hand off to the service, shape the response. The thinking happens in `service.py`, which is plain Python you can unit-test without spinning up Flask.\n\n| `routes.py` (the cop) | `service.py` (the work) |\n| --------------------- | ----------------------- |\n| Parse and validate the body | Load the card or raise `CardNotFoundException` |\n| Call `cards_service.move()` | Check the user owns the board |\n| Return `{ \"data\": card }` | Recompute positions, commit, return the card |\n\n**The fat-handler smell:** if a route handler has a `for` loop, a `db.session` call, or a `try/except`, it is doing the service's job. Move it. A handler that exceeds 5 lines almost always has business logic hiding in it.\n\n Why this makes a great steering rule: \"at most 5 lines, calls a service\" is a **mechanical** check. You can scan any generated handler and pass/fail it in 5 seconds, no judgement about \"clean code\" required.",
+      "codeSnippets": [
+        {
+          "code": "# app/blueprints/cards/routes.py thin handler (<= 5 lines, no logic)\nfrom flask import Blueprint, request, jsonify\nfrom .service import move_card\nfrom .schema import CardPositionSchema\nfrom app.auth import token_required\n\ncards_bp = Blueprint(\"cards\", __name__)\n\n@cards_bp.patch(\"/api/cards/<uuid:card_id>/position\")\n@token_required\ndef reorder_card(current_user, card_id):\n    data = CardPositionSchema().load(request.get_json())   # validate\n    card = move_card(current_user, card_id, data[\"position\"])  # service does the work\n    return jsonify({\"data\": card}), 200                    # envelope",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "cards/routes.py, handler validates, calls the service, returns the envelope"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Validation, Response Envelope & the @token_required Rule",
+    "order": 4,
+    "content": {
+      "text": "## Three more backend guidelines that make every endpoint consistent\n\n**1. Input validation, every body goes through a Marshmallow schema first.** No service function ever sees unvalidated JSON. The schema lives in `schema.py`; the handler calls it before the service. A validation failure returns **400** with a field-keyed error shape, such as `{ \"error\": { \"title\": \"Length must be between 1 and 255.\" } }`.\n\n**2. Response envelope, success is `{ \"data\": ... }`, error is `{ \"error\": ... }`.** Every endpoint wraps its payload the same way, so the frontend parses every response identically:\n\n| Outcome | Shape | HTTP |\n| ------- | ----- | ---- |\n| Success | `{ \"data\": <payload> }` | 200 / 201 |\n| Validation failure | `{ \"error\": { \"field\": \"message\" } }` | 400 |\n| Handled error | `{ \"error\": \"message\" }` | 401 / 403 / 404 |\n\n The warm-up's `GET /boards/<id>` returned a bare list. With the envelope rule, it returns `{ \"data\": { ...board with nested columns and cards... } }`, and the frontend never has to special-case it.\n\n**3. Authentication, `@token_required` on every route except register and login.** Protected routes carry the decorator; the two public routes do not:\n\n> **Apply `@token_required` to every route except `POST /api/auth/register` and `POST /api/auth/login`. The decorator verifies the JWT, loads the user, and passes `current_user` into the handler, or returns 401 before the handler runs.**\n\n| Public (no decorator) | Protected (`@token_required`) |\n| --------------------- | ----------------------------- |\n| `POST /api/auth/register` | `GET /api/boards` |\n| `POST /api/auth/login` | `PATCH /api/cards/<id>/position` |\n| | `POST /api/cards/<id>/comments` |\n| | every other route |\n\nThis is the rule that fixes the warm-up's security bug: without it, anyone could reorder another user's cards. With it, the request is rejected with **401** before a single line of the handler runs.\n\n All three rules are mechanical pass/fail checks: *Is there a schema call before the service? Is the payload wrapped in `data`/`error`? Is the decorator present on every non-public route?* That is what makes them enforceable steering, not advice.",
+      "codeSnippets": [
+        {
+          "code": "# app/blueprints/cards/schema.py Marshmallow validates the body\nfrom marshmallow import Schema, fields, validate\n\nclass CardPositionSchema(Schema):\n    # position must be a non-negative integer; missing/garbage -> 400\n    position = fields.Integer(required=True, validate=validate.Range(min=0))\n\nclass CreateCardSchema(Schema):\n    title = fields.String(required=True, validate=validate.Length(min=1, max=255))\n    column_id = fields.UUID(required=True)\n# A validation error is caught by the global handler and returned as:\n#   { \"error\": { \"title\": \"Length must be between 1 and 255.\" } }   (HTTP 400)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "cards/schema.py, input validation before the service runs"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Define the 5 Mandatory Blueprints",
+    "order": 5,
+    "content": {
+      "instructions": "Define the **Blueprint-per-feature structure** for all **5 mandatory Blueprints**, `auth`, `boards`, `columns`, `cards`, `comments`. For each Blueprint, specify: the three files it contains (`routes.py`, `service.py`, `schema.py`), the **route-handler rule** (at most 5 lines, calls a service, no business logic), and which of its routes are **public vs @token_required**.\n\n**Where you work:** Kiro IDE. Open the Steering panel and start a `backend.md` file (set `inclusion: fileMatch`, `fileMatchPattern: \"app/blueprints/**/*\"`). Draft the **Blueprint Structure** section. Then open **agentic chat in Supervised mode** and, with `#backend` loaded, ask Kiro: \"Scaffold the cards Blueprint\", and confirm it creates `routes.py`/`service.py`/`schema.py`, keeps the handler thin, and puts `@token_required` on the reorder route because your guideline told it to.\n\nThis is the structure decision only, files, the handler rule, and the auth split. You are not writing full service logic.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**auth/ app/blueprints/auth/**\n\n- PROTECTED: (any others?)\n\n**boards/ app/blueprints/boards/**\n\n- FILES: | |\n- PROTECTED ROUTES (@token_required)\n\n**columns/ app/blueprints/columns/**\n\n- FILES: | |\n- PROTECTED ROUTES:\n\n**cards/ app/blueprints/cards/**\n\n- FILES: | |\n- PROTECTED ROUTES: PATCH /api/cards/<id>/position,...\n\n**comments/ app/blueprints/comments/**\n\n- FILES: | |\n- PROTECTED ROUTES:\n- Why does moving reorder logic into cards/service.py make the endpoint unit-testable?\n",
+      "guidanceSteps": [
+        "Step 1: In Kiro, open the Steering panel and create backend.md with inclusion: fileMatch and fileMatchPattern \"app/blueprints/**/*\".",
+        "Step 2: For each of the 5 Blueprints, list its folder path (app/blueprints/<feature>/) and the three files it must contain: routes.py, service.py, schema.py.",
+        "Step 3: Write the route-handler rule once, at the top of the section: a handler is <= 5 lines, validates input, calls a service function, returns the envelope, and contains no business logic.",
+        "Step 4: For each Blueprint, mark which routes are public vs protected. Only POST /api/auth/register and POST /api/auth/login are public; everything else carries @token_required.",
+        "Step 5: In agentic chat (Supervised mode) with #backend loaded, ask Kiro to scaffold the cards Blueprint; verify routes.py/service.py/schema.py exist, the handler is thin, and @token_required is on the reorder route.",
+        "Step 6: Write one sentence on why putting the reorder logic in service.py (not routes.py) makes the endpoint unit-testable."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Every Blueprint has the SAME three files (routes.py, service.py, schema.py) no exceptions. If a feature seems to need a fourth file, it is probably two features.",
+        "The auth Blueprint is the only one with public routes: POST /api/auth/register and POST /api/auth/login. Every other route in every Blueprint carries @token_required.",
+        "The handler rule is one sentence you write ONCE and apply to all five Blueprints: <= 5 lines, validate -> call service -> return envelope, no business logic.",
+        "service.py is plain Python with no Flask request object, so you can call move_card(user, card_id, 3) directly in a unit test, that is the testability payoff.",
+        "If Kiro scaffolds the cards Blueprint with the reorder logic inside routes.py, your handler rule is too weak, add the explicit \"<= 5 lines, no business logic\" clause and an example, then resubmit."
+      ],
+      "expectedOutput": "Five Blueprint definitions, each listing its three files and its public/protected routes, plus the shared handler rule. A strong result:\n\n## Shared route-handler rule\nA handler is <= 5 lines: validate the body with a Marshmallow schema, call a\nservice function, return { \"data\": ... }. No business logic, no db queries,\nno try/except in the handler.\n\n## auth/      routes.py | service.py | schema.py\nPUBLIC:    POST /api/auth/register, POST /api/auth/login\nPROTECTED: GET /api/auth/me (@token_required)\n\n## boards/    routes.py | service.py | schema.py\nPROTECTED: GET /api/boards, POST /api/boards, GET /api/boards/<id>,\n           PATCH /api/boards/<id>, DELETE /api/boards/<id>  (all @token_required)\n\n## columns/   routes.py | service.py | schema.py\nPROTECTED: GET/POST/PATCH/DELETE /api/boards/<id>/columns/...  (all @token_required)\n\n## cards/     routes.py | service.py | schema.py\nPROTECTED: POST /api/columns/<id>/cards, PATCH /api/cards/<id>/position,\n           PATCH /api/cards/<id>, DELETE /api/cards/<id>  (all @token_required)\n\n## comments/  routes.py | service.py | schema.py\nPROTECTED: GET/POST/DELETE /api/cards/<id>/comments  (all @token_required)\n\nWhy service.py is testable: it takes plain Python arguments (user, card_id,\nposition) and returns a card — no Flask request, so a unit test calls it\ndirectly without an HTTP layer.\n\nChecklist:\n- All 5 Blueprints defined, each with routes.py + service.py + schema.py\n- The shared handler rule (<= 5 lines, calls service, no logic) is stated once\n- Only POST /api/auth/register and POST /api/auth/login are public\n- Every other route is marked @token_required\n- The testability reason is given",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Blueprints, Validation, Envelope & Auth",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Blueprints, Validation, Envelope & Auth",
+      "description": "Tests the backend structure guidelines: Blueprint-per-feature layout, the thin route-handler rule, Marshmallow validation, the response envelope, and the @token_required rule.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "Which backend guideline does this route handler violate?",
+          "codeSnippet": {
+            "code": "@cards_bp.patch(\"/api/cards/<uuid:card_id>/position\")\n@token_required\ndef reorder_card(current_user, card_id):\n    card = Card.query.get(card_id)\n    if card is None:\n        return jsonify({\"error\": \"not found\"}), 404\n    for c in card.column.cards:          # recompute positions inline\n        c.position = c.position + 1\n    db.session.commit()\n    return jsonify(card.to_dict())",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the violated rule"
+          },
+          "options": [
+            "Nothing, this is a clean handler",
+            "The route-handler rule: it holds business logic (a query, a loop, a commit) instead of being <= 5 lines that call a service function",
+            "It must not use @token_required on a PATCH route",
+            "Flask handlers cannot accept a card_id parameter"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A handler must be at most 5 lines: validate -> call a service -> return the envelope. This one queries, loops, and commits inside the handler, all of that belongs in cards/service.py. The query/loop/commit are the fat-handler smell.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "multiple-choice-code",
+          "question": "Per the Blueprint-per-feature guideline, which file holds the business logic for the cards feature?",
+          "codeSnippet": {
+            "code": "app/blueprints/cards/\n├── routes.py    (?)\n├── service.py   (?)\n└── schema.py    (?)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which file?"
+          },
+          "options": [
+            "routes.py, handlers do the work",
+            "service.py, all business logic lives here",
+            "schema.py, logic goes next to validation",
+            "It is split evenly across all three"
+          ],
+          "correctAnswer": 1,
+          "explanation": "routes.py is HTTP/routing only (thin handlers), schema.py validates and serializes, and service.py holds all business logic. That separation is what makes the service unit-testable without Flask.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "A request hits PATCH /api/cards/<id>/position with no Authorization header. With the auth guideline applied, what happens?",
+          "codeSnippet": {
+            "code": "@cards_bp.patch(\"/api/cards/<uuid:card_id>/position\")\n@token_required          # <- the decorator runs FIRST\ndef reorder_card(current_user, card_id):\n    ...                  # never reached",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Trace the request"
+          },
+          "options": [
+            "The handler runs and returns a 500 error",
+            "@token_required rejects the request with 401 before the handler body runs",
+            "The request succeeds because position is public data",
+            "Flask skips the decorator and runs the handler anyway"
+          ],
+          "correctAnswer": 1,
+          "explanation": "@token_required wraps the handler: it verifies the JWT first and returns 401 if it is missing or invalid, so the handler body never runs. This is the rule that stops an unauthenticated user from reordering cards.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "Per the response-envelope guideline, which is the correct shape for a SUCCESSFUL GET /api/boards/<id>?",
+          "codeSnippet": {
+            "code": "A) [ { \"id\": \"...\", \"name\": \"Sprint\" } ]\nB) { \"board\": { \"id\": \"...\", \"name\": \"Sprint\" } }\nC) { \"data\": { \"id\": \"...\", \"name\": \"Sprint\", \"columns\": [...] } }\nD) { \"error\": null, \"board\": {...} }",
+            "language": "json",
+            "lineNumbers": true,
+            "label": "Pick the envelope"
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Every success response is { \"data\": <payload> }. A bare list (A) or an ad-hoc key (B, D) breaks the envelope. The frontend can then parse every response the same way: read response.data.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "Per the auth guideline, which route should NOT have @token_required?",
+          "codeSnippet": {
+            "code": "A) POST /api/auth/login\nB) GET  /api/boards/<id>\nC) PATCH /api/cards/<id>/position\nD) POST /api/cards/<id>/comments",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which route is public?"
+          },
+          "options": [
+            "A) POST /api/auth/login",
+            "B) GET /api/boards/<id>",
+            "C) PATCH /api/cards/<id>/position",
+            "D) POST /api/cards/<id>/comments"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Only POST /api/auth/register and POST /api/auth/login are public, you cannot require a token to obtain a token. Every other route, including reading a board, carries @token_required.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "A POST /api/columns/<id>/cards arrives with an empty title. Per the validation guideline, what should the API return?",
+          "codeSnippet": {
+            "code": "class CreateCardSchema(Schema):\n    title = fields.String(required=True, validate=validate.Length(min=1, max=255))\n    column_id = fields.UUID(required=True)\n\n# request body: { \"title\": \"\", \"column_id\": \"...\" }",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "What does the client get?"
+          },
+          "options": [
+            "A 201 with the card created anyway",
+            "A 400 with { \"error\": { \"title\": \"...\" } }, the schema rejects the empty title before the service runs",
+            "A 500 traceback",
+            "A 401 Unauthorized"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The Marshmallow schema validates the body before the service is called. An empty title fails Length(min=1), so the API returns 400 with a field-keyed error: { \"error\": { \"title\": \"Length must be between 1 and 255.\" } }. Bad input never reaches the database.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Error Handling Standards: Custom Exceptions & a Global Handler",
+    "order": 7,
+    "content": {
+      "text": "## Never let a raw Python exception reach the client\n\nThe warm-up's worst failure: a raw `KeyError` 500s to the client with a full traceback. That leaks internals and gives the frontend nothing it can act on. The fix is a three-part error-handling standard.\n\n**1. Custom exception classes in `app/exceptions.py`.** The service layer raises *typed* exceptions that name what went wrong, not bare `KeyError`/`ValueError`:\n\n| Exception | Raised when | Maps to |\n| --------- | ----------- | ------- |\n| `CardNotFoundException` | a card id does not exist | 404 |\n| `UnauthorizedBoardAccessError` | a user touches a board they do not own | 403 |\n| `InvalidCredentialsError` | login email/password is wrong | 401 |\n\n**2. A global Flask error handler registered in `app/__init__.py`.** It catches every custom exception, maps it to the right HTTP status, and returns the `{ \"error\": ... }` envelope. **It never returns a Python traceback in a production response.**\n\n**3. Structured logging. JSON logs.** Every handled error is logged as a JSON object with a fixed set of fields (`level`, `endpoint`, `error_type`, `user_id`), so logs are searchable in production.\n\n## Trace the flow: service global handler JSON response\n\nThe whole point is a clean path from \"something went wrong deep in a service\" to \"the client gets a tidy JSON error\". Follow it:\n\n1. In `cards/service.py`, `move_card()` loads the card with `get(id)` and raises `CardNotFoundException` when it is `None`.\n2. In `app/exceptions.py`, that exception carries `status_code = 404`.\n3. In `app/__init__.py`, the global handler `@app.errorhandler(CardNotFoundException)` logs JSON `{ error_type, endpoint, user_id }` and returns `jsonify({\"error\": \"Card not found\"}), 404`.\n\n### Case study: an unauthenticated user tries to move a card\n\nTrace it end to end, this combines last section's auth rule with this section's error handler:\n\n1. Request: `PATCH /api/cards/abc/position` with no or an expired JWT.\n2. `@token_required` runs first and fails to verify the token.\n3. It raises or returns 401 before `reorder_card()` runs.\n4. The global error handler formats it as `{ \"error\": \"Unauthorized\" }` with HTTP 401.\n5. The frontend reads `response.error` and shows \"Please log in again\".\n\n**Careful:** Notice the handler body never executes, no card lookup, no DB query. The auth decorator + global handler stop it at the door, and the client gets `{ \"error\": \"Unauthorized\" }`, never a stack trace.\n\n This is why typed exceptions beat `return jsonify(...), 404` scattered in every handler: the service just `raise CardNotFoundException()` and the **one** global handler decides the status code and shape. Change the 404 mapping once, everywhere updates.",
+      "codeSnippets": [
+        {
+          "code": "# app/exceptions.py — typed exceptions the service raises\nclass AppException(Exception):\n    status_code = 500\n    message = \"Internal server error\"\n\nclass CardNotFoundException(AppException):\n    status_code = 404\n    message = \"Card not found\"\n\nclass UnauthorizedBoardAccessError(AppException):\n    status_code = 403\n    message = \"You do not have access to this board\"\n\nclass InvalidCredentialsError(AppException):\n    status_code = 401\n    message = \"Invalid email or password\"",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app/exceptions.py, custom exception classes with status codes"
+        },
+        {
+          "code": "# app/__init__.py — ONE global handler maps every AppException to JSON\nimport logging, json\nfrom app.exceptions import AppException\n\ndef register_error_handlers(app):\n    @app.errorhandler(AppException)\n    def handle_app_exception(err):\n        logging.error(json.dumps({\n            \"level\": \"ERROR\",\n            \"endpoint\": f\"{request.method} {request.path}\",\n            \"error_type\": type(err).__name__,\n            \"user_id\": getattr(g, \"user_id\", None),\n        }))\n        return jsonify({\"error\": err.message}), err.status_code\n    # No traceback ever reaches the client.",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app/__init__.py, global error handler + structured JSON logging"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "PostgreSQL & SQLAlchemy Guidelines: Naming, Required Columns, Types",
+    "order": 8,
+    "content": {
+      "text": "## database.md: make every model predictable\n\nThe database gets its own steering file because table and column decisions are *its* concern, not the Flask layer's. Four guideline groups cover it.\n\n**1. Naming.** Tables are **plural snake_case**; columns are **snake_case**:\n\n| What | Rule | Example |\n| ---- | ---- | ------- |\n| Tables | plural snake_case | `boards`, `board_columns`, `cards`, `card_comments`, `users` |\n| Columns | snake_case | `board_id`, `column_id`, `card_id` |\n\n**2. Required columns on every model.** Every table carries the same four columns, an identity column, two timestamps, and a soft-delete column:\n\n| Column | Definition | Why |\n| ------ | ---------- | --- |\n| `id` | `db.Column(db.UUID, primary_key=True, default=uuid.uuid4)` | UUID primary key — no guessable sequential ids |\n| `created_at` | `db.Column(db.DateTime, default=datetime.utcnow)` | when the row was created |\n| `updated_at` | `db.Column(db.DateTime, onupdate=datetime.utcnow)` | auto-bumped on every update |\n| `deleted_at` | `db.Column(db.DateTime, nullable=True)` | soft delete — NULL means \"live\" |\n\n**3. Data types.** Pick the type by the data, consistently:\n\n| Use | Type |\n| --- | ---- |\n| Short strings (names, titles) | `db.String(255)` |\n| Long text (comment bodies) | `db.Text` |\n| Card order/position | `db.Integer` (mandatory) |\n| Hashed passwords | `db.String(255)` |\n\n> **Additional challenge:** FLOAT-based fractional ordering (`db.Float` for `position`, so you can insert \"between\" two cards without renumbering) is an *optional* upgrade. The mandatory rule is `db.Integer`.\n\n**4. Relationships, always define both sides.** Use `db.relationship()` with **explicit `backref` and `lazy`** so navigation works in both directions and you control query loading:\n\n`BoardColumnEntity` has many `CardEntity`, so the relationship is declared on the column side:\n\n```python\ncards = relationship(\"CardEntity\", backref=\"column\", lazy=\"select\")\n# from a card:   card.column   (the backref)\n# from a column: column.cards  (the forward relationship)\n```\n\n**Why both sides matter:** if you only define one direction, Kiro generates models where `card.column` works but `column.cards` raises `AttributeError` (or vice versa). Explicit `backref` + `lazy` removes the guesswork, every relationship is navigable and its loading strategy is intentional.\n\n These are the most mechanical guidelines of all: a reviewer can scan any generated model and check *plural table name? all four required columns? right types? both relationship sides?* in seconds.",
+      "codeSnippets": [
+        {
+          "code": "## Required columns (every model)\nRULE:      Every model has id (UUID PK), created_at, updated_at, deleted_at (nullable).\nRATIONALE: Uniform identity, audit timestamps, and soft deletes across all tables.\nEXAMPLE:   id = db.Column(db.UUID, primary_key=True, default=uuid.uuid4)\n           created_at = db.Column(db.DateTime, default=datetime.utcnow)\n           updated_at = db.Column(db.DateTime, onupdate=datetime.utcnow)\n           deleted_at = db.Column(db.DateTime, nullable=True)\n\n## Relationships\nRULE:      Define both sides with db.relationship() using explicit backref and lazy.\nRATIONALE: Navigation works in both directions; loading strategy is intentional.\nEXAMPLE:   cards = db.relationship(\"CardEntity\", backref=\"column\", lazy=\"select\")",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "database.md, required columns + relationship guidelines (3-part)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete backend.md + database.md",
+    "order": 9,
+    "content": {
+      "text": "## From four scattered concerns to two files Kiro reads on every endpoint and model\n\nHere is the payoff: the `/guidelines` folder, now complete. `frontend.md` (last lecture) plus the two files you finish today (`backend.md` and `database.md`) cover **every** enforced convention with no overlap: the frontend file never mentions Flask, the backend file never mentions tables, the database file never mentions routes.\n\nThe `guidelines/` folder holds three files:\n\n- `frontend.md`: Component Structure, Naming, Styling, State (last lecture)\n- `backend.md`: Blueprint Structure, Validation, Response Envelope, Auth, Error Handling\n- `database.md`: Naming, Required Columns, Data Types, Relationships\n\nWith all three loaded, the warm-up's disaster cannot happen: every endpoint Kiro generates has a thin handler calling a service, a Marshmallow-validated body, the `{ data }`/`{ error }` envelope, `@token_required` where required, and typed exceptions through one global handler, and every model has a UUID id, the four required columns, the right types, and both relationship sides, **on the fiftieth endpoint as on the first.**\n\nBelow is the complete `CardEntity` model that applies *every* database guideline at once, the artifact you produce in Exercise 2.",
+      "codeSnippets": [
+        {
+          "code": "---\ninclusion: fileMatch\nfileMatchPattern: \"app/blueprints/**/*\"\n---\n# Backend Guidelines (Flask)\n\n## Blueprint Structure\n- RULE: Each feature is a Blueprint under app/blueprints/<feature>/ with routes.py, service.py, schema.py.\n  RATIONALE: Identical layout per feature; the agent always knows where code goes.\n  EXAMPLE: app/blueprints/cards/{routes,service,schema}.py\n- RULE: A route handler is <= 5 lines: validate, call a service, return the envelope. No business logic.\n  RATIONALE: Thin handlers keep logic in testable services.\n  EXAMPLE: reorder_card() loads via schema, calls move_card(), returns { \"data\": card }\n\n## Input Validation\n- RULE: Every JSON body is validated by a Marshmallow schema before the service runs; failure -> 400 { \"error\": { field: msg } }.\n  RATIONALE: Bad input never reaches the database.\n  EXAMPLE: CreateCardSchema validates title (1..255) and column_id (UUID)\n\n## Response Envelope\n- RULE: Success -> { \"data\": ... }; error -> { \"error\": ... }.\n  RATIONALE: The frontend parses every response identically.\n  EXAMPLE: GET /api/boards/<id> -> { \"data\": { ...board, columns: [...] } }\n\n## Authentication\n- RULE: @token_required on every route except POST /api/auth/register and POST /api/auth/login.\n  RATIONALE: Protected resources reject unauthenticated requests with 401 before the handler runs.\n  EXAMPLE: PATCH /api/cards/<id>/position carries @token_required\n\n## Error Handling\n- RULE: Services raise typed exceptions (app/exceptions.py); one global handler maps them to status + { \"error\" }; never a traceback.\n  RATIONALE: One place owns error->HTTP mapping; clients always get JSON.\n  EXAMPLE: CardNotFoundException -> 404 { \"error\": \"Card not found\" }",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "guidelines/backend.md, the complete reference artifact"
+        },
+        {
+          "code": "# app/models/card.py — applies EVERY database guideline at once\nimport uuid\nfrom datetime import datetime\nfrom app import db\n\nclass CardEntity(db.Model):\n    __tablename__ = \"cards\"   # plural snake_case\n\n    # required columns (every model)\n    id = db.Column(db.UUID, primary_key=True, default=uuid.uuid4)\n    created_at = db.Column(db.DateTime, default=datetime.utcnow)\n    updated_at = db.Column(db.DateTime, onupdate=datetime.utcnow)\n    deleted_at = db.Column(db.DateTime, nullable=True)   # soft delete\n\n    # data — types chosen per the guideline\n    title = db.Column(db.String(255), nullable=False)    # short string\n    description = db.Column(db.Text)                      # long text\n    position = db.Column(db.Integer, nullable=False)     # Integer order (mandatory)\n    column_id = db.Column(db.UUID, db.ForeignKey(\"board_columns.id\"))  # snake_case FK\n\n    # relationship — both sides, explicit backref + lazy\n    column = db.relationship(\n        \"BoardColumnEntity\", backref=db.backref(\"cards\", lazy=\"select\"), lazy=\"joined\"\n    )",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "app/models/card.py, the complete CardEntity (Exercise 2 deliverable)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-10",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Errors, Models & the Guidelines Set",
+    "order": 10,
+    "content": {
+      "title": "End-of-Lecture Quiz: Errors, Models & the Guidelines Set",
+      "description": "Tests the error-handling standards (custom exceptions, global handler, structured logging) and the PostgreSQL + SQLAlchemy guidelines (naming, required columns, types, relationships), plus how backend.md and database.md fit the full guidelines set.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "A service raises CardNotFoundException. Per the error-handling standard, what does the client receive?",
+          "codeSnippet": {
+            "code": "class CardNotFoundException(AppException):\n    status_code = 404\n    message = \"Card not found\"\n\n# in cards/service.py:\ndef move_card(user, card_id, position):\n    card = CardEntity.query.get(card_id)\n    if card is None:\n        raise CardNotFoundException()",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Trace the exception"
+          },
+          "options": [
+            "A 500 with a Python traceback",
+            "A 404 with { \"error\": \"Card not found\" }, mapped by the global error handler",
+            "A 400 validation error",
+            "Nothing, the request hangs"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The service raises a typed exception; the single global handler maps its status_code (404) and message to { \"error\": \"Card not found\" }. No traceback ever reaches the client.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Which database guidelines does this model violate?",
+          "codeSnippet": {
+            "code": "class Card(db.Model):\n    __tablename__ = \"Card\"            # (1)\n    cardId = db.Column(db.Integer, primary_key=True)   # (2)\n    title = db.Column(db.Text)        # (3)\n    # no created_at / updated_at / deleted_at   (4)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the violations"
+          },
+          "options": [
+            "None, this model is fine",
+            "Several: table is not plural snake_case (cards), id is camelCase Integer not a UUID, a title should be String(255) not Text, and the four required columns are missing",
+            "Only the table name is wrong",
+            "db.Model cannot define a primary key"
+          ],
+          "correctAnswer": 1,
+          "explanation": "It breaks naming (Card -> cards), the UUID-id rule (cardId Integer -> id UUID), data types (a short title is String(255), not Text), and required columns (missing created_at/updated_at/deleted_at).",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "multiple-choice-code",
+          "question": "Per the required-columns guideline, which definition is the correct UUID primary key?",
+          "codeSnippet": {
+            "code": "A) id = db.Column(db.Integer, primary_key=True, autoincrement=True)\nB) id = db.Column(db.UUID, primary_key=True, default=uuid.uuid4)\nC) id = db.Column(db.String, primary_key=True)\nD) uuid = db.Column(db.UUID, default=uuid.uuid4)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Pick the correct id"
+          },
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The rule is id = db.Column(db.UUID, primary_key=True, default=uuid.uuid4). An autoincrement Integer (A) exposes guessable ids, a plain String (C) is untyped, and D names the column uuid instead of id and is not a primary key.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "logic-analysis",
+          "question": "This relationship defines only one side. Per the relationship guideline, what breaks?",
+          "codeSnippet": {
+            "code": "class CardEntity(db.Model):\n    column_id = db.Column(db.UUID, db.ForeignKey(\"board_columns.id\"))\n    # column = db.relationship(...)  # forward side only, no backref",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "One-sided relationship"
+          },
+          "options": [
+            "Nothing, one side is enough",
+            "Navigation only works one way; without an explicit backref, column.cards is not available, so you must define both sides with backref + lazy",
+            "The foreign key is invalid",
+            "SQLAlchemy refuses to start"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The guideline requires both sides via db.relationship() with explicit backref and lazy. With only the forward side, column.cards raises AttributeError. The backref makes the reverse navigation available and lazy controls loading.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "Per the structured-logging standard, which fields must a handled-error log line contain?",
+          "codeSnippet": {
+            "code": "logging.error(json.dumps({\n    \"timestamp\": \"...\",\n    \"level\": \"ERROR\",\n    \"endpoint\": \"PATCH /api/cards/<id>/position\",\n    \"error_type\": \"UnauthorizedBoardAccessError\",\n    \"user_id\": \"u_123\"\n}))",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Structured log shape"
+          },
+          "options": [
+            "Just a plain-text message string",
+            "A JSON object with timestamp, level, endpoint, error_type, and user_id",
+            "Only the stack trace",
+            "The full request and response bodies"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The standard is a JSON log object with timestamp, level, endpoint, error_type, and user_id, searchable in production, unlike a free-text message or a raw traceback.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "error-identification",
+          "question": "A teammate adds a rule \"name React component files in PascalCase\" to backend.md. Why is that wrong for the guidelines set?",
+          "codeSnippet": {
+            "code": "# guidelines/backend.md  (Flask layer)\n## Naming\n- React component files use PascalCase (CardItem.tsx).   # <- misplaced",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the overlap problem"
+          },
+          "options": [
+            "It is fine, more rules are always better",
+            "It belongs in frontend.md, not backend.md, the three files must have no overlapping or contradictory rules; each owns one layer",
+            "PascalCase is the wrong case for components",
+            "backend.md cannot contain a Naming section"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The three guideline files must cover all conventions with no overlap or contradiction. A React naming rule is the frontend file's job; putting it in backend.md (loaded only for app/blueprints/**) means it would not even load when editing components, and it muddies the layer boundaries.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Error Handling Standards",
+    "order": 11,
+    "content": {
+      "instructions": "Write the **Error Handling** section of `guidelines/backend.md`: at least **3 custom exception classes** for task-management scenarios, a **global Flask error handler**, and a **structured-logging format**, then **trace the error flow** for one scenario from the service layer to the JSON response.\n\n**Where you work:** Kiro IDE. Draft the section in your `backend.md` steering file, and sketch `app/exceptions.py` and the `register_error_handlers` snippet for `app/__init__.py`. Then prove it in **agentic chat (Supervised mode)**: with `#backend` loaded, ask Kiro to \"add a service function that loads a card and raises when it is missing\", and confirm it raises `CardNotFoundException` (not a bare `return ..., 404`) and relies on the global handler.\n\nYour three exceptions must include `CardNotFoundException`, `UnauthorizedBoardAccessError`, and `InvalidCredentialsError`, each mapped to the correct HTTP status. Then write the **case study trace** for \"an unauthenticated user tries to move a card\", every hop from request to client response.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**2. Global error handler, app/__init__.py**\n\n- return jsonify({ \"error\": }) (NEVER return a traceback)\n\n**4. Error-flow trace, pick ONE scenario (e.g. move a missing card)**\n\n- service.py raises -> global handler maps to -> client gets (status)\n\n**5. Case study, unauthenticated user moves a card**\n\n- 2. runs first and\n- 3. handler body runs?\n- 4. client receives: (status)\n- Did it raise CardNotFoundException, or return an ad-hoc 404 in the handler?\n",
+      "guidanceSteps": [
+        "Step 1: In Kiro's Steering panel, open backend.md and work in the Error Handling section.",
+        "Step 2: Define at least 3 custom exception classes in app/exceptions.py: CardNotFoundException (404), UnauthorizedBoardAccessError (403), and InvalidCredentialsError (401), each carrying a status_code and message attribute.",
+        "Step 3: Write a global Flask error handler registered on the base AppException in app/__init__.py that catches all subclasses and returns the { \"error\": ... } envelope with the mapped status code, never a traceback.",
+        "Step 4: Define the structured JSON logging format: timestamp, level, endpoint, error_type, and user_id.",
+        "Step 5: Trace the error flow for one scenario (e.g. moving a missing card) from the service layer raising the exception, through the global handler, to the final JSON response and status code.",
+        "Step 6: Write the case-study trace for \"an unauthenticated user tries to move a card\": note that @token_required runs and fails BEFORE the handler body, so the card is never looked up, and the client gets { \"error\": \"Unauthorized\" } with HTTP 401.",
+        "Step 7: In agentic chat (Supervised mode) with #backend loaded, ask Kiro to add a service function that loads a card and raises when missing; confirm it raises CardNotFoundException instead of returning an ad-hoc 404."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Give every exception a status_code and message attribute on the class. The global handler reads err.status_code and err.message, so adding a new exception needs zero handler changes.",
+        "Map the three correctly: not-found = 404, forbidden (owns-but-not-this-board) = 403, bad login = 401. 403 (authenticated but not allowed) is different from 401 (not authenticated).",
+        "The global handler is registered ONCE on AppException (the base class), so it catches all three subclasses. That is the \"one place owns error -> HTTP\" payoff.",
+        "For the case study, the key insight is ORDER: @token_required is a decorator that wraps the handler, so it runs and fails BEFORE the handler body, the card is never even looked up.",
+        "Structured logs are JSON, not f-strings: { \"error_type\": type(err).__name__, ... } so you can grep logs by error_type in production.",
+        "If Kiro writes \"if card is None: return jsonify({'error':...}), 404\" inside the handler, your rule is too weak, state explicitly \"services RAISE typed exceptions; handlers never build error responses\", then resubmit."
+      ],
+      "expectedOutput": "An Error Handling section with 3+ exceptions, a global handler, a logging format, and two traces. A strong result:\n\n## Custom exceptions (app/exceptions.py)\nclass AppException(Exception): status_code = 500; message = \"Internal server error\"\nclass CardNotFoundException(AppException):       status_code = 404; message = \"Card not found\"\nclass UnauthorizedBoardAccessError(AppException): status_code = 403; message = \"No access to this board\"\nclass InvalidCredentialsError(AppException):     status_code = 401; message = \"Invalid email or password\"\n\n## Global handler (app/__init__.py)\n@app.errorhandler(AppException)\ndef handle(err):\n    logging.error(json.dumps({ \"timestamp\": now(), \"level\": \"ERROR\",\n        \"endpoint\": f\"{request.method} {request.path}\",\n        \"error_type\": type(err).__name__, \"user_id\": getattr(g, \"user_id\", None) }))\n    return jsonify({ \"error\": err.message }), err.status_code\n# never returns a traceback\n\n## Error-flow trace (move a missing card)\ncards/service.py: card is None -> raise CardNotFoundException()\n  -> global handler maps status_code 404, message \"Card not found\"\n  -> client gets { \"error\": \"Card not found\" }, HTTP 404\n\n## Case study (unauthenticated user moves a card)\n1. PATCH /api/cards/abc/position, no/expired JWT\n2. @token_required runs first, JWT verification fails\n3. handler body NEVER runs (no card lookup)\n4. client gets { \"error\": \"Unauthorized\" }, HTTP 401\n\nPROOF: with #backend loaded, Kiro's service function raised CardNotFoundException;\nthe handler stayed thin and the global handler shaped the 404.\n\nChecklist:\n- 3+ exceptions, each with the correct status_code (404/403/401) + message\n- One global handler on AppException returns { \"error\": ... }, never a traceback\n- Structured JSON log has timestamp, level, endpoint, error_type, user_id\n- Error-flow trace goes service -> handler -> JSON response\n- Case-study trace shows 401 returned BEFORE the handler body runs",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise 2: database.md & the Complete Card Model",
+    "order": 12,
+    "content": {
+      "problemStatement": "Write the **PostgreSQL & SQLAlchemy** guidelines into `guidelines/database.md` (naming, required columns, data types, relationships) then **apply every guideline** to produce the complete `CardEntity` SQLAlchemy model. Finally, **commit `backend.md` and `database.md` alongside `frontend.md`** so the `/guidelines` folder holds the complete constraint set.\n\n**Where you work:** Kiro IDE. Assemble `database.md` in the Steering panel (front matter `inclusion: fileMatch`, `fileMatchPattern: \"app/models/**/*\"`). Then, in **agentic chat (Supervised mode)** with `#database` loaded, ask Kiro to \"generate the Card model\", and confirm it produces a model with a UUID `id`, the four required columns, the right data types, and both sides of the relationship to `BoardColumnEntity`. Fix any rule the model misses by tightening the guideline.\n\nThis is the deliverable the whole lecture builds toward, the database half of the complete `/guidelines` set.",
+      "requirements": [
+        "database.md covers naming (plural snake_case tables, snake_case columns), required columns, data types, and relationship patterns, each rule 3-part (rule, rationale, example)",
+        "The CardEntity model has __tablename__ = \"cards\" (plural snake_case) and snake_case columns (column_id, etc.)",
+        "It includes all four required columns: id (db.UUID PK, default=uuid.uuid4), created_at, updated_at, and deleted_at (nullable)",
+        "Data types follow the guideline: title db.String(255), description db.Text, position db.Integer (db.Float accepted only as the documented additional challenge), and any password field db.String(255)",
+        "It defines BOTH sides of the relationship to BoardColumnEntity using db.relationship() with an explicit backref and lazy",
+        "Commit guidelines/backend.md and guidelines/database.md alongside guidelines/frontend.md; verify in Kiro that a generated Card model satisfies every database rule with #database loaded"
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Tables are PLURAL snake_case: the card table is \"cards\", the join-of-columns table is \"board_columns\", comments are \"card_comments\". The model CLASS can stay CardEntity; only __tablename__ follows the table rule.",
+        "The four required columns are non-negotiable: id (UUID, default=uuid.uuid4), created_at (default=datetime.utcnow), updated_at (onupdate=datetime.utcnow), deleted_at (nullable=True for soft delete).",
+        "Match types to data: a card title is a short String(255); a long body is Text; position is Integer (the mandatory rule). db.Float fractional ordering is fine ONLY if you document it as the additional challenge.",
+        "Both sides means: define column on CardEntity AND make column.cards available via backref. db.relationship(\"BoardColumnEntity\", backref=db.backref(\"cards\", lazy=\"select\"), lazy=\"joined\") does both at once.",
+        "The foreign key points at the column table by its tablename: db.ForeignKey(\"board_columns.id\"). Keep it snake_case.",
+        "If Kiro generates position as db.Float or omits deleted_at, your guideline wording is loose, state \"position is db.Integer (mandatory)\" and \"deleted_at is REQUIRED on every model\", then resubmit."
+      ],
+      "expectedOutput": "A complete database.md plus the full CardEntity model applying every rule. A strong result:\n\n# app/models/card.py\nimport uuid\nfrom datetime import datetime\nfrom app import db\n\nclass CardEntity(db.Model):\n    __tablename__ = \"cards\"                                   # plural snake_case\n\n    id = db.Column(db.UUID, primary_key=True, default=uuid.uuid4)   # required\n    created_at = db.Column(db.DateTime, default=datetime.utcnow)    # required\n    updated_at = db.Column(db.DateTime, onupdate=datetime.utcnow)   # required\n    deleted_at = db.Column(db.DateTime, nullable=True)             # required (soft delete)\n\n    title = db.Column(db.String(255), nullable=False)   # short string\n    description = db.Column(db.Text)                     # long text\n    position = db.Column(db.Integer, nullable=False)    # Integer order (mandatory)\n    column_id = db.Column(db.UUID, db.ForeignKey(\"board_columns.id\"))  # snake_case FK\n\n    column = db.relationship(\n        \"BoardColumnEntity\", backref=db.backref(\"cards\", lazy=\"select\"), lazy=\"joined\"\n    )   # both sides, explicit backref + lazy\n\n# /guidelines now holds frontend.md + backend.md + database.md (committed together).\n\nChecklist:\n- __tablename__ = \"cards\" (plural snake_case); FK column_id is snake_case\n- All four required columns present (UUID id, created_at, updated_at, deleted_at nullable)\n- Types correct: String(255) title, Text description, Integer position\n- Relationship defines BOTH sides with explicit backref + lazy\n- database.md rules are 3-part; backend.md + database.md committed alongside frontend.md",
+      "instructions": "---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**Relationships**\n\n- __tablename = \"\" # plural snake_case\n- id = db.Column(db., primary_key=True, default=)\n- created_at = db.Column(db., default=)\n- updated_at = db.Column(db., onupdate=)\n- deleted_at = db.Column(db., nullable=)\n- title = db.Column(db.) # short string\n- description = db.Column(db.) # long text\n- position = db.Column(db.) # card order (mandatory type?)\n- column_id = db.Column(db.UUID, db.ForeignKey(\"\"))\n- column = db.relationship(\"\", backref=db.backref(\"\", lazy=\"\"), lazy=\"\")\n",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-2-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "The backend and the database have their own \"how\" decisions a spec never makes, where logic lives, how input is validated, what an error looks like, which routes need a token, how a table is named, which columns every model carries. Today you captured all of them in guidelines/backend.md and guidelines/database.md, each rule written as rule + rationale + example, and committed them alongside frontend.md. The /guidelines folder is now the complete constraint set: every endpoint and every model Kiro generates is consistent, secure, and reviewable, on the fiftieth as on the first.",
+      "reviewQuestions": [
+        "Why do the backend and database get separate steering files instead of one big file with the frontend?",
+        "State the route-handler rule in one sentence, and name two things that must NOT appear in a handler.",
+        "What three files does every Blueprint contain, and what does each own?",
+        "Which two routes are public, and why can they not carry @token_required?",
+        "Trace what the client receives when a service raises CardNotFoundException.",
+        "In the \"unauthenticated user moves a card\" case study, why does the handler body never run?",
+        "Name the four columns every model must have, and what each is for.",
+        "Why must a SQLAlchemy relationship define both sides with explicit backref and lazy?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write the Blueprint definition (files + public/protected routes) for the comments feature.",
+        "**Exercise 2:** Add a BoardNotFoundException and wire it through the global handler to a 404 JSON response.",
+        "**Exercise 3:** Write the CardComment model applying every database guideline (note: the body is db.Text, not String).",
+        "**Exercise 4:** Convert a fat 30-line login handler into a thin handler + auth/service.py that raises InvalidCredentialsError.",
+        "**Exercise 5:** Add the response-envelope rule to backend.md and have Kiro fix an endpoint that returns a bare list."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Implement FLOAT-based fractional ordering (db.Float position) as the documented additional challenge, and explain when it beats db.Integer.",
+        "**Challenge 2:** Define the three additional-challenge Blueprints (notifications, analytics, users) with the identical 3-file structure and prove backend.md loads for all of them.",
+        "**Challenge 3:** Show that frontend.md, backend.md, and database.md have zero overlapping or contradictory rules by mapping each enforced convention to exactly one file."
+      ],
+      "explorationQuestions": [
+        "Where is the line between a guideline that belongs in steering and one that a linter (flake8) or a schema migration tool should enforce instead?",
+        "Could the response-envelope rule ever conflict with a third-party library that expects a bare array? How would you resolve it?",
+        "How would error-handling standards change if the API needed to return multiple validation errors at once instead of the first failure?",
+        "When the app grows to 12 Blueprints, does the single global error handler still scale, or do you need per-feature handlers? Why?"
+      ],
+      "keyPoints": [
+        "**Backend & database get their own steering files:** backend.md (fileMatch app/blueprints/**) and database.md (fileMatch app/models/**), separate from frontend.md so each loads only for its layer.",
+        "**Blueprint-per-feature:** 5 mandatory Blueprints (auth, boards, columns, cards, comments), each with routes.py, service.py, schema.py, identical layout every time.",
+        "**Thin handlers:** a route handler is <= 5 lines (validate, call a service, return the envelope) with no business logic, no queries, no try/except. The service is the testable layer.",
+        "**Input validation:** every JSON body passes a Marshmallow schema before the service runs; a failure is 400 with { \"error\": { field: message } }.",
+        "**Response envelope:** success is { \"data\": ... }, error is { \"error\": ... }, so the frontend parses every response identically.",
+        "**Auth:** @token_required on every route except POST /api/auth/register and POST /api/auth/login, it returns 401 before the handler runs.",
+        "**Error handling:** services raise typed exceptions (CardNotFoundException 404, UnauthorizedBoardAccessError 403, InvalidCredentialsError 401); one global handler maps them to JSON and never leaks a traceback.",
+        "**Structured logging:** every handled error logs a JSON object with timestamp, level, endpoint, error_type, and user_id, searchable in production.",
+        "**Database naming:** tables are plural snake_case (boards, board_columns, cards, card_comments, users); columns are snake_case.",
+        "**Required columns:** every model has id (UUID PK, default=uuid.uuid4), created_at, updated_at, and deleted_at (nullable) for soft deletes.",
+        "**Data types & relationships:** String(255) short strings, Text long text, Integer for order (Float is the optional challenge); relationships define BOTH sides with explicit backref and lazy.",
+        "**The /guidelines set is complete:** frontend.md + backend.md + database.md cover every convention with no overlap, the full constraint set Kiro reads on every generation."
+      ]
+    }
+  }
+]

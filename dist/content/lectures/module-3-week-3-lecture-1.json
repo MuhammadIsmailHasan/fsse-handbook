@@ -1,0 +1,573 @@
+[
+  {
+    "id": "module-3-week-3-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: One Big HTML File vs a Tree of Components",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Component Thinking -> Hands-On 1 (Next.js Setup, with AI) -> Hands-On 2 (Components & JSX) -> Composition -> Exercise (ProductGrid)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|---------------------------------------|\n| 10 min | Warm-up: HTML file vs component tree | Discussion + side-by-side compare |\n| 12 min | Part 1A: Why components? | Lecture |\n| 12 min | Part 1B: Functional components & JSX | Lecture |\n| 15 min | Part 1C: Hands-On 1 (with AI) | Scaffold Next.js + first page |\n| 18 min | Part 1D: Hands-On 2 | Build Header / Footer / ProductCard |\n| 10 min | Break + Mid Quiz | — |\n| 12 min | Part 2A: Composing components | Lecture |\n| 10 min | Part 2B: Rendering lists with map() | Lecture |\n| 8 min | Part 2C: Organising the components/ folder | Lecture |\n| 20 min | Part 2D: Exercise | Build ProductGrid + component tree |\n| 13 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nBack in the HTML/CSS/JS week, you built a **product catalog** as a single page. The whole thing lived in one file: the nav bar, every product card, and the footer were all stacked together in one long stretch of HTML.\n\n```html\n<!-- catalog.html — ONE file holds everything -->\n<header>... RevoShop nav ...</header>\n<main>\n  <div class=\"card\"> ...Product A... </div>\n  <div class=\"card\"> ...Product B... </div>   <!-- copy-pasted -->\n  <div class=\"card\"> ...Product C... </div>   <!-- copy-pasted again -->\n</main>\n<footer>... footer ...</footer>\n```\n\nNow look at the **same page** described as a **React component tree**:\n\n```text\n            <App />  (the page)\n          /    |     \\\n   <Header/> <ProductGrid/> <Footer/>\n                  |\n        ┌─────────┼─────────┐\n  <ProductCard/> <ProductCard/> <ProductCard/>\n   (Product A)    (Product B)    (Product C)\n```\n\nSame pixels on screen, completely different way of **organising** the page. Instead of one long file with copy-pasted cards, React breaks the UI into **isolated, reusable pieces** that snap together like LEGO bricks.\n\n**Discussion (5 min):** Look at the two versions side by side. *What's different about how the page is organised?* If you had to change the look of **every** product card, which version would you rather edit, the one with three copy-pasted blocks, or the one with a single `<ProductCard />` reused three times? What happens when the catalog grows to 50 products?\n\n**Recap questions to get warmed up:**\n- In the HTML/CSS/JS week, how many times did you copy-paste the card markup to show three products? What would adding a fourth product require?\n- When you wrote TypeScript last week, what did a *function* take in and give back? (Hold that thought, a component is just a function.)\n- If the footer text appeared on five different pages, where did you have to change it five times?",
+      "learningObjectives": [
+        "Explain how React organises a UI as a tree of isolated, reusable components instead of one large HTML file",
+        "Scaffold a new Next.js project with create-next-app, navigate the generated folder structure, and run the dev server",
+        "Define functional components as TypeScript functions that return JSX, and export them with export default",
+        "Compose multiple components together inside page.tsx (Header, Footer, ProductCard)",
+        "Build a ProductGrid that renders many ProductCard components and refactor a page into a clean component tree"
+      ],
+      "context": "Every real frontend you will ever build (a dashboard, a store, a social feed) is a tree of components. Next.js is the React framework professional teams reach for first: it gives you a ready-made project, instant dev server, and a clear folder structure out of the box. Today you stop writing one giant HTML file and start thinking in reusable components, the single most important mental shift in modern frontend development.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "From One HTML File to a Tree of Components",
+    "order": 2,
+    "content": {
+      "text": "## The Problem: Copy-Paste Doesn't Scale\n\nIn plain HTML, showing three product cards meant **writing the card markup three times**. Showing 50 products meant 50 copies. And the day your designer says *\"add a wishlist heart to every card\"*, you edit all 50 by hand, and miss a few.\n\nReact fixes this with one idea: **describe the card once, reuse it everywhere.**\n\n{{snippet:0}}\n\n{{snippet:1}}\n\n## What Is a Component?\n\nA **component** is a reusable, self-contained piece of UI. Think of it as a **custom HTML tag you define yourself**:\n\n- `<Header />`, the top nav bar\n- `<ProductCard />`, one product (image, name, price)\n- `<Footer />`, the bottom bar\n\nEach component owns its **markup**, its **styling**, and (later) its **behaviour**. You build it once, then drop it into the page as many times as you like.\n\n> **Mental model:** components are **LEGO bricks**. A brick is defined once in the box; you can click the same brick into your model a hundred times. Change the brick's mould, and every copy changes.\n\n## The Component Tree\n\nA React page is not a flat file, it is a **tree**. One top component (the page) renders child components, which may render their own children:\n\n```text\nApp  (page.tsx)\n├── Header\n├── ProductGrid\n│   ├── ProductCard   ← reused\n│   ├── ProductCard   ← reused\n│   └── ProductCard   ← reused\n└── Footer\n```\n\nThis is exactly how the browser already thinks about HTML (the DOM is a tree). React just lets *you* name the branches.\n\n## Why Teams Love This\n\n| Benefit | What it means |\n| --- | --- |\n| ** Reusability** | Write `ProductCard` once, render it for every product. |\n| ** Isolation** | A bug in `Footer` can't break `Header` — they're separate. |\n| ** Readability** | `page.tsx` reads like a table of contents: Header, Grid, Footer. |\n| ** Teamwork** | One dev builds `Header`, another builds `ProductCard` — no merge conflicts. |\n| ** Maintainability** | Change the card design in *one* file; every card updates. |\n\n The skill you are learning today (*\"break this UI into components\"*) is the question senior frontend engineers ask before writing a single line of code.",
+      "codeSnippets": [
+        {
+          "code": "<!-- WRONG Plain HTML: the card is copy-pasted for every product -->\n<div class=\"card\">\n  <img src=\"a.jpg\" /><h3>Product A</h3><p>Rp 120.000</p>\n</div>\n<div class=\"card\">\n  <img src=\"b.jpg\" /><h3>Product B</h3><p>Rp 85.000</p>\n</div>\n<div class=\"card\">\n  <img src=\"c.jpg\" /><h3>Product C</h3><p>Rp 200.000</p>\n</div>",
+          "language": "html",
+          "lineNumbers": true,
+          "label": "Before, repeated markup",
+          "executable": true
+        },
+        {
+          "code": "// CORRECT React: define the card ONCE, reuse it\n<ProductGrid>\n  <ProductCard name=\"Product A\" price={120000} />\n  <ProductCard name=\"Product B\" price={85000} />\n  <ProductCard name=\"Product C\" price={200000} />\n</ProductGrid>",
+          "language": "jsx",
+          "lineNumbers": true,
+          "label": "After, one reusable component"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Functional Components & JSX",
+    "order": 3,
+    "content": {
+      "text": "## A Component Is Just a Function\n\nThis is the whole secret: **a functional component is a TypeScript function that returns JSX.** You already know how to write functions. A component is one that returns *markup* instead of a number or a string.\n\n```tsx\nfunction Header() {\n  return <h1>RevoShop</h1>;\n}\n```\n\nThree rules:\n\n1. The function name is **PascalCase** (`Header`, `ProductCard`). React treats lowercase names as plain HTML tags.\n2. It **returns JSX**, the HTML-like markup.\n3. You **`export default`** it so other files can import and use it.\n\n```tsx\nexport default function Header() {\n  return <h1>RevoShop</h1>;\n}\n```\n\n## What Is JSX?\n\n**JSX** is HTML-like syntax *inside* your TypeScript. It looks like HTML but it's really JavaScript in disguise, so it has a few extra rules:\n\n| HTML | JSX | Why |\n| --- | --- | --- |\n| `class=\"card\"` | `className=\"card\"` | `class` is a reserved word in JS |\n| `<img>` | `<img />` | every tag must be **closed** |\n| two top tags | wrap in **one** parent (or `<>...</>`) | a function returns **one** value |\n| `onclick=\"...\"` | `onClick={...}` | camelCase event names |\n\n```tsx\nexport default function Footer() {\n  return (\n    <footer className=\"text-center\">\n      © 2026 RevoShop\n    </footer>\n  );\n}\n```\n\n## Embedding JavaScript with { }\n\nInside JSX, **curly braces** drop you back into JavaScript. Anything between `{ }` is evaluated as an expression:\n\n```tsx\nconst name = \"Product A\";\nconst price = 120000;\n\nreturn (\n  <div>\n    <h3>{name}</h3>\n    <p>Rp {price.toLocaleString(\"id-ID\")}</p>   {/* → Rp 120.000 */}\n  </div>\n);\n```\n\n{{snippet:0}}\n\n## Using a Component\n\nOnce defined and exported, a component is used like a custom HTML tag, **self-closing** with a slash:\n\n```tsx\nimport Header from \"./components/Header\";\n\nexport default function Page() {\n  return <Header />;   // ← renders the Header component\n}\n```\n\n**The #1 beginner mistake:** forgetting the wrapping parent. A component can only return **one** root element. If you need siblings, wrap them in a `<div>` or an empty **Fragment** `<>...</>`:\n\n```tsx\n// ❌ Two top-level elements — syntax error\nreturn <Header /> <Footer />;\n\n// ✅ Wrapped in a Fragment\nreturn (\n  <>\n    <Header />\n    <Footer />\n  </>\n);\n```",
+      "codeSnippets": [
+        {
+          "code": "// A component is a function that returns JSX, exported as default\nexport default function ProductCard() {\n  const name = \"Product A\";\n  const price = 120000;\n\n  return (\n    <div className=\"border rounded p-4\">\n      <div className=\"bg-gray-200 h-24 flex items-center justify-center\">\n        img\n      </div>\n      <h3 className=\"font-bold mt-2\">{name}</h3>\n      <p>Rp {price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "A complete functional component"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On with AI: Scaffold a Next.js Project",
+    "order": 4,
+    "content": {
+      "instructions": "**Next.js** is the most popular **React framework**, it gives you TypeScript, a dev server, routing, and Tailwind pre-configured with one command, so you focus on building UI instead of wiring up tools.\n\nIn this hands-on you scaffold a real Next.js project **in your terminal** (with your AI assistant explaining each prompt), run the dev server, then edit your first page in the live editor below.\n\n**In your terminal:** run `npx create-next-app@latest revoshop`, accept TypeScript + ESLint + Tailwind + the App Router, then `cd revoshop` and `npm run dev`. Open http://localhost:3000, you should see the Next.js welcome page.\n\n**The folder you get:**\n```text\nrevoshop/\n├── app/\n│   ├── layout.tsx   ← shared shell (html, body, fonts)\n│   ├── page.tsx     ← the home page \"/\" — YOU edit this\n│   └── globals.css  ← global styles + Tailwind\n└── components/      ← (you create this) reusable pieces\n```\n\n**In the editor below:** `app/page.tsx` is just a component that returns JSX. Replace the placeholder so your home page renders a \"Welcome to RevoShop\" heading and a short tagline, then click **Run Code**.",
+      "guidanceSteps": [
+        "Step 1 (terminal): run `npx create-next-app@latest revoshop`. Ask your AI assistant: \"Explain what each create-next-app prompt does and which options to pick.\"",
+        "Step 2 (terminal): choose TypeScript, ESLint, Tailwind CSS, and the app/ directory (App Router).",
+        "Step 3 (terminal): `cd revoshop` then `npm run dev`, and open http://localhost:3000 to confirm the welcome page renders.",
+        "Step 4 (editor): in the page component below, replace the TODOs with an <h1> \"Welcome to RevoShop\" and a <p> tagline.",
+        "Step 5 (editor): click Run Code. Ask your AI: \"Where does this code live in a real Next.js project?\" (answer: app/page.tsx)."
+      ],
+      "starterCode": "// This is your home page — in a real project it lives in app/page.tsx.\n// A page is just a component that returns JSX.\n\nexport default function Page() {\n  return (\n    <main className=\"p-8\">\n      {/* TODO: an <h1> that says \"Welcome to RevoShop\" (make it bold + large) */}\n      {/* TODO: a <p> tagline, e.g. \"Your one-stop online shop.\" */}\n    </main>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "with-ai",
+      "hints": [
+        "A page is a component: export default function Page() { return ( ... ); }",
+        "Use Tailwind classes for size/weight, e.g. <h1 className=\"text-3xl font-bold\">.",
+        "Remember JSX rules: one wrapping element (the <main>), and className not class."
+      ],
+      "expectedOutput": "Target layout — your first Next.js page:\n\n┌─────────────────────────────────────────┐\n│ localhost:3000                          │\n├─────────────────────────────────────────┤\n│                                         │\n│ Welcome to RevoShop                     │  < page.tsx (h1)\n│ Your one-stop online shop.              │  < tagline (p)\n│                                         │\n└─────────────────────────────────────────┘\n\nA single page component rendering a heading and a tagline.\nIn the next hands-on you break a page into reusable components."
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Build Header, Footer & ProductCard",
+    "order": 5,
+    "content": {
+      "instructions": "Now that your project runs, build your first three **functional components** (`Header`, `Footer`, and `ProductCard`) and compose them inside the page so they render together.\n\nFill in the three components so the page renders a `RevoShop` header, one product card (Product A. Rp 120.000), and a footer. Then click **Run Code** and watch all three render together as a single page. This is your component tree in miniature, exactly the structure you scale up in the exercise.",
+      "guidanceSteps": [
+        "Step 1: complete the `Header` component so it returns a nav bar with the brand \"RevoShop\" and links Home / Products / Categories.",
+        "Step 2: complete the `ProductCard` so it shows an image placeholder, the name \"Product A\", and \"Rp 120.000\".",
+        "Step 3: complete the `Footer` so it renders the text \"Footer component\".",
+        "Step 4: inside `App`, compose `<Header />`, `<ProductCard />`, and `<Footer />` in that order.",
+        "Step 5: click Run Code and confirm all three components render as one page."
+      ],
+      "starterCode": "// Build three functional components, then compose them in App.\n// Each component is a function that returns JSX.\n\nfunction Header() {\n  return (\n    <header className=\"flex items-center gap-6 p-4 border border-gray-700 rounded mb-4\">\n      {/* TODO: brand \"RevoShop\" in bold, then links: Home, Products, Categories */}\n    </header>\n  );\n}\n\nfunction ProductCard() {\n  const name = \"Product A\";\n  const price = 120000;\n  return (\n    <div className=\"border border-gray-700 rounded p-4 w-56\">\n      {/* TODO: an image placeholder box that says \"img\" */}\n      {/* TODO: the product name and \"Rp <price>\" using toLocaleString('id-ID') */}\n    </div>\n  );\n}\n\nfunction Footer() {\n  return (\n    <footer className=\"text-center p-3 border border-gray-700 rounded mt-4\">\n      {/* TODO: the text \"Footer component\" */}\n    </footer>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"p-4\">\n      {/* TODO: render <Header />, then <ProductCard />, then <Footer /> */}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "In JSX use className, not class. Every component must return ONE wrapping element.",
+        "Use a self-closing tag to render a component: <Header />, note the slash.",
+        "price.toLocaleString(\"id-ID\") turns 120000 into \"120.000\". Put it inside { } in JSX.",
+        "For the image placeholder use a div with a fixed height and Tailwind classes, e.g. <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded\">img</div>."
+      ],
+      "expectedOutput": "Target layout (one card for now — the grid comes in the exercise):\n\n┌─────────────────────────────────────────┐\n│ RevoShop   Home   Products   Categories │  < Header\n├─────────────────────────────────────────┤\n│ ┌────────────┐                          │\n│ │    img     │                          │\n│ │ Product A  │   < ProductCard          │\n│ │ Rp 120.000 │                          │\n│ └────────────┘                          │\n├─────────────────────────────────────────┤\n│            Footer component             │  < Footer\n└─────────────────────────────────────────┘\n\nAll three (<Header />, <ProductCard />, <Footer />) are\nseparate components composed together inside App."
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Components, JSX & Next.js Setup",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Components, JSX & Next.js Setup",
+      "description": "Check your understanding of functional components, JSX rules, and scaffolding a Next.js project.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "logic-analysis",
+          "question": "Which command scaffolds a new Next.js project with the latest official tooling?",
+          "codeSnippet": {
+            "code": "# Fill in the blank\n__________ revoshop",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "npm install next",
+            "npx create-next-app@latest",
+            "npm run dev",
+            "next build"
+          ],
+          "correctAnswer": 1,
+          "explanation": "npx create-next-app@latest runs the official scaffolder. npm run dev starts the server *after* the project exists; next build is for production output.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "What is wrong with this functional component?",
+          "codeSnippet": {
+            "code": "export default function Header() {\n  return (\n    <h1>RevoShop</h1>\n    <nav>Home</nav>\n  );\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "Nothing is wrong",
+            "A component must return a single root element, wrap both in a <div> or <>...</>",
+            "export default is not allowed on components",
+            "Components cannot contain a <nav> tag"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A function returns one value, so a component returns one root element. Wrap the siblings in a parent <div> or an empty Fragment <>...</>.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "This JSX uses an HTML attribute that is invalid in React. Which line is the problem?",
+          "codeSnippet": {
+            "code": "function Card() {\n  return <div class=\"card\">Product A</div>;\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "HTML vs JSX"
+          },
+          "options": [
+            "div cannot be used in JSX",
+            "class must be written as className in JSX",
+            "The string needs single quotes",
+            "Functions cannot return a div"
+          ],
+          "correctAnswer": 1,
+          "explanation": "class is a reserved word in JavaScript, so JSX uses className instead: <div className=\"card\">.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "code-output",
+          "question": "What text does this component render?",
+          "codeSnippet": {
+            "code": "export default function Price() {\n  const price = 85000;\n  return <p>Rp {price.toLocaleString(\"id-ID\")}</p>;\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Rp price.toLocaleString",
+            "Rp 85000",
+            "Rp 85.000",
+            "Rp {price}"
+          ],
+          "correctAnswer": 2,
+          "explanation": "Curly braces evaluate the JS expression. toLocaleString(\"id-ID\") formats 85000 with Indonesian thousands separators -> \"85.000\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "How do you render the Header component inside the page?",
+          "codeSnippet": {
+            "code": "import Header from \"./components/Header\";\n\nexport default function Page() {\n  return (\n    <div>\n      ____________\n    </div>\n  );\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "<Header></Header> only, self-closing is illegal",
+            "<Header />",
+            "Header()",
+            "{Header}"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A component with no children is rendered as a self-closing tag: <Header />. (Header() calls it like a plain function, not how you render in JSX.)",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Which file in a fresh Next.js App Router project is the home page (\"/\") that you edit?",
+          "codeSnippet": {
+            "code": "app/\n├── layout.tsx\n├── page.tsx\n└── globals.css",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "app/globals.css",
+            "app/layout.tsx",
+            "app/page.tsx",
+            "next.config.js"
+          ],
+          "correctAnswer": 2,
+          "explanation": "app/page.tsx is the component rendered at the \"/\" route. layout.tsx is the shared shell; globals.css holds global styles.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Composing Components: Parents and Children",
+    "order": 7,
+    "content": {
+      "text": "## Composition = Components Inside Components\n\nA component's JSX can render **other components**. When a parent renders children, you have **composition**, the act of snapping small bricks into a bigger structure.\n\n```tsx\nexport default function App() {\n  return (\n    <div>\n      <Header />        {/* child component */}\n      <ProductCard />   {/* child component */}\n      <Footer />        {/* child component */}\n    </div>\n  );\n}\n```\n\n`App` doesn't care *how* `Header` works internally, it just places it. Each child is a sealed box: you trust it to render itself correctly.\n\n## The Goal: a Clean, Readable page.tsx\n\nThe big payoff of composition is that your **page file becomes a table of contents**. Instead of hundreds of lines of markup, `page.tsx` reads like an outline of the page:\n\n```tsx\n// page.tsx — you can read the whole page at a glance\nexport default function Page() {\n  return (\n    <main>\n      <Header />\n      <ProductGrid />\n      <Footer />\n    </main>\n  );\n}\n```\n\nAnyone (including future you) can open this file and instantly understand the page's structure: a header, a grid of products, a footer. The *details* of each piece live in their own files.\n\n## Layers of Composition\n\nComposition nests. `ProductGrid` is itself a parent that composes many `ProductCard` children:\n\n```text\nApp\n└── ProductGrid     ← parent\n    ├── ProductCard ← child\n    ├── ProductCard ← child\n    └── ProductCard ← child\n```\n\nSo a component can be a **child** of one component and a **parent** of others at the same time, exactly like folders nest inside folders.\n\n{{snippet:0}}\n\n{{snippet:1}}\n\n**Rule of thumb:** if a chunk of UI has a clear name (\"the header\", \"a product card\", \"the grid\"), it deserves to be its own component. Naming a thing is the signal to extract it.\n\n**Don't over-nest too early.** Start by extracting the obvious pieces. You can always split a component further later, that's the beauty of the tree.",
+      "codeSnippets": [
+        {
+          "code": "// Header.tsx\nexport default function Header() {\n  return (\n    <header className=\"flex gap-6 p-4 border-b\">\n      <span className=\"font-bold\">RevoShop</span>\n      <a href=\"#\">Home</a>\n      <a href=\"#\">Products</a>\n      <a href=\"#\">Categories</a>\n    </header>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "The Header child"
+        },
+        {
+          "code": "// page.tsx — composes the children into the page\nimport Header from \"./components/Header\";\nimport Footer from \"./components/Footer\";\n\nexport default function Page() {\n  return (\n    <main>\n      <Header />\n      <p>Products go here...</p>\n      <Footer />\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "The parent composes children"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Rendering Many Cards with map()",
+    "order": 8,
+    "content": {
+      "text": "## The Problem: Don't Hand-Write Every Card\n\nIn the hands-on you rendered **one** `ProductCard`. A real catalog has dozens. Writing `<ProductCard />` over and over is just copy-paste again, the very thing components were meant to kill.\n\nThe fix: keep your products in an **array of data**, then **map** that array into components.\n\n## Data + map() = a List of Components\n\n```tsx\nconst products = [\n  { id: 1, name: \"Product A\", price: 120000 },\n  { id: 2, name: \"Product B\", price: 85000 },\n  { id: 3, name: \"Product C\", price: 200000 },\n];\n\nexport default function ProductGrid() {\n  return (\n    <section className=\"grid grid-cols-3 gap-4\">\n      {products.map((product) => (\n        <ProductCard key={product.id} />\n      ))}\n    </section>\n  );\n}\n```\n\n`.map()` is the same array method you learned in JavaScript week, here it turns each **data object** into a **ProductCard element**. Three objects in, three cards out. Add a fourth object and a fourth card appears automatically. **The data drives the UI.**\n\n{{snippet:0}}\n\n## The key Prop: Required for Lists\n\n When you render a list, React needs a **unique `key`** on each item so it can track which is which during updates:\n\n```tsx\n{products.map((product) => (\n  <ProductCard key={product.id} />   // ✅ stable, unique key\n))}\n```\n\n| | |\n| --- | --- |\n| yes **Good key** | A stable unique id from your data: `key={product.id}` |\n| **Acceptable** | The array index `key={index}` — only if the list never reorders |\n| no **Bad** | No key at all — React warns and updates get buggy |\n\nForget the `key` and you'll see the classic warning: *\"Each child in a list should have a unique key prop.\"*\n\n## Why This Matters\n\nThis pattern (**array of data -> `map` -> list of components**) is the backbone of almost every screen you'll ever build: product grids, chat messages, search results, tables, feeds. Learn it once, use it forever.\n\n In the next lecture you'll pass each product's data *into* its card with **props** so every card shows different content. For now, focus on the shape: data array in, components out, with a `key`.",
+      "codeSnippets": [
+        {
+          "code": "const products = [\n  { id: 1, name: \"Product A\", price: 120000 },\n  { id: 2, name: \"Product B\", price: 85000 },\n  { id: 3, name: \"Product C\", price: 200000 },\n];\n\n// map() turns each data object into a <ProductCard />\n{products.map((product) => (\n  <ProductCard key={product.id} />\n))}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Data array -> list of components"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Organising Your components/ Folder",
+    "order": 9,
+    "content": {
+      "text": "## One Component, One File\n\nIn a real Next.js project you don't pile every component into `page.tsx`. You give each component **its own file** inside a `components/` folder:\n\n```text\nrevoshop/\n├── app/\n│   └── page.tsx          ← imports and composes components\n└── components/\n    ├── Header.tsx        ← one file per component\n    ├── Footer.tsx\n    ├── ProductCard.tsx\n    └── ProductGrid.tsx\n```\n\nThis keeps each file small, makes components easy to find by name, and lets teammates work on different files without colliding.\n\n## Export from the File, Import into the Page\n\nEach component file **exports** its component; the page **imports** it. This is the same module system you used in TypeScript week.\n\n```tsx\n// components/Footer.tsx\nexport default function Footer() {\n  return <footer className=\"text-center p-4\">© 2026 RevoShop</footer>;\n}\n```\n\n```tsx\n// app/page.tsx\nimport Footer from \"../components/Footer\";   // ← import the default export\n\nexport default function Page() {\n  return <Footer />;\n}\n```\n\n| Keyword | Where | Job |\n| --- | --- | --- |\n| `export default` | bottom/top of the component file | makes the component available to other files |\n| `import Name from \"path\"` | top of the page file | pulls the component in so you can render it |\n\n{{snippet:0}}\n\n{{snippet:1}}\n\n## Naming Conventions\n\n- **PascalCase** for component names *and* files: `ProductCard.tsx`, not `productcard.tsx`.\n- The file name should **match** the component it exports.\n- Import paths are relative: `../components/Header` (from `app/`, go up one level, into `components/`).\n\n**Default vs named imports:** with `export default`, the import has **no curly braces**, `import Header from \"...\"`. If you ever see `import { Header }`, that's a *named* export, a different style. Mixing them up is a very common early error. Stick with `export default` for components in this course.\n\n**The clean architecture you're aiming for:** dumb little component files that each render one thing, and a `page.tsx` that just imports and arranges them. That separation is what makes large frontends maintainable.",
+      "codeSnippets": [
+        {
+          "code": "// components/ProductCard.tsx — its own file\nexport default function ProductCard() {\n  return (\n    <div className=\"border rounded p-4\">\n      <div className=\"bg-gray-200 h-24 flex items-center justify-center rounded\">\n        img\n      </div>\n      <h3 className=\"font-bold mt-2\">Product A</h3>\n      <p>Rp 120.000</p>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "components/ProductCard.tsx"
+        },
+        {
+          "code": "// app/page.tsx — import and compose\nimport Header from \"../components/Header\";\nimport ProductGrid from \"../components/ProductGrid\";\nimport Footer from \"../components/Footer\";\n\nexport default function Page() {\n  return (\n    <main>\n      <Header />\n      <ProductGrid />\n      <Footer />\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "app/page.tsx"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The RevoShop Catalog Component Tree",
+    "order": 10,
+    "content": {
+      "text": "## Putting It All Together\n\nHere is the **complete RevoShop catalog** (the exact page you'll build in the exercise) expressed as a clean component tree. This is what a professional would write: a tiny `page`/`App` that composes `<Header />`, `<ProductGrid />`, and `<Footer />`, where `ProductGrid` maps a data array into reusable `<ProductCard />`s.\n\n```text\nApp  (page.tsx)\n├── Header        → \"RevoShop\" + Home / Products / Categories\n├── ProductGrid   → maps products[] into cards\n│   ├── ProductCard  (Product A — Rp 120.000)\n│   ├── ProductCard  (Product B — Rp 85.000)\n│   └── ProductCard  (Product C — Rp 200.000)\n└── Footer        → \"Footer component\"\n```\n\nNotice how every concept from this lecture appears exactly once:\n\n- **Functional components**: `Header`, `Footer`, `ProductCard`, `ProductGrid`, `App` are all functions returning JSX.\n- **Composition**: `App` renders three children; `ProductGrid` renders many children.\n- **Lists with `map()`**: the three cards come from a `products` array, not copy-paste.\n- **The `key` prop**: each mapped card gets `key={product.id}`.\n- **A readable `page.tsx`**: `App` is just three lines of children.\n\nIn a real project, each of these functions lives in its own file under `components/`, and `page.tsx` imports them. Below, they share one file so you can see the whole tree at once, this is the reference you'll study before the exercise.\n\n> **This is the target output of today's exercise.** A RevoShop nav bar on top, a three-column grid of product cards in the middle, and a footer bar at the bottom, built entirely from reusable components.\n\n## What It Looks Like\n\n```text\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products   Categories                  │  < Header\n├──────────────────────────────────────────────────────────┤\n│ [ProductGrid component]                                  │\n│ ┌────────────┐  ┌────────────┐  ┌────────────┐           │\n│ │    img     │  │    img     │  │    img     │           │\n│ │ Product A  │  │ Product B  │  │ Product C  │           │  < ProductCard x3\n│ │ Rp 120.000 │  │ Rp 85.000  │  │ Rp 200.000 │           │\n│ └────────────┘  └────────────┘  └────────────┘           │\n├──────────────────────────────────────────────────────────┤\n│                    Footer component                      │  < Footer\n└──────────────────────────────────────────────────────────┘\n```",
+      "codeSnippets": [
+        {
+          "code": "const products = [\n  { id: 1, name: \"Product A\", price: 120000 },\n  { id: 2, name: \"Product B\", price: 85000 },\n  { id: 3, name: \"Product C\", price: 200000 },\n];\n\nfunction Header() {\n  return (\n    <header className=\"flex items-center gap-6 p-4 border border-gray-700 rounded\">\n      <span className=\"font-bold text-lg\">RevoShop</span>\n      <a href=\"#\">Home</a>\n      <a href=\"#\">Products</a>\n      <a href=\"#\">Categories</a>\n    </header>\n  );\n}\n\nfunction ProductCard({ name, price }) {\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4\">\n      <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">\n        img\n      </div>\n      <h3 className=\"font-bold\">{name}</h3>\n      <p className=\"text-gray-400\">Rp {price.toLocaleString(\"id-ID\")}</p>\n    </div>\n  );\n}\n\nfunction ProductGrid() {\n  return (\n    <section className=\"grid grid-cols-3 gap-4 my-4\">\n      {products.map((product) => (\n        <ProductCard key={product.id} name={product.name} price={product.price} />\n      ))}\n    </section>\n  );\n}\n\nfunction Footer() {\n  return (\n    <footer className=\"text-center p-3 border border-gray-700 rounded\">\n      Footer component\n    </footer>\n  );\n}\n\nexport default function App() {\n  return (\n    <div className=\"p-4 space-y-4\">\n      <Header />\n      <ProductGrid />\n      <Footer />\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Complete RevoShop catalog, the component tree"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Composition & Component Trees",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Composition & Component Trees",
+      "description": "Confirm you can compose components, render lists with map(), and organise a component tree.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "error-identification",
+          "question": "This list render triggers a React warning. What is missing?",
+          "codeSnippet": {
+            "code": "function ProductGrid() {\n  return (\n    <section>\n      {products.map((product) => (\n        <ProductCard name={product.name} />\n      ))}\n    </section>\n  );\n}",
+            "language": "jsx",
+            "lineNumbers": true,
+            "label": "Spot the missing prop"
+          },
+          "options": [
+            "Nothing, this is correct",
+            "A unique key prop on the mapped <ProductCard>",
+            "map() must be replaced with a for loop",
+            "ProductGrid must return a <div>, not a <section>"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Every element produced by map() needs a unique key so React can track it: <ProductCard key={product.id} ... />.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "After this refactor, which arrangement gives the cleanest, most readable page.tsx?",
+          "codeSnippet": {
+            "code": "export default function Page() {\n  return (\n    <main>\n      ??????\n    </main>\n  );\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "All the header, card, and footer markup written inline",
+            "<Header />, <ProductGrid />, and <Footer />",
+            "A single giant <div> with copy-pasted cards",
+            "Only <ProductCard /> repeated three times"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Composition lets page.tsx read like an outline: <Header />, <ProductGrid />, <Footer />. The details live inside each component.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "code-output",
+          "question": "How many <ProductCard> elements does this render?",
+          "codeSnippet": {
+            "code": "const products = [\n  { id: 1, name: \"A\" },\n  { id: 2, name: \"B\" },\n  { id: 3, name: \"C\" },\n  { id: 4, name: \"D\" },\n];\n\nproducts.map((p) => <ProductCard key={p.id} />);",
+            "language": "jsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "1",
+            "3",
+            "4",
+            "0"
+          ],
+          "correctAnswer": 2,
+          "explanation": "map() produces one element per array item. Four objects -> four <ProductCard /> elements. The data drives the UI.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "This import does not match the export style. What is wrong?",
+          "codeSnippet": {
+            "code": "// components/Header.tsx\nexport default function Header() { return <header />; }\n\n// app/page.tsx\nimport { Header } from \"../components/Header\";",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "export vs import"
+          },
+          "options": [
+            "export default cannot be used with functions",
+            "A default export must be imported WITHOUT curly braces: import Header from \"...\"",
+            "The file path must end in .tsx",
+            "Header must be lowercase"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A default export is imported with no braces: import Header from \"...\". Curly braces are for named exports, a different style.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "Complete ProductGrid so it renders one card per product in the array.",
+          "codeSnippet": {
+            "code": "function ProductGrid() {\n  return (\n    <section className=\"grid grid-cols-3 gap-4\">\n      {products.____((product) => (\n        <ProductCard key={product.id} />\n      ))}\n    </section>\n  );\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "forEach",
+            "map",
+            "filter",
+            "reduce"
+          ],
+          "correctAnswer": 1,
+          "explanation": "map() transforms each data object into a component and returns the new array of elements that JSX renders. forEach returns nothing.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "In the RevoShop tree, ProductGrid is BOTH a child and a parent. Why?",
+          "codeSnippet": {
+            "code": "App\n├── Header\n├── ProductGrid      <-- this one\n│   ├── ProductCard\n│   └── ProductCard\n└── Footer",
+            "language": "bash",
+            "lineNumbers": true
+          },
+          "options": [
+            "It is a child of App and a parent of the ProductCards",
+            "Because it has no JSX of its own",
+            "Because Header renders it",
+            "A component can never be both, the diagram is wrong"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Composition nests: ProductGrid is rendered by App (so it is a child) and itself renders ProductCards (so it is a parent), just like folders nest in folders.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build the RevoShop Component Tree",
+    "order": 12,
+    "content": {
+      "problemStatement": "Refactor the RevoShop product catalog into a clean component tree. Build a **ProductGrid** component that contains multiple **ProductCard** components, then make your top-level **App** (which stands in for `page.tsx`) render **only** `<Header />`, `<ProductGrid />`, and `<Footer />`.\n\nWhen you click **Run Code**, the result should match the target screenshot: a **RevoShop** nav bar with Home / Products / Categories at the top, a **three-column grid** of product cards in the middle (Product A (Rp 120.000, Product B) Rp 85.000, Product C. Rp 200.000), and a **Footer component** bar at the bottom. Each card shows an image placeholder, the product name, and the price.\n\nThis is the exact component decomposition a frontend engineer would ship: data drives the grid, the grid is built from reusable cards, and the page file just arranges the big pieces.",
+      "requirements": [
+        "Define at least 3 functional components: Header, Footer, and ProductCard (each a function returning JSX)",
+        "Build a ProductGrid component that renders multiple ProductCard components using products.map(...)",
+        "Give each mapped ProductCard a unique key prop (key={product.id})",
+        "App (page.tsx) must render ONLY <Header />, <ProductGrid />, and <Footer />, no inline card markup",
+        "Header shows the brand \"RevoShop\" and the links Home, Products, Categories",
+        "Each ProductCard shows an image placeholder, the product name, and \"Rp <price>\" formatted with toLocaleString(\"id-ID\")",
+        "Footer shows the text \"Footer component\"",
+        "The grid lays the three cards out in a row (e.g. Tailwind grid grid-cols-3 gap-4)"
+      ],
+      "starterCode": "// GOAL: App must render ONLY <Header />, <ProductGrid />, <Footer />.\n// Build ProductGrid so it maps the products array into <ProductCard /> components.\n\nconst products = [\n  { id: 1, name: \"Product A\", price: 120000 },\n  { id: 2, name: \"Product B\", price: 85000 },\n  { id: 3, name: \"Product C\", price: 200000 },\n];\n\nfunction Header() {\n  // TODO: nav bar — \"RevoShop\" (bold) + links Home, Products, Categories\n  return (\n    <header className=\"flex items-center gap-6 p-4 border border-gray-700 rounded\">\n      {/* YOUR CODE HERE */}\n    </header>\n  );\n}\n\nfunction ProductCard({ name, price }) {\n  // TODO: image placeholder (\"img\"), the name, and \"Rp <price>\"\n  return (\n    <div className=\"border border-gray-700 rounded-lg p-4\">\n      {/* YOUR CODE HERE */}\n    </div>\n  );\n}\n\nfunction ProductGrid() {\n  // TODO: map products -> <ProductCard key=... name=... price=... />\n  return (\n    <section className=\"grid grid-cols-3 gap-4 my-4\">\n      {/* YOUR CODE HERE */}\n    </section>\n  );\n}\n\nfunction Footer() {\n  // TODO: the text \"Footer component\"\n  return (\n    <footer className=\"text-center p-3 border border-gray-700 rounded\">\n      {/* YOUR CODE HERE */}\n    </footer>\n  );\n}\n\nexport default function App() {\n  // App should render ONLY these three components:\n  return (\n    <div className=\"p-4 space-y-4\">\n      {/* YOUR CODE HERE: <Header />, <ProductGrid />, <Footer /> */}\n    </div>\n  );\n}",
+      "language": "react",
+      "executionMode": "visual",
+      "tailwindEnabled": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Inside ProductGrid use {products.map((product) => <ProductCard key={product.id} name={product.name} price={product.price} />)}.",
+        "ProductCard receives data through its parameter: function ProductCard({ name, price }), then use {name} and {price} in the JSX.",
+        "Format the price inside JSX: Rp {price.toLocaleString(\"id-ID\")} turns 120000 into 120.000.",
+        "App should be only three lines of children, if you see card markup inside App, move it into ProductCard/ProductGrid.",
+        "For the image placeholder: <div className=\"bg-gray-800 h-24 flex items-center justify-center rounded mb-3\">img</div>."
+      ],
+      "expectedOutput": "Target layout (your rendered page should match this):\n\n┌──────────────────────────────────────────────────────────┐\n│ localhost:3000                                           │\n├──────────────────────────────────────────────────────────┤\n│ RevoShop   Home   Products   Categories                  │  < Header\n├──────────────────────────────────────────────────────────┤\n│ [ProductGrid component]                                  │\n│ ┌────────────┐  ┌────────────┐  ┌────────────┐           │\n│ │    img     │  │    img     │  │    img     │           │\n│ │ Product A  │  │ Product B  │  │ Product C  │           │  < ProductCard x3\n│ │ Rp 120.000 │  │ Rp 85.000  │  │ Rp 200.000 │           │\n│ └────────────┘  └────────────┘  └────────────┘           │\n├──────────────────────────────────────────────────────────┤\n│                    Footer component                      │  < Footer\n└──────────────────────────────────────────────────────────┘\n\nChecklist:\n- Top nav: \"RevoShop\" + Home / Products / Categories\n- Three product cards in one row (grid-cols-3)\n- Each card: \"img\" placeholder, name, \"Rp <price>\"\n- Bottom bar: \"Footer component\"\n- App renders ONLY <Header />, <ProductGrid />, <Footer />\n- The 3 cards come from products.map(...) inside ProductGrid"
+    }
+  },
+  {
+    "id": "module-3-week-3-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you made the biggest mental shift in modern frontend: you stopped writing one giant HTML file and started thinking in **reusable components**. You scaffolded a real Next.js app and built a component tree from scratch. Every screen you build for the rest of this course (routes, forms, dashboards) is just more of this same idea: small components, composed into a tree.",
+      "reviewQuestions": [
+        "In your own words, what is a functional component, and what does it return?",
+        "What command scaffolds a new Next.js project, and what does npm run dev do?",
+        "Name three JSX rules that differ from plain HTML.",
+        "Why must a component return a single root element, and how do you render two siblings?",
+        "What does it mean to \"compose\" components, and why does it make page.tsx readable?",
+        "Why do we use products.map() instead of writing each <ProductCard /> by hand?",
+        "What is the key prop for, and what happens if you forget it?",
+        "How does a default export differ from a named export when you import it?",
+        "In the RevoShop tree, how can ProductGrid be both a parent and a child?",
+        "Which two files in the app/ folder matter most when you first start, and what is each for?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a fourth and fifth product to the products array and confirm the grid grows automatically.",
+        "**Exercise 2:** Extract the nav links into their own NavLinks component rendered inside Header.",
+        "**Exercise 3:** Add a \"RevoShop\" tagline line to the Footer below the existing text.",
+        "**Exercise 4:** Change the grid to grid-cols-2 and observe how composition keeps the change to one file.",
+        "**Exercise 5:** In a real scaffolded Next.js project, move each component into its own file under components/ and import them into page.tsx."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add a Badge component (e.g. \"New\") and render it inside selected ProductCards.",
+        "**Challenge 2:** Give ProductCard a \"Buy now\" button and a CategoryTag component, deepening the tree by one level.",
+        "**Challenge 3:** Build a PageLayout component that wraps {children} so any page can reuse Header + Footer around its content."
+      ],
+      "explorationQuestions": [
+        "When does a chunk of UI deserve to become its own component, and when is extracting too early?",
+        "How might passing data into a component with props (next lecture) change how ProductCard is written?",
+        "Why do you think Next.js uses a file called page.tsx for routes instead of a config file listing routes?",
+        "How does the \"data array -> map -> components\" pattern apply to a chat app or a search results page?"
+      ],
+      "keyPoints": [
+        "**Component = function + JSX:** a functional component is a TypeScript function that returns JSX and is shared via export default.",
+        "**Components are reusable bricks:** define a piece of UI once, render it many times, the cure for copy-paste markup.",
+        "**A page is a tree:** one top component renders children, which render their own children.",
+        "**create-next-app scaffolds everything:** npx create-next-app@latest gives you TypeScript, Tailwind, routing, and a dev server in one command.",
+        "**npm run dev:** starts the hot-reloading dev server at http://localhost:3000.",
+        "**app/page.tsx is the home route:** the component you edit to build the \"/\" page; layout.tsx is the shared shell.",
+        "**JSX is not HTML:** use className, close every tag, wrap siblings in one parent, and embed JS with { }.",
+        "**Composition:** parents render child components, so page.tsx reads like an outline of the page.",
+        "**Lists come from data:** keep items in an array and use .map() to turn each into a component.",
+        "**Always add a key:** mapped list items need a unique key prop (key={item.id}) so React tracks them.",
+        "**One component per file:** organise components under components/, PascalCase names matching the file.",
+        "**Clean page.tsx is the goal:** a great page file just imports and arranges <Header />, <ProductGrid />, and <Footer />."
+      ]
+    }
+  }
+]

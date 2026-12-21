@@ -1,0 +1,555 @@
+[
+  {
+    "id": "module-3-week-5-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Page That Loads When It Should Not",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Route-protection theory -> Hands-On 1 (three route wrappers) -> Hands-On 2 (Dashboard) -> Mid Quiz -> Conditional rendering by role -> Exercise (Orders for customer + admin)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------------|---------------------------------|\n| 20 min | Part 1A: Two levels of protection | Theory + live demo |\n| 40 min | Part 1B: Route wrappers + Dashboard | Guided coding (live preview) |\n| 10 min | Break | — |\n| 20 min | Part 2A: Conditional rendering by role | Theory + patterns |\n| 20 min | Part 2B: Exercise (customer + admin orders) | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nYou are logged out. Type `localhost:3000/dashboard` straight into the address bar and hit enter. The admin dashboard **renders** (toolbar, \"New product\" button, an empty products table) except there is no user, so `currentUser.username` is blank and `GET /orders` quietly fails. The page loaded for someone who was never allowed to see it.\n\n**Discussion (5 min):** *What should happen instead?* The page should never paint at all, it should bounce you to `/login`. Now change the scenario: *what if a customer is logged in and visits `/dashboard`?* They ARE authenticated, so `/login` is the wrong destination, they should be sent back to the home page `/` with the dashboard never rendering.\n\nThose two scenarios reveal **two different levels of protection**:\n\n- **Authentication**: *are you logged in at all?* If not -> `/login`. (Guards `/cart`, `/checkout`, `/orders`.)\n- **Authorization**: *are you allowed to be here?* A logged-in customer is authenticated but **not authorized** for `/dashboard` -> `/`. (Guards `/dashboard`, `/dashboard/orders`, `/dashboard/categories`.)\n\n**Recap from Lecture 2:** You built an `AuthContext` exposing `currentUser`, `isLoggedIn`, `login(user)`, and `logout()` through `useAuth()`, and the login form already redirects admins to `/dashboard` and customers to `/`. Today we stop *trusting* that redirect and start *enforcing* it: small wrapper Client Components that read `useAuth()` and call `router.replace()` before a protected page can render.",
+      "learningObjectives": [
+        "Build a ProtectedRoute wrapper that reads useAuth(), checks isLoggedIn, and router.replace(\"/login\") inside a useEffect when not logged in",
+        "Build an AdminRoute wrapper that checks isLoggedIn AND currentUser.role === \"admin\", redirecting to /login or / accordingly",
+        "Build a PublicOnlyRoute wrapper and apply all three across the RevoShop routes",
+        "Build a Dashboard page (AdminRoute) that shows the admin username + role and renders a GET /products table with Edit / Delete / New Product / Manage Categories",
+        "Build a customer /orders view (ProtectedRoute, filtered by currentUser.id) and an admin /dashboard/orders view (AdminRoute, all orders)"
+      ],
+      "context": "Every real product has rooms only some people may enter, an admin dashboard, a personal order history, a checkout that assumes you are signed in. Role-based access control and conditional rendering are how a single-page app decides who sees what, turning the RevoShop auth from Lecture 2 into a properly gated application.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Two Levels of Protection: Authentication vs Authorization",
+    "order": 2,
+    "content": {
+      "text": "Protecting a page is really two questions asked in order. Get the order (and the redirect target) right and every guard in the app falls out of one small decision tree.\n\n## The two questions\n\n| # | Question | Concept | Fails to | Example |\n|---|----------|---------|-----------|---------|\n| 1 | Are you logged in **at all**? | Authentication | `/login` | A guest opens `/orders` |\n| 2 | Are you **allowed** here? | Authorization | `/` (home) | A customer opens `/dashboard` |\n\nA guest fails question 1, so we never even ask question 2. A logged-in **customer** passes question 1 but fails question 2 for admin pages, and sending them to `/login` would be wrong, because they are *already* logged in. They go **home** instead.\n\n## Three kinds of routes in RevoShop\n\n```\nProtectedRoute   needs login (any role)   ->  /cart, /checkout, /orders\nAdminRoute       needs login + admin role ->  /dashboard, /dashboard/orders, /dashboard/categories\nPublicOnlyRoute  only for logged-OUT users ->  /register, /login, /, /products, /categories\n```\n\n{{snippet:0}}\n\n`PublicOnlyRoute` is the mirror image: a user who is **already** signed in should not see the register or login form again, they get bounced to the home page.\n\n## Why guard on the client?\n\nNext.js pages render in the browser. There is no server gate stopping someone from typing `/dashboard` in the address bar, the component just mounts. So the guard is a **Client Component that wraps the page**: it reads `useAuth()`, and if the rules are not met it calls `router.replace()` to send the user away *before* the protected content matters.\n\n**Client-side route protection is UX, not security.** It hides screens and improves the experience, but a determined user can bypass it. The **real** gate is your Module 2 backend, which must re-check auth on every request. Never trust the client alone with sensitive data.",
+      "codeSnippets": [
+        {
+          "code": "// The decision tree every guard encodes:\n//\n//   isLoggedIn? ──no──> router.replace('/login')      // authentication\n//        │ yes\n//        ▼\n//   role === 'admin'? ──no──> router.replace('/')     // authorization\n//        │ yes\n//        ▼\n//   render the protected page",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Two-question decision tree"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "ProtectedRoute: The Authentication Gate",
+    "order": 3,
+    "content": {
+      "text": "`ProtectedRoute` answers only question 1: *are you logged in?* It is a wrapper Client Component, it renders `children` (the real page) when the user passes, and redirects when they do not.\n\n## The shape of a route wrapper\n\n```\n'use client';\nimport { useEffect } from 'react';\nimport { useRouter } from 'next/navigation';\nimport { useAuth } from '@/context/AuthContext';\n\nexport default function ProtectedRoute({ children }) {\n  const { isLoggedIn } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (!isLoggedIn) router.replace('/login');\n  }, [isLoggedIn]);\n\n  if (!isLoggedIn) return null; // don't flash protected content\n  return children;\n}\n```\n\n{{snippet:0}}\n\nThree rules make this work:\n\n1. **`'use client'`**, it reads `useAuth()` and uses `useEffect`/`useRouter`, all of which are client-only.\n2. **Redirect inside `useEffect`, never during render.** Calling `router.replace()` while rendering throws \"Cannot update a component while rendering a different component.\" The effect runs *after* paint, which is the legal place for a navigation side effect.\n3. **Guard the render too.** Even though the effect will redirect, the component still returns *something* on that first render. Returning `null` (or a \"Redirecting...\" message) stops the protected UI from flashing on screen for a frame before the redirect happens.\n\n## router.replace vs router.push\n\n```\nrouter.push('/login');     // adds /login to history — Back returns to the blocked page\nrouter.replace('/login');  // REPLACES the entry — Back skips the blocked page\n```\n\n**Note:** Always use `replace` for guards. With `push`, a redirected user who hits the Back button lands right back on the page you just kicked them off of, firing the redirect again, an annoying ping-pong. `replace` removes the blocked URL from history entirely.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { useEffect } from 'react';\nimport { useRouter } from 'next/navigation';\nimport { useAuth } from '@/context/AuthContext';\n\nexport default function ProtectedRoute({ children }: { children: React.ReactNode }) {\n  const { isLoggedIn } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (!isLoggedIn) router.replace('/login');\n  }, [isLoggedIn]);\n\n  if (!isLoggedIn) return null;\n  return <>{children}</>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "ProtectedRoute.tsx"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "AdminRoute & PublicOnlyRoute: Two More Directions",
+    "order": 4,
+    "content": {
+      "text": "`ProtectedRoute` has one redirect direction. `AdminRoute` has **two**, and `PublicOnlyRoute` flips the whole thing around.\n\n## AdminRoute: login AND role\n\n```\n'use client';\nexport default function AdminRoute({ children }) {\n  const { isLoggedIn, currentUser } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (!isLoggedIn) router.replace('/login');               // not logged in\n    else if (currentUser.role !== 'admin') router.replace('/'); // logged in, wrong role\n  }, [isLoggedIn, currentUser]);\n\n  if (!isLoggedIn) return null;\n  if (currentUser.role !== 'admin') return null;\n  return children;\n}\n```\n\n{{snippet:0}}\n\nThe `else if` ordering is the point: **check login first**. If you tested `currentUser.role` before confirming `isLoggedIn`, a guest with `currentUser === null` would crash on `null.role`. Because the first branch handles the logged-out case, the `else if` only runs when `currentUser` exists.\n\n| Visitor | isLoggedIn | role | Result |\n|---------|-----------|------|--------|\n| Guest | false | — | `/login` |\n| Customer | true | `'customer'` | `/` |\n| Admin | true | `'admin'` | yes renders the page |\n\n## PublicOnlyRoute: keep logged-in users out\n\nSome pages only make sense when you are signed **out**, the register and login forms. If a logged-in user lands there, send them home:\n\n```\nexport default function PublicOnlyRoute({ children }) {\n  const { isLoggedIn } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (isLoggedIn) router.replace('/');\n  }, [isLoggedIn]);\n\n  if (isLoggedIn) return null;\n  return children;\n}\n```\n\n**Careful:** The condition is **inverted** from `ProtectedRoute`: here we redirect when `isLoggedIn` is *true*. Mixing these up means logged-in users get stuck on the login screen, or guests get bounced off the home page. Read each guard's condition carefully.\n\n All three wrappers share the same skeleton, `useAuth()` + `useRouter()` + a `useEffect` redirect + a render guard. Only the **condition** and the **redirect target** change.",
+      "codeSnippets": [
+        {
+          "code": "'use client';\nimport { useEffect } from 'react';\nimport { useRouter } from 'next/navigation';\nimport { useAuth } from '@/context/AuthContext';\n\nexport default function AdminRoute({ children }: { children: React.ReactNode }) {\n  const { isLoggedIn, currentUser } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (!isLoggedIn) router.replace('/login');\n    else if (currentUser.role !== 'admin') router.replace('/');\n  }, [isLoggedIn, currentUser]);\n\n  if (!isLoggedIn || currentUser?.role !== 'admin') return null;\n  return <>{children}</>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "AdminRoute.tsx"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Build ProtectedRoute, AdminRoute & PublicOnlyRoute",
+    "order": 5,
+    "content": {
+      "instructions": "Build the three route wrappers and watch them redirect in real time. Sandpack cannot run a real Next.js router across files, so this single file recreates Lecture 2's `AuthContext` (with a `useAuth()` hook) plus a **fake `useRouter()`** whose `replace(path)` records where it sent you. Use the three buttons to switch the session between **logged out**, **customer**, and **admin**, and watch `AdminRoute` make the three redirect decisions.\n\n`ProtectedRoute` is written for you as the worked example. Your job: complete `AdminRoute` (TODO 1 + 2) and `PublicOnlyRoute` (TODO 3) so the redirect banner matches the target for every session.",
+      "guidanceSteps": [
+        "Step 1: Read the AuthContext + useAuth() block and the fake useRouter(), replace(path) just records the path so you can SEE the redirect.",
+        "Step 2: Study the finished ProtectedRoute: useAuth() -> useEffect redirect to /login -> render guard returning <Redirecting/>.",
+        "Step 3: Complete AdminRoute TODO 1, the useEffect with BOTH rules: if (!isLoggedIn) replace(\"/login\"); else if (currentUser.role !== \"admin\") replace(\"/\").",
+        "Step 4: Complete AdminRoute TODO 2, the render guard: return <Redirecting/> for not-logged-in and for wrong-role before returning children.",
+        "Step 5: Complete PublicOnlyRoute TODO 3, redirect to \"/\" when isLoggedIn is TRUE (the inverted condition).",
+        "Step 6: Click Run Code, then click Logged out / Customer / Admin and confirm AdminRoute shows: /login, then /, then the dashboard."
+      ],
+      "starterCode": "import { createContext, useContext, useState, useEffect } from 'react';\n\n// ===== Lecture 2's AuthContext + useAuth() (recreated here in one file) =====\nconst AuthContext = createContext(null);\nfunction useAuth() { return useContext(AuthContext); }\n\n// ===== A FAKE useRouter() — replace() records where we got sent =============\nconst RouterContext = createContext(null);\nfunction useRouter() { return useContext(RouterContext); }\n\n// A tiny \"you were redirected\" banner so the redirect is visible on screen.\nfunction Redirecting({ to, reason }) {\n  return (\n    <div className=\"border border-amber-300 bg-amber-50 text-amber-800 rounded-lg p-4 text-sm\">\n      &#9888; {reason} &rarr; redirecting to <b>{to}</b>\n    </div>\n  );\n}\n\n// ===== WORKED EXAMPLE — ProtectedRoute (authentication only) ===============\nfunction ProtectedRoute({ children }) {\n  const { isLoggedIn } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    if (!isLoggedIn) router.replace('/login');\n  }, [isLoggedIn]);\n\n  if (!isLoggedIn) return <Redirecting to=\"/login\" reason=\"Not logged in\" />;\n  return children;\n}\n\n// ===== YOUR TURN — AdminRoute (login AND admin role) =======================\nfunction AdminRoute({ children }) {\n  const { isLoggedIn, currentUser } = useAuth();\n  const router = useRouter();\n\n  useEffect(() => {\n    // TODO 1: redirect rules, login checked FIRST\n    //   if (!isLoggedIn) router.replace('/login');\n    //   else if (currentUser.role !== 'admin') router.replace('/');\n  }, [isLoggedIn, currentUser]);\n\n  // TODO 2: render guards (return BEFORE children)\n  //   if (!isLoggedIn) return <Redirecting to=\"/login\" reason=\"Not logged in\" />;\n  //   if (currentUser.role !== 'admin') return <Redirecting to=\"/\" reason=\"Access denied\" />;\n\n  return children;\n}\n\n// ===== YOUR TURN — PublicOnlyRoute (only for logged-OUT users) =============\nfunction PublicOnlyRoute({ children }) {\n  const { isLoggedIn } = useAuth();\n  const router = useRouter();\n\n  // TODO 3: redirect to '/' when the user IS logged in (inverted condition),\n  // then guard the render the same way.\n\n  return children;\n}\n\n// ===== The protected page AdminRoute is guarding ===========================\nfunction DashboardStub() {\n  const { currentUser } = useAuth();\n  return (\n    <div className=\"border border-green-300 bg-green-50 text-green-800 rounded-lg p-4 text-sm\">\n      &#10003; Admin verified &rarr; dashboard loaded. Welcome, <b>{currentUser.username}</b>.\n    </div>\n  );\n}\n\nexport default function App() {\n  const [session, setSession] = useState('out'); // 'out' | 'customer' | 'admin'\n  const [redirectLog, setRedirectLog] = useState('');\n\n  const auth = {\n    isLoggedIn: session !== 'out',\n    currentUser:\n      session === 'admin'\n        ? { id: 1, username: 'admin', role: 'admin' }\n        : session === 'customer'\n        ? { id: 42, username: 'johndoe', role: 'customer' }\n        : null,\n  };\n  const router = { replace: (path) => setRedirectLog(path) };\n\n  useEffect(() => { setRedirectLog(''); }, [session]);\n\n  const btn = (s, label) =>\n    <button\n      onClick={() => setSession(s)}\n      className={'px-3 py-1.5 rounded text-sm ' + (session === s ? 'bg-gray-900 text-white' : 'bg-white border')}\n    >{label}</button>;\n\n  return (\n    <AuthContext.Provider value={auth}>\n      <RouterContext.Provider value={router}>\n        <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n          <p className=\"text-xs text-gray-500 mb-3\">localhost:3000/dashboard (wrapped in AdminRoute)</p>\n          <div className=\"flex gap-2 mb-4\">\n            {btn('out', 'Logged out')}\n            {btn('customer', 'Customer')}\n            {btn('admin', 'Admin')}\n          </div>\n          {redirectLog &&\n            <p className=\"text-xs text-gray-500 mb-3\">router.replace('{redirectLog}') was called</p>}\n          <div className=\"max-w-md\">\n            <AdminRoute>\n              <DashboardStub />\n            </AdminRoute>\n          </div>\n        </main>\n      </RouterContext.Provider>\n    </AuthContext.Provider>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: paste exactly the two commented lines, the order matters so currentUser.role is only read when logged in.",
+        "TODO 2: two separate guards. First the logged-out guard (to /login), then the wrong-role guard (to /). Both return before children.",
+        "TODO 3: useEffect(() => { if (isLoggedIn) router.replace(\"/\"); }, [isLoggedIn]); then if (isLoggedIn) return <Redirecting to=\"/\" reason=\"Already logged in\" />;",
+        "Switching to \"Customer\" should redirect to / (Access denied), not /login, that is the authorization case.",
+        "If you see \"Cannot update during render\", you put router.replace outside useEffect, it must live inside the effect."
+      ],
+      "expectedOutput": "Three sessions, three AdminRoute outcomes (click the buttons):\n\n┌────────────────────────────────────────────┐\n│ Logged out  ->  /dashboard                 │  < Not logged in\n│    redirecting to /login                   │\n├────────────────────────────────────────────┤\n│ Customer    ->  /dashboard                 │  < Access denied\n│    redirecting to /                        │\n├────────────────────────────────────────────┤\n│ Admin       ->  /dashboard                 │  < Admin verified\n│    dashboard loaded                        │\n└────────────────────────────────────────────┘\n\nChecklist:\n- Logged out: AdminRoute shows \"redirecting to /login\"\n- Customer: AdminRoute shows \"Access denied -> redirecting to /\"\n- Admin: AdminRoute renders \"dashboard loaded. Welcome, admin\"\n- The redirect runs inside useEffect (no render-phase navigation error)\n- PublicOnlyRoute redirects to / only when isLoggedIn is true"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Build the Admin Dashboard (GET /products)",
+    "order": 6,
+    "content": {
+      "instructions": "Now build the page `AdminRoute` is protecting: `app/dashboard/page.tsx`. It reads the logged-in admin from `useAuth()`, fetches `GET /products` on mount, and renders every product in a table with **Edit** and **Delete** buttons per row, a **+ New product** button that toggles a create form, and a **Manage categories** link. A `mockGetProducts()` stands in for the Flask endpoint and returns the product list after a short delay.\n\nYou are logged in as `admin` already (the demo wraps the page in `AdminRoute` for you). Complete the fetch-on-mount (TODO 1) and the table rows (TODO 2) so the dashboard matches the target wireframe.",
+      "guidanceSteps": [
+        "Step 1: Read mockGetProducts(), it resolves to an array of { id, name, price, stock, category } after 400ms, simulating GET /products.",
+        "Step 2: Complete TODO 1, a useEffect([]) that calls mockGetProducts(), awaits the json, and setProducts(data); flip loading to false.",
+        "Step 3: Note the header already reads currentUser.username + currentUser.role from useAuth() and shows the role badge.",
+        "Step 4: Complete TODO 2, map over products to render one <tr> per product with name, price, stock, category, and Edit / Del buttons.",
+        "Step 5: Note the \"+ New product\" button toggles showForm, revealing CreateProductForm, and \"Manage categories\" is a link to /dashboard/categories.",
+        "Step 6: Click Run Code, after the brief loading state you should see the two products in a table with action buttons."
+      ],
+      "starterCode": "import { useState, useEffect } from 'react';\n\n// Simulates GET http://localhost:5000/products on the Flask backend.\n// Real call:  const res = await fetch(base + '/products'); const data = await res.json();\nfunction mockGetProducts() {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      resolve([\n        { id: 1, name: 'Laptop Stand', price: 250000, stock: 10, category: 'Accessories' },\n        { id: 2, name: 'Wireless Mouse', price: 150000, stock: 5, category: 'Electronics' },\n      ]);\n    }, 400);\n  });\n}\n\nconst rp = (n) => 'Rp ' + n.toLocaleString('id-ID');\n\n// Pretend this comes from useAuth() — the admin verified by AdminRoute.\nfunction useAuth() {\n  return { currentUser: { id: 1, username: 'admin', role: 'admin' }, isLoggedIn: true };\n}\n\nfunction CreateProductForm() {\n  return (\n    <div className=\"border rounded-lg p-4 bg-gray-50 mb-4 text-sm\">\n      <p className=\"font-medium mb-2\">New product</p>\n      <input className=\"w-full border rounded px-3 py-2 mb-2\" placeholder=\"Product name\" />\n      <button className=\"px-3 py-1.5 bg-gray-900 text-white rounded\">Save product</button>\n    </div>\n  );\n}\n\nexport default function DashboardPage() {\n  const { currentUser } = useAuth();\n  const [products, setProducts] = useState([]);\n  const [loading, setLoading] = useState(true);\n  const [showForm, setShowForm] = useState(false);\n\n  // TODO 1: fetch GET /products on mount\n  //   useEffect(() => {\n  //     mockGetProducts().then((data) => { setProducts(data); setLoading(false); });\n  //   }, []);\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <p className=\"text-xs text-gray-500 mb-3\">localhost:3000/dashboard</p>\n\n      <header className=\"flex items-center gap-2 mb-5\">\n        <span className=\"font-bold text-lg\">RevoShop</span>\n        <span className=\"ml-auto text-sm text-gray-600\">{currentUser.username}</span>\n        <span className=\"text-xs px-2 py-0.5 rounded-full bg-gray-900 text-white\">{currentUser.role}</span>\n      </header>\n\n      <div className=\"flex items-center gap-3 mb-4\">\n        <h1 className=\"text-xl font-semibold mr-auto\">Products</h1>\n        <a href=\"/dashboard/categories\" className=\"text-sm text-blue-600 underline\">Manage categories</a>\n        <button\n          onClick={() => setShowForm((s) => !s)}\n          className=\"px-3 py-1.5 bg-gray-900 text-white rounded text-sm\"\n        >+ New product</button>\n      </div>\n\n      {showForm && <CreateProductForm />}\n\n      {loading ? (\n        <p className=\"text-sm text-gray-500\">Loading products…</p>\n      ) : (\n        <table className=\"w-full text-sm bg-white border rounded-lg overflow-hidden\">\n          <thead className=\"bg-gray-100 text-left\">\n            <tr>\n              <th className=\"p-3\">Name</th>\n              <th className=\"p-3\">Price</th>\n              <th className=\"p-3\">Stock</th>\n              <th className=\"p-3\">Category</th>\n              <th className=\"p-3\">Actions</th>\n            </tr>\n          </thead>\n          <tbody>\n            {/* TODO 2: render one row per product\n            {products.map((p) => (\n              <tr key={p.id} className=\"border-t\">\n                <td className=\"p-3 font-medium\">{p.name}</td>\n                <td className=\"p-3\">{rp(p.price)}</td>\n                <td className=\"p-3\">{p.stock}</td>\n                <td className=\"p-3\">{p.category}</td>\n                <td className=\"p-3 flex gap-2\">\n                  <button className=\"px-2 py-1 border rounded\">Edit</button>\n                  <button className=\"px-2 py-1 border rounded text-red-600\">Del</button>\n                </td>\n              </tr>\n            ))} */}\n          </tbody>\n        </table>\n      )}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: uncomment the useEffect, empty deps [] means it runs once on mount, exactly like a real GET on page load.",
+        "TODO 2: uncomment the products.map block, each row needs a key={p.id} or React warns.",
+        "rp(p.price) formats 250000 as \"Rp 250.000\" via toLocaleString(\"id-ID\").",
+        "The role badge already reads currentUser.role, no extra work, it just proves the admin identity is on screen.",
+        "If the table stays empty, check that setProducts(data) actually runs inside the .then()."
+      ],
+      "expectedOutput": "The admin dashboard after GET /products resolves:\n\n┌──────────────────────────────────────────────────────────────┐\n│  localhost:3000/dashboard                                    │\n├──────────────────────────────────────────────────────────────┤\n│  RevoShop                       admin   [admin]              │  < Header (username + role)\n├──────────────────────────────────────────────────────────────┤\n│  Products   [Manage categories]   [+ New product]            │  < toolbar\n├──────────────────────────────────────────────────────────────┤\n│  Name           Price       Stock  Category    Actions       │  < table head\n│  Laptop Stand   Rp 250.000   10    Accessories  [Edit][Del]  │\n│  Wireless Mouse Rp 150.000    5    Electronics  [Edit][Del]  │\n└──────────────────────────────────────────────────────────────┘\n\nChecklist:\n- Header shows the admin username AND a \"admin\" role badge from useAuth()\n- GET /products is fetched in a useEffect([]) on mount\n- Each product is one table row with name, price (Rp), stock, category\n- Every row has an Edit and a Del button\n- \"+ New product\" toggles the CreateProductForm\n- \"Manage categories\" links to /dashboard/categories"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Route Wrappers",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Route Wrappers",
+      "description": "Tests the two-level protection model, the wrapper skeleton, and the redirect rules in ProtectedRoute / AdminRoute / PublicOnlyRoute.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "This ProtectedRoute has a bug that throws \"Cannot update a component while rendering\". What is wrong?",
+          "codeSnippet": {
+            "code": "function ProtectedRoute({ children }) {\n  const { isLoggedIn } = useAuth();\n  const router = useRouter();\n\n  if (!isLoggedIn) router.replace('/login');\n  return children;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "useAuth() must be called after useRouter()",
+            "router.replace is called during render instead of inside a useEffect",
+            "children must be wrapped in a fragment",
+            "isLoggedIn should be currentUser"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Navigation is a side effect, calling router.replace during render throws. Move it into a useEffect so it runs after paint: useEffect(() => { if (!isLoggedIn) router.replace(\"/login\"); }, [isLoggedIn]).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "A logged-in CUSTOMER visits /dashboard, which is wrapped in AdminRoute. Where do they end up?",
+          "codeSnippet": {
+            "code": "useEffect(() => {\n  if (!isLoggedIn) router.replace('/login');\n  else if (currentUser.role !== 'admin') router.replace('/');\n}, [isLoggedIn, currentUser]);",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "They stay on /dashboard",
+            "They are redirected to /login",
+            "They are redirected to / (home)",
+            "They see an error page"
+          ],
+          "correctAnswer": 2,
+          "explanation": "isLoggedIn is true, so the first branch is skipped. The else if runs: role is \"customer\", not \"admin\", so router.replace(\"/\") sends them home, not to /login, because they are already authenticated.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "Which redirect method should a route guard use, and why?",
+          "codeSnippet": {
+            "code": "useEffect(() => {\n  if (!isLoggedIn) router.____('/login');\n}, [isLoggedIn]);",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "push, so Back returns to the page",
+            "replace, so Back does not return to the blocked page",
+            "reload, to refresh auth state",
+            "redirect, the only router method"
+          ],
+          "correctAnswer": 1,
+          "explanation": "replace() swaps the current history entry, so the blocked URL is removed. With push(), pressing Back returns to the protected page and re-fires the redirect, a ping-pong loop.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Why does AdminRoute also need the render guards below, when the useEffect already redirects?",
+          "codeSnippet": {
+            "code": "if (!isLoggedIn) return null;\nif (currentUser?.role !== 'admin') return null;\nreturn children;",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "They are redundant and can be deleted",
+            "useEffect runs after the first render, so without the guards the protected UI flashes for a frame",
+            "They replace the need for useEffect",
+            "React requires every component to return null first"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The effect fires AFTER the first paint. Without the early returns, the protected children render for one frame before the redirect happens, and may crash on currentUser.role when currentUser is null.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "error-identification",
+          "question": "PublicOnlyRoute is meant to keep logged-IN users off the login page. What is wrong here?",
+          "codeSnippet": {
+            "code": "function PublicOnlyRoute({ children }) {\n  const { isLoggedIn } = useAuth();\n  const router = useRouter();\n  useEffect(() => {\n    if (!isLoggedIn) router.replace('/');\n  }, [isLoggedIn]);\n  return children;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "It should redirect to /login not /",
+            "The condition is inverted, it should redirect when isLoggedIn is true",
+            "It is missing a currentUser check",
+            "useEffect needs an empty dependency array"
+          ],
+          "correctAnswer": 1,
+          "explanation": "PublicOnlyRoute redirects users who ARE logged in. The condition must be if (isLoggedIn) router.replace(\"/\"). As written it bounces guests, the exact people who should see the login form.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Which set of routes should be wrapped in ProtectedRoute (login required, any role)?",
+          "codeSnippet": {
+            "code": "// RevoShop routes\n// /cart  /checkout  /orders  /dashboard  /login  /products",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "/dashboard and /login",
+            "/cart, /checkout, and /orders",
+            "/products and /login",
+            "every route in the app"
+          ],
+          "correctAnswer": 1,
+          "explanation": "/cart, /checkout, and /orders need any logged-in user. /dashboard needs AdminRoute (role check), /login uses PublicOnlyRoute, and /products is public.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Conditional Rendering by Role",
+    "order": 8,
+    "content": {
+      "text": "Route guards decide *which pages* a user can open. **Conditional rendering** decides *what a single page shows* depending on who is looking. The same component can show one thing to an admin and another to a customer.\n\n## Reading role inside a page\n\nOnce `AdminRoute` or `ProtectedRoute` has let the user in, the page itself reads `useAuth()` to tailor the UI:\n\n```\nconst { currentUser } = useAuth();\nconst isAdmin = currentUser?.role === 'admin';\n\nreturn (\n  <>\n    <h1>Welcome, {currentUser.username}</h1>\n    {isAdmin && <a href=\"/dashboard\">Admin dashboard</a>}\n  </>\n);\n```\n\n{{snippet:0}}\n\n## Three conditional-rendering patterns\n\n| Pattern | Use when | Example |\n|---------|----------|---------|\n| `{cond && <X/>}` | show X or nothing | `{isAdmin && <DeleteButton/>}` |\n| `{cond ? <X/> : <Y/>}` | choose between two | `{isLoggedIn ? <Profile/> : <LoginLink/>}` |\n| early `return` | swap the whole screen | `if (loading) return <Spinner/>;` |\n\n## Filtering data by the current user\n\nConditional rendering is not only about role, it is also about *ownership*. A customer's `/orders` page fetches **all** orders from `GET /orders` but should only display **their own**. Filter client-side on `currentUser.id`:\n\n```\nconst mine = orders.filter((o) => o.userId === currentUser.id);\n```\n\n**Careful:** Filtering on the client is a UX convenience, **not** a security boundary, the browser still downloaded every order. In production the backend should accept the user id (from the auth token) and return only that user's orders. The client filter mirrors what a properly scoped API would do, but the real protection lives on the server.\n\n `currentUser?.role` with the optional-chaining `?.` never crashes even if `currentUser` is briefly `null` during the redirect frame, a safe habit in any role check.",
+      "codeSnippets": [
+        {
+          "code": "function OrdersPage() {\n  const { currentUser } = useAuth();\n  const [orders, setOrders] = useState([]);\n\n  useEffect(() => {\n    fetch(base + '/orders')\n      .then((r) => r.json())\n      .then(setOrders);\n  }, []);\n\n  // Customer sees only their own orders\n  const myOrders = orders.filter((o) => o.userId === currentUser.id);\n\n  return myOrders.length === 0\n    ? <p>No orders yet.</p>\n    : <OrderTable rows={myOrders} />;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Filter orders by currentUser.id"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Two Views of the Same Data: /orders vs /dashboard/orders",
+    "order": 9,
+    "content": {
+      "text": "The same `GET /orders` endpoint feeds **two different pages** with two different guards, two different filters, and two different column sets. This is role-based access control made concrete.\n\n## The split\n\n| | Customer view | Admin view |\n|---|---------------|------------|\n| Route | `/orders` | `/dashboard/orders` |\n| Guard | `ProtectedRoute` | `AdminRoute` |\n| Shows | only `currentUser.id`'s orders | **every** order |\n| Columns | Order ID, Items, Total | Order, **User**, Items, Total |\n| Goal | \"where is my stuff?\" | \"what is everyone buying?\" |\n\nThe customer view hides the `User` column entirely, they only ever see their own rows, so a \"user\" column would be noise. The admin view *adds* it, because the point is seeing which user placed which order.\n\n## Customer page: /orders\n\n```\nexport default function OrdersPage() {           // app/orders/page.tsx\n  return (\n    <ProtectedRoute>\n      <CustomerOrders />\n    </ProtectedRoute>\n  );\n}\n// inside CustomerOrders: filter by currentUser.id, row click -> /orders/[id]\n```\n\n{{snippet:0}}\n\nClicking a row navigates to the order detail page `app/orders/[id]/page.tsx` using `router.push('/orders/' + order.id)`, the dynamic route you met in Week 4.\n\n## Admin page: /dashboard/orders\n\n```\nexport default function AdminOrdersPage() {       // app/dashboard/orders/page.tsx\n  return (\n    <AdminRoute>\n      <AllOrders />   {/* no filter — every row, plus the User column */}\n    </AdminRoute>\n  );\n}\n```\n\n**Careful:** Same endpoint, **opposite** filtering: the customer page *must* filter (`o.userId === currentUser.id`) or it leaks everyone's orders; the admin page *must not* filter or it hides the data admins need. The guard and the filter always travel together.\n\n Keeping the two pages separate (rather than one page with `{isAdmin ? ... : ...}` everywhere) keeps each page simple and lets the route guard (`ProtectedRoute` vs `AdminRoute`) state the access rule up front.",
+      "codeSnippets": [
+        {
+          "code": "// app/orders/page.tsx — customers, own orders only\nexport default function OrdersPage() {\n  return (\n    <ProtectedRoute>\n      <CustomerOrders />\n    </ProtectedRoute>\n  );\n}\n\n// app/dashboard/orders/page.tsx — admins, every order\nexport default function AdminOrdersPage() {\n  return (\n    <AdminRoute>\n      <AllOrders />\n    </AdminRoute>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Two pages, two guards, one endpoint"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Full RevoShop Access Map",
+    "order": 10,
+    "content": {
+      "text": "Here is how every RevoShop route lines up behind one of the three wrappers, the complete access map a real app ships with, plus the dashboard and the two order views the wrappers protect.\n\n## Route guard map\n\n```text\nPublicOnlyRoute   ProtectedRoute        AdminRoute\n──────────────    ─────────────         ──────────\n/                 /cart                 /dashboard\n/products         /checkout             /dashboard/orders\n/categories       /orders               /dashboard/categories\n/login\n/register\n```\n\n(`/`, `/products`, `/categories` are visible to everyone but redirect *logged-in* users away from the auth-specific framing where relevant, the key idea is that **every route declares its access rule by which wrapper hugs it**.)\n\n## The whole picture the user sees\n\n```text\n┌────────────────────────────────────────────────────────────┐\n│  Route protection — 3 redirect directions                  │\n│    Logged out -> /dashboard  =>  redirect to /login        │  < AdminRoute (auth)\n│    Customer   -> /dashboard  =>  redirect to /             │  < AdminRoute (role)\n│    Admin      -> /dashboard  =>  dashboard loaded          │  < AdminRoute (pass)\n├────────────────────────────────────────────────────────────┤\n│  /dashboard  (AdminRoute)                                  │\n│    RevoShop                       admin   [admin]          │  < Header\n│    Products  [Manage categories]  [+ New product]          │  < toolbar\n│    Laptop Stand   Rp 250.000  10  Accessories [Edit][Del]  │  < product row\n│    Wireless Mouse Rp 150.000   5  Electronics [Edit][Del]  │  < product row\n├────────────────────────────────────────────────────────────┤\n│  /orders  (ProtectedRoute — own orders only)               │\n│    #12   2 items   Rp 400.000                              │  < customer row\n│    #15   1 item    Rp 150.000                              │  < customer row\n├────────────────────────────────────────────────────────────┤\n│  /dashboard/orders  (AdminRoute — all orders)              │\n│    #12   User #3   2   Rp 400.000                          │  < admin row\n│    #15   User #1   1   Rp 150.000                          │  < admin row\n│    #18   User #5   3   Rp 750.000                          │  < admin row\n└────────────────────────────────────────────────────────────┘\n```\n\nThe customer sees **two** orders (theirs, filtered by `currentUser.id`); the admin sees **all three**, with the extra `User` column. One endpoint, two guards, two filters, the essence of role-based access control on the frontend.\n\n Notice the dashboard never even paints for the logged-out or customer cases, `AdminRoute` returns `null` and redirects before the table mounts. The data fetch inside the page only ever runs for a verified admin.",
+      "codeSnippets": [
+        {
+          "code": "// app/dashboard/orders/page.tsx — admin order list (every order)\n'use client';\nimport { useEffect, useState } from 'react';\nimport AdminRoute from '@/components/AdminRoute';\nimport { useAuth } from '@/context/AuthContext';\n\nfunction AllOrders() {\n  const [orders, setOrders] = useState([]);\n  useEffect(() => {\n    fetch(base + '/orders').then((r) => r.json()).then(setOrders);\n  }, []);\n  return (\n    <table>\n      <thead><tr><th>Order</th><th>User</th><th>Items</th><th>Total</th></tr></thead>\n      <tbody>\n        {orders.map((o) => (\n          <tr key={o.id}>\n            <td>#{o.id}</td><td>User #{o.userId}</td>\n            <td>{o.itemCount}</td><td>{rp(o.total)}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}\n\nexport default function AdminOrdersPage() {\n  return <AdminRoute><AllOrders /></AdminRoute>;\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Admin orders page, full example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Access Control Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Access Control Mastery",
+      "description": "Tests conditional rendering by role, client-side filtering by user id, and the customer-vs-admin order split.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "currentUser is { id: 42, role: \"customer\" }. What renders?",
+          "codeSnippet": {
+            "code": "const isAdmin = currentUser?.role === 'admin';\nreturn (\n  <div>\n    <span>Hi {currentUser.id}</span>\n    {isAdmin && <button>Delete all</button>}\n  </div>\n);",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "\"Hi 42\" and a \"Delete all\" button",
+            "Only \"Hi 42\", the button is hidden",
+            "Nothing renders",
+            "A crash on currentUser?.role"
+          ],
+          "correctAnswer": 1,
+          "explanation": "isAdmin is false (\"customer\" !== \"admin\"), so {isAdmin && <button/>} renders nothing. Only \"Hi 42\" shows. The && pattern renders the right side only when the left is truthy.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "The customer /orders page should show only the logged-in user’s orders. Which line does that?",
+          "codeSnippet": {
+            "code": "const { currentUser } = useAuth();\nconst orders = useOrders(); // all orders from GET /orders\n// ???",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "const mine = orders;",
+            "const mine = orders.filter((o) => o.userId === currentUser.id);",
+            "const mine = orders.map((o) => o.userId);",
+            "const mine = orders.find((o) => o.id === currentUser.id);"
+          ],
+          "correctAnswer": 1,
+          "explanation": "filter keeps every order whose userId matches the logged-in user’s id, producing just their orders. map would return ids; find returns a single order matching the wrong field.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "This admin orders page is supposed to show ALL orders. What is the bug?",
+          "codeSnippet": {
+            "code": "function AllOrders() {\n  const { currentUser } = useAuth();\n  const orders = useOrders();\n  const rows = orders.filter((o) => o.userId === currentUser.id);\n  return <OrderTable rows={rows} />;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "It is missing AdminRoute",
+            "It filters by currentUser.id, so the admin only sees their OWN orders",
+            "useOrders() should be useAuth()",
+            "OrderTable needs a key prop"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The admin view must NOT filter â the point is seeing every order. The filter line is the customer page’s logic pasted into the admin page; delete it so rows = orders.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Clicking an order row should open its detail page. Fill in the navigation.",
+          "codeSnippet": {
+            "code": "<tr onClick={() => router.push('/orders/' + ____)}>\n  <td>#{order.id}</td>\n</tr>",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "order.userId",
+            "order.id",
+            "currentUser.id",
+            "order.total"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The dynamic route app/orders/[id]/page.tsx is keyed by the order id, so navigate to /orders/{order.id}. Using userId or total would build the wrong URL.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "Why is filtering orders by currentUser.id on the client NOT real security?",
+          "codeSnippet": {
+            "code": "const mine = orders.filter((o) => o.userId === currentUser.id);",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "filter is too slow for large lists",
+            "The browser already downloaded every order from GET /orders; only the backend can truly scope the data",
+            "currentUser.id can be undefined",
+            "It is real security, nothing else is needed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "GET /orders returned every order to the browser before the filter ran, so the data is already exposed in the network tab. Real scoping must happen on the server, which returns only the authenticated user’s orders.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which wrapper protects app/dashboard/orders/page.tsx?",
+          "codeSnippet": {
+            "code": "export default function AdminOrdersPage() {\n  return (\n    <______>\n      <AllOrders />\n    </______>\n  );\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the wrapper"
+          },
+          "options": [
+            "ProtectedRoute",
+            "AdminRoute",
+            "PublicOnlyRoute",
+            "no wrapper needed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "/dashboard/orders is an admin-only page, so it needs AdminRoute (login + role === \"admin\"). ProtectedRoute would let any logged-in customer in; PublicOnlyRoute would block logged-in admins.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Orders Page for Customers & Admin",
+    "order": 12,
+    "content": {
+      "problemStatement": "Build the two order views from one `GET /orders` dataset. A `mockGetOrders()` returns five orders across several users. Use the **role switch** to flip between the customer experience and the admin experience:\n\n- **Customer view** (`/orders`, conceptually wrapped in `ProtectedRoute`): show **only** the logged-in customer's own orders by filtering on `currentUser.id`, with columns **Order ID · Items · Total**. Clicking a row should \"navigate\" to `/orders/[id]` (show the selected order id in a detail banner).\n- **Admin view** (`/dashboard/orders`, conceptually wrapped in `AdminRoute`): show **every** order with columns **Order · User · Items · Total**, no filtering.\n\nComplete the three TODOs so each role sees the correct rows and columns.",
+      "requirements": [
+        "Customer view filters orders by currentUser.id (o.userId === currentUser.id) â never shows other users’ orders",
+        "Customer columns are Order ID, Items, Total (no User column)",
+        "Clicking a customer row sets selectedId and shows a \"/orders/{id}\" detail banner",
+        "Admin view shows ALL orders with no filter",
+        "Admin columns are Order, User (User #{userId}), Items, Total",
+        "Totals are formatted with rp() (e.g. Rp 400.000)",
+        "The role switch toggles between the two views from the same orders array"
+      ],
+      "starterCode": "import { useState, useEffect } from 'react';\n\n// Simulates GET http://localhost:5000/orders on the Flask backend.\nfunction mockGetOrders() {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      resolve([\n        { id: 12, userId: 42, itemCount: 2, total: 400000 },\n        { id: 15, userId: 42, itemCount: 1, total: 150000 },\n        { id: 18, userId: 5,  itemCount: 3, total: 750000 },\n        { id: 21, userId: 7,  itemCount: 1, total: 90000  },\n        { id: 24, userId: 42, itemCount: 4, total: 510000 },\n      ]);\n    }, 400);\n  });\n}\n\nconst rp = (n) => 'Rp ' + n.toLocaleString('id-ID');\n\n// Pretend this comes from useAuth(). The logged-in customer is user #42.\nfunction useAuth(role) {\n  return {\n    isLoggedIn: true,\n    currentUser: role === 'admin'\n      ? { id: 1, username: 'admin', role: 'admin' }\n      : { id: 42, username: 'johndoe', role: 'customer' },\n  };\n}\n\nexport default function App() {\n  const [role, setRole] = useState('customer'); // 'customer' | 'admin'\n  const [orders, setOrders] = useState([]);\n  const [loading, setLoading] = useState(true);\n  const [selectedId, setSelectedId] = useState(null);\n\n  const { currentUser } = useAuth(role);\n\n  useEffect(() => {\n    mockGetOrders().then((data) => { setOrders(data); setLoading(false); });\n  }, []);\n\n  useEffect(() => { setSelectedId(null); }, [role]);\n\n  // TODO 1: build the rows for the current view.\n  //   Customer -> only this user's orders:\n  //     const rows = orders.filter((o) => o.userId === currentUser.id);\n  //   Admin -> every order:\n  //     const rows = orders;\n  const rows = [];\n\n  const isAdmin = role === 'admin';\n  const path = isAdmin ? '/dashboard/orders' : '/orders';\n\n  const cell = 'p-3';\n  const head = 'p-3 text-left bg-gray-100';\n\n  return (\n    <main className=\"font-sans p-6 bg-gray-50 min-h-screen\">\n      <div className=\"flex gap-2 mb-4\">\n        <button\n          onClick={() => setRole('customer')}\n          className={'px-3 py-1.5 rounded text-sm ' + (!isAdmin ? 'bg-gray-900 text-white' : 'bg-white border')}\n        >Customer</button>\n        <button\n          onClick={() => setRole('admin')}\n          className={'px-3 py-1.5 rounded text-sm ' + (isAdmin ? 'bg-gray-900 text-white' : 'bg-white border')}\n        >Admin</button>\n      </div>\n\n      <p className=\"text-xs text-gray-500 mb-3\">localhost:3000{path}</p>\n\n      {selectedId && (\n        <div className=\"mb-3 border border-blue-200 bg-blue-50 text-blue-700 rounded p-3 text-sm\">\n          Navigated to /orders/{selectedId} (order detail)\n        </div>\n      )}\n\n      {loading ? (\n        <p className=\"text-sm text-gray-500\">Loading orders…</p>\n      ) : (\n        <table className=\"w-full text-sm bg-white border rounded-lg overflow-hidden\">\n          <thead>\n            <tr>\n              {/* TODO 2: render the right column headers for the role.\n                  Customer: Order ID | Items | Total\n                  Admin:    Order | User | Items | Total */}\n            </tr>\n          </thead>\n          <tbody>\n            {/* TODO 3: render one <tr> per row in the rows array.\n                Customer rows are clickable -> setSelectedId(o.id).\n                Admin rows include a \"User #{o.userId}\" cell. */}\n          </tbody>\n        </table>\n      )}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "TODO 1: const rows = isAdmin ? orders : orders.filter((o) => o.userId === currentUser.id);",
+        "TODO 2: render different <th> sets with {isAdmin ? (<><th>Order</th><th>User</th>...</>) : (<><th>Order ID</th>...</>)}.",
+        "TODO 3: rows.map((o) => <tr key={o.id} onClick={() => !isAdmin && setSelectedId(o.id)}>...). Add the <td>User #{o.userId}</td> cell only when isAdmin.",
+        "Customer view should show exactly 3 rows (#12, #15, #24, all userId 42); admin view shows all 5.",
+        "Use rp(o.total) for the total cell so 400000 renders as \"Rp 400.000\".",
+        "Clicking a customer row should reveal the \"/orders/{id}\" detail banner above the table."
+      ],
+      "expectedOutput": "Two views from one orders array — flip with the role switch.\n\nCustomer view (/orders — own orders only, userId 42):\n┌──────────────────────────────────────────────┐\n│ localhost:3000/orders                        │\n├──────────────────────────────────────────────┤\n│ Order ID    Items      Total                 │  < customer columns\n│ #12         2 items    Rp 400.000            │  < click -> /orders/12\n│ #15         1 item     Rp 150.000            │\n│ #24         4 items    Rp 510.000            │\n└──────────────────────────────────────────────┘\n\nAdmin view (/dashboard/orders — every order):\n┌──────────────────────────────────────────────┐\n│ localhost:3000/dashboard/orders              │\n├──────────────────────────────────────────────┤\n│ Order   User      Items   Total              │  < admin columns\n│ #12     User #42  2       Rp 400.000         │\n│ #15     User #42  1       Rp 150.000         │\n│ #18     User #5   3       Rp 750.000         │\n│ #21     User #7   1       Rp 90.000          │\n│ #24     User #42  4       Rp 510.000         │\n└──────────────────────────────────────────────┘\n\nChecklist:\n- Customer view shows ONLY userId 42's orders (3 rows), columns Order ID / Items / Total\n- Clicking a customer row shows the \"/orders/{id}\" detail banner\n- Admin view shows ALL 5 orders, columns Order / User / Items / Total\n- Admin rows include a \"User #{userId}\" cell; customer rows do not\n- Totals formatted with rp() (Rp 400.000)\n- The same orders array drives both views — only the filter and columns change"
+    }
+  },
+  {
+    "id": "module-3-week-5-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You turned RevoShop into a properly gated app. Protection comes in two levels: authentication (are you logged in? -> /login) and authorization (are you allowed here? -> /). Three wrapper Client Components encode that. ProtectedRoute (login required), AdminRoute (login AND role === \"admin\", with its two redirect directions), and PublicOnlyRoute (logged-out only), each one reading useAuth(), redirecting inside a useEffect with router.replace(), and guarding its render so protected UI never flashes. On top of the guards, conditional rendering tailors a single page by role, and client-side filtering by currentUser.id gives customers their own orders while admins see them all. This wrapper-plus-useAuth pattern is exactly how production React apps decide who sees what.",
+      "reviewQuestions": [
+        "What are the two levels of protection, and what is the redirect target for each?",
+        "Why does ProtectedRoute call router.replace inside a useEffect instead of during render?",
+        "Why use router.replace rather than router.push in a route guard?",
+        "In AdminRoute, why must isLoggedIn be checked before currentUser.role?",
+        "Why does AdminRoute keep render guards (return null) even though the useEffect already redirects?",
+        "How is PublicOnlyRoute’s condition different from ProtectedRoute’s?",
+        "Which RevoShop routes go under ProtectedRoute, AdminRoute, and PublicOnlyRoute?",
+        "How does a customer /orders page show only the user’s own orders?",
+        "Why is client-side filtering by currentUser.id a UX convenience and not real security?",
+        "How do the customer and admin order views differ in guard, filter, and columns?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a logout button to the dashboard header that calls logout() and router.replace(\"/login\").",
+        "**Exercise 2:** Show a \"Redirectingâ¦\" spinner instead of null in each wrapper’s render guard.",
+        "**Exercise 3:** Wrap /cart and /checkout in ProtectedRoute and confirm a guest is sent to /login.",
+        "**Exercise 4:** On the dashboard, hide the Delete button for non-admins with {isAdmin && <Del/>} even though AdminRoute already guards the page.",
+        "**Exercise 5:** Add an empty-state (\"No orders yet\") to the customer /orders page when the filter returns zero rows."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Build a single withRole(role) higher-order wrapper that generates ProtectedRoute and AdminRoute from one implementation.",
+        "**Challenge 2:** Add a token to useAuth() and send Authorization: Bearer on GET /orders so the backend returns only the user’s own orders â then drop the client filter.",
+        "**Challenge 3:** Preserve the originally requested URL so that after login the user is sent back to where they were blocked (a \"redirect after login\" flow)."
+      ],
+      "explorationQuestions": [
+        "Why can client-side route guards never be the real security boundary, and what must the server do?",
+        "What are the trade-offs between many small page-level guards versus one central middleware that runs before any page?",
+        "How would server components or Next.js middleware change where this protection lives?"
+      ],
+      "keyPoints": [
+        "**Two levels:** authentication (logged in? -> /login) then authorization (allowed? -> /), ask them in that order.",
+        "**Wrapper skeleton:** every guard is useAuth() + useRouter() + a useEffect redirect + a render guard; only the condition and target change.",
+        "**ProtectedRoute:** if (!isLoggedIn) router.replace(\"/login\"), guards /cart, /checkout, /orders.",
+        "**AdminRoute:** check isLoggedIn first, then currentUser.role === \"admin\"; not logged in -> /login, wrong role -> /, guards /dashboard and friends.",
+        "**PublicOnlyRoute:** inverted, redirect to / when isLoggedIn is true; guards /login, /register.",
+        "**Redirect in useEffect:** navigation is a side effect; calling router.replace during render throws.",
+        "**router.replace:** removes the blocked URL from history so Back does not ping-pong the user into the guard again.",
+        "**Render guards:** return null (or a \"Redirecting\" view) so protected UI never flashes for the frame before the effect redirects.",
+        "**Dashboard:** AdminRoute-wrapped page reads username + role from useAuth() and fetches GET /products on mount into a table with Edit/Delete.",
+        "**Conditional rendering:** {cond && <X/>}, {cond ? <X/> : <Y/>}, and early return swap UI by role within a page.",
+        "**Two order views:** /orders (ProtectedRoute, filtered by currentUser.id) vs /dashboard/orders (AdminRoute, all orders + User column), one endpoint, two guards.",
+        "**Client filtering is UX, not security:** the browser already downloaded every order; the backend must scope the data for real protection."
+      ]
+    }
+  }
+]

@@ -1,0 +1,552 @@
+[
+  {
+    "id": "module-4-week-3-lecture-1-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What Is Done, and What Is Left to Build?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 3 Hours; **Format:** Part 1A: The Iterative Blueprint Workflow -> Part 1B: The Guideline Review Checklist -> Part 2A: Testing the Backend -> Part 2B: Three Independent Builds\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------------------------------------|---------------------|\n| 25 min | Part 1A: The Iterative Blueprint Workflow + What Remains in tasks.md | Theory + live demo |\n| 25 min | Part 1B: Blueprint Anatomy (token guard, schemas, envelope, errors) | Theory + demo |\n| 10 min | Break | — |\n| 20 min | Part 2A: Backend e2e Testing + 3-Dimension Quality Framework | Theory + walkthrough|\n| 30 min | Part 2B: Generate columns_bp & comments_bp (Exercise 1) | Independent build |\n| 25 min | Part 2B: Review & Harden the Two Blueprints (Exercise 2) | Independent build |\n| 30 min | Part 2B: Backend Integration Testing for comments_bp (Exercise 3) | Independent build |\n| 15 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): open the two views side by side\n\nOpen `tasks.md` from Week 1 and the `week-2-complete` commit side by side. First, mark off what is already **done**:\n\n```text\nDONE (week-2-complete)                     STILL OPEN in tasks.md\n────────────────────────────────────       ────────────────────────────────────\nSQLAlchemy models                          columns_bp      ← mandatory\nauth Blueprint with @token_required        comments_bp     ← mandatory\nboards_bp                                   ─────────────────────────────────\ncards_bp                                    notifications_bp ← challenge\nAuthContext (frontend)                      analytics_bp     ← challenge\nNext.js board components                    users_bp         ← challenge\n```\n\n**The remainder is not one big push, it is a queue.** `columns_bp` and `comments_bp` are the mandatory remainder; `notifications_bp`, `analytics_bp`, and `users_bp` are additional challenges for when you want to extend the app further.\n\n**Discussion (5 min):** You have already generated four Blueprints. Why is it safer to generate the *fifth* one Blueprint-by-Blueprint (reviewing and committing each before starting the next) than to ask Kiro for \"all the remaining Blueprints\" in one prompt?\n\n### The iterative workflow you will run all lecture\n\n```text\npick a Blueprint from tasks.md\n   → provide spec + steering guidelines as context\n   → generate with Kiro\n   → review against guidelines\n   → fix violations\n   → integrate\n   → commit\n   → pick the next Blueprint\n```\n\n### Recap: connecting to your journey\n- Weeks 1–2: you wrote the spec, authored steering, generated and reviewed the first four Blueprints.\n- Today: you close out the backend by running the same loop on `columns_bp` and `comments_bp`, then prove the work with pytest e2e tests.",
+      "learningObjectives": [
+        "Run the iterative Blueprint workflow, pick a Blueprint from tasks.md, feed Kiro the spec + steering guidelines, generate, review, fix, integrate, and commit, one Blueprint at a time",
+        "Generate columns_bp and comments_bp so every route carries @token_required, every incoming body is validated by a Marshmallow schema, and every response uses the { \"data\": ... } / { \"error\": \"...\" } envelope",
+        "Review and harden a generated Blueprint by producing a violation report with specific guideline references and committing the fixes",
+        "Generate pytest e2e tests for comments_bp with Flask test client covering 201, 400, 401, and 403, and score them with the 3-dimension test-quality framework",
+        "Extend the app with optional challenge Blueprints (notifications_bp, analytics_bp, users_bp) that pass the same guideline review"
+      ],
+      "context": "This is the day the backend gets finished. You are not learning a new Kiro feature, you are running the loop you already know, repeatedly, with discipline: generate one Blueprint, hold it against your guidelines, fix what fails, commit, move on. By the end you will have columns_bp and comments_bp generated, reviewed, hardened, and covered by e2e tests you can actually run against Flask's test client.",
+      "estimatedDuration": 180
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Iterative Blueprint Workflow: One Blueprint at a Time",
+    "order": 2,
+    "content": {
+      "text": "## Finish the backend like a queue, not a waterfall\n\nYou have a spec (`requirements.md`, `design.md`, `tasks.md`) and steering files (`product.md`, `tech.md`, `structure.md`, plus your API-conventions steering). The temptation is to ask Kiro for \"all the remaining Blueprints at once.\" Don't. A single mega-generation gives you hundreds of lines you cannot review carefully, and any violation it makes is copied across **every** Blueprint at once.\n\nInstead, run a tight loop on **one Blueprint at a time:**\n\n1. **Pick:** open `tasks.md` and take the next unchecked Blueprint task.\n2. **Context:** give Kiro the spec section and the steering guidelines (`#api-conventions.md`).\n3. **Generate:** let Kiro write the Blueprint in Supervised mode, so you approve the diff.\n4. **Review:** hold it against the guideline checklist (next topic).\n5. **Fix:** write refinement prompts for each violation.\n6. **Integrate:** register the Blueprint on the Flask app and run it locally.\n7. **Commit:** one Blueprint is one reviewed, working commit.\n8. **Next:** return to step 1 with the following Blueprint.\n\n## Why \"one at a time\" is the safer bet\n\n| | All Blueprints in one prompt | One Blueprint per loop |\n| --- | --- | --- |\n| Review surface | hundreds of lines at once | one Blueprint you can actually read |\n| Blast radius of a violation | copied into every Blueprint | caught before the next generation |\n| Git history | one giant unreviewable commit | one reviewed commit per Blueprint |\n| Recovery if it goes wrong | revert everything | revert one Blueprint |\n\n> **The mandatory queue is short:** `columns_bp` then `comments_bp`. Run the loop twice and the backend's required work is done. `notifications_bp`, `analytics_bp`, and `users_bp` are the same loop, run again, when you want to extend the app.\n\n## Feed Kiro the right context every time\n\nThe generation is only as good as the context you give it. For each Blueprint, reference:\n- the **spec**, the routes and behavior from `design.md` / `requirements.md`\n- the **steering**, `#api-conventions.md` so the agent matches your token-guard, schema, and envelope conventions\n- the **existing Blueprints**, point at `boards_bp` or `cards_bp` as the shape to copy\n\n**A generation with no steering context will \"work\" and still violate every convention.** A route that returns `jsonify(columns)` instead of `{ \"data\": [...] }` runs fine and breaks your frontend contract. Context is what makes the agent generate *conforming* code, not just running code.\n\n### Example: a context-rich generation prompt\n\nIn agentic chat:\n\n> Generate columns_bp from the spec.\n>\n> Context:\n> - Follow #api-conventions.md (token guard, Marshmallow, { \"data\" } envelope).\n> - Match the structure of boards_bp: thin route handlers, logic in a service.\n> - Routes: POST /api/boards/<id>/columns, PATCH /api/columns/<id>, DELETE /api/columns/<id>, PATCH /api/boards/<id>/columns/reorder.\n>\n> Work in Supervised mode so I can approve the diff.",
+      "codeSnippets": [
+        {
+          "code": "# Implementation Plan — the remaining backend queue\n\n- [ ] 7. Implement columns_bp\n    - POST /api/boards/<id>/columns, PATCH /api/columns/<id>\n    - DELETE /api/columns/<id>, PATCH /api/boards/<id>/columns/reorder\n    - _Requirements: 4.1, 4.2, 4.3_\n\n- [ ] 8. Implement comments_bp\n    - POST /api/cards/<id>/comments, PATCH /api/comments/<id>\n    - DELETE /api/comments/<id>, GET /api/cards/<id>/comments\n    - _Requirements: 5.1, 5.2_",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "tasks.md, the mandatory remainder"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Blueprint Anatomy: The Four Non-Negotiables",
+    "order": 3,
+    "content": {
+      "text": "## Every route in every Blueprint obeys the same four rules\n\nThese are the conventions your steering file encodes and the things your review will check. A Blueprint is \"done\" only when all four hold for **every** route.\n\n### 1. `@token_required` on every route\nNo route is public. The decorator runs before the handler, validates the JWT, and puts the user on the request context. If you see a route without it, that is a security hole, full stop.\n\n### 2. A Marshmallow schema validates every incoming body\nThe handler never trusts raw JSON. A request schema (`load`) validates and coerces input before any service call; a response schema (`dump`) shapes the output. Missing or wrong fields raise a `ValidationError` the global handler turns into a 400.\n\n### 3. Every response uses the envelope\nSuccess is `{ \"data\": ... }`. Failure is `{ \"error\": \"...\" }`. Never a bare list, never a bare object, never a raw string. The frontend depends on this contract.\n\n### 4. The route handler stays within the 5-line limit\nThe handler does four things only: validate input, call the service, dump the result, return the envelope. All business logic (ownership checks, reorder math, persistence) lives in the **service layer**. A fat handler is both a guideline violation and untestable.\n\n## Reorder strategy: be consistent across cards and columns\n\n`columns_bp` includes `PATCH /api/boards/<id>/columns/reorder`. Whatever order strategy you used for **card** reordering, use the **same** one for columns:\n- If cards used an **INT** `order` strategy, columns use INT too.\n- If you took the **FLOAT** challenge for cards (insert between two items without renumbering), use FLOAT here as well.\n\n**Inconsistent reorder strategies are a trap.** INT columns and FLOAT cards means two different mental models, two different bug classes, and two different sets of tests. Pick one and apply it everywhere.\n\n## Ownership belongs in the service, not the handler\n\nFor `comments_bp`, editing or deleting a comment must verify the **requesting user owns the comment** before the change is allowed, and that check lives in the service. A handler that lets any authenticated user PATCH any comment is a 403-shaped hole. And when a comment is edited, the response must include the refreshed `updated_at`.",
+      "codeSnippets": [
+        {
+          "code": "# cards/routes.py — the shape every Blueprint copies (thin handler, service does the work)\n@cards_bp.route(\"/api/cards/<int:card_id>/comments\", methods=[\"POST\"])\n@token_required\ndef create_comment(card_id):\n    data = comment_schema.load(request.get_json())        # 1. validate\n    comment = comment_service.create(card_id, g.user_id, data)  # 2. service\n    return {\"data\": comment_schema.dump(comment)}, 201     # 3. envelope",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "A conforming route, under 5 lines, all four rules met"
+        },
+        {
+          "code": "---\ninclusion: fileMatch\nfileMatchPattern: \"app/**/routes.py\"\n---\n\n# API Conventions\n- Every route is decorated with @token_required.\n- Validate every incoming body with a Marshmallow schema before the service call.\n- Return { \"data\": ... } on success and { \"error\": \"...\" } on failure.\n- Route handlers are <= 5 lines: validate, call service, dump, return.\n- All business logic and ownership checks live in the service layer.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": ".kiro/steering/api-conventions.md"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Guideline Review: Turning \"Looks Fine\" into a Violation Report",
+    "order": 4,
+    "content": {
+      "text": "## A review is a checklist run, not a vibe check\n\nAfter Kiro generates a Blueprint, you do not skim it and nod. You run a **structured pass** against the guidelines and write down every miss with a specific reference. The deliverable of a review is a **violation report**, not a feeling that it is \"probably okay.\"\n\n## The five-point pass\n\nRun these five checks against **every route** in the Blueprint:\n\n| # | Check | What a violation looks like |\n| --- | --- | --- |\n| 1 | `@token_required` on every route | a route with no decorator |\n| 2 | Marshmallow schema on every incoming body | `request.get_json()` used raw, no `schema.load()` |\n| 3 | `{ \"data\": ... }` / `{ \"error\": \"...\" }` envelope | `return jsonify(columns)` — a bare list |\n| 4 | Every custom exception mapped by the global error handler | `NotOwnerError` raised but never registered 500 |\n| 5 | Handler within the 5-line limit | reorder math or ownership check inside the handler |\n\n## Write the violation down so it can be fixed\n\nA finding is only useful if it is specific enough to act on. Each violation gets three parts:\n\n- **Where:** `columns/routes.py`, in `delete_column()`\n- **Guideline:** `api-conventions.md` §1, every route must have `@token_required`\n- **Fix:** add `@token_required` above the route, and pull board ownership into the service\n\nThat format is also the shape of a good **refinement prompt**, point Kiro at the file and line, quote the guideline, specify the change.\n\n> **Aim for at least 3 findings per Blueprint.** Generated code almost always has them, a missing decorator, a raw body read, a fat handler. If you found zero, you reviewed too fast.\n\n**The \"it returns 200\" trap, again.** Every one of these violations can pass the happy path. An unprotected route returns data happily; a bare-list response renders in a quick test. Only the checklist tells conforming code from merely-running code.",
+      "codeSnippets": [
+        {
+          "code": "# columns/routes.py — spot the violations (this is what a raw generation often looks like)\n@columns_bp.route(\"/api/columns/<int:column_id>\", methods=[\"DELETE\"])\ndef delete_column(column_id):                      # no §1 no @token_required\n    column = Column.query.get(column_id)\n    if column.board.owner_id != g.user_id:         # no §5 ownership check in handler\n        return jsonify({\"msg\": \"forbidden\"}), 403  # no §3 not the { \"error\" } envelope\n    db.session.delete(column)\n    db.session.commit()\n    return jsonify(column.id), 200                 # no §3 bare value, not { \"data\" }",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "A Blueprint with four §-referenced violations"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-5",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Workflow, Anatomy & Review",
+    "order": 5,
+    "content": {
+      "title": "Mid-Lecture Quiz: Workflow, Anatomy & Review",
+      "description": "Tests the iterative Blueprint workflow, the four non-negotiable route rules, and how to spot guideline violations.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "Against your API conventions, what is the most serious violation in this route?",
+          "codeSnippet": {
+            "code": "@columns_bp.route(\"/api/columns/<int:column_id>\", methods=[\"DELETE\"])\ndef delete_column(column_id):\n    column_service.delete(column_id, g.user_id)\n    return {\"data\": {\"deleted\": column_id}}, 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "The envelope is wrong",
+            "It is missing @token_required, so the route is unprotected",
+            "It returns 200 instead of 204",
+            "The service should not take g.user_id"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The handler is thin and uses the envelope correctly, but there is no @token_required decorator, the route is a public security hole. Every route must carry the token guard.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "Why is generating one Blueprint per loop safer than asking Kiro for all remaining Blueprints in one prompt?",
+          "codeSnippet": {
+            "code": "# Prompt A:  \"Generate columns_bp.\"           -> review, fix, commit -> next\n# Prompt B:  \"Generate all remaining Blueprints in one go.\"",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Two strategies"
+          },
+          "options": [
+            "Prompt B is impossible for Kiro to run",
+            "Prompt A keeps the review surface small and stops a violation from being copied into every Blueprint at once",
+            "Prompt B always produces slower code",
+            "There is no difference; both are equivalent"
+          ],
+          "correctAnswer": 1,
+          "explanation": "One Blueprint per loop keeps the diff reviewable and catches a violation before it is copied across the whole batch. A mega-generation hides violations and copies them everywhere.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "You took the FLOAT challenge for card reordering. What order strategy should the column reorder route use?",
+          "codeSnippet": {
+            "code": "# cards: order stored as FLOAT (insert between 1.0 and 2.0 -> 1.5)\n# columns reorder route: PATCH /api/boards/<id>/columns/reorder\n# order strategy = ___",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "INT, columns are different from cards",
+            "FLOAT, keep the reorder strategy consistent with cards",
+            "No order column is needed",
+            "A random UUID per column"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Reorder strategy must be consistent across the app. If cards use FLOAT, columns use FLOAT too, mixing INT and FLOAT means two mental models and two bug classes.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "What guideline does this comment-edit route violate?",
+          "codeSnippet": {
+            "code": "@comments_bp.route(\"/api/comments/<int:comment_id>\", methods=[\"PATCH\"])\n@token_required\ndef edit_comment(comment_id):\n    comment = Comment.query.get(comment_id)\n    comment.body = request.get_json()[\"body\"]\n    db.session.commit()\n    return {\"data\": comment_schema.dump(comment)}, 200",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the problems"
+          },
+          "options": [
+            "Nothing, it is correct",
+            "It reads the body raw (no schema) and never checks the requesting user owns the comment",
+            "It should return 201, not 200",
+            "@token_required must go below the route decorator"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The body is read with raw get_json() instead of a Marshmallow schema, and there is no ownership check, any authenticated user could edit any comment. Both belong in a service-layer call.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "multiple-choice-code",
+          "question": "A custom exception is raised in the service but the route returns a 500 instead of a clean error. What is missing?",
+          "codeSnippet": {
+            "code": "class NotOwnerError(Exception): ...\n\n# service raises NotOwnerError, but the client gets:\n# 500 Internal Server Error  (expected: 403 { \"error\": \"...\" })",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Why a 500?"
+          },
+          "options": [
+            "The exception must be raised inside the route",
+            "The exception is not registered with the global error handler that maps it to a 403 envelope",
+            "Custom exceptions are not allowed in Flask",
+            "The route is missing @token_required"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Every custom exception must be mapped by the global error handler to the right status and { \"error\": ... } envelope. Unregistered exceptions fall through to a generic 500.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "Why is \"it returns 200 on the happy path\" not enough to call a generated Blueprint done?",
+          "codeSnippet": {
+            "code": "# An unprotected route still returns 200 with valid data.\n# A bare-list response still renders in a quick manual test.\n@cols_bp.route(\"/api/boards/<int:bid>/columns\")\ndef list_columns(bid):\n    return jsonify([c.title for c in Column.query.all()])",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Working vs conforming"
+          },
+          "options": [
+            "Working code is always conforming code",
+            "Running code can still violate guidelines (no token guard, no envelope) and only the checklist catches it",
+            "200 means the tests passed",
+            "jsonify is the correct envelope"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Working and conforming are different. This route runs and returns 200, yet it has no token guard and returns a bare list. Only the structured guideline review tells them apart.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-6",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Backend e2e Testing: The Flask Test Client & the Four Status Codes",
+    "order": 6,
+    "content": {
+      "text": "## Test the Blueprint through the front door\n\nA backend e2e test does not call the service function directly, it sends a real HTTP request through **Flask's test client** and asserts on the response, exactly as the frontend would (see the `test_comments.py` example below). This proves the whole stack: the route, the token guard, the schema, the service, and the envelope, all together.\n\n## The four scenarios every Blueprint needs\n\nFor `comments_bp`, generate tests for these four, the happy path plus the three ways it should refuse:\n\n| Scenario | Request | Expected |\n| --- | --- | --- |\n| Success | valid body + valid token | **201** + the created comment in `{ \"data\" }` |\n| Missing field | no `body` field + valid token | **400** validation error |\n| Unauthenticated | valid body + **no** token | **401** |\n| Unauthorized | valid token, but commenting on a card the user cannot access | **403** |\n\nEach is a different layer doing its job: 201 = the route works, 400 = the schema works, 401 = the token guard works, 403 = the service ownership check works. Miss one and a whole layer is untested.\n\n## Use Kiro CLI to generate them: then verify they run\n\nAsk Kiro CLI to generate the pytest e2e suite using the test client, with a fixture for an isolated test database and a helper that mints a valid token. Then **run it locally** (`pytest -q`) and confirm all four pass. A generated test you have not run is a guess, not a test.\n\n**The 401 and 403 tests are the ones the AI most often forgets or writes wrong.** It loves the happy path. Check explicitly that the unauthenticated test sends **no** Authorization header, and that the unauthorized test uses a **valid** token for a user who genuinely lacks access, not just a malformed token.",
+      "codeSnippets": [
+        {
+          "code": "import pytest\n\n@pytest.fixture\ndef client():\n    app = create_app(\"testing\")          # isolated test DB\n    with app.app_context():\n        db.create_all()\n        yield app.test_client()\n        db.session.remove()\n        db.drop_all()\n\ndef test_create_comment_returns_201(client, auth_headers):\n    res = client.post(\"/api/cards/1/comments\",\n                      json={\"body\": \"Looks good\"}, headers=auth_headers)\n    assert res.status_code == 201\n    assert res.get_json()[\"data\"][\"body\"] == \"Looks good\"\n\ndef test_missing_body_returns_400(client, auth_headers):\n    res = client.post(\"/api/cards/1/comments\", json={}, headers=auth_headers)\n    assert res.status_code == 400\n\ndef test_unauthenticated_returns_401(client):\n    res = client.post(\"/api/cards/1/comments\", json={\"body\": \"Hi\"})  # no token\n    assert res.status_code == 401",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "test_comments.py, three of the four scenarios"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Scoring Tests + Extending the App with Challenge Blueprints",
+    "order": 7,
+    "content": {
+      "text": "## The 3-dimension test-quality framework\n\nA passing test suite is not automatically a *good* one. Score every generated suite on three dimensions and write a refinement prompt for anything below standard:\n\n| Dimension | The question | A weak suite | A strong suite |\n| --- | --- | --- | --- |\n| **Coverage** | Are all the required scenarios present? | only the 201 happy path | 201, 400, 401, **and** 403 |\n| **Assertion quality** | Does it assert on *values*, not just status? | `assert res.status_code == 201` only | also asserts the returned `body`, the `{ \"data\" }` shape |\n| **Test independence** | Can each test run alone, in any order? | shares one comment row between tests | a fresh DB fixture per test, no cross-test state |\n\n> **Independence is the dimension AI most often fails.** Generated tests love to reuse a record created in an earlier test. Run `pytest` with a single test selected, if it fails alone, the suite is not independent.\n\n## Optional challenge Blueprints: the same loop, run again\n\nWhen the mandatory two are done, extend the app. Each challenge Blueprint runs through the **same** generate -> review -> fix -> commit loop and must pass the **same** guideline review (token guard, schema, `{ \"data\" }` envelope, error mapping, thin handlers).\n\n- **`notifications_bp`**: `GET /api/notifications` **paginated** with `page` and `per_page`, and `PATCH /api/notifications/<id>/read`. The pagination params are validated by a schema; the response carries the page of data in the envelope.\n- **`analytics_bp`**: `GET /api/boards/<id>/analytics` returning total cards per column and cards completed this week. The computation lives in the **service layer** and uses **SQLAlchemy joins / aggregates, not Python loops** over every row.\n- **`users_bp`**: `GET /api/users/me` and `PATCH /api/users/me` (update name and email). The password field is excluded from responses with Marshmallow's `dump_only`, and the update schema **rejects password-change attempts**.\n\n**Challenges are not exempt from the rules.** A challenge Blueprint that returns a bare list, computes analytics with a Python `for` loop, or leaks the password hash fails the review just like a mandatory one would.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: comments_bp from tasks.md to a Reviewed Commit",
+    "order": 8,
+    "content": {
+      "text": "## One Blueprint, the whole loop, start to finish\n\nHere is the complete iterative loop run once on `comments_bp`, exactly what you will do in the exercises.\n\n**1. PICK**, open `tasks.md`, take task 8 (`comments_bp`).\n\n**2. CONTEXT + GENERATE**, in agentic chat (Supervised mode):\n\n> Generate comments_bp from the spec. Follow #api-conventions.md. Match cards_bp.\n>\n> Routes: POST /api/cards/<id>/comments, PATCH /api/comments/<id>, DELETE /api/comments/<id>, GET /api/cards/<id>/comments.\n>\n> Editing or deleting requires the requesting user to own the comment. On edit, return the refreshed updated_at.\n\n**3. REVIEW**, run the five-point pass. The first draft had three findings:\n\n1. **Where:** `comments/routes.py`, in `edit_comment()`\n   - Guideline: `api-conventions.md` §2, validate the body with a Marshmallow schema\n   - Fix: load with `comment_update_schema` instead of raw `get_json()`\n2. **Where:** `comments/service.py`, in `edit()` and `delete()`\n   - Guideline: ownership, the requesting user must own the comment\n   - Fix: raise `NotOwnerError` when `comment.author_id != user_id`\n3. **Where:** `comments/routes.py`, in `list_comments()`\n   - Guideline: §3, the `{ \"data\": ... }` envelope\n   - Fix: wrap the list, `return {\"data\": comments_schema.dump(items)}`\n\n**4. FIX**, one refinement prompt per finding, pointing Kiro at the file, the guideline, and the change.\n\n**5. INTEGRATE**, register the Blueprint and confirm the routes respond locally.\n\n**6. COMMIT**, `git commit -m \"feat: add comments_bp (reviewed against api-conventions)\"`.\n\n**7. NEXT**, back to `tasks.md` for the following Blueprint.\n\nThe result is one Blueprint, reviewed against the guidelines, working, and captured in a single clean commit. Run the same loop on `columns_bp` and the mandatory backend is done.",
+      "codeSnippets": [
+        {
+          "code": "# comments/routes.py — the reviewed, conforming Blueprint\nfrom flask import Blueprint, request, g\nfrom .schemas import comment_schema, comments_schema, comment_update_schema\nfrom . import service\n\ncomments_bp = Blueprint(\"comments\", __name__)\n\n@comments_bp.route(\"/api/cards/<int:card_id>/comments\", methods=[\"POST\"])\n@token_required\ndef create_comment(card_id):\n    data = comment_schema.load(request.get_json())\n    comment = service.create(card_id, g.user_id, data)\n    return {\"data\": comment_schema.dump(comment)}, 201\n\n@comments_bp.route(\"/api/cards/<int:card_id>/comments\", methods=[\"GET\"])\n@token_required\ndef list_comments(card_id):\n    items = service.list_for_card(card_id, g.user_id)\n    return {\"data\": comments_schema.dump(items)}, 200\n\n@comments_bp.route(\"/api/comments/<int:comment_id>\", methods=[\"PATCH\"])\n@token_required\ndef edit_comment(comment_id):\n    data = comment_update_schema.load(request.get_json())\n    comment = service.edit(comment_id, g.user_id, data)   # ownership + updated_at inside\n    return {\"data\": comment_schema.dump(comment)}, 200\n\n@comments_bp.route(\"/api/comments/<int:comment_id>\", methods=[\"DELETE\"])\n@token_required\ndef delete_comment(comment_id):\n    service.delete(comment_id, g.user_id)                 # raises NotOwnerError if not owner\n    return {\"data\": {\"deleted\": comment_id}}, 200",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "comments_bp, four routes, all four rules met"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-9",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Testing & Hardening Mastery",
+    "order": 9,
+    "content": {
+      "title": "End-of-Lecture Quiz: Testing & Hardening Mastery",
+      "description": "Tests backend e2e testing with the Flask test client, the 3-dimension quality framework, and the rules for challenge Blueprints.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "Which scenario does this test cover, and what does its passing prove?",
+          "codeSnippet": {
+            "code": "def test_x(client):\n    res = client.post(\"/api/cards/1/comments\", json={\"body\": \"Hi\"})  # no headers\n    assert res.status_code == 401",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which layer?"
+          },
+          "options": [
+            "Success path, proves the route works",
+            "Unauthenticated, proves @token_required rejects requests with no token",
+            "Missing field, proves the schema works",
+            "Unauthorized, proves the ownership check works"
+          ],
+          "correctAnswer": 1,
+          "explanation": "No Authorization header is sent, so the 401 proves the token guard rejects unauthenticated requests. 400 would be the schema, 403 the ownership check.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Using the 3-dimension framework, what is the main weakness of this test?",
+          "codeSnippet": {
+            "code": "def test_create_comment(client, auth_headers):\n    res = client.post(\"/api/cards/1/comments\",\n                      json={\"body\": \"Great\"}, headers=auth_headers)\n    assert res.status_code == 201",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Score this test"
+          },
+          "options": [
+            "Test independence, it shares state",
+            "Assertion quality, it checks only the status code, not the returned body or { \"data\" } shape",
+            "Nothing is wrong",
+            "Coverage, it tests too many scenarios"
+          ],
+          "correctAnswer": 1,
+          "explanation": "It asserts only the status code. A strong test also asserts the returned value (that res.get_json()[\"data\"][\"body\"] == \"Great\") to prove the response content, not just that something came back.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Why does this pair of tests fail the \"independence\" dimension?",
+          "codeSnippet": {
+            "code": "def test_create(client, auth_headers):\n    client.post(\"/api/cards/1/comments\",\n                json={\"body\": \"first\"}, headers=auth_headers)\n\ndef test_list_has_one(client, auth_headers):\n    res = client.get(\"/api/cards/1/comments\", headers=auth_headers)\n    assert len(res.get_json()[\"data\"]) == 1   # relies on test_create running first",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Run test_list_has_one alone"
+          },
+          "options": [
+            "They use the wrong envelope",
+            "test_list_has_one depends on test_create having run first; alone it sees 0 comments",
+            "They are missing @token_required",
+            "The status codes are wrong"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The second test assumes the first created a comment. Run alone or reordered it sees an empty list and fails. Independent tests set up their own data via a fresh fixture.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "error-identification",
+          "question": "This analytics service was a challenge Blueprint. Why does it fail the review?",
+          "codeSnippet": {
+            "code": "def board_analytics(board_id):\n    columns = Column.query.filter_by(board_id=board_id).all()\n    result = {}\n    for col in columns:                       # Python loop over every column\n        result[col.id] = len(col.cards)       # and every card\n    return result",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the violation"
+          },
+          "options": [
+            "It uses a Python loop instead of a SQLAlchemy join/aggregate, and returns a bare dict not the { \"data\" } envelope",
+            "Nothing, loops are fine for analytics",
+            "It is missing a Marshmallow schema for the body",
+            "analytics_bp does not need @token_required"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The challenge requires the computation to use SQLAlchemy joins/aggregates, not a Python loop, and the route must still return the { \"data\" } envelope. This service does neither.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "multiple-choice-code",
+          "question": "For the users_bp challenge, how do you guarantee the password never appears in any response?",
+          "codeSnippet": {
+            "code": "class UserSchema(ma.SQLAlchemySchema):\n    class Meta:\n        model = User\n    id = ma.auto_field(_____)\n    name = ma.auto_field()\n    password_hash = ma.auto_field(_____)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "load_only=True on password_hash",
+            "dump_only=True on password_hash so it is excluded from dumps",
+            "required=True on password_hash",
+            "Delete the password column from the model"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Marshmallow dump_only=True excludes a field from serialized output. Combined with an update schema that has no password field, password changes are rejected and the hash never leaks.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "Why generate the e2e tests with the Flask test client instead of calling the service function directly?",
+          "codeSnippet": {
+            "code": "# Option A:  comment_service.create(1, user_id, {\"body\": \"Hi\"})\n# Option B:  client.post(\"/api/cards/1/comments\", json=..., headers=...)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Two ways to test"
+          },
+          "options": [
+            "Option A is faster, so it is always better",
+            "The test client exercises the whole stack (route, token guard, schema, service, envelope) like the real frontend does",
+            "Option B cannot assert on the response",
+            "They are exactly equivalent"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An e2e test through the test client proves the route, decorator, schema, service, and envelope all work together. Calling the service directly skips the token guard, the schema, and the envelope.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Generate columns_bp & comments_bp",
+    "order": 10,
+    "content": {
+      "instructions": "Run the iterative workflow twice, once for `columns_bp`, once for `comments_bp`. In Kiro's agentic chat (Supervised mode), generate each Blueprint with the spec section and `#api-conventions.md` as context, review it against the guidelines, fix every violation with a refinement prompt, integrate it, and commit. Draft your Blueprint code in the editor below as you go; the real generation and the local run happen in Kiro.\n\nGenerate `columns_bp` with all four column routes: `POST /api/boards/<id>/columns`, `PATCH /api/columns/<id>`, `DELETE /api/columns/<id>`, and `PATCH /api/boards/<id>/columns/reorder`. Then generate `comments_bp` with `POST /api/cards/<id>/comments`, `PATCH /api/comments/<id>`, `DELETE /api/comments/<id>`, and `GET /api/cards/<id>/comments`.",
+      "guidanceSteps": [
+        "Step 1: In Kiro's agentic chat (Supervised mode), generate columns_bp with #api-conventions.md and the spec section as context, covering POST /api/boards/<id>/columns, PATCH /api/columns/<id>, DELETE /api/columns/<id>, and PATCH /api/boards/<id>/columns/reorder.",
+        "Step 2: Decide the reorder strategy up front, INT if cards used INT, FLOAT if you took the FLOAT card challenge, and keep it consistent across the whole route.",
+        "Step 3: Generate comments_bp with POST /api/cards/<id>/comments, PATCH /api/comments/<id>, DELETE /api/comments/<id>, and GET /api/cards/<id>/comments, pushing the ownership check (requesting user owns the comment) into the service layer.",
+        "Step 4: Run the five-point review pass on both Blueprints before committing: token guard, schema validation, { \"data\" }/{ \"error\" } envelope, error mapping, and 5-line thin handlers.",
+        "Step 5: Confirm editing a comment returns the refreshed updated_at in the response.",
+        "Step 6: Integrate each Blueprint and commit, one reviewed commit per Blueprint."
+      ],
+      "starterCode": "# columns/routes.py — fill in as you review Kiro's generation\nfrom flask import Blueprint, request, g\nfrom .schemas import column_schema, columns_schema, column_reorder_schema\nfrom . import service\n\ncolumns_bp = Blueprint(\"columns\", __name__)\n\n@columns_bp.route(\"/api/boards/<int:board_id>/columns\", methods=[\"POST\"])\n@token_required\ndef create_column(board_id):\n    data = column_schema.load(request.get_json())\n    column = service.create(board_id, g.user_id, data)\n    return {\"data\": column_schema.dump(column)}, 201\n\n# TODO: PATCH /api/columns/<id>          (rename a column)\n# TODO: DELETE /api/columns/<id>         (owner-only, via the service)\n# TODO: PATCH /api/boards/<id>/columns/reorder  (consistent order strategy)\n\n# comments/routes.py\n# TODO: POST /api/cards/<id>/comments    -> 201, { \"data\" }\n# TODO: GET  /api/cards/<id>/comments    -> 200, { \"data\": [...] }\n# TODO: PATCH /api/comments/<id>         -> ownership check + updated_at\n# TODO: DELETE /api/comments/<id>        -> ownership check\n",
+      "language": "python",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Give Kiro context every time: \"Follow #api-conventions.md, match cards_bp.\" A generation with no steering will run and still violate the conventions.",
+        "For the reorder route, decide the strategy first. If cards used FLOAT, the column reorder uses FLOAT too, do not mix INT and FLOAT.",
+        "Push ownership into the service: the route stays thin (validate, call service, dump, return) and the service raises a custom exception the global handler maps to 403.",
+        "After Kiro generates, run the five-point review pass before you commit, token guard, schema, envelope, error mapping, 5-line handler."
+      ],
+      "expectedOutput": "Two Blueprints generated, reviewed, and committed:\n\ncolumns_bp\n- POST   /api/boards/<id>/columns          -> 201 { \"data\": { ...column } }\n- PATCH  /api/columns/<id>                  -> 200 { \"data\": { ...column } }\n- DELETE /api/columns/<id>                  -> 200 { \"data\": { \"deleted\": <id> } }\n- PATCH  /api/boards/<id>/columns/reorder   -> 200 { \"data\": [ ...ordered ] }\n  (order strategy consistent with cards: INT or FLOAT)\n\ncomments_bp\n- POST   /api/cards/<id>/comments           -> 201 { \"data\": { ...comment } }\n- GET    /api/cards/<id>/comments           -> 200 { \"data\": [ ...comments ] }\n- PATCH  /api/comments/<id>                  -> 200 { \"data\": { ...comment, updated_at } }\n- DELETE /api/comments/<id>                  -> 200 { \"data\": { \"deleted\": <id> } }\n\nChecklist (both Blueprints):\n- @token_required on every route\n- Marshmallow schema on every incoming body\n- { \"data\" } / { \"error\" } envelope everywhere\n- ownership verified in the service for comment edit/delete\n- one reviewed commit per Blueprint"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-11",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On: Review & Harden columns_bp and comments_bp",
+    "order": 11,
+    "content": {
+      "instructions": "Re-open the two Blueprints you generated in Exercise 1 and run a full guideline pass on each. You are the reviewer here, read the code and document every violation yourself before asking Kiro to fix anything. Produce a violation report with **at least 3 findings per Blueprint**, each pointing at the file/handler, the guideline by reference, and the fix. Then write a refinement prompt per finding, apply the fixes in Kiro, and commit.\n\nRun all five checks against every route: (1) `@token_required` on every route, (2) a Marshmallow schema on every incoming body, (3) the `{ \"data\": ... }` / `{ \"error\": \"...\" }` envelope on every response, (4) every custom exception mapped by the global error handler, (5) every route handler within the 5-line limit.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**columns_bp**\n\n- 1. WHERE columns/routes.py ->\n- GUIDELINE api-conventions.md §(number)\n- FIX:\n- 2. WHERE\n- GUIDELINE:\n- 3. WHERE\n\n**comments_bp**\n\n- 1. WHERE comments/routes.py ->\n- GUIDELINE api-conventions.md §(number)\n- FIX:\n",
+      "guidanceSteps": [
+        "Step 1: Re-open columns_bp and comments_bp from the Hands-On and read the code yourself before asking Kiro to fix anything.",
+        "Step 2: Run all five checks against every route in both Blueprints: @token_required present, a Marshmallow schema on every incoming body, the { \"data\" }/{ \"error\" } envelope on every response, custom exceptions mapped by the global handler, and handlers within the 5-line limit.",
+        "Step 3: Write a violation report with at least 3 findings per Blueprint, each naming the file/handler, the guideline reference (api-conventions.md section), and the specific fix.",
+        "Step 4: Write one refinement prompt per finding that points Kiro at the file, quotes the guideline, and specifies the exact change.",
+        "Step 5: Apply the fixes in Kiro and re-run all five checks to confirm they now pass on both Blueprints.",
+        "Step 6: Commit the fixes, one commit per Blueprint is fine."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Do the review with your own eyes first, this is the reviewer skill. Only after the report is written do you let Kiro apply the fixes.",
+        "If you found zero violations, you reviewed too fast. Re-check the reorder handler and the edit/delete handlers, fat handlers and missing ownership checks hide there.",
+        "A good finding is specific enough to become a one-line refinement prompt: file + handler + guideline § + the exact change.",
+        "Additional challenge if you finish early: generate notifications_bp (GET /api/notifications paginated with page and per_page, PATCH /api/notifications/<id>/read) and/or analytics_bp (GET /api/boards/<id>/analytics: total cards per column and cards completed this week). Run the same five-point review on them."
+      ],
+      "expectedOutput": "A violation report with >= 3 findings per Blueprint, e.g.:\n\n## columns_bp\n1. WHERE      columns/routes.py -> delete_column()\n   GUIDELINE  api-conventions.md §1 — every route needs @token_required\n   FIX        add @token_required; move board-ownership check into the service\n\n2. WHERE      columns/routes.py -> reorder_columns()\n   GUIDELINE  §5 — handler <= 5 lines\n   FIX        move reorder math into column_service.reorder()\n\n3. WHERE      columns/routes.py -> list/create\n   GUIDELINE  §3 — { \"data\" } envelope\n   FIX        wrap responses in { \"data\": ... }\n\n## comments_bp\n1. WHERE      comments/service.py -> edit()/delete()\n   GUIDELINE  ownership — requester must own the comment\n   FIX        raise NotOwnerError when author_id != user_id; map it to 403\n\nAfter fixes, all five checks pass on both Blueprints and the changes are committed.",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "with-ai",
+    "title": "Exercise 3: Backend Integration Testing for comments_bp",
+    "order": 12,
+    "content": {
+      "problemStatement": "Use Kiro CLI to generate pytest e2e tests for `comments_bp` using Flask's test client. Cover all four required scenarios: successful comment creation returning **201**, a missing `content`/`body` field returning **400**, an unauthenticated request returning **401**, and commenting on a card the user has no access to returning **403**. Run the suite locally with `pytest` until all four pass, then score it with the 3-dimension framework (Coverage, Assertion quality, Test independence) and write a refinement prompt for any dimension below standard. Draft the test file in the editor; the real run happens in your local project.",
+      "requirements": [
+        "A pytest test for 201 success that asserts the status AND the returned comment body in { \"data\" }",
+        "A pytest test for 400 when the content/body field is missing",
+        "A pytest test for 401 when no Authorization header is sent",
+        "A pytest test for 403 when the user posts to a card they cannot access (valid token, no access)",
+        "A fixture that gives each test an isolated test database so tests are independent",
+        "All four tests pass against the local Flask test client (pytest -q)",
+        "A 3-dimension score (Coverage, Assertion quality, Test independence) with a refinement prompt for any weak dimension"
+      ],
+      "starterCode": "# test_comments.py — generate with Kiro CLI, then run pytest locally\nimport pytest\n\n@pytest.fixture\ndef client():\n    app = create_app(\"testing\")\n    with app.app_context():\n        db.create_all()\n        yield app.test_client()\n        db.session.remove()\n        db.drop_all()\n\ndef test_create_comment_returns_201(client, auth_headers):\n    res = client.post(\"/api/cards/1/comments\",\n                      json={\"body\": \"Looks good\"}, headers=auth_headers)\n    assert res.status_code == 201\n    assert res.get_json()[\"data\"][\"body\"] == \"Looks good\"   # assert the VALUE\n\n# TODO: test_missing_body_returns_400  (json={}, valid token)\n# TODO: test_unauthenticated_returns_401  (no Authorization header)\n# TODO: test_forbidden_returns_403  (valid token, card the user cannot access)\n",
+      "language": "python",
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Make the 401 test send NO Authorization header at all, not a malformed one. That is what proves the token guard, not the schema.",
+        "For the 403 test, mint a VALID token for a user who genuinely lacks access to the card. A valid token + no access is what exercises the ownership check.",
+        "Score independence by running one test alone: pytest test_comments.py::test_create_comment_returns_201. If it fails alone, the fixture is not giving each test its own data.",
+        "Additional challenge if you finish early: generate users_bp (GET /api/users/me and PATCH /api/users/me), exclude the password with Marshmallow dump_only and make the update schema reject password-change attempts. Add e2e tests that prove the password never appears in a response."
+      ],
+      "expectedOutput": "A passing 4-scenario suite and a quality score:\n\n$ pytest -q\n....                                                          [100%]\n4 passed in 0.42s\n\nScenarios:\n- test_create_comment_returns_201   -> 201, asserts data.body\n- test_missing_body_returns_400     -> 400 (schema rejects missing field)\n- test_unauthenticated_returns_401  -> 401 (no Authorization header)\n- test_forbidden_returns_403        -> 403 (valid token, no card access)\n\n3-dimension score:\n- Coverage:          PASS — all 4 scenarios present\n- Assertion quality: PASS — asserts returned values, not just status codes\n- Test independence: PASS — fresh DB fixture per test, runs alone in any order\n(any dimension below standard -> a refinement prompt to fix it)"
+    }
+  },
+  {
+    "id": "module-4-week-3-lecture-1-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You finished the backend the way real teams ship AI-generated software: one Blueprint at a time, each generated with context, reviewed against guidelines, hardened, tested, and committed. That disciplined loop (not a single heroic mega-prompt) is what turns an AI agent into a dependable teammate.",
+      "reviewQuestions": [
+        "What are the seven steps of the iterative Blueprint workflow, in order?",
+        "What are the four non-negotiable rules every route must obey?",
+        "Why generate one Blueprint per loop instead of all remaining Blueprints at once?",
+        "If card reordering uses FLOAT, what order strategy should column reordering use, and why?",
+        "Where do ownership checks belong, and what should a route do when the requester is not the owner?",
+        "What do the 201, 400, 401, and 403 tests each prove about the stack?",
+        "What are the three dimensions of the test-quality framework, and which does AI most often fail?",
+        "Why test through Flask's test client instead of calling the service function directly?",
+        "For the users_bp challenge, how do you keep the password out of every response and reject password changes?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Run the full loop on columns_bp a second time from a clean branch and compare your second violation report to your first.",
+        "**Exercise 2:** Add a 404 test to comments_bp for editing a comment that does not exist, and map the exception in the global handler.",
+        "**Exercise 3:** Generate notifications_bp with paginated GET /api/notifications and PATCH /api/notifications/<id>/read, then review it against all five checks.",
+        "**Exercise 4:** Write an api-conventions.md addition that encodes the reorder strategy decision so future generations stay consistent."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Generate analytics_bp with GET /api/boards/<id>/analytics returning cards per column and cards completed this week, computed with SQLAlchemy joins/aggregates, not Python loops.",
+        "**Challenge 2:** Generate users_bp with GET/PATCH /api/users/me; exclude the password with dump_only and make the update schema reject password-change attempts, proven by an e2e test.",
+        "**Challenge 3:** Add a Kiro agent hook that runs the pytest suite on save of any file under app/ and blocks the commit if a test fails."
+      ],
+      "explorationQuestions": [
+        "When does a mega-generation actually make sense, if ever, and how would you make its output reviewable?",
+        "How would you encode \"every new Blueprint must have e2e tests for 201/400/401/403\" so the agent never forgets?",
+        "Where is the line between an ownership check that belongs in the service and one that belongs in the database layer?"
+      ],
+      "keyPoints": [
+        "**Iterative loop:** pick from tasks.md -> context -> generate -> review -> fix -> integrate -> commit -> next. One Blueprint at a time.",
+        "**One at a time beats all at once:** smaller review surface, and a violation is caught before it is copied into every Blueprint.",
+        "**Four non-negotiables:** @token_required on every route, a Marshmallow schema on every body, the { \"data\" }/{ \"error\" } envelope on every response, and handlers within the 5-line limit.",
+        "**Logic lives in the service:** ownership checks, reorder math, and persistence belong in the service layer, not the route handler.",
+        "**Reorder consistency:** use the same order strategy (INT or FLOAT) for columns as you used for cards.",
+        "**Ownership for comments:** the service verifies the requester owns the comment before edit/delete, and an edit returns the refreshed updated_at.",
+        "**Review = checklist + report:** run the five-point pass and write at least 3 findings per Blueprint, each with a file/handler, guideline reference, and fix.",
+        "**Working != conforming:** code that returns 200 can still break every guideline; only the structured review tells them apart.",
+        "**e2e through the test client:** 201 proves the route, 400 the schema, 401 the token guard, 403 the ownership check, all layers at once.",
+        "**3-dimension test quality:** Coverage, Assertion quality, and Test independence, independence is the one AI most often fails.",
+        "**Challenges obey the same rules:** notifications_bp (pagination), analytics_bp (SQL joins not loops), and users_bp (dump_only password) all pass the same guideline review."
+      ]
+    }
+  }
+]

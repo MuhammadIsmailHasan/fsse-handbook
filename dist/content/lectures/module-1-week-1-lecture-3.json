@@ -1,0 +1,604 @@
+[
+  {
+    "id": "module-1-week-1-lecture-3-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Sort the Cards!",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Physical Activity -> Theory -> Case Studies -> Exercises\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 15 min | Part 1A: Warm-up Activity | Physical card sorting |\n| 25 min | Part 1B: Bubble & Selection Sort | Case study + pseudocode |\n| 10 min | Break | — |\n| 30 min | Part 2A: Algorithm Comparison + Real-World Example | Analysis + walkthrough |\n| 30 min | Part 2B: Exercise | Sorting names practice |\n| 10 min | Wrap-up & Q&A | Review + homework |\n\n---\n\n## Physical Activity: Sort These Cards!\n\nYou have 6 cards with numbers on them, shuffled randomly:\n\n```\n[5] [2] [8] [1] [6] [3]\n```\n\n**Your Task (5 minutes):**\n1. Physically arrange these cards in ascending order (smallest to largest)\n2. Pay attention to HOW you do it\n3. Write down the steps you took\n\n**Discussion Questions:**\n- What strategy did you use?\n- Did you compare cards? Which ones?\n- Did you swap cards? How many times?\n- Could you explain your method to someone else?\n\n## Common Strategies Students Use\n\n**Strategy 1: \"Find the smallest, then the next smallest\"**\n- Look through all cards to find the smallest (1)\n- Put it first\n- Look through remaining cards for the next smallest (2)\n- Put it second\n- Repeat...\n\n**Strategy 2: \"Compare neighbors and swap\"**\n- Compare first two cards, swap if needed\n- Compare next two cards, swap if needed\n- Keep going until the end\n- Repeat the whole process\n\n**Strategy 3: \"Insert each card in the right place\"**\n- Take first card, it's sorted\n- Take second card, insert it in the right position\n- Take third card, insert it in the right position\n- Continue...\n\n## The Big Idea\n\nWhat you just did is **sorting**, arranging items in a specific order. Today we'll learn formal algorithms for sorting and understand why some methods are better than others.",
+      "learningObjectives": [
+        "Understand what sorting is and why it's fundamental in computer science",
+        "Implement and analyze Bubble Sort algorithm with step counting",
+        "Implement and analyze Selection Sort algorithm with step counting",
+        "Compare different sorting approaches and their efficiency",
+        "Recognize when sorting is needed before other operations (like Binary Search)",
+        "Write pseudocode for sorting algorithms with detailed step-by-step execution",
+        "Apply sorting algorithms to solve real-world problems"
+      ],
+      "context": "Sorting is one of the most fundamental operations in computer science. Almost every application needs to sort data at some point, from organizing files to preparing data for efficient searching. Today we'll learn two classic sorting algorithms and understand how they work step by step.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is Sorting?",
+    "order": 2,
+    "content": {
+      "text": "**Sorting** is the process of arranging items in a specific order, typically ascending (smallest to largest) or descending (largest to smallest).\n\n## Why Sorting Matters\n\nSorting is everywhere in computing:\n\n1. **Search Optimization:** Binary Search requires sorted data\n2. **Data Organization:** Files sorted by name, date, or size\n3. **E-commerce:** Products sorted by price, rating, or popularity\n4. **Social Media:** Posts sorted by time or relevance\n5. **Databases:** Query results sorted by various criteria\n6. **Contact Lists:** Names sorted alphabetically\n7. **Leaderboards:** Scores sorted from highest to lowest\n8. **Scheduling:** Events sorted by date and time\n\n## The Sorting Problem\n\n**Given:**\n- A list of items (numbers, names, dates, etc.)\n- A comparison rule (ascending or descending)\n\n**Goal:**\n- Rearrange the items so they follow the specified order\n\n**Example:**\n```\nInput:  [64, 25, 12, 22, 11]\nOutput: [11, 12, 22, 25, 64]\n```\n\n## Key Operations in Sorting\n\nAll sorting algorithms use two basic operations:\n\n### 1. Compare\nCheck which of two items should come first.\n```\nIs 25 < 64? Yes → 25 should come before 64\n```\n\n### 2. Swap\nExchange the positions of two items.\n```\n[64, 25] → [25, 64]\n```\n\n## Many Sorting Algorithms Exist\n\nThere are dozens of sorting algorithms, each with different characteristics:\n\n- **Bubble Sort**. Simple, compares neighbors\n- **Selection Sort**. Finds minimum, places it\n- **Insertion Sort**. Inserts each item in the right place\n- **Merge Sort**. Divide and conquer approach\n- **Quick Sort**. Fast, widely used\n- **Heap Sort**. Uses a special data structure\n\nToday we'll focus on **Bubble Sort** and **Selection Sort**, two fundamental algorithms that are easy to understand and implement.\n\n## Key Insight\n\nDifferent sorting algorithms have different trade-offs:\n- **Simplicity** vs **Speed**\n- **Memory usage** vs **Performance**\n- **Best case** vs **Worst case** behavior\n\nUnderstanding these trade-offs helps you choose the right algorithm for your needs.",
+      "codeSnippets": [
+        {
+          "code": "// The basic sorting problem structure\n\nFUNCTION sort(list):\n    // Rearrange items in list so they are in order\n    // Use comparisons and swaps\n    RETURN sorted list\nEND FUNCTION\n\n// Example usage\nSET numbers = [64, 25, 12, 22, 11]\nSET sorted = sort(numbers)\nPRINT sorted\n// Output: [11, 12, 22, 25, 64]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Sorting Problem Structure"
+        },
+        {
+          "code": "// Basic operations: Compare and Swap\n\n// Compare operation\nFUNCTION compare(a, b):\n    IF a < b THEN\n        RETURN true  // a should come before b\n    ELSE\n        RETURN false // b should come before a\n    END IF\nEND FUNCTION\n\n// Swap operation\nFUNCTION swap(list, i, j):\n    SET temp = list[i]\n    SET list[i] = list[j]\n    SET list[j] = temp\nEND FUNCTION\n\n// Example\nSET numbers = [64, 25]\nPRINT \"Before swap: \" + numbers  // [64, 25]\n\nswap(numbers, 0, 1)\nPRINT \"After swap: \" + numbers   // [25, 64]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Compare and Swap Operations"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-3",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Bubble Sort - Student Scores",
+    "order": 3,
+    "content": {
+      "text": "Let's learn our first sorting algorithm: **Bubble Sort**. We'll use a real-world example of sorting student exam scores.\n\n## The Problem\n\nYou have 6 students with their exam scores (out of 100):\n\n```\n[64, 25, 12, 22, 11, 90]\n```\n\n**Goal:** Sort these scores in ascending order (lowest to highest).\n\n## The Bubble Sort Strategy\n\nBubble Sort works like bubbles rising to the surface:\n1. **Compare adjacent items** (neighbors)\n2. **Swap them if they're in the wrong order**\n3. **Repeat** until no more swaps are needed\n\nThe largest values \"bubble up\" to the end of the list.\n\n## Why \"Bubble\" Sort?\n\nImagine the largest number as a bubble that rises to the top (end of the list):\n- In each pass, the largest unsorted number moves to its final position\n- Like a bubble floating up through water\n\n## Step-by-Step Example\n\nLet's sort: **[64, 25, 12, 22, 11, 90]**\n\n### Pass 1: Bubble the largest to the end\n\n**Compare positions 0 and 1:** 64 vs 25\n- 64 > 25 -> Swap\n- Result: [25, 64, 12, 22, 11, 90]\n\n**Compare positions 1 and 2:** 64 vs 12\n- 64 > 12 -> Swap\n- Result: [25, 12, 64, 22, 11, 90]\n\n**Compare positions 2 and 3:** 64 vs 22\n- 64 > 22 -> Swap\n- Result: [25, 12, 22, 64, 11, 90]\n\n**Compare positions 3 and 4:** 64 vs 11\n- 64 > 11 -> Swap\n- Result: [25, 12, 22, 11, 64, 90]\n\n**Compare positions 4 and 5:** 64 vs 90\n- 64 < 90 -> No swap\n- Result: [25, 12, 22, 11, 64, 90]\n\n**After Pass 1:** 90 is in its final position! (correct)\n\n### Pass 2: Bubble the next largest\n\nWe repeat the process, but we can ignore the last position (90 is already sorted).\n\n**Compare positions 0 and 1:** 25 vs 12\n- 25 > 12 -> Swap\n- Result: [12, 25, 22, 11, 64, 90]\n\n**Compare positions 1 and 2:** 25 vs 22\n- 25 > 22 -> Swap\n- Result: [12, 22, 25, 11, 64, 90]\n\n**Compare positions 2 and 3:** 25 vs 11\n- 25 > 11 -> Swap\n- Result: [12, 22, 11, 25, 64, 90]\n\n**Compare positions 3 and 4:** 25 vs 64\n- 25 < 64 -> No swap\n- Result: [12, 22, 11, 25, 64, 90]\n\n**After Pass 2:** 64 and 90 are in their final positions! (correct)\n\n### Continuing...\n\nWe continue this process until the entire list is sorted.\n\n**After Pass 3:** [12, 11, 22, 25, 64, 90]\n**After Pass 4:** [11, 12, 22, 25, 64, 90]\n**After Pass 5:** [11, 12, 22, 25, 64, 90] (no swaps, we're done!)\n\n## Key Characteristics\n\n- **Multiple passes** through the list\n- **Each pass** bubbles the next largest item to its position\n- **Stops** when a pass makes no swaps (list is sorted)\n- **Simple** but not the most efficient\n\n## Important Notes\n\n**Advantage:**\n- Good: Simple to understand and implement\n- Good: Works on any list\n\n**Disadvantage:**\n- Avoid: Slow for large lists (many comparisons and swaps)\n- Avoid: Even if list is almost sorted, still does many comparisons",
+      "codeSnippets": [
+        {
+          "code": "// Bubble Sort Algorithm - Basic Version\n\nFUNCTION bubbleSort(list):\n    SET n = LENGTH(list)\n    \n    // Outer loop: number of passes\n    FOR i FROM 0 TO n - 1:\n        // Inner loop: compare adjacent elements\n        FOR j FROM 0 TO n - i - 2:\n            // Compare neighbors\n            IF list[j] > list[j + 1] THEN\n                // Swap if in wrong order\n                SET temp = list[j]\n                SET list[j] = list[j + 1]\n                SET list[j + 1] = temp\n            END IF\n        END FOR\n    END FOR\n    \n    RETURN list\nEND FUNCTION\n\n// Example usage\nSET scores = [64, 25, 12, 22, 11, 90]\nSET sorted = bubbleSort(scores)\nPRINT sorted\n// Output: [11, 12, 22, 25, 64, 90]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Bubble Sort Basic"
+        },
+        {
+          "code": "// Bubble Sort with Step Counting\n\nFUNCTION bubbleSortWithSteps(list):\n    SET n = LENGTH(list)\n    SET comparisons = 0\n    SET swaps = 0\n    \n    FOR i FROM 0 TO n - 1:\n        PRINT \"Pass \" + (i + 1) + \":\"\n        \n        FOR j FROM 0 TO n - i - 2:\n            SET comparisons = comparisons + 1\n            \n            IF list[j] > list[j + 1] THEN\n                // Swap\n                SET temp = list[j]\n                SET list[j] = list[j + 1]\n                SET list[j + 1] = temp\n                SET swaps = swaps + 1\n                \n                PRINT \"  Swapped \" + list[j + 1] + \" and \" + list[j]\n            END IF\n        END FOR\n        \n        PRINT \"  After pass: \" + list\n    END FOR\n    \n    PRINT \"Total comparisons: \" + comparisons\n    PRINT \"Total swaps: \" + swaps\n    \n    RETURN list\nEND FUNCTION\n\n// Example\nSET scores = [64, 25, 12, 22, 11, 90]\nbubbleSortWithSteps(scores)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Bubble Sort with Step Counting"
+        },
+        {
+          "code": "// Bubble Sort - Optimized Version (stops early if sorted)\n\nFUNCTION bubbleSortOptimized(list):\n    SET n = LENGTH(list)\n    \n    FOR i FROM 0 TO n - 1:\n        SET swapped = false\n        \n        FOR j FROM 0 TO n - i - 2:\n            IF list[j] > list[j + 1] THEN\n                // Swap\n                SET temp = list[j]\n                SET list[j] = list[j + 1]\n                SET list[j + 1] = temp\n                SET swapped = true\n            END IF\n        END FOR\n        \n        // If no swaps were made, list is sorted\n        IF swapped == false THEN\n            PRINT \"List is sorted after \" + (i + 1) + \" passes\"\n            BREAK\n        END IF\n    END FOR\n    \n    RETURN list\nEND FUNCTION\n\n// Example with nearly sorted list\nSET scores = [11, 12, 22, 25, 90, 64]\nbubbleSortOptimized(scores)\n// Stops early instead of doing all passes",
+          "language": "pseudocode",
+          "label": "Pseudocode - Bubble Sort Optimized"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Bubble Sort: Detailed Analysis",
+    "order": 4,
+    "content": {
+      "text": "Let's analyze Bubble Sort in detail to understand its performance and behavior.\n\n## Counting Steps: A Complete Example\n\nLet's sort **[64, 25, 12, 22, 11, 90]** and count every operation.\n\n### Pass 1: (5 comparisons)\n1. Compare 64 & 25 -> Swap -> [25, 64, 12, 22, 11, 90]\n2. Compare 64 & 12 -> Swap -> [25, 12, 64, 22, 11, 90]\n3. Compare 64 & 22 -> Swap -> [25, 12, 22, 64, 11, 90]\n4. Compare 64 & 11 -> Swap -> [25, 12, 22, 11, 64, 90]\n5. Compare 64 & 90 -> No swap -> [25, 12, 22, 11, 64, 90]\n\n**Result:** 5 comparisons, 4 swaps\n\n### Pass 2: (4 comparisons)\n1. Compare 25 & 12 -> Swap -> [12, 25, 22, 11, 64, 90]\n2. Compare 25 & 22 -> Swap -> [12, 22, 25, 11, 64, 90]\n3. Compare 25 & 11 -> Swap -> [12, 22, 11, 25, 64, 90]\n4. Compare 25 & 64 -> No swap -> [12, 22, 11, 25, 64, 90]\n\n**Result:** 4 comparisons, 3 swaps\n\n### Pass 3: (3 comparisons)\n1. Compare 12 & 22 -> No swap -> [12, 22, 11, 25, 64, 90]\n2. Compare 22 & 11 -> Swap -> [12, 11, 22, 25, 64, 90]\n3. Compare 22 & 25 -> No swap -> [12, 11, 22, 25, 64, 90]\n\n**Result:** 3 comparisons, 1 swap\n\n### Pass 4: (2 comparisons)\n1. Compare 12 & 11 -> Swap -> [11, 12, 22, 25, 64, 90]\n2. Compare 12 & 22 -> No swap -> [11, 12, 22, 25, 64, 90]\n\n**Result:** 2 comparisons, 1 swap\n\n### Pass 5: (1 comparison)\n1. Compare 11 & 12 -> No swap -> [11, 12, 22, 25, 64, 90]\n\n**Result:** 1 comparison, 0 swaps (list is sorted!)\n\n## Total Count\n\n**Total comparisons:** 5 + 4 + 3 + 2 + 1 = **15 comparisons**\n**Total swaps:** 4 + 3 + 1 + 1 + 0 = **9 swaps**\n\n## Performance Analysis\n\nFor a list of **n** items:\n\n### Number of Comparisons\n- Pass 1: (n - 1) comparisons\n- Pass 2: (n - 2) comparisons\n- Pass 3: (n - 3) comparisons\n- ...\n- Pass n-1: 1 comparison\n\n**Total:** (n-1) + (n-2) + ... + 1 = **n × (n-1) / 2** comparisons\n\nFor n = 6: 6 × 5 / 2 = 15 comparisons (correct)\n\n### Time Complexity\n\n- **Best case:** O(n), list is already sorted (with optimization)\n- **Average case:** O(n²), typical random list\n- **Worst case:** O(n²), list is reverse sorted\n\n### Space Complexity\n\n- **O(1)**: only uses a few extra variables (temp, i, j)\n- Sorts \"in place\" without needing extra arrays\n\n## When to Use Bubble Sort\n\n**Good for:**\n- Good: Small lists (< 20 items)\n- Good: Educational purposes (easy to understand)\n- Good: Nearly sorted lists (with optimization)\n\n**Not good for:**\n- Avoid: Large lists (too slow)\n- Avoid: Performance-critical applications\n- Avoid: Production systems (better algorithms exist)\n\n## Key Insight\n\nBubble Sort is **O(n²)** which means:\n- 10 items -> ~100 operations\n- 100 items -> ~10,000 operations\n- 1,000 items -> ~1,000,000 operations\n\nThis quadratic growth makes it impractical for large datasets.",
+      "codeSnippets": [
+        {
+          "code": "// Bubble Sort with Detailed Step Counting\n\nFUNCTION bubbleSortDetailed(list):\n    SET n = LENGTH(list)\n    SET totalComparisons = 0\n    SET totalSwaps = 0\n    \n    PRINT \"Initial list: \" + list\n    PRINT \"\"\n    \n    FOR i FROM 0 TO n - 1:\n        SET passComparisons = 0\n        SET passSwaps = 0\n        \n        PRINT \"=== Pass \" + (i + 1) + \" ===\"\n        \n        FOR j FROM 0 TO n - i - 2:\n            SET passComparisons = passComparisons + 1\n            SET totalComparisons = totalComparisons + 1\n            \n            PRINT \"Compare \" + list[j] + \" and \" + list[j + 1]\n            \n            IF list[j] > list[j + 1] THEN\n                SET temp = list[j]\n                SET list[j] = list[j + 1]\n                SET list[j + 1] = temp\n                \n                SET passSwaps = passSwaps + 1\n                SET totalSwaps = totalSwaps + 1\n                \n                PRINT \"  → Swap! Now: \" + list\n            ELSE\n                PRINT \"  → No swap needed\"\n            END IF\n        END FOR\n        \n        PRINT \"After Pass \" + (i + 1) + \": \" + list\n        PRINT \"Pass comparisons: \" + passComparisons + \", swaps: \" + passSwaps\n        PRINT \"\"\n    END FOR\n    \n    PRINT \"=== FINAL RESULTS ===\"\n    PRINT \"Sorted list: \" + list\n    PRINT \"Total comparisons: \" + totalComparisons\n    PRINT \"Total swaps: \" + totalSwaps\n    \n    RETURN list\nEND FUNCTION\n\n// Example\nSET scores = [64, 25, 12, 22, 11, 90]\nbubbleSortDetailed(scores)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Bubble Sort Detailed Analysis"
+        },
+        {
+          "code": "// Performance comparison for different list sizes\n\nFUNCTION analyzePerformance(n):\n    // Calculate expected operations for Bubble Sort\n    SET comparisons = n * (n - 1) / 2\n    \n    PRINT \"List size: \" + n + \" items\"\n    PRINT \"Expected comparisons: \" + comparisons\n    PRINT \"Time complexity: O(n²)\"\n    PRINT \"\"\nEND FUNCTION\n\n// Analyze different sizes\nanalyzePerformance(10)   // 45 comparisons\nanalyzePerformance(50)   // 1,225 comparisons\nanalyzePerformance(100)  // 4,950 comparisons\nanalyzePerformance(1000) // 499,500 comparisons\n\n// Output shows quadratic growth:\n// List size: 10 items\n// Expected comparisons: 45\n//\n// List size: 100 items\n// Expected comparisons: 4950\n//\n// List size: 1000 items\n// Expected comparisons: 499500",
+          "language": "pseudocode",
+          "label": "Pseudocode - Performance Analysis"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-5",
+    "type": "theory",
+    "activityType": "case-study",
+    "aiMode": null,
+    "title": "Case Study: Selection Sort - Different Approach",
+    "order": 5,
+    "content": {
+      "text": "Now let's learn a different sorting algorithm: **Selection Sort**. We'll use the same list of student scores to compare approaches.\n\n## The Problem\n\nSame 6 student scores as before:\n\n```\n[64, 25, 12, 22, 11, 90]\n```\n\n**Goal:** Sort in ascending order, but using a different strategy.\n\n## The Selection Sort Strategy\n\nSelection Sort works by repeatedly selecting the minimum:\n1. **Find the minimum** in the unsorted portion\n2. **Swap it** with the first unsorted position\n3. **Move the boundary** between sorted and unsorted\n4. **Repeat** until everything is sorted\n\nThink of it as \"selecting\" the smallest item and placing it in order.\n\n## Why \"Selection\" Sort?\n\nYou **select** the minimum element from the unsorted portion and place it in the sorted portion.\n\n## Step-by-Step Example\n\nLet's sort: **[64, 25, 12, 22, 11, 90]**\n\n### Pass 1: Find minimum and place at position 0\n\n**Unsorted:** [64, 25, 12, 22, 11, 90]\n**Sorted:** []\n\n- Search through all items: 64, 25, 12, 22, 11, 90\n- Minimum is **11** at index 4\n- Swap 11 with item at position 0 (64)\n- Result: [11, 25, 12, 22, 64, 90]\n\n**Sorted:** [11] | **Unsorted:** [25, 12, 22, 64, 90]\n\n### Pass 2: Find minimum in remaining items\n\n**Sorted:** [11] | **Unsorted:** [25, 12, 22, 64, 90]\n\n- Search through: 25, 12, 22, 64, 90\n- Minimum is **12** at index 2\n- Swap 12 with item at position 1 (25)\n- Result: [11, 12, 25, 22, 64, 90]\n\n**Sorted:** [11, 12] | **Unsorted:** [25, 22, 64, 90]\n\n### Pass 3: Find minimum in remaining items\n\n**Sorted:** [11, 12] | **Unsorted:** [25, 22, 64, 90]\n\n- Search through: 25, 22, 64, 90\n- Minimum is **22** at index 3\n- Swap 22 with item at position 2 (25)\n- Result: [11, 12, 22, 25, 64, 90]\n\n**Sorted:** [11, 12, 22] | **Unsorted:** [25, 64, 90]\n\n### Pass 4: Find minimum in remaining items\n\n**Sorted:** [11, 12, 22] | **Unsorted:** [25, 64, 90]\n\n- Search through: 25, 64, 90\n- Minimum is **25** at index 3\n- Already in correct position, no swap needed\n- Result: [11, 12, 22, 25, 64, 90]\n\n**Sorted:** [11, 12, 22, 25] | **Unsorted:** [64, 90]\n\n### Pass 5: Find minimum in remaining items\n\n**Sorted:** [11, 12, 22, 25] | **Unsorted:** [64, 90]\n\n- Search through: 64, 90\n- Minimum is **64** at index 4\n- Already in correct position, no swap needed\n- Result: [11, 12, 22, 25, 64, 90]\n\n**Sorted:** [11, 12, 22, 25, 64] | **Unsorted:** [90]\n\n### Done!\n\nOnly one item left, it's automatically in the right place.\n\n**Final result:** [11, 12, 22, 25, 64, 90] (correct)\n\n## Key Differences from Bubble Sort\n\n| Feature | Bubble Sort | Selection Sort |\n|---------|-------------|----------------|\n| **Strategy** | Compare neighbors | Find minimum |\n| **Swaps per pass** | Multiple | Exactly one |\n| **Total swaps** | Many | At most n |\n| **Comparisons** | Same (n²) | Same (n²) |\n| **Stability** | Stable | Unstable |\n\n## Key Characteristics\n\n- **Fewer swaps** than Bubble Sort (at most n swaps)\n- **Same number of comparisons** as Bubble Sort (n²)\n- **Always does the same work** regardless of input\n- **Simple** to understand and implement\n\n## Important Notes\n\n**Advantage:**\n- Good: Fewer swaps than Bubble Sort\n- Good: Simple to understand\n- Good: Predictable performance\n\n**Disadvantage:**\n- Avoid: Still O(n²) comparisons\n- Avoid: No early termination (always does all passes)\n- Avoid: Not stable (can change order of equal elements)",
+      "codeSnippets": [
+        {
+          "code": "// Selection Sort Algorithm - Basic Version\n\nFUNCTION selectionSort(list):\n    SET n = LENGTH(list)\n    \n    // Outer loop: position to fill\n    FOR i FROM 0 TO n - 2:\n        // Find minimum in unsorted portion\n        SET minIndex = i\n        \n        FOR j FROM i + 1 TO n - 1:\n            IF list[j] < list[minIndex] THEN\n                SET minIndex = j\n            END IF\n        END FOR\n        \n        // Swap minimum with current position\n        IF minIndex != i THEN\n            SET temp = list[i]\n            SET list[i] = list[minIndex]\n            SET list[minIndex] = temp\n        END IF\n    END FOR\n    \n    RETURN list\nEND FUNCTION\n\n// Example usage\nSET scores = [64, 25, 12, 22, 11, 90]\nSET sorted = selectionSort(scores)\nPRINT sorted\n// Output: [11, 12, 22, 25, 64, 90]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Selection Sort Basic"
+        },
+        {
+          "code": "// Selection Sort with Step Counting\n\nFUNCTION selectionSortWithSteps(list):\n    SET n = LENGTH(list)\n    SET comparisons = 0\n    SET swaps = 0\n    \n    PRINT \"Initial: \" + list\n    PRINT \"\"\n    \n    FOR i FROM 0 TO n - 2:\n        PRINT \"Pass \" + (i + 1) + \":\"\n        PRINT \"  Sorted portion: \" + list[0 to i-1]\n        PRINT \"  Finding minimum in: \" + list[i to n-1]\n        \n        SET minIndex = i\n        SET minValue = list[i]\n        \n        FOR j FROM i + 1 TO n - 1:\n            SET comparisons = comparisons + 1\n            \n            IF list[j] < minValue THEN\n                SET minIndex = j\n                SET minValue = list[j]\n            END IF\n        END FOR\n        \n        PRINT \"  Minimum found: \" + minValue + \" at index \" + minIndex\n        \n        IF minIndex != i THEN\n            SET temp = list[i]\n            SET list[i] = list[minIndex]\n            SET list[minIndex] = temp\n            SET swaps = swaps + 1\n            PRINT \"  Swapped with position \" + i\n        ELSE\n            PRINT \"  Already in correct position\"\n        END IF\n        \n        PRINT \"  After pass: \" + list\n        PRINT \"\"\n    END FOR\n    \n    PRINT \"Total comparisons: \" + comparisons\n    PRINT \"Total swaps: \" + swaps\n    \n    RETURN list\nEND FUNCTION\n\n// Example\nSET scores = [64, 25, 12, 22, 11, 90]\nselectionSortWithSteps(scores)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Selection Sort with Step Counting"
+        },
+        {
+          "code": "// Selection Sort - Finding Minimum Helper Function\n\nFUNCTION findMinimumIndex(list, startIndex):\n    SET minIndex = startIndex\n    SET minValue = list[startIndex]\n    \n    FOR i FROM startIndex + 1 TO LENGTH(list) - 1:\n        IF list[i] < minValue THEN\n            SET minIndex = i\n            SET minValue = list[i]\n        END IF\n    END FOR\n    \n    RETURN minIndex\nEND FUNCTION\n\nFUNCTION selectionSortWithHelper(list):\n    SET n = LENGTH(list)\n    \n    FOR i FROM 0 TO n - 2:\n        // Use helper function to find minimum\n        SET minIndex = findMinimumIndex(list, i)\n        \n        // Swap if needed\n        IF minIndex != i THEN\n            SET temp = list[i]\n            SET list[i] = list[minIndex]\n            SET list[minIndex] = temp\n        END IF\n    END FOR\n    \n    RETURN list\nEND FUNCTION\n\n// Example\nSET scores = [64, 25, 12, 22, 11, 90]\nselectionSortWithHelper(scores)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Selection Sort with Helper"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Sorting Basics",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Sorting Basics",
+      "description": "Test your understanding of Bubble Sort and Selection Sort fundamentals",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-sort-mid-1",
+          "type": "logic-analysis",
+          "question": "What is the main strategy of Bubble Sort?",
+          "codeSnippet": {
+            "code": "// Bubble Sort repeatedly does something\n// until the list is sorted\n\n// What does it do?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Finds the minimum and places it at the start",
+            "Compares adjacent items and swaps if needed",
+            "Divides the list in half repeatedly",
+            "Inserts each item in the correct position"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Bubble Sort compares adjacent (neighboring) items and swaps them if they are in the wrong order, repeating this process until the list is sorted.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-mid-2",
+          "type": "code-output",
+          "question": "After the first pass of Bubble Sort, what is the list?",
+          "codeSnippet": {
+            "code": "SET list = [5, 2, 8, 1, 9]\n\n// Pass 1 of Bubble Sort:\n// Compare 5 & 2 Swap [2, 5, 8, 1, 9]\n// Compare 5 & 8 No swap [2, 5, 8, 1, 9]\n// Compare 8 & 1 Swap [2, 5, 1, 8, 9]\n// Compare 8 & 9 No swap [2, 5, 1, 8, 9]\n\n// What is the list after Pass 1?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "[1, 2, 5, 8, 9]",
+            "[2, 5, 1, 8, 9]",
+            "[5, 2, 8, 1, 9]",
+            "[2, 1, 5, 8, 9]"
+          ],
+          "correctAnswer": 1,
+          "explanation": "After the first pass, the largest element (9) has bubbled to the end, and the list is [2, 5, 1, 8, 9].",
+          "points": 1
+        },
+        {
+          "id": "q-sort-mid-3",
+          "type": "logic-analysis",
+          "question": "What is the main strategy of Selection Sort?",
+          "codeSnippet": {
+            "code": "// Selection Sort repeatedly does something\n// until the list is sorted\n\n// What does it do?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Compares adjacent items and swaps if needed",
+            "Finds the minimum in unsorted portion and places it in sorted portion",
+            "Divides the list in half repeatedly",
+            "Swaps random elements until sorted"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Selection Sort finds the minimum element in the unsorted portion and swaps it with the first unsorted position, gradually building the sorted portion.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-mid-4",
+          "type": "code-output",
+          "question": "After the first pass of Selection Sort, what is the list?",
+          "codeSnippet": {
+            "code": "SET list = [5, 2, 8, 1, 9]\n\n// Pass 1 of Selection Sort:\n// Find minimum in [5, 2, 8, 1, 9]\n// Minimum is 1 at index 3\n// Swap 1 with position 0 (which has 5)\n\n// What is the list after Pass 1?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "[1, 2, 8, 5, 9]",
+            "[1, 5, 2, 8, 9]",
+            "[1, 2, 5, 8, 9]",
+            "[5, 2, 8, 1, 9]"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Selection Sort finds the minimum (1) and swaps it with the first position (5), resulting in [1, 2, 8, 5, 9]. Note that 2 stays in place.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-mid-5",
+          "type": "multiple-choice-code",
+          "question": "How many swaps does Selection Sort make per pass?",
+          "codeSnippet": {
+            "code": "FOR i FROM 0 TO n - 2:\n    SET minIndex = i\n    \n    FOR j FROM i + 1 TO n - 1:\n        IF list[j] < list[minIndex] THEN\n            SET minIndex = j\n        END IF\n    END FOR\n    \n    // Swap happens here\n    IF minIndex != i THEN\n        SWAP list[i] and list[minIndex]\n    END IF\nEND FOR",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Zero swaps",
+            "Exactly one swap",
+            "Multiple swaps",
+            "It depends on the data"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Selection Sort makes exactly one swap per pass (or zero if the minimum is already in the correct position). This is a key difference from Bubble Sort.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-mid-6",
+          "type": "logic-analysis",
+          "question": "For a list of 6 items, how many comparisons does Bubble Sort make in the worst case?",
+          "codeSnippet": {
+            "code": "SET list = [6, 5, 4, 3, 2, 1]  // Reverse sorted\n\n// Pass 1: 5 comparisons\n// Pass 2: 4 comparisons\n// Pass 3: 3 comparisons\n// Pass 4: 2 comparisons\n// Pass 5: 1 comparison\n\n// Total comparisons?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "6",
+            "15",
+            "30",
+            "36"
+          ],
+          "correctAnswer": 1,
+          "explanation": "For n=6 items, Bubble Sort makes 5+4+3+2+1 = 15 comparisons. This follows the formula n×(n-1)/2.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-mid-7",
+          "type": "error-identification",
+          "question": "What is wrong with this swap operation?",
+          "codeSnippet": {
+            "code": "// Trying to swap list[0] and list[1]\nSET list = [5, 2, 8]\n\nSET list[0] = list[1]\nSET list[1] = list[0]\n\nPRINT list\n// Expected: [2, 5, 8]\n// Actual: [2, 2, 8]",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The indices are wrong",
+            "Missing a temporary variable to store the original value",
+            "Should use a different comparison operator",
+            "The code is correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Without a temporary variable, the original value of list[0] is lost. We need: temp = list[0], list[0] = list[1], list[1] = temp.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Comparing Sorting Algorithms",
+    "order": 7,
+    "content": {
+      "text": "Now that we understand both algorithms, let's compare them side by side.\n\n## Side-by-Side Comparison\n\nLet's sort the same list **[64, 25, 12, 22, 11, 90]** with both algorithms and count operations.\n\n### Bubble Sort Results\n- **Comparisons:** 15\n- **Swaps:** 9\n- **Passes:** 5 (can stop early with optimization)\n- **Strategy:** Compare neighbors, swap if wrong order\n\n### Selection Sort Results\n- **Comparisons:** 15\n- **Swaps:** 5\n- **Passes:** 5 (always does all passes)\n- **Strategy:** Find minimum, place it in position\n\n## Detailed Comparison Table\n\n| Feature | Bubble Sort | Selection Sort |\n|---------|-------------|----------------|\n| **Time Complexity (Best)** | O(n) with optimization | O(n²) always |\n| **Time Complexity (Average)** | O(n²) | O(n²) |\n| **Time Complexity (Worst)** | O(n²) | O(n²) |\n| **Space Complexity** | O(1) | O(1) |\n| **Comparisons** | n×(n-1)/2 | n×(n-1)/2 |\n| **Swaps** | Many (up to n²) | Few (at most n) |\n| **Stable?** | Yes | No |\n| **Adaptive?** | Yes (with optimization) | No |\n| **Early termination?** | Yes (if no swaps) | No |\n\n## Key Differences\n\n### 1. Number of Swaps\n\n**Bubble Sort:** Can make many swaps per pass\n- Each comparison might result in a swap\n- Total swaps can be very high\n\n**Selection Sort:** Makes exactly one swap per pass\n- Only swaps after finding the minimum\n- Maximum n-1 swaps total\n\n### 2. Adaptability\n\n**Bubble Sort:** Can detect when list is sorted\n- If a pass makes no swaps, we're done\n- Good for nearly sorted lists\n\n**Selection Sort:** Always does the same work\n- Doesn't matter if list is sorted or not\n- Always makes all comparisons\n\n### 3. Stability\n\n**Bubble Sort:** Stable\n- Equal elements maintain their relative order\n- Example: [3a, 3b, 1] -> [1, 3a, 3b]\n\n**Selection Sort:** Unstable\n- Equal elements might change order\n- Example: [3a, 3b, 1] -> [1, 3b, 3a] (possible)\n\n## When to Use Each\n\n### Use Bubble Sort When:\n- Good: List is small (< 20 items)\n- Good: List is nearly sorted\n- Good: Stability matters\n- Good: Teaching/learning (very intuitive)\n\n### Use Selection Sort When:\n- Good: List is small (< 20 items)\n- Good: Swaps are expensive (e.g., large objects)\n- Good: Memory writes are costly\n- Good: Predictable performance needed\n\n### Use Neither When:\n- Avoid: List is large (> 100 items)\n- Avoid: Performance is critical\n- Avoid: Production systems\n\n**Better alternatives for large lists:**\n- Merge Sort (O(n log n))\n- Quick Sort (O(n log n) average)\n- Heap Sort (O(n log n))\n\n## Real-World Analogy\n\n**Bubble Sort** = Organizing books by repeatedly swapping neighbors that are out of order. You keep going through the shelf until no more swaps are needed.\n\n**Selection Sort** = Organizing books by finding the \"next\" book that should go on the shelf, removing it from the pile, and placing it in order.\n\n## Key Insight\n\nBoth algorithms are O(n²), making them impractical for large datasets. However, they're excellent for:\n- Learning fundamental sorting concepts\n- Small datasets where simplicity matters\n- Understanding algorithm analysis and comparison",
+      "codeSnippets": [
+        {
+          "code": "// Performance Comparison Function\n\nFUNCTION compareAlgorithms(list):\n    // Make copies to sort independently\n    SET bubbleList = COPY(list)\n    SET selectionList = COPY(list)\n    \n    PRINT \"Original list: \" + list\n    PRINT \"\"\n    \n    // Bubble Sort\n    PRINT \"=== BUBBLE SORT ===\"\n    SET bubbleResult = bubbleSortWithSteps(bubbleList)\n    PRINT \"Comparisons: \" + bubbleResult.comparisons\n    PRINT \"Swaps: \" + bubbleResult.swaps\n    PRINT \"\"\n    \n    // Selection Sort\n    PRINT \"=== SELECTION SORT ===\"\n    SET selectionResult = selectionSortWithSteps(selectionList)\n    PRINT \"Comparisons: \" + selectionResult.comparisons\n    PRINT \"Swaps: \" + selectionResult.swaps\n    PRINT \"\"\n    \n    // Comparison\n    PRINT \"=== COMPARISON ===\"\n    PRINT \"Both made \" + bubbleResult.comparisons + \" comparisons\"\n    PRINT \"Bubble Sort made \" + bubbleResult.swaps + \" swaps\"\n    PRINT \"Selection Sort made \" + selectionResult.swaps + \" swaps\"\n    PRINT \"Selection Sort made \" + (bubbleResult.swaps - selectionResult.swaps) + \" fewer swaps\"\nEND FUNCTION\n\n// Test\nSET scores = [64, 25, 12, 22, 11, 90]\ncompareAlgorithms(scores)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Algorithm Comparison"
+        },
+        {
+          "code": "// Stability Example\n\n// Bubble Sort (Stable)\nSET list1 = [{value: 3, id: \"a\"}, {value: 3, id: \"b\"}, {value: 1, id: \"c\"}]\nbubbleSort(list1)\n// Result: [{value: 1, id: \"c\"}, {value: 3, id: \"a\"}, {value: 3, id: \"b\"}]\n// Note: 3a comes before 3b (original order preserved)\n\n// Selection Sort (Unstable)\nSET list2 = [{value: 3, id: \"a\"}, {value: 3, id: \"b\"}, {value: 1, id: \"c\"}]\nselectionSort(list2)\n// Result: [{value: 1, id: \"c\"}, {value: 3, id: \"b\"}, {value: 3, id: \"a\"}]\n// Note: 3b comes before 3a (original order NOT preserved)\n\n// Why does this matter?\n// Example: Sorting students by score, but want to preserve\n// alphabetical order for students with the same score",
+          "language": "pseudocode",
+          "label": "Pseudocode - Stability Example"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Sorting Student Records",
+    "order": 8,
+    "content": {
+      "text": "Let's apply our sorting algorithms to a realistic scenario: sorting student records by exam scores.\n\n## The Scenario\n\nYou're a teacher with a class of 6 students. You need to sort them by their exam scores to determine rankings.\n\n**Student Records:**\n```\n[\n  {name: \"Alice\", score: 64},\n  {name: \"Bob\", score: 25},\n  {name: \"Charlie\", score: 12},\n  {name: \"Diana\", score: 22},\n  {name: \"Eve\", score: 11},\n  {name: \"Frank\", score: 90}\n]\n```\n\n**Goal:** Sort students by score (lowest to highest) to identify who needs help.\n\n## Solution Using Selection Sort\n\nWe'll use Selection Sort because we want predictable performance and minimal swaps (moving student records around).\n\n### Pass 1: Find student with lowest score\n- Search all students: Alice(64), Bob(25), Charlie(12), Diana(22), Eve(11), Frank(90)\n- Minimum: Eve with score 11\n- Swap Eve with position 0 (Alice)\n- Result: [Eve(11), Bob(25), Charlie(12), Diana(22), Alice(64), Frank(90)]\n\n### Pass 2: Find next lowest score\n- Search remaining: Bob(25), Charlie(12), Diana(22), Alice(64), Frank(90)\n- Minimum: Charlie with score 12\n- Swap Charlie with position 1 (Bob)\n- Result: [Eve(11), Charlie(12), Bob(25), Diana(22), Alice(64), Frank(90)]\n\n### Pass 3: Find next lowest score\n- Search remaining: Bob(25), Diana(22), Alice(64), Frank(90)\n- Minimum: Diana with score 22\n- Swap Diana with position 2 (Bob)\n- Result: [Eve(11), Charlie(12), Diana(22), Bob(25), Alice(64), Frank(90)]\n\n### Pass 4: Find next lowest score\n- Search remaining: Bob(25), Alice(64), Frank(90)\n- Minimum: Bob with score 25\n- Already in correct position, no swap\n- Result: [Eve(11), Charlie(12), Diana(22), Bob(25), Alice(64), Frank(90)]\n\n### Pass 5: Find next lowest score\n- Search remaining: Alice(64), Frank(90)\n- Minimum: Alice with score 64\n- Already in correct position, no swap\n- Result: [Eve(11), Charlie(12), Diana(22), Bob(25), Alice(64), Frank(90)]\n\n### Final Result\n\n**Sorted by score (lowest to highest):**\n1. Eve: 11 (needs most help)\n2. Charlie: 12\n3. Diana: 22\n4. Bob: 25\n5. Alice: 64\n6. Frank: 90 (top performer)\n\n## Why Selection Sort Here?\n\n1. **Few swaps:** Only 3 swaps needed (moving student records is \"expensive\")\n2. **Predictable:** Always takes the same time regardless of initial order\n3. **Simple:** Easy to understand and verify correctness\n\n## Practical Applications\n\nThis same approach works for:\n- **Leaderboards:** Sorting players by score\n- **E-commerce:** Sorting products by price\n- **HR Systems:** Sorting employees by performance rating\n- **Scheduling:** Sorting tasks by priority\n- **Analytics:** Sorting data by any metric\n\n## Real-World Consideration\n\nIn production systems, you'd use built-in sorting functions (which use advanced algorithms like Timsort or Introsort). But understanding these basic algorithms helps you:\n- Debug sorting issues\n- Understand performance implications\n- Make informed decisions about data structures",
+      "codeSnippets": [
+        {
+          "code": "// Sorting Student Records with Selection Sort\n\nSET students = [\n    {name: \"Alice\", score: 64},\n    {name: \"Bob\", score: 25},\n    {name: \"Charlie\", score: 12},\n    {name: \"Diana\", score: 22},\n    {name: \"Eve\", score: 11},\n    {name: \"Frank\", score: 90}\n]\n\nFUNCTION sortStudentsByScore(students):\n    SET n = LENGTH(students)\n    \n    PRINT \"Sorting students by score (lowest to highest)...\"\n    PRINT \"\"\n    \n    FOR i FROM 0 TO n - 2:\n        // Find student with minimum score in unsorted portion\n        SET minIndex = i\n        SET minScore = students[i].score\n        \n        FOR j FROM i + 1 TO n - 1:\n            IF students[j].score < minScore THEN\n                SET minIndex = j\n                SET minScore = students[j].score\n            END IF\n        END FOR\n        \n        // Swap if needed\n        IF minIndex != i THEN\n            PRINT \"Pass \" + (i + 1) + \": Moving \" + students[minIndex].name + \n                  \" (score: \" + students[minIndex].score + \") to position \" + i\n            \n            SET temp = students[i]\n            SET students[i] = students[minIndex]\n            SET students[minIndex] = temp\n        ELSE\n            PRINT \"Pass \" + (i + 1) + \": \" + students[i].name + \n                  \" already in correct position\"\n        END IF\n    END FOR\n    \n    RETURN students\nEND FUNCTION\n\n// Sort and display results\nSET sorted = sortStudentsByScore(students)\n\nPRINT \"\"\nPRINT \"=== FINAL RANKINGS ===\"\nFOR i FROM 0 TO LENGTH(sorted) - 1:\n    PRINT (i + 1) + \". \" + sorted[i].name + \": \" + sorted[i].score\nEND FOR",
+          "language": "pseudocode",
+          "label": "Pseudocode - Sorting Student Records"
+        },
+        {
+          "code": "// Sorting in Descending Order (Highest to Lowest)\n\nFUNCTION sortStudentsByScoreDescending(students):\n    SET n = LENGTH(students)\n    \n    FOR i FROM 0 TO n - 2:\n        // Find student with MAXIMUM score (not minimum)\n        SET maxIndex = i\n        SET maxScore = students[i].score\n        \n        FOR j FROM i + 1 TO n - 1:\n            IF students[j].score > maxScore THEN  // Changed from <\n                SET maxIndex = j\n                SET maxScore = students[j].score\n            END IF\n        END FOR\n        \n        // Swap if needed\n        IF maxIndex != i THEN\n            SET temp = students[i]\n            SET students[i] = students[maxIndex]\n            SET students[maxIndex] = temp\n        END IF\n    END FOR\n    \n    RETURN students\nEND FUNCTION\n\n// Sort highest to lowest\nSET sorted = sortStudentsByScoreDescending(students)\n\nPRINT \"=== TOP PERFORMERS ===\"\nFOR i FROM 0 TO LENGTH(sorted) - 1:\n    PRINT (i + 1) + \". \" + sorted[i].name + \": \" + sorted[i].score\nEND FOR\n\n// Output:\n// 1. Frank: 90\n// 2. Alice: 64\n// 3. Bob: 25\n// 4. Diana: 22\n// 5. Charlie: 12\n// 6. Eve: 11",
+          "language": "pseudocode",
+          "label": "Pseudocode - Descending Order Sort"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Sorting Matters: Connection to Search",
+    "order": 9,
+    "content": {
+      "text": "Sorting isn't just about organizing data, it's a prerequisite for many other efficient algorithms.\n\n## The Big Picture: Sorting Enables Fast Searching\n\nRemember Binary Search from the previous lecture? It requires **sorted data**.\n\n### Without Sorting: Linear Search Only\n```\nUnsorted list: [64, 25, 12, 22, 11, 90]\nSearch for 22: Must use Linear Search\nSteps: Up to 6 comparisons\n```\n\n### With Sorting: Binary Search Possible\n```\nSorted list: [11, 12, 22, 25, 64, 90]\nSearch for 22: Can use Binary Search\nSteps: Only 2-3 comparisons\n```\n\n## The Trade-off\n\n**Question:** Is it worth sorting first?\n\n**Answer:** It depends on how many searches you'll do!\n\n### Scenario 1: One-time Search\n- Unsorted list: 6 comparisons (Linear Search)\n- Sort + Search: 15 comparisons (sort) + 3 comparisons (Binary Search) = 18 total\n- **Winner:** Don't sort, just use Linear Search\n\n### Scenario 2: Multiple Searches (10 searches)\n- Unsorted list: 6 × 10 = 60 comparisons (Linear Search each time)\n- Sort + Search: 15 (sort once) + 3 × 10 (Binary Search) = 45 total\n- **Winner:** Sort first, then use Binary Search\n\n### Scenario 3: Many Searches (100 searches)\n- Unsorted list: 6 × 100 = 600 comparisons\n- Sort + Search: 15 + 3 × 100 = 315 comparisons\n- **Winner:** Definitely sort first!\n\n## Other Operations That Need Sorting\n\n### 1. Finding Duplicates\n**Unsorted:** Must compare every pair -> O(n²)\n**Sorted:** Just check neighbors -> O(n)\n\n### 2. Finding Median\n**Unsorted:** Must search through all values\n**Sorted:** Just take the middle element\n\n### 3. Finding Range\n**Unsorted:** Must check every element\n**Sorted:** Use Binary Search for start and end\n\n### 4. Merging Lists\n**Unsorted:** Complex and slow\n**Sorted:** Simple and fast (merge sort technique)\n\n## Real-World Examples\n\n### Database Queries\n```sql\nSELECT * FROM students ORDER BY score DESC\n```\nDatabase sorts once, then many queries benefit from the sorted order.\n\n### E-commerce Product Listings\n- Sort products by price once\n- Users can quickly find products in their budget\n- Filters and searches become faster\n\n### Contact Lists\n- Sort names alphabetically once\n- Fast lookup by name\n- Easy to find contacts\n\n### File Systems\n- Sort files by name/date/size\n- Quick navigation and search\n- Better user experience\n\n## The Sorting-Searching Pipeline\n\n```\nRaw Data → Sort → Sorted Data → Fast Operations\n                                  ↓\n                            - Binary Search\n                            - Find Duplicates\n                            - Find Median\n                            - Range Queries\n                            - Merge Operations\n```\n\n## Key Insight\n\nSorting is an **investment**:\n- **Cost:** O(n²) for simple sorts, O(n log n) for advanced sorts\n- **Benefit:** Enables O(log n) searches and O(n) operations\n- **Payoff:** Worth it if you'll perform multiple operations on the data\n\nThink of sorting like organizing your closet:\n- Takes time upfront\n- But makes finding clothes much faster every day\n- Worth it if you use the closet regularly!",
+      "codeSnippets": [
+        {
+          "code": "// Demonstrating Sort + Binary Search Pipeline\n\n// Step 1: Unsorted data\nSET scores = [64, 25, 12, 22, 11, 90]\n\n// Step 2: Sort the data (one-time cost)\nSET sortedScores = selectionSort(scores)\n// Cost: 15 comparisons\nPRINT \"Sorted: \" + sortedScores\n// Output: [11, 12, 22, 25, 64, 90]\n\n// Step 3: Now we can use Binary Search (multiple times)\nSET result1 = binarySearch(sortedScores, 22)\n// Cost: 3 comparisons\nPRINT \"Found 22 at index: \" + result1.index\n\nSET result2 = binarySearch(sortedScores, 90)\n// Cost: 3 comparisons\nPRINT \"Found 90 at index: \" + result2.index\n\nSET result3 = binarySearch(sortedScores, 11)\n// Cost: 3 comparisons\nPRINT \"Found 11 at index: \" + result3.index\n\n// Total cost: 15 (sort) + 3 + 3 + 3 (searches) = 24 comparisons\n// vs. Linear Search: 6 + 6 + 6 = 18 comparisons for 3 searches\n// But for 10 searches: 15 + 30 = 45 vs. 60 (sorting wins!)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Sort + Search Pipeline"
+        },
+        {
+          "code": "// Finding Duplicates: Sorted vs Unsorted\n\n// Method 1: Unsorted list (slow)\nFUNCTION findDuplicatesUnsorted(list):\n    SET duplicates = []\n    \n    FOR i FROM 0 TO LENGTH(list) - 1:\n        FOR j FROM i + 1 TO LENGTH(list) - 1:\n            IF list[i] == list[j] THEN\n                ADD list[i] TO duplicates\n            END IF\n        END FOR\n    END FOR\n    \n    RETURN duplicates\nEND FUNCTION\n// Time: O(n²) - must compare every pair\n\n// Method 2: Sorted list (fast)\nFUNCTION findDuplicatesSorted(list):\n    SET sortedList = sort(list)\n    SET duplicates = []\n    \n    FOR i FROM 0 TO LENGTH(sortedList) - 2:\n        IF sortedList[i] == sortedList[i + 1] THEN\n            ADD sortedList[i] TO duplicates\n        END IF\n    END FOR\n    \n    RETURN duplicates\nEND FUNCTION\n// Time: O(n²) for sort + O(n) for finding = O(n²)\n// But much faster in practice!\n\n// Example\nSET numbers = [5, 2, 8, 2, 9, 5, 1]\nPRINT findDuplicatesSorted(numbers)\n// Output: [2, 5]",
+          "language": "pseudocode",
+          "label": "Pseudocode - Finding Duplicates with Sorting"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Sorting Best Practices and Tips",
+    "order": 10,
+    "content": {
+      "text": "Let's discuss practical tips and best practices for working with sorting algorithms.\n\n## Choosing the Right Algorithm\n\n### For Learning and Small Data (< 20 items)\n- Good: **Bubble Sort** or **Selection Sort**\n- Simple to understand and implement\n- Performance difference is negligible\n\n### For Medium Data (20-100 items)\n- Good: **Insertion Sort** (not covered today, but worth learning)\n- Better than Bubble/Selection for partially sorted data\n- Still O(n²) but with better constants\n\n### For Large Data (> 100 items)\n- Good: **Merge Sort**, **Quick Sort**, or **Heap Sort**\n- O(n log n) time complexity\n- Used in production systems\n- Built into most programming languages\n\n### For Production Code\n- Good: **Use built-in sorting functions**\n- Highly optimized (e.g., Timsort in Python, Introsort in C++)\n- Well-tested and reliable\n- Don't reinvent the wheel!\n\n## Common Mistakes to Avoid\n\n### Mistake 1: Forgetting the Temporary Variable\n```\n❌ Wrong:\nlist[i] = list[j]\nlist[j] = list[i]  // Both are now the same!\n\n✅ Correct:\ntemp = list[i]\nlist[i] = list[j]\nlist[j] = temp\n```\n\n### Mistake 2: Off-by-One Errors\n```\n❌ Wrong:\nFOR i FROM 0 TO n:  // Goes one too far!\n\n✅ Correct:\nFOR i FROM 0 TO n - 1:\n```\n\n### Mistake 3: Comparing Wrong Elements\n```\n❌ Wrong (Bubble Sort):\nIF list[i] > list[i] THEN  // Comparing with itself!\n\n✅ Correct:\nIF list[i] > list[i + 1] THEN\n```\n\n### Mistake 4: Not Checking Array Bounds\n```\n❌ Wrong:\nFOR j FROM 0 TO n - 1:  // Will access list[n] which doesn't exist!\n    IF list[j] > list[j + 1] THEN\n\n✅ Correct:\nFOR j FROM 0 TO n - 2:  // Stops before the last element\n    IF list[j] > list[j + 1] THEN\n```\n\n## Testing Your Sorting Algorithm\n\nAlways test with these cases:\n\n### 1. Already Sorted\n```\nInput: [1, 2, 3, 4, 5]\nExpected: [1, 2, 3, 4, 5]\n```\n\n### 2. Reverse Sorted\n```\nInput: [5, 4, 3, 2, 1]\nExpected: [1, 2, 3, 4, 5]\n```\n\n### 3. All Same Elements\n```\nInput: [3, 3, 3, 3, 3]\nExpected: [3, 3, 3, 3, 3]\n```\n\n### 4. Two Elements\n```\nInput: [2, 1]\nExpected: [1, 2]\n```\n\n### 5. One Element\n```\nInput: [5]\nExpected: [5]\n```\n\n### 6. Empty List\n```\nInput: []\nExpected: []\n```\n\n### 7. Duplicates\n```\nInput: [3, 1, 4, 1, 5, 9, 2, 6, 5]\nExpected: [1, 1, 2, 3, 4, 5, 5, 6, 9]\n```\n\n## Performance Tips\n\n### 1. Use Optimization Flags\nFor Bubble Sort, add early termination:\n```\nIF no swaps were made THEN\n    BREAK  // List is sorted!\nEND IF\n```\n\n### 2. Reduce Unnecessary Work\nFor Bubble Sort, reduce the range each pass:\n```\nFOR j FROM 0 TO n - i - 2:  // Don't check already sorted elements\n```\n\n### 3. Consider Data Characteristics\n- Nearly sorted? -> Bubble Sort with optimization\n- Random data? -> Selection Sort (fewer swaps)\n- Large data? -> Use advanced algorithms\n\n## Debugging Tips\n\n### 1. Print After Each Pass\n```\nPRINT \"After pass \" + i + \": \" + list\n```\n\n### 2. Count Operations\n```\nPRINT \"Comparisons: \" + comparisons\nPRINT \"Swaps: \" + swaps\n```\n\n### 3. Visualize the Process\nDraw the list after each step on paper\n\n### 4. Test with Small Lists First\nStart with 3-4 elements before trying larger lists\n\n## Key Takeaways\n\n1. **Understand before optimizing**. Get it working first, then make it faster\n2. **Test thoroughly**. Edge cases reveal bugs\n3. **Use the right tool**. Don't use Bubble Sort for 10,000 items!\n4. **Learn the fundamentals**. Understanding basic sorts helps you understand advanced ones\n5. **In production, use built-in functions**. They're optimized and tested",
+      "codeSnippets": [
+        {
+          "code": "// Comprehensive Testing Function\n\nFUNCTION testSortingAlgorithm(sortFunction):\n    PRINT \"=== TESTING SORTING ALGORITHM ===\"\n    PRINT \"\"\n    \n    // Test 1: Already sorted\n    SET test1 = [1, 2, 3, 4, 5]\n    PRINT \"Test 1 (Already sorted): \" + sortFunction(test1)\n    // Expected: [1, 2, 3, 4, 5]\n    \n    // Test 2: Reverse sorted\n    SET test2 = [5, 4, 3, 2, 1]\n    PRINT \"Test 2 (Reverse sorted): \" + sortFunction(test2)\n    // Expected: [1, 2, 3, 4, 5]\n    \n    // Test 3: Random order\n    SET test3 = [3, 1, 4, 1, 5, 9, 2, 6]\n    PRINT \"Test 3 (Random): \" + sortFunction(test3)\n    // Expected: [1, 1, 2, 3, 4, 5, 6, 9]\n    \n    // Test 4: All same\n    SET test4 = [7, 7, 7, 7]\n    PRINT \"Test 4 (All same): \" + sortFunction(test4)\n    // Expected: [7, 7, 7, 7]\n    \n    // Test 5: Two elements\n    SET test5 = [2, 1]\n    PRINT \"Test 5 (Two elements): \" + sortFunction(test5)\n    // Expected: [1, 2]\n    \n    // Test 6: One element\n    SET test6 = [42]\n    PRINT \"Test 6 (One element): \" + sortFunction(test6)\n    // Expected: [42]\n    \n    PRINT \"\"\n    PRINT \"All tests completed!\"\nEND FUNCTION\n\n// Run tests\ntestSortingAlgorithm(bubbleSort)\ntestSortingAlgorithm(selectionSort)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Comprehensive Testing"
+        },
+        {
+          "code": "// Debugging Helper: Visualize Sorting Process\n\nFUNCTION visualizeSort(list, algorithmName):\n    PRINT \"=== \" + algorithmName + \" VISUALIZATION ===\"\n    PRINT \"Initial: \" + list\n    PRINT \"\"\n    \n    // This would call the actual sorting algorithm\n    // with print statements after each significant step\n    \n    // For Bubble Sort:\n    FOR each pass:\n        PRINT \"Pass \" + passNumber + \":\"\n        FOR each comparison:\n            PRINT \"  Compare \" + list[j] + \" and \" + list[j+1]\n            IF swap needed THEN\n                PRINT \"    → Swap!\"\n            END IF\n        END FOR\n        PRINT \"  Result: \" + list\n        PRINT \"\"\n    END FOR\n    \n    PRINT \"Final: \" + list\n    PRINT \"=== END VISUALIZATION ===\"\nEND FUNCTION\n\n// Example usage\nSET numbers = [5, 2, 8, 1, 9]\nvisualizeSort(numbers, \"Bubble Sort\")",
+          "language": "pseudocode",
+          "label": "Pseudocode - Visualization Helper"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Sorting Algorithms Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Sorting Algorithms Mastery",
+      "description": "Test your complete understanding of Bubble Sort, Selection Sort, and sorting concepts",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-sort-end-1",
+          "type": "code-output",
+          "question": "After two complete passes of Bubble Sort, what is the list?",
+          "codeSnippet": {
+            "code": "SET list = [5, 1, 4, 2, 8]\n\n// Pass 1: Bubble largest to end\n// [1, 4, 2, 5, 8]\n\n// Pass 2: Bubble next largest\n// What is the result?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "[1, 2, 4, 5, 8]",
+            "[1, 4, 2, 5, 8]",
+            "[1, 2, 5, 4, 8]",
+            "[5, 1, 4, 2, 8]"
+          ],
+          "correctAnswer": 0,
+          "explanation": "After Pass 1, 8 is in place. After Pass 2, both 8 and 5 are in place, and the smaller elements have bubbled toward the front: [1, 2, 4, 5, 8].",
+          "points": 1
+        },
+        {
+          "id": "q-sort-end-2",
+          "type": "logic-analysis",
+          "question": "Which algorithm makes fewer swaps for the same list?",
+          "codeSnippet": {
+            "code": "SET list = [64, 25, 12, 22, 11, 90]\n\n// Bubble Sort: Makes multiple swaps per pass\n// Selection Sort: Makes one swap per pass\n\n// Which makes fewer total swaps?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Bubble Sort",
+            "Selection Sort",
+            "Both make the same number of swaps",
+            "It depends on the data"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Selection Sort always makes at most n-1 swaps (one per pass). Bubble Sort can make many more swaps as it compares and swaps neighbors repeatedly.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-end-3",
+          "type": "code-output",
+          "question": "How many comparisons does Selection Sort make for a list of 5 items?",
+          "codeSnippet": {
+            "code": "SET list = [5, 2, 8, 1, 9]  // 5 items\n\n// Pass 1: Compare 4 items to find minimum\n// Pass 2: Compare 3 items to find minimum\n// Pass 3: Compare 2 items to find minimum\n// Pass 4: Compare 1 item to find minimum\n\n// Total comparisons?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "5",
+            "10",
+            "15",
+            "20"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Selection Sort makes 4+3+2+1 = 10 comparisons for 5 items. This follows the formula n×(n-1)/2.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-end-4",
+          "type": "error-identification",
+          "question": "What is wrong with this Selection Sort implementation?",
+          "codeSnippet": {
+            "code": "FUNCTION selectionSort(list):\n    SET n = LENGTH(list)\n    \n    FOR i FROM 0 TO n - 1:  // Should be n-2\n        SET minIndex = i\n        \n        FOR j FROM i + 1 TO n - 1:\n            IF list[j] < list[minIndex] THEN\n                SET minIndex = j\n            END IF\n        END FOR\n        \n        // Swap\n        SET temp = list[i]\n        SET list[i] = list[minIndex]\n        SET list[minIndex] = temp\n    END FOR\nEND FUNCTION",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "The outer loop goes one iteration too far",
+            "The inner loop starts at the wrong index",
+            "The swap logic is incorrect",
+            "The code is correct"
+          ],
+          "correctAnswer": 0,
+          "explanation": "The outer loop should go FROM 0 TO n-2, not n-1. When only one element remains, it's automatically in the correct position.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-end-5",
+          "type": "logic-analysis",
+          "question": "Why is sorting important before using Binary Search?",
+          "codeSnippet": {
+            "code": "// Unsorted list\nSET list1 = [64, 25, 12, 22, 11, 90]\n// Can only use Linear Search\n\n// Sorted list\nSET list2 = [11, 12, 22, 25, 64, 90]\n// Can use Binary Search\n\n// Why does Binary Search need sorted data?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "Binary Search is faster on sorted data",
+            "Binary Search relies on eliminating half the data based on comparisons",
+            "Sorted data takes less memory",
+            "Binary Search only works with numbers"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Binary Search works by comparing the target with the middle element and eliminating half the remaining data. This only works if the data is sorted.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-end-6",
+          "type": "multiple-choice-code",
+          "question": "Which line correctly swaps two elements in a list?",
+          "codeSnippet": {
+            "code": "// We want to swap list[0] and list[1]\nSET list = [5, 2, 8]\n\n// Which approach is correct?",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "label": "Choose the correct swap"
+          },
+          "options": [
+            "list[0] = list[1]; list[1] = list[0]",
+            "temp = list[0]; list[0] = list[1]; list[1] = temp",
+            "list[0] = list[1]; temp = list[0]; list[1] = temp",
+            "temp = list[1]; list[1] = list[0]; list[0] = list[1]"
+          ],
+          "correctAnswer": 1,
+          "explanation": "We need a temporary variable to store the original value: temp = list[0]; list[0] = list[1]; list[1] = temp.",
+          "points": 1
+        },
+        {
+          "id": "q-sort-end-7",
+          "type": "logic-analysis",
+          "question": "For a list of 100 items, approximately how many operations does Bubble Sort perform?",
+          "codeSnippet": {
+            "code": "SET list = [/* 100 items */]\n\n// Bubble Sort is O(n²)\n// For n = 100:\n// n × (n-1) / 2 comparisons\n\n// Approximately how many?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "About 100 operations",
+            "About 1,000 operations",
+            "About 5,000 operations",
+            "About 10,000 operations"
+          ],
+          "correctAnswer": 2,
+          "explanation": "For n=100, Bubble Sort makes approximately 100×99/2 ≈ 5,000 comparisons. This is why O(n²) algorithms are slow for large lists.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Sort a List of Names",
+    "order": 12,
+    "content": {
+      "problemStatement": "You are given a shuffled list of 8 student names. Write pseudocode to sort them alphabetically using either Bubble Sort or Selection Sort. Include step counting to analyze your algorithm's performance.",
+      "requirements": [
+        "Create a list of 8 names in random order",
+        "Choose either Bubble Sort or Selection Sort",
+        "Write complete pseudocode for your chosen algorithm",
+        "Count and display the number of comparisons made",
+        "Count and display the number of swaps made",
+        "Display the list after each pass to show progress",
+        "Verify the final result is sorted alphabetically"
+      ],
+      "starterCode": "// Sorting Names Exercise\n\n// Step 1: Create the list of names\nSET names = [\"Grace\", \"Alice\", \"Frank\", \"Diana\", \n             \"Charlie\", \"Henry\", \"Bob\", \"Eve\"]\n\n// Step 2: Choose your algorithm\n// Option A: Bubble Sort\n// Option B: Selection Sort\n\n// Step 3: Initialize counters\nSET comparisons = 0\nSET swaps = 0\n\n// Step 4: Write your sorting algorithm here\n// TODO: Implement either Bubble Sort or Selection Sort\n// TODO: Count comparisons and swaps\n// TODO: Print the list after each pass\n\n// Step 5: Display results\n// TODO: Print the sorted list\n// TODO: Print total comparisons\n// TODO: Print total swaps",
+      "language": "pseudocode",
+      "aiMode": "no-ai",
+      "hints": [
+        "For string comparison, use alphabetical order: \"Alice\" < \"Bob\" < \"Charlie\"",
+        "Bubble Sort: Compare adjacent names and swap if out of order",
+        "Selection Sort: Find the alphabetically first name and place it at the start",
+        "Remember to use a temporary variable when swapping",
+        "Print the list after each pass to verify your algorithm is working",
+        "For 8 items, expect about 28 comparisons (8×7/2)"
+      ],
+      "expectedOutput": "Example output using Selection Sort:\n\nInitial list: [\"Grace\", \"Alice\", \"Frank\", \"Diana\", \"Charlie\", \"Henry\", \"Bob\", \"Eve\"]\n\nPass 1: Find minimum in all 8 names\n  Minimum: \"Alice\" at index 1\n  Swap with position 0\n  After pass: [\"Alice\", \"Grace\", \"Frank\", \"Diana\", \"Charlie\", \"Henry\", \"Bob\", \"Eve\"]\n\nPass 2: Find minimum in remaining 7 names\n  Minimum: \"Bob\" at index 6\n  Swap with position 1\n  After pass: [\"Alice\", \"Bob\", \"Frank\", \"Diana\", \"Charlie\", \"Henry\", \"Grace\", \"Eve\"]\n\nPass 3: Find minimum in remaining 6 names\n  Minimum: \"Charlie\" at index 4\n  Swap with position 2\n  After pass: [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Frank\", \"Henry\", \"Grace\", \"Eve\"]\n\nPass 4: Find minimum in remaining 5 names\n  Minimum: \"Diana\" at index 3\n  Already in correct position\n  After pass: [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Frank\", \"Henry\", \"Grace\", \"Eve\"]\n\nPass 5: Find minimum in remaining 4 names\n  Minimum: \"Eve\" at index 7\n  Swap with position 4\n  After pass: [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Eve\", \"Henry\", \"Grace\", \"Frank\"]\n\nPass 6: Find minimum in remaining 3 names\n  Minimum: \"Frank\" at index 7\n  Swap with position 5\n  After pass: [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Eve\", \"Frank\", \"Grace\", \"Henry\"]\n\nPass 7: Find minimum in remaining 2 names\n  Minimum: \"Grace\" at index 6\n  Already in correct position\n  After pass: [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Eve\", \"Frank\", \"Grace\", \"Henry\"]\n\n=== FINAL RESULTS ===\nSorted list: [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Eve\", \"Frank\", \"Grace\", \"Henry\"]\nTotal comparisons: 28\nTotal swaps: 5\n\n---\n\nExample output using Bubble Sort:\n\nInitial list: [\"Grace\", \"Alice\", \"Frank\", \"Diana\", \"Charlie\", \"Henry\", \"Bob\", \"Eve\"]\n\nPass 1:\n  Compare \"Grace\" and \"Alice\" → Swap\n  Compare \"Grace\" and \"Frank\" → Swap\n  Compare \"Grace\" and \"Diana\" → No swap\n  Compare \"Grace\" and \"Charlie\" → No swap\n  Compare \"Grace\" and \"Henry\" → No swap\n  Compare \"Henry\" and \"Bob\" → No swap\n  Compare \"Henry\" and \"Eve\" → No swap\n  After pass: [\"Alice\", \"Frank\", \"Diana\", \"Charlie\", \"Grace\", \"Bob\", \"Eve\", \"Henry\"]\n\n[... continues for all passes ...]\n\n=== FINAL RESULTS ===\nSorted list: [\"Alice\", \"Bob\", \"Charlie\", \"Diana\", \"Eve\", \"Frank\", \"Grace\", \"Henry\"]\nTotal comparisons: 28\nTotal swaps: 12"
+    }
+  },
+  {
+    "id": "module-1-week-1-lecture-3-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today we explored two fundamental sorting algorithms: Bubble Sort and Selection Sort. While these algorithms are not the fastest, understanding them provides a solid foundation for learning more advanced sorting techniques and algorithm analysis.",
+      "reviewQuestions": [
+        "What is the main difference between Bubble Sort and Selection Sort?",
+        "Why does Bubble Sort compare adjacent elements?",
+        "Why does Selection Sort make fewer swaps than Bubble Sort?",
+        "What is the time complexity of both Bubble Sort and Selection Sort?",
+        "When would you choose to sort data before searching?",
+        "What does it mean for a sorting algorithm to be \"stable\"?",
+        "How many comparisons does a sorting algorithm make for n items?",
+        "Why is sorting important in computer science?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Write pseudocode for Bubble Sort to sort a list of 10 numbers in descending order (largest to smallest). Count the comparisons and swaps.",
+        "**Exercise 2:** Write pseudocode for Selection Sort to sort a list of student records by age. Include step counting and display the list after each pass.",
+        "**Exercise 3:** Sort the list [3, 7, 1, 9, 2, 5, 8, 4, 6] using both Bubble Sort and Selection Sort. Compare the number of swaps made by each algorithm.",
+        "**Exercise 4:** Create a list of 12 product prices and sort them using Selection Sort. Display which products are in the bottom 25% (cheapest) and top 25% (most expensive)."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Modify Bubble Sort to detect when the list is already sorted and stop early. Test it with an already-sorted list and count how many passes it takes.",
+        "**Challenge 2:** Implement a \"Bidirectional Bubble Sort\" (also called Cocktail Sort) that alternates between bubbling the largest element to the end and the smallest element to the beginning.",
+        "**Challenge 3:** Write pseudocode that sorts a list of students by score, but if two students have the same score, sort them alphabetically by name (secondary sort).",
+        "**Challenge 4:** Create a hybrid algorithm that uses Selection Sort for small lists (< 10 items) and switches to a different strategy for larger lists. Explain when and why you would use each approach."
+      ],
+      "explorationQuestions": [
+        "How do modern programming languages implement their built-in sort functions? Research \"Timsort\" or \"Introsort\".",
+        "What is the fastest possible sorting algorithm? Can we do better than O(n²)? Research \"Merge Sort\" and \"Quick Sort\".",
+        "How does sorting work when data is too large to fit in memory? Research \"External Sorting\".",
+        "In what real-world scenarios would you prefer an algorithm with fewer swaps (like Selection Sort) even if it has the same number of comparisons?"
+      ],
+      "keyPoints": [
+        "Sorting arranges data in a specific order (ascending or descending)",
+        "Bubble Sort compares adjacent elements and swaps them if they're in the wrong order",
+        "Selection Sort finds the minimum element and places it in the sorted portion",
+        "Both algorithms have O(n²) time complexity, making them slow for large lists",
+        "Selection Sort makes fewer swaps than Bubble Sort (at most n-1 vs potentially n²)",
+        "Sorting is often a prerequisite for other efficient operations like Binary Search",
+        "Understanding basic sorting algorithms helps you learn advanced algorithms and algorithm analysis",
+        "In production code, always use built-in sorting functions which are highly optimized"
+      ]
+    }
+  }
+]

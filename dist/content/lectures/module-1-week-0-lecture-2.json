@@ -1,0 +1,625 @@
+[
+  {
+    "id": "module-1-week-0-lecture-2-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Quick Recap",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Recap -> Theory -> Examples -> Discussion\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|---------|----------|\n| 10 min | Warm-up & Recap | Quick review of variables & data types |\n| 35 min | Part 1: Arithmetic & Modulo Operators | Theory + live examples |\n| 15 min | Part 1: Operator Precedence | Theory + examples |\n| 10 min | Break | — |\n| 30 min | Part 2: Comparison & Logic Operators | Theory + truth tables + examples |\n| 10 min | Real-World Example | Movie ticket booking walkthrough |\n| 10 min | Wrap-up & Q&A | Review questions + homework |\n\n---\n\nBefore we begin, take a moment to answer these from the last lecture:\n\n- What is the difference between `SET age = 25` and `SET age = \"25\"`?\n- What data type would `SET isLoggedIn = true` be?\n- What does it mean to **reassign** a variable?\n\n**Discussion (5 min):** Please share your answers! If anything from Lecture 1 is still unclear, now is a great time to ask.",
+      "learningObjectives": [
+        "Use arithmetic operators to perform math operations in code",
+        "Understand operator precedence (which math runs first)",
+        "Use the modulo operator % to check divisibility and remainders",
+        "Use comparison operators to compare two values",
+        "Use logical operators AND, OR, and NOT to build complex conditions",
+        "Combine operators to solve real-world programming problems"
+      ],
+      "context": "Today we'll learn about operators - the symbols that let us perform operations on our variables and values. Think of them as the \"verbs\" of programming.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "What is an Operator?",
+    "order": 2,
+    "content": {
+      "text": "An **operator** is a symbol that performs an operation on one or more values. You already know operators from math, `+`, `-`, `*`, `/` are all operators.\n\nIn programming, operators work on **variables and values** to produce a result.\n\n## Types of Operators We'll Cover\n\n1. **Arithmetic Operators** - for math operations (`+`, `-`, `*`, `/`, `%`)\n2. **Comparison Operators** - for comparing values (`==`, `!=`, `>`, `<`)\n3. **Logic Operators** - for combining conditions (`AND`, `OR`, `NOT`)",
+      "codeSnippets": [
+        {
+          "code": "SET result = 10 + 5\n// result = 15\n\nSET isEqual = 10 == 5\n// isEqual = false\n\nSET canAccess = isLoggedIn AND isAdmin\n// canAccess depends on both conditions",
+          "language": "pseudocode",
+          "label": "Pseudocode - Basic Operators"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Arithmetic Operators: +, -, *, /",
+    "order": 3,
+    "content": {
+      "text": "## Addition `+`\n\nThe addition operator `+` adds two numbers together. It's also used to **join (concatenate) strings**.\n\nWhen you use `+` with numbers, it performs mathematical addition. When you use `+` with strings, it joins them together.\n\n> ** Watch Out!** Adding a number and a string gives unexpected results, always make sure your data types match when doing math.\n\n## Subtraction `-`\n\nSubtracts the right value from the left.\n\n## Multiplication `*`\n\nMultiplies two numbers.\n\n## Division `/`\n\nDivides the left value by the right.\n\n### Critical Rule: Never Divide by Zero\n\nYou can **never divide by zero**. Doing so will crash your program with an error. Always check that the divisor is not `0` before dividing.",
+      "codeSnippets": [
+        {
+          "code": "// Addition\nSET a = 10\nSET b = 3\nSET sum = a + b       // sum = 13\n\n// String concatenation\nSET firstName = \"Ali\"\nSET lastName = \"Baba\"\nSET fullName = firstName + \" \" + lastName\n// fullName = \"Ali Baba\"\n\n// Subtraction\nSET price = 100000\nSET discount = 20000\nSET finalPrice = price - discount\n// finalPrice = 80000\n\n// Multiplication\nSET unitPrice = 50000\nSET quantity = 3\nSET total = unitPrice * quantity\n// total = 150000\n\n// Division\nSET totalScore = 450\nSET numStudents = 5\nSET average = totalScore / numStudents\n// average = 90.0\n\n// NEVER DO THIS!\nSET result = 10 / 0   // Error: Division by zero WRONG",
+          "language": "pseudocode",
+          "label": "Pseudocode - Basic Arithmetic Operators"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Modulo Operator %",
+    "order": 4,
+    "content": {
+      "text": "The **modulo** operator `%` returns the **remainder** after division. This is one of the most useful operators in programming.\n\n## How It Works\n\nWhen you divide one number by another, there might be a remainder left over. The modulo operator gives you that remainder.\n\n## Why is Modulo Useful?\n\n### 1. Check if a number is even or odd\nIf `number % 2 == 0`, the number is **even**. If `number % 2 == 1`, it is **odd**.\n\n### 2. Check if a number is divisible by another\nIf `number % divisor == 0`, then the number is perfectly divisible.\n\n### 3. Wrap around a list (circular indexing)\nGreat for cycling through options or creating repeating patterns.",
+      "codeSnippets": [
+        {
+          "code": "// Basic modulo examples\nSET result = 10 % 3\n// 10 ÷ 3 = 3 remainder 1\n// result = 1\n\nSET result = 15 % 5\n// 15 ÷ 5 = 3 remainder 0\n// result = 0\n\n// Check if even or odd\nSET number = 8\nSET remainder = number % 2\n// remainder = 0 even!\n\nSET number = 7\nSET remainder = number % 2\n// remainder = 1 odd!\n\n// Check divisibility\nSET score = 100\nSET isDivisibleBy5 = (score % 5 == 0)\n// true — score is divisible by 5\n\n// Cycle through teams\nSET studentIndex = 5\nSET team = studentIndex % 3\n// Student 5 Team 2 (5 % 3 = 2)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Modulo Examples"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-5",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Operator Precedence",
+    "order": 5,
+    "content": {
+      "text": "Just like in math, programming follows an order of operations. **Some operators run before others.**\n\n## Order (highest to lowest priority):\n\n1. `( )`. Parentheses (always first)\n2. `*`, `/`, `%`. Multiplication, Division, Modulo\n3. `+`, `-`. Addition, Subtraction\n\n## Best Practice\n\nWhen in doubt, use parentheses `( )` to make your intention explicit. It makes your code easier to read and avoids bugs.",
+      "codeSnippets": [
+        {
+          "code": "SET result = 2 + 3 * 4\n// Multiplication runs first: 3 * 4 = 12\n// Then addition: 2 + 12 = 14\n// result = 14\n\nSET result = (2 + 3) * 4\n// Parentheses run first: 2 + 3 = 5\n// Then multiplication: 5 * 4 = 20\n// result = 20\n\n// More examples\nSET a = 10 + 2 * 5        // a = 20 (not 60)\nSET b = (10 + 2) * 5      // b = 60\nSET c = 17 % 4            // c = 1\nSET d = 100 / 4 + 5 * 2   // d = 35 (25 + 10)",
+          "language": "pseudocode",
+          "label": "Pseudocode - Operator Precedence"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Arithmetic Operators",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: Arithmetic Operators",
+      "description": "Test your understanding of arithmetic operators, modulo, and operator precedence",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET result = 5 + 3 * 2\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "16",
+            "11",
+            "13",
+            "10"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Multiplication happens first: 3 * 2 = 6, then 5 + 6 = 11.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "What is the value of remainder after this code runs?",
+          "codeSnippet": {
+            "code": "SET remainder = 17 % 5\nPRINT remainder",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "3",
+            "2",
+            "4",
+            "1"
+          ],
+          "correctAnswer": 1,
+          "explanation": "17 ÷ 5 = 3 remainder 2, so 17 % 5 = 2.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET result = (10 + 2) * 3\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "16",
+            "36",
+            "32",
+            "18"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Parentheses first: (10 + 2) = 12, then 12 * 3 = 36.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "logic-analysis",
+          "question": "Which expression correctly checks if a number is even?",
+          "codeSnippet": {
+            "code": "SET number = 8\n// Which condition checks if number is even?",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "number % 2 == 1",
+            "number % 2 == 0",
+            "number / 2 == 0",
+            "number + 2 == 0"
+          ],
+          "correctAnswer": 1,
+          "explanation": "If a number divided by 2 has no remainder (% 2 == 0), it is even.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET a = 10 + 2 * 5\nPRINT a",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "60",
+            "20",
+            "17",
+            "25"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Multiplication first: 2 * 5 = 10, then 10 + 10 = 20.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "error-identification",
+          "question": "What is wrong with this code?",
+          "codeSnippet": {
+            "code": "SET result = 10 / 0\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "highlightLines": [
+              1
+            ]
+          },
+          "options": [
+            "Nothing is wrong",
+            "Division by zero causes an error",
+            "Variable name is invalid",
+            "Missing semicolon"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Division by zero causes a runtime error and crashes the program.",
+          "points": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Comparison Operators",
+    "order": 7,
+    "content": {
+      "text": "A **comparison operator** compares two values and always returns a **boolean** result, either `true` or `false`.\n\nThese are the foundation of all decision-making in code.\n\n## All Comparison Operators\n\n| Operator | Meaning | Example | Result |\n|----------|---------|---------|--------|\n| `==` | Equal to | `5 == 5` | `true` |\n| `!=` | Not equal to | `5 != 3` | `true` |\n| `>` | Greater than | `10 > 7` | `true` |\n| `<` | Less than | `3 < 8` | `true` |\n| `>=` | Greater than or equal to | `5 >= 5` | `true` |\n| `<=` | Less than or equal to | `4 <= 6` | `true` |\n\n## Very Common Mistake\n\nDon't confuse `=` with `==`!\n\n- `SET age = 20` -> **assignment**, you are *setting* age to 20\n- `age == 20` -> **comparison**, you are *asking* if age equals 20",
+      "codeSnippets": [
+        {
+          "code": "SET age = 20\nSET minimumAge = 17\n\nSET isOldEnough = age >= minimumAge\n// isOldEnough = true\n\nSET score = 85\nSET passingScore = 70\n\nSET hasPassed = score >= passingScore\n// hasPassed = true\n\nSET username = \"Ali\"\nSET isAdmin = username == \"admin\"\n// isAdmin = false\n\n// Common mistake examples\nSET age = 20        // ASSIGNMENT - setting age to 20\nIF age == 20 THEN   // COMPARISON - checking if age equals 20\n    PRINT \"You are 20 years old\"\nEND IF",
+          "language": "pseudocode",
+          "label": "Pseudocode - Comparison Examples"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Logic Operators: AND & OR",
+    "order": 8,
+    "content": {
+      "text": "**Logic operators** let you combine multiple conditions into one. Instead of checking one thing at a time, you can ask: *\"Is this AND that true?\"* or *\"Is this OR that true?\"*\n\n## AND\n\n`AND` returns `true` only if **both** conditions are `true`. If either one is `false`, the result is `false`.\n\n** Analogy:** Think of a door with **two locks**. The door only opens if **both** locks are unlocked. If even one lock is still locked, the door stays shut.\n\n| Condition A | Condition B | A AND B |\n|-------------|-------------|---------|\n| `true` | `true` | `true` yes |\n| `true` | `false` | `false` no |\n| `false` | `true` | `false` no |\n| `false` | `false` | `false` no |\n\n## OR\n\n`OR` returns `true` if **at least one** condition is `true`. It only returns `false` if **both** conditions are `false`.\n\n** Analogy:** Think of a door with **two different keys**. The door opens if you have *either* key, you don't need both. It only stays locked if you have *neither* key.\n\n| Condition A | Condition B | A OR B |\n|-------------|-------------|--------|\n| `true` | `true` | `true` yes |\n| `true` | `false` | `true` yes |\n| `false` | `true` | `true` yes |\n| `false` | `false` | `false` no |",
+      "codeSnippets": [
+        {
+          "code": "// AND: user must be logged in AND have admin role\nSET isLoggedIn = true\nSET isAdmin = false\nSET canAccessDashboard = isLoggedIn AND isAdmin\n// canAccessDashboard = false (isAdmin is false)\n\n// AND: score range check\nSET score = 85\nSET isValidScore = (score >= 0) AND (score <= 100)\n// isValidScore = true\n\n// AND: age check with ticket\nSET age = 20\nSET hasTicket = true\nSET canEnter = (age >= 17) AND hasTicket\n// canEnter = true\n\n// OR: payment — user can pay with card OR cash\nSET hasCard = false\nSET hasCash = true\nSET canPay = hasCard OR hasCash\n// canPay = true (hasCash is true)\n\n// OR: send alert if stock is low OR product is expiring\nSET isLowStock = false\nSET isExpiringSoon = true\nSET sendAlert = isLowStock OR isExpiringSoon\n// sendAlert = true\n\n// OR: allow access if username is admin OR superuser\nSET username = \"admin\"\nSET hasAccess = (username == \"admin\") OR (username == \"superuser\")\n// hasAccess = true",
+          "language": "pseudocode",
+          "label": "Pseudocode - AND & OR Examples"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Logic Operator: NOT",
+    "order": 9,
+    "content": {
+      "text": "## NOT\n\n`NOT` **reverses** (flips) a boolean value. `true` becomes `false`, and `false` becomes `true`.\n\n### Analogy\n\n`NOT` is like a light switch. If the light is *on* (`true`), flipping the switch turns it *off* (`false`). If it's *off*, flipping it turns it *on*.\n\n## Truth Table for NOT\n\n| Condition A | NOT A |\n|-------------|-------|\n| `true` | `false` no |\n| `false` | `true` yes |",
+      "codeSnippets": [
+        {
+          "code": "SET isLoggedIn = false\nSET isGuest = NOT isLoggedIn\n// isGuest = true\n\nSET isWeekend = true\nSET isWorkday = NOT isWeekend\n// isWorkday = false\n\nSET isPremiumUser = false\nSET showAds = NOT isPremiumUser\n// showAds = true  (show ads to non-premium users)",
+          "language": "pseudocode",
+          "label": "Pseudocode - NOT Examples"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Combining AND, OR, and NOT",
+    "order": 10,
+    "content": {
+      "text": "You can combine all three logic operators to build powerful, real-world conditions.\n\n## Best Practice\n\nWhen combining `AND`, `OR`, and `NOT`, always use **parentheses** to group your conditions clearly. This makes your intent obvious and prevents logic bugs.",
+      "codeSnippets": [
+        {
+          "code": "// Example 1: User can edit a post if they are the author OR an admin\nSET isAuthor = false\nSET isAdmin = true\n\nSET canEdit = isAuthor OR isAdmin\n// canEdit = true\n\n// Example 2: Show premium content only if logged in AND (premium OR admin)\nSET isLoggedIn = true\nSET isPremium = false\nSET isAdmin = true\n\nSET canView = isLoggedIn AND (isPremium OR isAdmin)\n// canView = true AND (false OR true)\n// canView = true AND true\n// canView = true\n\n// Example 3: Block access if NOT verified AND NOT admin\nSET isVerified = false\nSET isAdmin = false\n\nSET isBlocked = (NOT isVerified) AND (NOT isAdmin)\n// isBlocked = true AND true\n// isBlocked = true",
+          "language": "pseudocode",
+          "label": "Pseudocode - Combined Logic"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-11",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: Movie Ticket Booking",
+    "order": 11,
+    "content": {
+      "text": "Let's simulate a **movie ticket booking system** using everything from this lecture:",
+      "codeSnippets": [
+        {
+          "code": "// --- Ticket Booking System ---\n\nSET userAge         = 15\nSET ticketPrice     = 50000\nSET promoDiscount   = 10000\nSET hasStudentCard  = true\nSET isWeekend       = false\n\n// Step 1: Is the user old enough to book?\nSET canBook = userAge >= 13\n// canBook = true\n\n// Step 2: Apply student discount if they have a card AND it's not weekend\nSET applyDiscount = hasStudentCard AND (NOT isWeekend)\n// applyDiscount = true AND true = true\n\n// Step 3: Calculate final price\nSET finalPrice = ticketPrice - promoDiscount\n// finalPrice = 40000\n\n// Step 4: Extra weekend surcharge (if weekend)\nSET surcharge = 5000\nSET weekendPrice = finalPrice + surcharge\n// weekendPrice = 45000 (not used here since it's not weekend)\n\n// Step 5: Check if price is valid (greater than 0)\nSET isPriceValid = finalPrice > 0\n// isPriceValid = true",
+          "language": "pseudocode",
+          "label": "Pseudocode - Movie Booking System"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-12",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: All Operators",
+    "order": 12,
+    "content": {
+      "title": "End-of-Lecture Quiz: All Operators",
+      "description": "Comprehensive quiz covering arithmetic, comparison, and logic operators",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET age = 20\nSET minimumAge = 17\nSET isOldEnough = age >= minimumAge\nPRINT isOldEnough",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "20",
+            "17"
+          ],
+          "correctAnswer": 0,
+          "explanation": "20 >= 17 is true, so isOldEnough = true.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "logic-analysis",
+          "question": "What operator should be used to check if two values are equal?",
+          "codeSnippet": {
+            "code": "SET username = \"admin\"\n// Check if username equals \"admin\"\nSET isAdmin = username ??? \"admin\"",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "highlightLines": [
+              3
+            ]
+          },
+          "options": [
+            "=",
+            "==",
+            "!=",
+            ">="
+          ],
+          "correctAnswer": 1,
+          "explanation": "== is for comparison (checking equality), while = is for assignment.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET result = NOT false\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "error",
+            "undefined"
+          ],
+          "correctAnswer": 0,
+          "explanation": "NOT flips the boolean value. NOT false = true.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "code-output",
+          "question": "What is the result after this code runs?",
+          "codeSnippet": {
+            "code": "SET isLoggedIn = true\nSET isAdmin = false\nSET canAccess = isLoggedIn AND isAdmin\nPRINT canAccess",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "error",
+            "null"
+          ],
+          "correctAnswer": 1,
+          "explanation": "AND requires BOTH conditions to be true. Since isAdmin is false, the result is false.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET hasCard = false\nSET hasCash = true\nSET canPay = hasCard OR hasCash\nPRINT canPay",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "error",
+            "null"
+          ],
+          "correctAnswer": 0,
+          "explanation": "OR returns true if at least one condition is true. Since hasCash is true, result is true.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET result = 15 / 3 + 2 * 4\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "13",
+            "28",
+            "11",
+            "15"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Division and multiplication first: 15/3=5, 2*4=8, then 5+8=13.",
+          "points": 1
+        },
+        {
+          "id": "q-end-7",
+          "type": "logic-analysis",
+          "question": "Which logic operator returns true if at least one condition is true?",
+          "codeSnippet": {
+            "code": "SET condition1 = false\nSET condition2 = true\n// Which operator makes this true?\nSET result = condition1 ??? condition2",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "highlightLines": [
+              4
+            ]
+          },
+          "options": [
+            "AND",
+            "OR",
+            "NOT",
+            "EQUALS"
+          ],
+          "correctAnswer": 1,
+          "explanation": "OR returns true if at least one condition is true. AND requires all to be true.",
+          "points": 1
+        },
+        {
+          "id": "q-end-8",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET isLoggedIn = true\nSET isPremium = false\nSET isAdmin = true\nSET canView = isLoggedIn AND (isPremium OR isAdmin)\nPRINT canView",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "error",
+            "null"
+          ],
+          "correctAnswer": 0,
+          "explanation": "isLoggedIn is true, and (isPremium OR isAdmin) = (false OR true) = true. So true AND true = true.",
+          "points": 1
+        },
+        {
+          "id": "q-end-9",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET result = true AND true AND false\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "error",
+            "null"
+          ],
+          "correctAnswer": 1,
+          "explanation": "AND requires ALL conditions to be true. Since one is false, the result is false.",
+          "points": 1
+        },
+        {
+          "id": "q-end-10",
+          "type": "code-output",
+          "question": "What will this code output?",
+          "codeSnippet": {
+            "code": "SET result = false OR false OR true\nPRINT result",
+            "language": "pseudocode",
+            "lineNumbers": true
+          },
+          "options": [
+            "true",
+            "false",
+            "error",
+            "null"
+          ],
+          "correctAnswer": 0,
+          "explanation": "OR returns true if ANY condition is true. Since the last one is true, result is true.",
+          "points": 1
+        },
+        {
+          "id": "q-end-11",
+          "type": "code-completion",
+          "question": "Complete the code to calculate the final price after discount:",
+          "codeSnippet": {
+            "code": "SET price = 100000\nSET discount = 20000\nSET finalPrice = ???\nPRINT finalPrice  // Should output 80000",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "highlightLines": [
+              3
+            ]
+          },
+          "options": [
+            "price + discount",
+            "price - discount",
+            "price * discount",
+            "price / discount"
+          ],
+          "correctAnswer": 1,
+          "explanation": "To apply a discount, subtract it from the original price: price - discount = 100000 - 20000 = 80000.",
+          "points": 1
+        },
+        {
+          "id": "q-end-12",
+          "type": "logic-analysis",
+          "question": "What is the purpose of the modulo operator % in this code?",
+          "codeSnippet": {
+            "code": "SET number = 8\nSET remainder = number % 2\nIF remainder == 0 THEN\n    PRINT \"Even\"\nELSE\n    PRINT \"Odd\"\nEND IF",
+            "language": "pseudocode",
+            "lineNumbers": true,
+            "highlightLines": [
+              2
+            ]
+          },
+          "options": [
+            "To divide the number by 2",
+            "To check if the number is even or odd",
+            "To multiply the number by 2",
+            "To add 2 to the number"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The modulo operator % returns the remainder. If number % 2 == 0, the number is even; otherwise, it is odd.",
+          "points": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-1-week-0-lecture-2-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "In this lecture, we covered the three main types of operators that form the foundation of programming logic. You learned how to perform calculations, compare values, and combine conditions to make decisions in your code.",
+      "reviewQuestions": [
+        "What is the difference between `SET age = 20` and `age == 20`?",
+        "What does `17 % 5` return? Why?",
+        "Calculate: `SET result = 10 + 2 * 5`, what is the value of result?",
+        "When does `AND` return true? When does `OR` return true?",
+        "What does `NOT true` evaluate to?",
+        "Write a condition that checks if a user is logged in AND (is premium OR is admin).",
+        "Why should you never divide by zero?",
+        "How would you check if a number is divisible by 3?"
+      ],
+      "practiceExercises": [
+        "Write conditions for: A student passes if their score is >= 70 AND they attended >= 80% of classes",
+        "Write conditions for: A product is on sale if it's a weekend OR the stock is low",
+        "Write conditions for: A user can delete a post if they are the author OR an admin",
+        "Create a simple calculator that takes two numbers and an operator (+, -, *, /, %) and returns the result"
+      ],
+      "challengeProblems": [
+        "Build a BMI calculator that takes weight (kg) and height (m), calculates BMI, and categorizes it (underweight, normal, overweight, obese)",
+        "Create a discount calculator: 10% off if total > 100000, 20% off if total > 500000, 30% off if total > 1000000",
+        "Write a program that checks if a year is a leap year using modulo and logic operators"
+      ],
+      "explorationQuestions": [
+        "Read about: What is \"short-circuit evaluation\" in logic operators?",
+        "Explore: How do different programming languages handle division by zero?",
+        "Research: What is the difference between `==` and `===` in some programming languages?",
+        "Think: Why is operator precedence important? What problems could arise if we didn't have it?"
+      ],
+      "keyPoints": [
+        "Arithmetic operators perform mathematical operations: +, -, *, /, %",
+        "Operator precedence determines which operations run first (use parentheses for clarity)",
+        "Modulo (%) returns the remainder and is useful for checking divisibility",
+        "Comparison operators compare values and return boolean results",
+        "Logic operators (AND, OR, NOT) combine multiple conditions",
+        "AND requires all conditions to be true; OR requires at least one to be true",
+        "NOT flips a boolean value from true to false or vice versa",
+        "Never confuse = (assignment) with == (comparison)",
+        "Always use parentheses when combining multiple logic operators for clarity"
+      ]
+    }
+  }
+]

@@ -1,0 +1,537 @@
+[
+  {
+    "id": "module-4-week-1-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: Same Tool, Same Project, Why Is v3 So Much Better Than v1?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Part 1A: The Iteration Mindset & Gap-Finding Checks -> Part 1B: Find Gaps + Write Refinement Prompts -> Part 2A: The Full Iteration Cycle & Final Traceability -> Part 2B: Run a Complete v1 -> v3 Iteration\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------------------|---------------------------|\n| 15 min | Part 1A: Iteration Mindset + 3 Gap-Finding Checks| Theory + walkthrough |\n| 30 min | Part 1B: Find Gaps (HO 1) + Refinement Prompts (HO 2) | Guided Kiro session |\n| 10 min | Break | — |\n| 15 min | Part 2A: Full Iteration Cycle + Final Traceability| Theory + walkthrough |\n| 30 min | Part 2B: Full v1 v3 Iteration Cycle (Hands-On with AI) | Independent build |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\n### Warm-up activity (5 min): spot what changed\n\nLast lecture you *found* the holes in an AI-generated spec. Today you *fix* them. Here is the same `requirements.md` for the task management app, the **v1** Kiro first generated, next to the **v3** after two rounds of refinement. Same tool, same project, two rounds of work. Read both. There are **at least six concrete improvements**. How many can you name?\n\n```text\n─────────────────────────── v1 (first draft) ───────────────────────────\n## Req 1: Authentication\n1. WHEN invalid credentials THE SYSTEM SHALL return a 401 error.\n\n## Req 3: Cards\n1. WHEN a Member deletes a card THE SYSTEM SHALL remove it.\n\n## Req 4: Drag-and-Drop\n1. WHEN a user drags a card THE SYSTEM SHALL update its order.\n\n## Req 5: Comments\n1. WHEN a Member submits a non-empty comment THE SYSTEM SHALL save it.\n\n## Req 6: Permissions\n1. WHEN a user deletes a card THE SYSTEM SHALL allow it ONLY if Admin.\n\n─────────────────────────── v3 (after 2 rounds) ────────────────────────\n## Req 1: Authentication\n1. WHEN invalid credentials THE SYSTEM SHALL return a 401 error.\n2. WHEN a user submits invalid credentials 3 times within 5 minutes\n   THE SYSTEM SHALL lock the account for 15 minutes and return 429.\n\n## Req 3: Cards   (Req 3.2 delete criterion REMOVED — see Req 6)\n1. WHEN a Member creates a card THE SYSTEM SHALL save it and return it.\n\n## Req 4: Drag-and-Drop\n1. WHEN a user drags a card to a new position THE SYSTEM SHALL update its\n   order AND persist it so the new order survives a page refresh.\n\n## Req 5: Comments\n1. WHEN a Member submits a non-empty comment THE SYSTEM SHALL save it.\n2. WHEN a Member edits their own comment THE SYSTEM SHALL update its body\n   and set updatedAt to the current time.\n3. WHEN a Member deletes their own comment THE SYSTEM SHALL remove it.\n\n## Req 6: Permissions\n1. WHEN a user requests to delete a card THE SYSTEM SHALL allow it ONLY if\n   the user is an Admin (this is the single authoritative delete rule).\n```\n\n**At least six improvements you should be able to name:**\n\n```text\n┌─────────────────────────────────────────────────────────────────────┐\n│ 1. DRAG-AND-DROP now states the new order PERSISTS after a refresh. │\n│ 2. COMMENTS now cover EDIT and DELETE, with an updatedAt timestamp. │\n│ 3. The Admin/Member DELETE CONTRADICTION is resolved (Req 3.2 gone, │\n│    Req 6 is now the single authoritative rule).                     │\n│ 4. AUTH now specifies ACCOUNT LOCKOUT after 3 failed login attempts.│\n│ 5. (in design.md) the cards table now has an explicit INT 'order'   │\n│    column with a documented reordering strategy.                    │\n│ 6. (in tasks.md) AuthModule is now a PREREQUISITE for every         │\n│    protected-endpoint task.                                         │\n└─────────────────────────────────────────────────────────────────────┘\n```\n\n**What made the difference?** Not a better tool, the *same* Kiro produced both. The difference was **iteration**: finding the gaps systematically, writing precise refinement prompts, and re-reviewing the result. v1 is what AI gives you in seconds; v3 is what you get when you treat that first draft as a starting point, not a finished product.\n\n**Discussion (5 min):** Which improvements did you spot, and which did you miss? For one you missed, what kind of *check* would have surfaced it?\n\n### Recap: connecting to your journey\n- Last lecture you produced **written reviews** that found missing, vague, and contradictory specs. **Today you close the loop**: turn each finding into a refinement prompt and drive Kiro to a production-quality v3.\n- You learned an AI document always *looks* complete. **Iteration is how you make it actually complete**, round by round, with a changelog of what changed and why.\n- You will finish with a committed `/specs` folder (`requirements.md`, `design.md`, `tasks.md`, and `CHANGELOG.md`) that passes a full traceability check.",
+      "learningObjectives": [
+        "Apply three systematic gap-finding checks (unhappy-path scan, role audit, orphan check) to a generated spec and produce a gap list ranked critical vs minor",
+        "Write targeted refinement prompts that follow the pattern: reference the document and section -> describe the problem precisely -> specify the desired output",
+        "Run a complete v1 -> v2 -> v3 iteration cycle across requirements.md, design.md, and tasks.md, re-reviewing after each round for newly introduced inconsistencies",
+        "Maintain a CHANGELOG.md that records what changed and why on each refinement round",
+        "Verify final traceability: every requirement has an acceptance criterion, every criterion maps to a Flask route or Next.js page, and every route and page has a task"
+      ],
+      "context": "A first AI draft is a starting point, not a deliverable. The skill that turns AI output into production-quality software is iteration: find the gaps with repeatable checks, write precise refinement prompts, apply them in Kiro, and re-review for new inconsistencies. Today you run a full v1 -> v3 cycle and ship a traceable /specs folder.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Iteration Mindset: v1 Is a Draft, v3 Is a Deliverable",
+    "order": 2,
+    "content": {
+      "text": "## The first draft is where the work *starts*\n\nA reviewer's instinct (last lecture) tells you *what* is wrong. Iteration is *what you do about it*. The mistake beginners make is treating the AI's first output as either perfect (\"ship it\") or worthless (\"scrap it and re-prompt from scratch\"). Both are wrong. The professional move is to **refine the draft you have**, one targeted change at a time, until it reaches production quality.\n\n| Version | What it is | What you do with it |\n| ------- | ---------- | ------------------- |\n| **v1** | Kiro's first draft from your brief | Review it — find the gaps, do **not** ship it |\n| **v2** | v1 + fixes for the critical gaps | Re-review — did the fixes introduce new problems? |\n| **v3** | v2 + fixes for the leftover gaps and any new ones | Verify traceability, then ship |\n\n### Why re-prompting from scratch is a trap\nWhen you find problems, it is tempting to throw the document away and write a longer brief. Don't. A fresh generation loses everything that was already correct and gives you a *new* set of gaps to find. **Targeted refinement** keeps the good parts and fixes only what is broken, it converges; a rewrite restarts the random walk.\n\n### What \"production quality\" means for a spec\nA spec is production quality when an engineer could implement it **without asking you a single clarifying question**. Concretely, for our three documents that means:\n\n- Every requirement has at least one **testable EARS acceptance criterion**.\n- Every acceptance criterion maps to a concrete **Flask route** or **Next.js page** in `design.md`.\n- Every route and page has a **task** in `tasks.md`, correctly sequenced.\n- There are **no contradictions**, no missing error paths, and no orphan tasks.\n\n### Iteration leaves a trail: the changelog\nEach round of refinement gets recorded in a `CHANGELOG.md`. This is not bureaucracy: it is how a teammate (or future you) knows *what changed and why* between v1 and v3, and it is how you avoid silently re-introducing a bug you already fixed.\n\n Think in **rounds**, not one giant edit. Round 1 fixes the blockers; round 2 re-reviews and catches what round 1 broke. Two small rounds beat one big rewrite.\n\n The most common iteration failure is fixing one document and stopping. A change to a requirement almost always ripples into `design.md` and `tasks.md`, iteration is a pass across **all three**, not a patch to one.",
+      "codeSnippets": [
+        {
+          "code": "# CHANGELOG.md\n\n## v3 — Round 2 (consistency pass)\n- design.md: added INT `order` column to the cards table + documented\n  re-numbering strategy on insert and reorder (traces to Req 4).\n- tasks.md: marked AuthModule as a prerequisite for all protected-endpoint\n  tasks (fixes the auth-before-protected sequencing gap).\n\n## v2 — Round 1 (critical gaps)\n- requirements.md / Req 1: added account-lockout criterion (3 failed\n  attempts -> lock 15 min, 429).\n- requirements.md / Req 5: added EDIT and DELETE criteria with updatedAt.\n- requirements.md / Req 3 & 6: resolved delete contradiction — removed\n  Req 3.2, made Req 6 the single authoritative delete rule.\n\n## v1 — Initial generation\n- Generated requirements.md, design.md, tasks.md from the project brief.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "CHANGELOG.md, a trail of what changed and why, newest first"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Three Systematic Gap-Finding Checks",
+    "order": 3,
+    "content": {
+      "text": "## Stop hunting at random: run three checks\n\nLast lecture you reviewed by dimension. To *drive iteration*, you need checks that are fast, repeatable, and that each surface a different **class** of gap. Run all three on the spec before writing any refinement prompt.\n\n| Check | The question | The gap it surfaces |\n| ----- | ------------ | ------------------- |\n| **1. Unhappy-path scan** | For each feature, what happens when it **fails**? | Missing error paths |\n| **2. Role audit** | Do all three roles appear **consistently** across all three docs? | Inconsistent / undefined permissions |\n| **3. Orphan check** | Is there a task with **no tracing requirement**? | Untraceable / unrequested work |\n\n### 1. The unhappy-path scan\nFor **every** feature, ask \"what happens when it fails?\", and write the answer as a requirement. Login has a happy path (valid credentials) and several unhappy ones (wrong password once, wrong password repeatedly, locked account). Drag-and-drop has a happy path (card moved) and unhappy ones (card dropped on a deleted column, network failure mid-move). The happy path is almost always present; the unhappy paths are almost always missing. That asymmetry is exactly what the scan catches.\n\n| Login case | Example | Status in v1 |\n| ---------- | ------- | ------------ |\n| Happy path | valid credentials return a JWT | present |\n| Unhappy path | wrong password once returns a 401 | present |\n| Unhappy path | wrong password 3 times triggers a lockout | **MISSING, a gap** |\n\n### 2. The role audit\nThis app has **three roles: Guest, Member, Admin**. Make a small grid and check that each role's abilities appear the **same way** in all three documents. A role that can do something in `requirements.md` but has no matching guard in `design.md` (no `token_required`, no role check) and no task in `tasks.md` is a permission hole.\n\n| Action | Guest | Member | Admin |\n| ------ | ----- | ------ | ----- |\n| View a public board | yes | yes | yes |\n| Create a card | no | yes | yes |\n| Delete a card | no | no | yes |\n\nIf `requirements.md` says \"a Member deletes a card\" but the grid (and Req 6) says delete is Admin-only, the audit has found your contradiction, the same one resolved in the warm-up.\n\n### 3. The orphan check\nWalk `tasks.md` top to bottom. Every task must trace back to a requirement via a `_Requirements:_` reference. A task with **no tracing requirement** is an orphan: either it builds something nobody asked for (cut it), or it reveals a **missing requirement** (add it). Both outcomes are useful, an orphan check never wastes effort.\n\n> - [ ] 7. Add an activity-feed widget to the board *(Requirements: ???)*\n>\n> No requirement mentions an activity feed, so this task is an **orphan**. Either remove the task, or add the missing requirement first.\n\n**Note:** Run the checks in order and **write each gap down immediately** as you find it, you will turn this list into refinement prompts next. Tag each gap **critical** (blocks build: contradiction, security hole, missing core feature) or **minor** (improves quality: a polish requirement, a nice-to-have error message).\n\n### Example: a gap list ranked by severity\n\n**Critical (blocks the build)**\n\n- *Unhappy path:* auth has no lockout after repeated failed logins.\n- *Role audit:* delete-card contradiction between Member (Req 3.2) and Admin (Req 6).\n- *Unhappy path:* drag-and-drop does not persist the order, so it is lost on refresh.\n\n**Minor (quality)**\n\n- *Unhappy path:* comments have no edit or delete path.\n- *Orphan:* task 7, \"activity feed\", has no requirement.\n- *Role audit:* Guest abilities are never stated in `requirements.md`.\n\n Do not try to fix gaps as you find them. Find *all* of them first, rank them, then refine. Fixing while scanning makes you lose your place and miss the gap two lines down.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Writing Refinement Prompts That Land",
+    "order": 4,
+    "content": {
+      "text": "## A gap is not a fix: a prompt is\n\nYou have a ranked gap list. Now you turn each gap into a **refinement prompt** you give Kiro's agent (in Supervised mode, so you approve each diff). A vague prompt produces a vague edit; a precise prompt produces exactly the change you want. Every refinement prompt follows a **three-part pattern**:\n\n| Part | What it does | Example |\n| ---- | ------------ | ------- |\n| **1. Reference** | Name the exact document **and** section | \"In `requirements.md`, the auth section...\" |\n| **2. Problem** | Describe what is wrong/missing, precisely | \"...does not specify behavior after 3 failed login attempts.\" |\n| **3. Desired output** | State exactly what you want produced | \"Add a requirement for account lockout with a 15-minute duration.\" |\n\n### A worked example\n> *\"In requirements.md, the auth section does not specify behavior after 3 failed login attempts. Add a requirement for account lockout with a 15-minute duration.\"*\n\nThis is unambiguous: Kiro knows the file, the section, the gap, and the exact addition. Contrast with \"make the auth better\", which could change anything.\n\n### A second example: pushing into design.md\n> *\"In design.md, the cards table has no order column. Add an INT order column mapped as db.Column(db.Integer) in the SQLAlchemy Card model, and document the re-numbering strategy on insert and reorder.\"*\n\nNotice how specific the desired output is: the column type, the SQLAlchemy mapping, *and* the requirement to document the strategy. The more concrete the desired output, the less Kiro has to guess.\n\n### Be precise about the technical choice\nA strong refinement prompt often names the implementation, not just the goal. \"Add ordering\" is weak; \"add an INT `order` column with a documented re-numbering strategy\" is strong. **Additional challenge:** instead of the integer approach, you could propose a **FLOAT-based fractional ordering** strategy, when a card is dropped between two others, give it the average of their two `order` values (e.g. between 1.0 and 2.0 -> 1.5), so a reorder touches **one** row instead of re-numbering many. Trade-off: no mass re-numbering on insert, but floats eventually run out of precision and need an occasional rebalance. A good prompt would name that choice and ask Kiro to document the trade-off.\n\n### Document before/after\nFor each prompt you submit, record the **before** and **after** of the section Kiro changed. This is your evidence the refinement worked, and it feeds straight into `CHANGELOG.md`.\n\n### Two more examples, one per document\n\n> *\"In requirements.md, the Comments section (Req 5) has no criteria for editing or deleting a comment. Add EARS criteria for editing (set updatedAt) and deleting, both restricted to the comment's author.\"*\n>\n> *\"In tasks.md, the protected-endpoint tasks do not list AuthModule as a prerequisite. Add AuthModule as an explicit dependency to every task that builds a protected route, and sequence it before them.\"*\n\n Write the prompt so a teammate could submit it and get the same result. If it depends on context only in your head (\"you know the one I mean\"), it is not specific enough.\n\n Submit refinement prompts **one section at a time** in Supervised mode and approve each diff. A single mega-prompt that rewrites all three documents at once is impossible to review, and re-introduces the \"looks complete\" problem you are trying to escape.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 1: Identifying Gaps & Edge Cases",
+    "order": 5,
+    "content": {
+      "instructions": "Produce a **ranked gap list** for the task management app's spec by running all three gap-finding checks. The deliverable is a list of located gaps, each tagged **critical** or **minor**.\n\n**Where you work:** open the spec in Kiro (Specs panel -> `task-management-app`). You may use **agentic chat in Supervised mode** to *help* you scan, for example, ask Kiro \"list every task in tasks.md whose `_Requirements:_` reference is missing or empty.\" But **you** decide what is a gap and how to rank it; Kiro assists the scan, it does not own the judgment.\n\nRun the three checks against the documents shown in the editor:\n1. **Unhappy-path scan**, for each feature (auth, cards, drag-and-drop, comments), write down what happens when it fails. Which failure paths have no requirement?\n2. **Role audit**, build the Guest / Member / Admin grid and check each ability appears consistently across requirements, design, and tasks. Where do the roles disagree?\n3. **Orphan check**, for each task in tasks.md, confirm it traces to a requirement. Which tasks are orphans?\n\nWrite each gap as a located line and tag it critical or minor.\n\n---\n\n### Reference\n\nSPEC UNDER ITERATION (read it, then list gaps below, do NOT edit it here)\nrequirements.md\n Req 1 Auth: valid -> JWT; invalid -> 401 (nothing about repeated failures)\n Req 3 Cards: Member creates; Member deletes\n Req 4 DnD: drag a card -> update its order (no mention of persistence)\n Req 5 Comments: Member submits a non-empty comment (no edit / delete)\n Req 6 Perms: delete a card ONLY if Admin\n (Guest role is never described)\n\ndesign.md\n Card(id, column_id, title) (no order column)\n \"We use JWT\" (no token_required on routes)\n\ntasks.md\n 1. Build card API _Requirements: 3_\n 2. Build drag-and-drop hook _Requirements: 4_\n 3. Build protected endpoints _Requirements:  (no AuthModule prerequisite)\n 7. Add activity-feed widget _Requirements:  (no requirement mentions it)\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words. Then add 2 more of your own in the same shape.\n\n**Check 1, Unhappy-path scan**\n\n- Auth: (what happens after repeated failed logins?)\n- Drag-and-drop: (does the order survive a refresh?)\n- Comments: (can a comment be edited or deleted?)\n\n**Check 2, Role audit (Guest / Member / Admin)**\n\n- Delete a card: (Req 3 vs Req 6, do they agree?)\n- Guest: (is the Guest role defined anywhere?)\n\n**Check 3, Orphan check**\n\n- Task  \"\" has no tracing requirement -> orphan? remove or add req?\n",
+      "guidanceSteps": [
+        "Step 1: In Kiro, open the Specs panel and the task-management-app spec so all three documents are in context.",
+        "Step 2: Unhappy-path scan, for each feature, write happy + unhappy paths; mark every unhappy path that has no requirement as a gap.",
+        "Step 3: Role audit, draw the Guest/Member/Admin grid; flag any ability that is stated in one document but missing or contradicted in another.",
+        "Step 4: Orphan check, optionally ask Kiro in chat to list tasks with a missing _Requirements:_ reference, then confirm each by hand; mark orphans.",
+        "Step 5: Rank every gap critical (blocks build) or minor (quality), and order the list with critical first.",
+        "Step 6: Re-read the list, delete any vague entry (\"comments need work\") and replace it with a located one (\"Req 5 has no edit/delete criterion\")."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Unhappy-path: the happy path is almost always present and the failure path almost always missing. Auth has no lockout, drag-and-drop has no persistence, comments have no edit/delete, three gaps from one check.",
+        "Role audit: Req 3 lets a Member delete a card but Req 6 restricts delete to Admin, that disagreement IS the contradiction. Also, Guest is named as a role but never given any requirement.",
+        "Orphan check: task 7 \"activity-feed widget\" traces to no requirement. Either cut it or add the missing requirement, do not leave it dangling.",
+        "A protected-endpoint task (task 3) with no AuthModule prerequisite is both a sequencing gap and a role-audit gap: you cannot enforce roles before auth exists.",
+        "Ranking: a contradiction and a security hole are CRITICAL (they block a correct build). A missing nice-to-have error message is MINOR. Lead with the critical ones."
+      ],
+      "expectedOutput": "A ranked gap list with located entries. A strong result:\n\n## Check 1 — Unhappy-path scan\n- Auth: no requirement for repeated failed logins (no lockout) — CRITICAL.\n- Drag-and-drop: \"update its order\" never says it persists after refresh — CRITICAL.\n- Comments: no criterion for editing or deleting a comment — MINOR.\n\n## Check 2 — Role audit\n- Delete a card: Req 3 (Member) contradicts Req 6 (Admin only) — CRITICAL.\n- Guest role is named but never given any requirement — MINOR.\n\n## Check 3 — Orphan check\n- tasks.md task 7 \"activity-feed widget\" traces to no requirement — MINOR (cut it or add a requirement).\n- tasks.md task 3 \"protected endpoints\" lists no AuthModule prerequisite — CRITICAL.\n\n## RANKED GAP LIST\nCRITICAL: (1) auth lockout missing, (2) delete contradiction, (3) DnD persistence missing, (4) protected endpoints have no AuthModule prerequisite.\nMINOR: (5) comment edit/delete missing, (6) Guest undefined, (7) orphan activity-feed task.\n\nChecklist:\n- All three checks run (unhappy-path, role audit, orphan)\n- Every gap is located (names a requirement / task / section)\n- Each gap tagged critical or minor, critical-first\n- Kiro used to ASSIST the scan; the ranking is your judgment",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On 2: Writing Refinement Prompts for Your Top 5 Gaps",
+    "order": 6,
+    "content": {
+      "instructions": "Take the **top 5 gaps** from Hands-On 1 and write a **targeted refinement prompt** for each. Then submit them to Kiro one at a time and document the before/after of each changed section.\n\n**Where you work:** draft the five prompts in the editor below, then submit them in **Kiro's agentic chat in Supervised mode**, approve each diff so you can record what changed. Each prompt must follow the three-part pattern: **reference the document and section -> describe the problem precisely -> specify the desired output.**\n\nFor each of your top 5 gaps:\n1. Write the refinement prompt using the three-part pattern.\n2. Submit it to Kiro and review the diff in Supervised mode.\n3. Record the **before** and **after** of the section it changed.\n\nAt least one prompt must push a change into `design.md` or `tasks.md` (not all five into `requirements.md`), iteration spans all three documents.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words.\n\n**Prompt 1, Auth lockout (CRITICAL)**\n\n- BEFORE:\n- AFTER:\n\n**Prompt 2, Delete contradiction (CRITICAL)**\n\n- BEFORE:\n- AFTER:\n\n**Prompt 3, Drag-and-drop persistence (CRITICAL)**\n\n- BEFORE:\n- AFTER:\n\n**Prompt 4, order column in design.md (CRITICAL, hits design.md)**\n\n- BEFORE:\n- AFTER:\n\n**Prompt 5, AuthModule prerequisite in tasks.md (CRITICAL, hits tasks.md)**\n\n- BEFORE:\n- AFTER:\n",
+      "guidanceSteps": [
+        "Step 1: Copy your top 5 critical gaps from Hands-On 1 into the editor as a checklist.",
+        "Step 2: For each gap, write Reference + Problem + Desired output as one prompt, name the file, the section, the precise gap, and the exact change.",
+        "Step 3: In Kiro agentic chat (Supervised mode), submit the first prompt; read the diff before approving.",
+        "Step 4: Approve the diff, then paste the before/after of the changed section under that prompt.",
+        "Step 5: Repeat for the remaining prompts; make sure at least one targets design.md or tasks.md.",
+        "Step 6: Re-read each prompt, could a teammate submit it and get the same result? If it relies on unstated context, rewrite it."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "A prompt is only \"done\" when it names the file AND the section. \"Fix auth\" fails the pattern; \"In requirements.md, the auth section (Req 1)...\" passes it.",
+        "The desired output should be concrete enough that there is one right edit. \"Add lockout\" is weak; \"lock for 15 minutes after 3 failed attempts, return 429\" is strong.",
+        "Submit one prompt at a time in Supervised mode. If you batch all five, the diff is too big to review and you lose the before/after.",
+        "For prompt 4, optionally propose the FLOAT fractional-ordering alternative and ask Kiro to document the trade-off vs the integer approach.",
+        "The before/after is your changelog evidence: paste the exact lines Kiro replaced, not a paraphrase."
+      ],
+      "expectedOutput": "Five refinement prompts, each following the three-part pattern, with before/after recorded. A strong result for one prompt:\n\n## Prompt 4 — order column in design.md\nPROMPT: \"In design.md, the cards table has no order column — add an INT order\ncolumn mapped as db.Column(db.Integer) in the SQLAlchemy Card model, and\ndocument the re-numbering strategy on insert and reorder.\"\nBEFORE: class Card(db.Model): id, column_id, title, description\nAFTER:  class Card(db.Model): id, column_id, title, description,\n        order = db.Column(db.Integer, nullable=False)\n        # Reordering: on insert at position p, increment order of all cards\n        # with order >= p in the same column; on move, re-number the affected\n        # column. (Alternative: FLOAT fractional ordering — average of\n        # neighbors — fewer writes, needs periodic rebalance.)\n\nChecklist:\n- 5 prompts, each: references file + section, states the problem, specifies the exact desired output\n- At least one prompt targets design.md or tasks.md (not all five in requirements.md)\n- Before/after recorded for each changed section\n- Submitted in Supervised mode, each diff reviewed before approval",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Gap-Finding & Refinement Prompts",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Gap-Finding & Refinement Prompts",
+      "description": "Tests the iteration mindset, the three gap-finding checks, and the refinement-prompt pattern.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "error-identification",
+          "question": "Running the unhappy-path scan on this requirement, what gap do you find?",
+          "codeSnippet": {
+            "code": "## Req 1: Authentication\n1. WHEN valid credentials THE SYSTEM SHALL return a JWT token.\n2. WHEN invalid credentials THE SYSTEM SHALL return a 401 error.",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Scan for the missing failure path"
+          },
+          "options": [
+            "Nothing, both happy and unhappy paths are covered",
+            "There is no path for REPEATED failed attempts (e.g. lockout after 3 tries), an unhappy path is missing",
+            "A 401 is the wrong status code for login",
+            "JWT cannot be returned on a login route"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The unhappy-path scan asks \"what happens when it fails?\" One bad attempt is covered (401), but repeated failures (lockout / rate-limit) are not, a missing unhappy path.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "logic-analysis",
+          "question": "The role audit produces this grid against the requirements. What does it reveal?",
+          "codeSnippet": {
+            "code": "Action: Delete a card\n  requirements Req 3.2: a MEMBER can delete a card\n  requirements Req 6.1: delete allowed ONLY if ADMIN",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Compare the two rows"
+          },
+          "options": [
+            "Consistent. Admins are a kind of Member",
+            "A contradiction: Member-can-delete vs Admin-only-delete cannot both be true; resolve which rule wins",
+            "Req 6.1 is redundant and safe to ignore",
+            "Neither rule is testable"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The role audit checks each ability across documents. Here two requirements disagree on who may delete a card, a contradiction that must be resolved before design.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "error-identification",
+          "question": "The orphan check flags this task. What is the correct response?",
+          "codeSnippet": {
+            "code": "- [ ] 7. Add an activity-feed widget to the board\n    _Requirements: (none)_",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "A task with no tracing requirement"
+          },
+          "options": [
+            "Leave it, extra features never hurt",
+            "It is an orphan: either remove the task, or add the missing requirement it implies before building it",
+            "Rename it to match an existing task",
+            "Convert it to a comment in the file"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An orphan task traces to no requirement. Either it builds something unrequested (cut it) or it exposes a missing requirement (add it first). Both are valid fixes; leaving it dangling is not.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "Which refinement prompt correctly follows the three-part pattern (reference -> problem -> desired output)?",
+          "codeSnippet": {
+            "code": "A: \"Make the auth section better.\"\nB: \"In requirements.md, the auth section does not specify behavior after\n    3 failed logins — add a requirement for account lockout (15 minutes).\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Pick the well-formed prompt"
+          },
+          "options": [
+            "A, it is shorter so Kiro has more freedom",
+            "B, it references the file and section, states the precise problem, and specifies the exact desired output",
+            "Both are equally good",
+            "Neither, refinement prompts must be written in EARS"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B names the document and section, describes the gap precisely, and specifies the exact change. A is vague and could change anything. The pattern is reference -> problem -> desired output.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "When you find several gaps, why refine the existing draft instead of re-generating from a longer brief?",
+          "codeSnippet": {
+            "code": "# Option A: throw away v1, write a much longer brief, regenerate from scratch\n# Option B: keep v1, submit targeted refinement prompts for each gap",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Iterate vs regenerate"
+          },
+          "options": [
+            "A, a fresh generation is always higher quality",
+            "B, targeted refinement keeps the correct parts and converges; a fresh generation discards good work and gives a new set of gaps",
+            "They are identical in outcome",
+            "B only works in Autopilot mode"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Refinement converges: it preserves what was right and fixes only what was wrong. Re-generating restarts the random walk and produces a new batch of gaps to find.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "multiple-choice-code",
+          "question": "This refinement prompt targets which document, and is that appropriate?",
+          "codeSnippet": {
+            "code": "\"In design.md, the cards table has no order column — add an INT order\n column mapped as db.Column(db.Integer) in the Card model, and document\n the re-numbering strategy on insert and reorder.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Which document, and why"
+          },
+          "options": [
+            "requirements.md, all refinement happens there",
+            "design.md, correct, because the data model (the order column) belongs in the technical design, not requirements",
+            "tasks.md, the column is an implementation task",
+            "CHANGELOG.md, schema changes are logged, not designed"
+          ],
+          "correctAnswer": 1,
+          "explanation": "The order column is a data-model decision, so it belongs in design.md. Iteration spans all three documents, a persistence requirement (requirements.md) drives a column (design.md) drives a task (tasks.md).",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Full Iteration Cycle: and Re-Reviewing for New Inconsistencies",
+    "order": 8,
+    "content": {
+      "text": "## A round is not done until you re-review\n\nIteration is a loop, not a single pass. Each round has the same four steps, and the round only ends when you have **re-reviewed the result**, because a fix in one place can break something in another.\n\nEach round runs the same steps:\n\n1. Run the 3 gap-finding checks.\n2. Write refinement prompts for the critical gaps.\n3. Apply them in Kiro (Supervised) and update the docs.\n4. Add CHANGELOG entries.\n5. Re-review: did the fixes introduce new problems? If so, repeat for round 2.\n\n### Round 1 vs Round 2: different jobs\n| Round | Goal | What you look for |\n| ----- | ---- | ----------------- |\n| **Round 1** | Fix the **critical** gaps | The blockers from your gap list |\n| **Round 2** | Catch what round 1 **broke** | New inconsistencies the fixes introduced |\n\n### Why round 2 exists: fixes ripple\nWhen you resolve the delete contradiction by making delete Admin-only, you must check that `design.md`'s route guard and `tasks.md`'s permission task now agree, otherwise you have *moved* the inconsistency instead of removing it. When you add the `order` column to fix drag-and-drop persistence, a new task to create that column must appear in `tasks.md`, sequenced after the migration. Every fix is a small stone dropped in the pond; round 2 follows the ripples.\n\n- Round 1 fix: delete is now Admin-only (`requirements.md`).\n  - Ripple into `design.md`: the `DELETE /api/cards/<id>` route needs an Admin role check.\n  - Ripple into `tasks.md`: the delete task must depend on AuthModule (roles).\n- Round 2 catches the two ripples that round 1 left behind.\n\n### Every round updates the changelog\nA round that does not touch `CHANGELOG.md` is incomplete. The changelog is how the *next* reader (or the next round) knows the state of play: what was fixed, why, and which document it touched. Write the entry in the same round you make the change, not later from memory.\n\n Stop iterating when a full re-review produces **zero new critical gaps**, that is your v3 / \"production quality\" signal. Not when you are tired; when the checks come back clean.\n\n The classic round-2 failure is declaring victory after round 1 without re-reviewing. AI fixes are confident and *look* complete (the same trap as the first draft), so a fix needs the same scrutiny as the original generation.",
+      "codeSnippets": [
+        {
+          "code": "# CHANGELOG.md — two rounds recorded\n\n## v3 — Round 2 (re-review: ripples from round 1)\n- design.md: added Admin role check to DELETE /api/cards/<id> (matches the\n  now-authoritative Admin-only delete rule).\n- tasks.md: delete-card task now depends on AuthModule; added a task to\n  create the cards.order column after the migration.\n- Re-review result: 0 new critical gaps -> promote to v3.\n\n## v2 — Round 1 (critical gaps)\n- requirements.md: added auth lockout; resolved delete contradiction;\n  drag-and-drop now requires persistence.\n- design.md: added INT order column to the Card model.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "CHANGELOG.md, round 2 records the ripples round 1 created"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "The Final Traceability Check: When Is the Spec Done?",
+    "order": 9,
+    "content": {
+      "text": "## The four-part \"done\" test\n\nYou stop iterating when the spec passes a **traceability check**, a chain that links every requirement to design and every design element to a task, with auth correctly sequenced. Run all four; a single break means you are not done.\n\n| # | Check | The break it catches |\n| - | ----- | -------------------- |\n| 1 | Every **requirement** has an **acceptance criterion** | A requirement nobody can test |\n| 2 | Every **acceptance criterion** maps to a **Flask route or Next.js page** in design.md | A requirement with no home |\n| 3 | Every **route and page** has a **task** in tasks.md | A design element that never gets built |\n| 4 | **Auth Flask routes** are sequenced as **prerequisites** throughout tasks.md | A protected route built before auth exists |\n\n### 1. Requirement -> acceptance criterion\nWalk every requirement. If one has a title but no EARS criterion (\"Req 8: Search\" with nothing under it), it is unfinished, there is nothing to test or build against. Add at least one testable criterion or remove the requirement.\n\n### 2. Acceptance criterion -> Flask route / Next.js page\nEach criterion describes a behavior, and that behavior must live somewhere in `design.md`: a **Flask route** (for an API behavior) or a **Next.js page** (for a UI behavior). \"WHEN a user drags a card... persist the order\" must map to `PATCH /api/cards/<id>/position` (route) and the board page (page). No mapping means the requirement has no home.\n\n- Req 4 (persist order) maps to `PATCH /api/cards/<id>/position` (Flask route)\n- and to `app/board/[id]/page.tsx` (Next.js page)\n\n### 3. Route / page -> task\nEvery route and page named in `design.md` must have a task in `tasks.md`. The `PATCH /api/cards/<id>/position` route needs a task; the board page needs a task. A design element with no task is a feature that will silently never be built.\n\n### 4. Auth routes sequenced as prerequisites\nThis is the sequencing rule that bites hardest: every task that builds a **protected** route must come **after** the AuthModule task and declare it as a prerequisite. Trace the order top to bottom, if any protected-endpoint task appears before AuthModule, the chain is broken.\n\n- (correct) 1. AuthModule, 2. protected card routes, 3. protected board routes\n- (wrong) 1. protected card routes, ..., 5. AuthModule (built before auth, so the chain is broken)\n\n### The full chain, in one line\n**requirement -> acceptance criterion -> Flask route / Next.js page -> task** (auth tasks first)\n\n**Note:** Do this check as a literal walk: pick a requirement, follow it all the way to its task, and confirm nothing is missing along the way. Repeat for each requirement. When every chain is unbroken and auth is sequenced first, the `/specs` folder is ready to commit.\n\n### A complete walk for one requirement\n\nReq 4 (drag-and-drop persistence), checked link by link:\n\n- **Requirement:** Req 4, the order persists after a move.\n- **Acceptance criterion:** present (\"...persist so it survives refresh\").\n- **Route and page:** `PATCH /api/cards/<id>/position` and `app/board/[id]/page.tsx`.\n- **Tasks:** add the PATCH endpoint (after AuthModule), then wire the board page (after the API task).\n- **Auth sequencing:** AuthModule is task 2, and every protected-route task lists it as a prerequisite. The chain is unbroken, so the spec is ready to commit as v3.\n\n A spec can pass three separate document reviews and still fail traceability, the break is *between* documents (a route with no task, a criterion with no route). The traceability check is the only pass that catches those, so it is always the last thing you do before committing.",
+      "codeSnippets": []
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: A Full v1 v3 Iteration of the Drag-and-Drop Feature",
+    "order": 10,
+    "content": {
+      "text": "## One feature, two rounds, three documents\n\nHere is the complete iteration of **drag-and-drop** across the whole spec, the reference workflow for your exercise. It starts as a vague one-liner and ends production-ready, with every change recorded.\n\n**The spec under iteration:**\n\n`.kiro/specs/task-management-app/` contains four files:\n\n- `requirements.md`: Req 4 drag-and-drop, starts vague\n- `design.md`: Card model + API, starts with no order column\n- `tasks.md`: build plan, starts mis-sequenced\n- `CHANGELOG.md`: records every round\n\n### v1: the first draft (gaps found by the 3 checks)\n- **Unhappy-path:** Req 4 \"update its order\" never says the order *persists*, lost on refresh.\n- **Orphan/traceability:** there is a drag-and-drop hook task but no `PATCH` endpoint task it can call.\n- **Design:** the `Card` model has no `order` column, nowhere to store position.\n\n### Round 1: refinement prompts for the critical gaps\n- **Prompt A (requirements.md):** *\"In requirements.md, Req 4 says 'update its order' but not that it persists. Reword it so the new order survives a page refresh.\"*\n- **Prompt B (design.md):** *\"In design.md, the cards table has no order column. Add an INT order column (db.Column(db.Integer)) to the Card model and document the re-numbering strategy on insert and reorder.\"*\n\nResult (v2): Req 4 now requires persistence; `Card` now has an `order` column with a documented strategy.\n\n### Round 2: re-review catches the ripples\nAdding persistence + a column means design needs an **endpoint** and tasks need to be **re-sequenced**:\n- **Prompt C (design.md):** *\"Add PATCH /api/cards/<id>/position accepting { columnId, order }, returning the updated card.\"*\n- **Prompt D (tasks.md):** *\"Sequence: AuthModule -> migration (adds order column) -> PATCH position endpoint -> drag-and-drop hook. Make the hook task depend on the endpoint task and the endpoint task depend on AuthModule.\"*\n\nResult (v3): the endpoint exists, and the build order is buildable top to bottom.\n\n### Final traceability walk (passes)\n**Req 4 -> \"persists after refresh\" -> `PATCH /api/cards/<id>/position` + board page -> task: PATCH endpoint (after AuthModule) -> task: DnD hook (after endpoint)**\n\n**The verdict:** *Production quality.* The same one-line requirement that was unbuildable in v1 is, after two short rounds, a complete chain from requirement to sequenced task, and `CHANGELOG.md` shows exactly how it got there. That is the payoff of iterating the draft instead of shipping it or scrapping it.",
+      "codeSnippets": [
+        {
+          "code": "# CHANGELOG.md — drag-and-drop, v1 -> v3\n\n## v3 — Round 2 (ripples)\n- design.md: added PATCH /api/cards/<id>/position { columnId, order }.\n- tasks.md: re-sequenced AuthModule -> migration -> PATCH endpoint -> DnD\n  hook; hook depends on endpoint, endpoint depends on AuthModule.\n- Traceability: Req 4 -> criterion -> route + page -> tasks. Chain OK.\n\n## v2 — Round 1 (critical gaps)\n- requirements.md / Req 4: now requires the order PERSIST after refresh.\n- design.md: added INT order column to the Card model + re-numbering note\n  (alternative considered: FLOAT fractional ordering).\n\n## v1 — Initial generation\n- Req 4 generated as \"update its order\" (no persistence); no order column;\n  DnD hook task present but no endpoint task.",
+          "language": "markdown",
+          "lineNumbers": true,
+          "label": "CHANGELOG.md, the full drag-and-drop iteration trail"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Iteration to Production Quality",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Iteration to Production Quality",
+      "description": "Tests the full iteration cycle, re-review, the refinement-prompt pattern, and the final traceability check.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "After round 1 fixes the delete contradiction (delete is now Admin-only), why is a round 2 still required?",
+          "codeSnippet": {
+            "code": "Round 1: requirements.md -> delete is now Admin-only\n# design.md DELETE /api/cards/<id> still has no role check\n# tasks.md delete task still does not depend on AuthModule",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "What did round 1 leave behind?"
+          },
+          "options": [
+            "It is not, once requirements.md is fixed the spec is done",
+            "A fix ripples: design.md and tasks.md must be updated to match the new rule; round 2 catches those ripples",
+            "Round 2 only re-runs the generator",
+            "Round 2 is for formatting only"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Fixing one document moves the inconsistency unless the ripples are followed. Round 2 re-reviews so design.md gets the role check and tasks.md gets the AuthModule dependency.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "Running the final traceability check, what is broken here?",
+          "codeSnippet": {
+            "code": "design.md:  PATCH /api/cards/<id>/position   (route defined)\ntasks.md:   (no task builds the PATCH /api/cards/<id>/position route)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Trace route -> task"
+          },
+          "options": [
+            "Nothing, defining the route is enough",
+            "A route in design.md has no task in tasks.md, so it will silently never be built",
+            "The route should be a GET",
+            "tasks.md should not reference routes"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Traceability requires every route and page to have a task. A defined route with no task is a feature that never gets built, a broken chain.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "In this tasks.md ordering, does the auth-sequencing part of the traceability check pass?",
+          "codeSnippet": {
+            "code": "- [ ] 1. Build protected card endpoints\n- [ ] 2. Build protected board endpoints\n- [ ] 5. Build AuthModule (register, login, token_required)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Check the auth sequencing"
+          },
+          "options": [
+            "Yes. AuthModule can come last",
+            "No, protected endpoints (tasks 1-2) are sequenced BEFORE AuthModule (task 5); auth must be a prerequisite, built first",
+            "Yes, sequencing does not matter for auth",
+            "No, there should be no AuthModule task"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Check 4 requires auth routes to be prerequisites: every protected-endpoint task must come after AuthModule. Here they come before it, so the chain is broken.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "A teammate proposes a FLOAT fractional ordering instead of an INT order column. What is the correct trade-off statement?",
+          "codeSnippet": {
+            "code": "# INT:   on insert at p, renumber all cards with order >= p\n# FLOAT: new card between 1.0 and 2.0 gets order 1.5 (average of neighbors)",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Compare the two ordering strategies"
+          },
+          "options": [
+            "FLOAT is strictly better in every way",
+            "FLOAT avoids mass re-numbering (one row written per move) but loses precision over time and needs an occasional rebalance; INT is simpler but rewrites many rows",
+            "INT cannot represent card order at all",
+            "They are identical at runtime"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Fractional ordering writes one row per move (average of neighbors) but floating-point precision eventually runs out, requiring a rebalance. INT is simpler but a single insert can renumber many rows.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "error-identification",
+          "question": "Which refinement prompt is too vague to produce a reliable edit?",
+          "codeSnippet": {
+            "code": "A: \"In tasks.md, add AuthModule as an explicit prerequisite to every\n    protected-endpoint task and sequence it before them.\"\nB: \"Clean up the tasks file.\"",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "Spot the weak prompt"
+          },
+          "options": [
+            "A is too vague",
+            "B is too vague, it names no section, no precise problem, and no desired output",
+            "Both are fine",
+            "Neither is a valid prompt"
+          ],
+          "correctAnswer": 1,
+          "explanation": "B fails all three parts of the pattern (reference, problem, desired output). A names the file, the precise change, and the sequencing requirement, a teammate could submit it and get the same result.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "What is the correct signal that iteration is finished (the spec is v3 / production quality)?",
+          "codeSnippet": {
+            "code": "# Candidate stop conditions:\n# A) you have spent two hours on it\n# B) a full re-review + traceability check produces 0 new critical gaps",
+            "language": "markdown",
+            "lineNumbers": true,
+            "label": "When do you stop iterating?"
+          },
+          "options": [
+            "A, time spent is the signal",
+            "B, stop when a full re-review and the traceability check come back with zero new critical gaps",
+            "When the AI says it is finished",
+            "After exactly one round, always"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Production quality is a checks-based signal, not a time- or vibe-based one: stop when re-review and the four-part traceability check produce no new critical gaps.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "with-ai",
+    "title": "Hands-On with AI: Run a Full v1 v2 v3 Iteration Cycle",
+    "order": 12,
+    "content": {
+      "instructions": "Run a **complete v1 -> v2 -> v3 iteration cycle** on all three documents of the task management app spec, then commit the finalized `/specs` folder to your project's GitHub repository.\n\n**Where you work:** in **Kiro**, open the Specs panel -> `task-management-app`. Drive the agent in **agentic chat, Supervised mode**, approve every diff. Draft your gap list, prompts, and changelog entries in the editor below, then apply the changes in Kiro and commit with `git`.\n\n**Round 1, critical gaps:** run the three gap-finding checks (unhappy-path scan, role audit, orphan check), write refinement prompts for the **critical** gaps, apply them in Kiro, and add a CHANGELOG entry for each change.\n\n**Round 2, re-review:** re-review the updated documents and check whether the round-1 refinements introduced **new inconsistencies** (ripples). Fix them and add CHANGELOG entries.\n\n**Final check:** confirm the spec passes the four-part traceability check, then commit `requirements.md`, `design.md`, `tasks.md`, and `CHANGELOG.md` to GitHub.\n\n---\n\n### Worksheet\n\nAnswer each line below in your own words. Then add one more of your own in the same shape.\n\n**Gap list (ranked)**\n\n- CRITICAL:\n- MINOR:\n\n**Refinement prompts (>= 5, pattern: REFERENCE -> PROBLEM -> DESIRED OUTPUT)**\n\n- 4.\n- 5.\n\n**CHANGELOG entries, Round 1**\n\n- requirements.md\n- design.md\n- tasks.md\n\n**New inconsistencies a round-1 fix introduced**\n\n- (e.g. delete is Admin-only now, but design route has no role check)\n",
+      "guidanceSteps": [
+        "Step 1: Run all three gap-finding checks and produce a gap list ranked critical vs minor.",
+        "Step 2: Write at least 5 targeted refinement prompts, each following: reference document + section -> describe the problem -> specify the desired output.",
+        "Step 3: Apply the prompts in Kiro (Supervised mode) and record before/after for each changed section.",
+        "Step 4: Complete Round 2: re-review the updated docs and fix at least one new inconsistency a round-1 fix introduced.",
+        "Step 5: Maintain CHANGELOG.md with an entry per change, grouped by round, newest first.",
+        "Step 6: Pass the final traceability check: every requirement has an acceptance criterion; every criterion maps to a Flask route or Next.js page in design.md; every route and page has a task in tasks.md; auth tasks are sequenced as prerequisites.",
+        "Step 7: Commit the finalized /specs folder (requirements.md, design.md, tasks.md, CHANGELOG.md) to the project GitHub repository."
+      ],
+      "executionMode": "console",
+      "aiMode": "with-ai",
+      "hints": [
+        "Do all three checks BEFORE writing any prompt, find every gap, rank them, then refine. Fixing while scanning makes you miss gaps.",
+        "Spread your 5 prompts across the documents: at least one each in requirements.md, design.md, and tasks.md. Iteration is not just a requirements edit.",
+        "Round 2 is where the marks are: pick a round-1 fix and trace its ripple. Admin-only delete -> design needs a role check -> tasks need an AuthModule dependency.",
+        "Write the CHANGELOG entry in the same round you make the change. A round that does not touch CHANGELOG.md is incomplete.",
+        "The traceability check is a literal walk: pick a requirement and follow it all the way to its sequenced task. A single break means keep iterating.",
+        "Commit only after the four-part check passes. Use git status to confirm all four files (requirements.md, design.md, tasks.md, CHANGELOG.md) are staged."
+      ],
+      "expectedOutput": "A committed /specs folder where the spec has been iterated v1 -> v3 and passes traceability. The target artifact:\n\n.kiro/specs/task-management-app/\n├── requirements.md     < every requirement has >= 1 testable EARS criterion\n├── design.md           < every criterion maps to a Flask route / Next.js page\n├── tasks.md            < every route + page has a task; auth tasks sequenced first\n└── CHANGELOG.md        < Round 1 + Round 2 entries, newest first\n\nTraceability walk (must pass for every requirement):\nrequirement -> acceptance criterion -> Flask route / Next.js page -> task (auth first)\n\nChecklist:\n- 3 gap-finding checks run; gap list ranked critical vs minor\n- >= 5 refinement prompts, each: reference + problem + desired output; before/after recorded\n- Round 2 re-review fixed at least one ripple a round-1 fix introduced\n- CHANGELOG.md has entries per round, newest first\n- Final traceability check passes all four parts\n- /specs folder (4 files) committed and pushed to the project GitHub repo",
+      "hideEditor": true
+    }
+  },
+  {
+    "id": "module-4-week-1-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You took an AI-generated spec from a first draft to production quality the way a professional does: find the gaps with three repeatable checks, write precise refinement prompts, apply them in Kiro round by round, re-review for the ripples each fix creates, and verify the whole thing with a traceability check before committing. The same Kiro produced v1 and v3, the difference was your iteration. That habit, not the tool, is what turns AI output into software you can ship.",
+      "reviewQuestions": [
+        "Why is the AI's first draft a starting point rather than a deliverable, and why is re-generating from scratch usually worse than refining?",
+        "What are the three gap-finding checks, and what class of gap does each one surface?",
+        "In the unhappy-path scan, why is the failure path almost always the missing one?",
+        "What three roles does the role audit check, and what does an inconsistency between documents reveal?",
+        "What is an orphan task, and what are the two valid ways to resolve one?",
+        "What are the three parts of a refinement prompt that lands?",
+        "Why does iteration need a round 2, and what does round 2 look for that round 1 does not?",
+        "What four checks make up the final traceability test, and which break does each catch?",
+        "What is the correct signal that iteration is finished?",
+        "What does CHANGELOG.md record, and why write the entry in the same round as the change?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Run the unhappy-path scan on the comments feature and write the missing edit/delete EARS criteria, including the updatedAt behavior.",
+        "**Exercise 2:** Build the Guest/Member/Admin role grid for all card actions and write a refinement prompt for any ability not defined in requirements.md.",
+        "**Exercise 3:** Take one round-1 fix and trace its ripple into design.md and tasks.md, then write the two refinement prompts round 2 needs.",
+        "**Exercise 4:** Write the CHANGELOG.md entries for a complete v1 -> v3 cycle of the auth lockout feature.",
+        "**Exercise 5:** Run the four-part traceability check on the search feature and list every break in its chain."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Replace the INT order column with a FLOAT fractional-ordering design, write the design.md change, and document the trade-offs (writes per move vs precision/rebalance) in the changelog.",
+        "**Challenge 2:** Write a one-page refinement-prompt template (reference / problem / desired output / target document) and use it to generate prompts for an entire gap list in one sitting.",
+        "**Challenge 3:** Construct a full traceability matrix for every requirement (1-7): map each to its acceptance criterion, its Flask route or Next.js page, and its task, and mark every break."
+      ],
+      "explorationQuestions": [
+        "If both v1 and v3 came from the same tool, what does that say about where the value in AI-assisted development actually lives?",
+        "How many rounds is too many, when does iterating a spec stop paying off and start being procrastination?",
+        "Could a refinement prompt ever be too specific, over-constraining a decision the agent could make better? Where is the line?",
+        "How would you adapt the three gap-finding checks for a spec in a different domain (say, a payments system), which checks stay, which change?"
+      ],
+      "keyPoints": [
+        "**The first AI draft is a starting point, not a deliverable**, refine it; do not ship it and do not scrap it. Targeted refinement converges, re-generation restarts the random walk.",
+        "**Three gap-finding checks:** the unhappy-path scan (missing error paths), the role audit (inconsistent permissions across Guest/Member/Admin), and the orphan check (tasks with no tracing requirement).",
+        "**The unhappy path is almost always the missing one**, the happy path gets written by default, so failure paths are where the gaps hide.",
+        "**Rank every gap critical vs minor** and fix the critical (contradictions, security holes, missing core features) first.",
+        "**A refinement prompt has three parts:** reference the document and section, describe the problem precisely, specify the exact desired output, vague prompts produce vague edits.",
+        "**Iteration is a loop with rounds:** round 1 fixes critical gaps; round 2 re-reviews to catch the new inconsistencies the round-1 fixes introduced (the ripples).",
+        "**Every fix ripples across documents**, a requirements change usually forces a design and a tasks change; iterate all three, never patch one.",
+        "**CHANGELOG.md records what changed and why, per round, newest first**, write the entry in the same round you make the change.",
+        "**The final traceability check has four parts:** every requirement has a criterion; every criterion maps to a Flask route or Next.js page; every route and page has a task; auth tasks are sequenced as prerequisites.",
+        "**Stop iterating when a full re-review + traceability check produce zero new critical gaps**, production quality is a checks-based signal, not a time- or vibe-based one.",
+        "**The committed /specs folder is the deliverable:** requirements.md, design.md, tasks.md, and CHANGELOG.md, traceable end to end, in the project GitHub repo."
+      ]
+    }
+  }
+]

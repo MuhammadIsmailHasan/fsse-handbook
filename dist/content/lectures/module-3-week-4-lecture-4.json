@@ -1,0 +1,596 @@
+[
+  {
+    "id": "module-3-week-4-lecture-4-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: The Page Still Shows Fake Products",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** Fetch Theory -> Hands-On 1 (list) -> Hands-On 2 (detail + metadata) -> Hands-On 3 (error handling) -> Hands-On 4 (full page)\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|--------------------------------------|---------------------------------|\n| 20 min | Part 1A: fetch in a Server Component | Theory + live demo |\n| 40 min | Part 1B: Hands-On (list + detail + errors) | Guided coding (live preview) |\n| 10 min | Break | — |\n| 20 min | Part 2A: res.ok, error.tsx, loading.tsx | Theory + patterns |\n| 20 min | Part 2B: Hands-On (full products page) | Guided coding (live preview) |\n| 10 min | Wrap-up & Q\\&A | Review + homework |\n\n---\n\nOpen the RevoShop products page. It looks finished, a neat grid of cards with names, prices, and \"In stock\" badges. But every one of those products is **hardcoded** in the component. Add a product to the database and the page never changes. Edit a price in the admin panel and the page still shows the old number. The UI is a **painting of data**, not the data itself.\n\nMeanwhile the team already built a real backend. Open Postman and hit `GET http://localhost:5000/products`, it returns a JSON array of the **real** products straight from the database. `GET /products/42` returns one product. The data exists; the page just is not reading it yet.\n\n**Discussion (5 min):** What has to happen for the Next.js page to render the Postman data instead of the hardcoded list? (Hint: somewhere the page must make that same `GET /products` request and turn the JSON into `<ProductCard />`s, and then decide what to show while the request is in flight, and what to show if it fails.)\n\n**Recap from Lecture 3:** You moved the API URL into `NEXT_PUBLIC_API_BASE_URL` and gave each page real metadata, including a `generateMetadata` on `/products/[id]` that built the title from the id. Today both ideas pay off: the pages read `NEXT_PUBLIC_API_BASE_URL` to **fetch real products**, and `generateMetadata` upgrades from \"Product #42\" to the **real product name**.",
+      "learningObjectives": [
+        "Fetch a list from GET /products inside an async Server Component using async/await and the native fetch API, and render each item with the ProductCard component",
+        "Fetch a single product on app/products/[id]/page.tsx using params.id from GET /products/[id] and render its full detail",
+        "Update generateMetadata to also fetch the product and use the real product name as the <title> tag",
+        "Check res.ok after every fetch call and throw a typed error with a descriptive message when it is false",
+        "Build app/products/error.tsx and loading.tsx (and the [id] versions) for friendly error and skeleton states"
+      ],
+      "context": "Reading real data over HTTP and handling the slow path (loading) and the failure path (errors) is the single most common job in frontend work. This lecture is where the RevoShop UI you have been building finally connects to the backend, exactly the way a production app does.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Fetching Data in a Server Component",
+    "order": 2,
+    "content": {
+      "text": "In the App Router, a `page.tsx` is a **Server Component** by default, it runs on the server, not in the browser. That gives you a superpower: the component itself can be **`async`**, and you can `await` a `fetch` right inside it before it returns any JSX.\n\n## The native fetch API\n\n`fetch(url)` makes an HTTP request and returns a **Promise** of a `Response`. You `await` it twice:\n\n1. `await fetch(url)` -> resolves to the `Response` object (status, headers).\n2. `await res.json()` -> reads the body and parses it from JSON into a real JS array/object.\n\n```\nconst res = await fetch('http://localhost:5000/products');\nconst products = await res.json(); // now a real array\n```\n\nNo library needed, `fetch` is built into the platform.\n\n{{snippet:0}}\n\n## An async Server Component\n\nBecause the component is `async`, you fetch at the top, then map the data into JSX:\n\n```\nexport default async function ProductsPage() {\n  const res = await fetch(process.env.NEXT_PUBLIC_API_BASE_URL + '/products');\n  const products = await res.json();\n  return (\n    <div className=\"grid grid-cols-3 gap-4\">\n      {products.map((p) => <ProductCard key={p.id} product={p} />)}\n    </div>\n  );\n}\n```\n\n{{snippet:1}}\n\nThe data is fetched on the **server**, the HTML is rendered there, and the browser receives a finished page. No `useState`, no `useEffect`, that client-side pattern from Week 3 is **not** needed for the initial load of a Server Component.\n\n Read the base URL from `process.env.NEXT_PUBLIC_API_BASE_URL` (Lecture 3), not a hardcoded `http://localhost:5000`. One source of truth.\n\n In Sandpack we can't run a true server or reach a real Flask API, so the hands-on **simulate** the network with a mock `fetch`, but the *shape* of the code (await, .json(), .map into ProductCard) is exactly what you write for real.",
+      "codeSnippets": [
+        {
+          "code": "// app/products/page.tsx — a Server Component (async, runs on the server)\nexport default async function ProductsPage() {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products');\n  const products = await res.json();\n\n  return (\n    <div className=\"grid grid-cols-3 gap-4\">\n      {products.map((p) => (\n        <ProductCard key={p.id} product={p} />\n      ))}\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Async Server Component fetching a list"
+        },
+        {
+          "code": "// fetch() resolves in two awaited steps\nconst res = await fetch(url);   // 1) the Response (status, headers)\nconst data = await res.json();  // 2) the parsed JSON body",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "The two awaits of fetch"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Dynamic Data: params.id & a Real Title",
+    "order": 3,
+    "content": {
+      "text": "The detail page lives at `app/products/[id]/page.tsx`. The `[id]` folder makes it a **dynamic route**, visiting `/products/42` runs that page with `params.id === \"42\"`.\n\n## Reading the route param\n\nA page receives a `params` object. Pull the id out and use it to fetch **one** product:\n\n```\nexport default async function ProductPage({ params }) {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products/' + params.id);\n  const product = await res.json();\n  return <h1>{product.name}</h1>;\n}\n```\n\n`params.id` is the exact value from the URL, so `/products/42` fetches `GET /products/42`.\n\n{{snippet:0}}\n\n## generateMetadata gets the real name\n\nLast lecture `generateMetadata` built the title from the id alone (`Product #42`). Now that we can fetch, it should fetch the product **too** and use the **real name**:\n\n```\nexport async function generateMetadata({ params }) {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products/' + params.id);\n  const product = await res.json();\n  return { title: product.name + ' — RevoShop' };\n}\n```\n\n{{snippet:1}}\n\nNow the browser tab for `/products/42` reads **\"Laptop Stand. RevoShop\"**, not \"Product #42\".\n\n Yes, both `generateMetadata` and the page fetch the same product. That looks wasteful, but Next.js **dedupes** identical `fetch` calls in one render, so the request actually goes out once. Write both, the framework optimizes it.\n\n `generateMetadata` must stay an `async function` (not `export const metadata`) precisely because it now `await`s a fetch.",
+      "codeSnippets": [
+        {
+          "code": "// app/products/[id]/page.tsx — fetch ONE product by route param\nexport default async function ProductPage({ params }) {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products/' + params.id);\n  const product = await res.json();\n\n  return (\n    <main>\n      <h1 className=\"text-2xl font-bold\">{product.name}</h1>\n      <p>Rp {product.price.toLocaleString('id-ID')}</p>\n      <p>Category: {product.category}</p>\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Detail page: fetch by params.id"
+        },
+        {
+          "code": "// generateMetadata now fetches the product for the REAL name\nexport async function generateMetadata({ params }) {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products/' + params.id);\n  const product = await res.json();\n  return { title: product.name + ' — RevoShop' };\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Dynamic title from the fetched product"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-4",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 1: Fetch GET /products and Render the Grid",
+    "order": 4,
+    "content": {
+      "instructions": "Replace the hardcoded list with **fetched data**. In a real Server Component you write `const products = await fetch(base + '/products').then(r => r.json())`. Sandpack cannot reach a real server, so we provide a `fetchProducts()` helper that simulates `GET /products` (it resolves the real JSON shape after a short delay), and drive it the way a page would.\n\nYour job: take the fetched `products` array and `.map` it into one `<ProductCard />` per product. The card, the price formatter, and the simulated fetch are written for you, focus on turning data into UI.",
+      "guidanceSteps": [
+        "Step 1: Read fetchProducts(), it stands in for GET http://localhost:5000/products and resolves an array of product objects.",
+        "Step 2: Note the ProductCard component: it shows the img placeholder, name, formatted price, and an In stock / Out of stock badge.",
+        "Step 3: Complete the .map (TODO) so each product renders a <ProductCard key={...} product={...} />.",
+        "Step 4: Make sure the key is product.id and the whole product object is passed as the product prop.",
+        "Step 5: Click Run Code, after a brief moment the real grid renders from the fetched data."
+      ],
+      "starterCode": "import { useState, useEffect } from 'react';\n\n// Simulates GET http://localhost:5000/products from the Flask API.\n// In a real Server Component you write:\n//   const res = await fetch(process.env.NEXT_PUBLIC_API_BASE_URL + '/products');\n//   const products = await res.json();\nfunction fetchProducts() {\n  const DATA = [\n    { id: 42, name: 'Laptop Stand', price: 250000, inStock: true,  category: 'Accessories' },\n    { id: 7,  name: 'Keyboard',     price: 450000, inStock: false, category: 'Accessories' },\n    { id: 9,  name: 'USB-C Hub',    price: 320000, inStock: true,  category: 'Accessories' },\n  ];\n  return new Promise((resolve) => setTimeout(() => resolve(DATA), 400));\n}\n\nfunction formatPrice(n) {\n  return 'Rp ' + n.toLocaleString('id-ID');\n}\n\nfunction ProductCard({ product }) {\n  return (\n    <div className=\"border rounded-lg p-4\">\n      <div className=\"bg-gray-100 h-24 flex items-center justify-center text-gray-400 rounded mb-3\">\n        img\n      </div>\n      <h3 className=\"font-semibold\">{product.name}</h3>\n      <p className=\"text-gray-600\">{formatPrice(product.price)}</p>\n      {product.inStock ? (\n        <span className=\"inline-block mt-2 text-xs px-2 py-1 rounded bg-green-100 text-green-700\">In stock</span>\n      ) : (\n        <span className=\"inline-block mt-2 text-xs px-2 py-1 rounded bg-red-100 text-red-700\">Out of stock</span>\n      )}\n    </div>\n  );\n}\n\nexport default function App() {\n  const [products, setProducts] = useState([]);\n\n  // Mimics: const products = await fetchProducts() inside an async Server Component\n  useEffect(() => {\n    fetchProducts().then((data) => setProducts(data));\n  }, []);\n\n  return (\n    <main className=\"font-sans p-6\">\n      <p className=\"text-sm text-gray-500 mb-3\">RevoShop &rsaquo; Products</p>\n      <div className=\"grid grid-cols-3 gap-4\">\n        {/* TODO Step 3: render a <ProductCard /> for every product in the array.\n            Pass key={product.id} and product={product}. */}\n        {products.map((product) => (\n          <div key={product.id}>TODO: render ProductCard here</div>\n        ))}\n      </div>\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Inside .map return the component: products.map((product) => <ProductCard key={product.id} product={product} />).",
+        "The key must be unique per item, product.id is the natural choice.",
+        "Pass the whole object: product={product}, not product={product.name}.",
+        "In real code there is no useState/useEffect, an async Server Component just does const products = await res.json() before the return."
+      ],
+      "expectedOutput": "A breadcrumb and a 3-column grid of real product cards built from the fetched data:\n\n┌──────────────────────────────────────────────────────┐\n│ RevoShop > Products                                   │\n│ ┌────────────┐ ┌────────────┐ ┌────────────┐          │\n│ │    img     │ │    img     │ │    img     │          │\n│ │ Laptop     │ │ Keyboard   │ │ USB-C Hub  │          │  < ProductCard x3\n│ │ Stand      │ │ Rp 450.000 │ │ Rp 320.000 │          │\n│ │ Rp 250.000 │ │ Out of     │ │ In stock   │          │\n│ │ In stock   │ │ stock      │ │            │          │\n│ └────────────┘ └────────────┘ └────────────┘          │\n└──────────────────────────────────────────────────────┘\n\nChecklist:\n- One ProductCard per fetched product (3 cards), not the TODO placeholder\n- Each card shows img placeholder, name, \"Rp <price>\", and a stock badge\n- In-stock products show a green \"In stock\" badge; Keyboard shows \"Out of stock\"\n- The grid is built from the fetched array, not a hardcoded list"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 2: Fetch One Product by params.id + Real Title",
+    "order": 5,
+    "content": {
+      "instructions": "Now build the detail page `app/products/[id]/page.tsx`. It fetches **one** product using `params.id` and renders the full detail, and its `generateMetadata` fetches the same product to put the **real name** in the browser tab.\n\nWe simulate the route by letting you pick an id. `fetchProduct(id)` stands in for `GET /products/<id>`. Your job: (1) inside `generateMetadata`, build the title from the fetched `product.name`; (2) render the product detail using the fetched object.",
+      "guidanceSteps": [
+        "Step 1: fetchProduct(id) simulates GET /products/<id> and resolves a single product object.",
+        "Step 2: Picking an id mimics navigating to /products/<id>, params.id becomes that id.",
+        "Step 3: Complete generateMetadata (TODO 1) so the title is product.name + \". RevoShop\".",
+        "Step 4: Complete the detail render (TODO 2): show the name, formatted price, stock badge, and category.",
+        "Step 5: Click Run Code, switch ids, and watch BOTH the tab title and the detail update with real data."
+      ],
+      "starterCode": "import { useState, useEffect } from 'react';\n\n// Simulates GET http://localhost:5000/products/<id> from the Flask API.\nfunction fetchProduct(id) {\n  const DATA = {\n    42: { id: 42, name: 'Laptop Stand', price: 250000, inStock: true,  category: 'Accessories' },\n    7:  { id: 7,  name: 'Keyboard',     price: 450000, inStock: false, category: 'Accessories' },\n    9:  { id: 9,  name: 'USB-C Hub',    price: 320000, inStock: true,  category: 'Accessories' },\n  };\n  return new Promise((resolve) => setTimeout(() => resolve(DATA[id]), 300));\n}\n\nfunction formatPrice(n) {\n  return 'Rp ' + n.toLocaleString('id-ID');\n}\n\n// On the real route this fetches the product and titles the tab with its name.\nasync function generateMetadata({ params }) {\n  const product = await fetchProduct(params.id);\n  // TODO 1: return a title built from the REAL product name, e.g. \"Laptop Stand — RevoShop\"\n  return { title: 'Product — RevoShop' };\n}\n\nexport default function App() {\n  const [id, setId] = useState('42');\n  const [product, setProduct] = useState(null);\n  const [title, setTitle] = useState('');\n\n  // Mimics navigating to /products/<id>: page fetch + generateMetadata both run.\n  useEffect(() => {\n    fetchProduct(id).then(setProduct);\n    generateMetadata({ params: { id } }).then((m) => setTitle(m.title));\n  }, [id]);\n\n  return (\n    <main className=\"font-sans p-6 max-w-xl\">\n      {/* Simulated browser tab driven by generateMetadata */}\n      <div className=\"inline-flex items-center gap-2 bg-gray-100 rounded-t-lg px-3 py-1.5 border\">\n        <span className=\"w-3 h-3 rounded-full bg-gray-300\" />\n        <span className=\"font-medium\">{title}</span>\n      </div>\n\n      <div className=\"flex gap-2 my-3\">\n        {['42', '7', '9'].map((n) => (\n          <button key={n} onClick={() => setId(n)}\n            className={n === id ? 'px-3 py-1 rounded bg-indigo-600 text-white text-sm' : 'px-3 py-1 rounded border text-sm'}>\n            /products/{n}\n          </button>\n        ))}\n      </div>\n\n      <p className=\"text-sm text-gray-500 mb-3\">RevoShop &rsaquo; Products &rsaquo; {product ? product.name : '...'}</p>\n\n      {product && (\n        <div className=\"border rounded-lg p-6\">\n          <div className=\"bg-gray-100 h-32 flex items-center justify-center text-gray-400 rounded mb-4\">img</div>\n          {/* TODO 2: render product.name (h1), formatPrice(product.price),\n              an In stock / Out of stock badge, and \"Category: <category>\". */}\n          <p>TODO: render the product detail here</p>\n        </div>\n      )}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "generateMetadata title: return { title: product.name + \". RevoShop\" };",
+        "Detail: <h1 className=\"text-2xl font-bold\">{product.name}</h1> then <p>{formatPrice(product.price)}</p>.",
+        "Stock badge: reuse the conditional from Hands-On 1 (green In stock vs red Out of stock).",
+        "Category line: <p className=\"text-gray-600\">Category: {product.category}</p>.",
+        "In real code params comes from the [id] folder name, params.id is the value in the URL."
+      ],
+      "expectedOutput": "The tab title and the detail both come from the fetched product (id = 42 shown):\n\n┌────────────────────────────────────────────────┐\n│ [ ● Laptop Stand — RevoShop ]                   │  < tab from generateMetadata\n│ [/products/42] [/products/7] [/products/9]      │\n│ RevoShop > Products > Laptop Stand              │\n│ ┌────────────────────────────────────────────┐ │\n│ │                img                         │ │\n│ │ Laptop Stand                               │ │  < product.name\n│ │ Rp 250.000                                 │ │  < formatted price\n│ │ In stock                                   │ │  < stock badge\n│ │ Category: Accessories                      │ │\n│ └────────────────────────────────────────────┘ │\n└────────────────────────────────────────────────┘\n\nChecklist:\n- generateMetadata sets the tab title to the REAL name (\"Laptop Stand — RevoShop\")\n- The detail renders name, \"Rp <price>\", a stock badge, and \"Category: <category>\"\n- Switching to /products/7 updates BOTH the title and the detail (Keyboard, Out of stock)\n- The breadcrumb ends with the real product name"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-6",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 3: Three Layers, res.ok, error.tsx, loading.tsx",
+    "order": 6,
+    "content": {
+      "instructions": "Real networks fail. This hands-on wires the **three layers** that turn a raw crash into a controlled experience:\n\n1. **Detect**, after every fetch, check `res.ok`; if it is `false`, **throw** an Error with a descriptive message.\n2. **Catch**, an `error.tsx` boundary catches that thrown error and renders a friendly \"Something went wrong\" UI with a **Try again** button instead of a white screen.\n3. **Loading**, a `loading.tsx` shows a **skeleton** while the fetch is in flight.\n\nWe simulate all three. Flip the server toggle to \"Fail (500)\" and watch loading -> error UI; flip it back and watch loading -> grid. Your job: complete the `res.ok` check so a failed response actually throws.",
+      "guidanceSteps": [
+        "Step 1: mockFetch(shouldFail) returns a Response-like object with { ok, status, json() }, ok is false when the server fails.",
+        "Step 2: In getProducts, complete the TODO: if (!res.ok) throw new Error(\"Failed to load products (\" + res.status + \")\").",
+        "Step 3: While the promise is pending, the UI shows the skeleton, this is what loading.tsx renders.",
+        "Step 4: When getProducts throws, the catch sets the error state, this is what error.tsx renders (friendly UI + Try again).",
+        "Step 5: Click Run Code, toggle Fail (500) on and off, and click Try again to re-fetch."
+      ],
+      "starterCode": "import { useState, useEffect } from 'react';\n\n// Simulates fetch(): when the \"server\" fails, ok is false and status is 500.\nfunction mockFetch(shouldFail) {\n  return new Promise((resolve) =>\n    setTimeout(() => {\n      if (shouldFail) {\n        resolve({ ok: false, status: 500, json: () => Promise.resolve(null) });\n      } else {\n        resolve({\n          ok: true,\n          status: 200,\n          json: () => Promise.resolve([\n            { id: 42, name: 'Laptop Stand', price: 250000, inStock: true },\n            { id: 7,  name: 'Keyboard',     price: 450000, inStock: false },\n          ]),\n        });\n      }\n    }, 600)\n  );\n}\n\n// LAYER 1: check res.ok and throw a descriptive, typed error on failure.\nasync function getProducts(shouldFail) {\n  const res = await mockFetch(shouldFail);\n  // TODO Step 2: if the response is not ok, throw new Error with a message that\n  // includes res.status, e.g. \"Failed to load products (500)\".\n\n  return res.json();\n}\n\nexport default function App() {\n  const [shouldFail, setShouldFail] = useState(false);\n  const [status, setStatus] = useState('loading'); // 'loading' | 'success' | 'error'\n  const [products, setProducts] = useState([]);\n  const [message, setMessage] = useState('');\n\n  function load() {\n    setStatus('loading');\n    getProducts(shouldFail)\n      .then((data) => { setProducts(data); setStatus('success'); })\n      .catch((err) => { setMessage(err.message); setStatus('error'); }); // caught by error.tsx\n  }\n\n  useEffect(load, [shouldFail]);\n\n  return (\n    <main className=\"font-sans p-6\">\n      <label className=\"flex items-center gap-2 mb-4 text-sm\">\n        <input type=\"checkbox\" checked={shouldFail} onChange={(e) => setShouldFail(e.target.checked)} />\n        Simulate server failure (500)\n      </label>\n\n      {/* LAYER 3: loading.tsx — skeleton while fetching */}\n      {status === 'loading' && (\n        <div>\n          <p className=\"text-indigo-600 font-medium mb-3\">Fetching products…</p>\n          <div className=\"grid grid-cols-2 gap-4\">\n            <div className=\"h-28 bg-gray-200 rounded animate-pulse\" />\n            <div className=\"h-28 bg-gray-200 rounded animate-pulse\" />\n          </div>\n        </div>\n      )}\n\n      {/* LAYER 2: error.tsx — friendly UI + Try again */}\n      {status === 'error' && (\n        <div className=\"border border-red-200 bg-red-50 rounded-lg p-6 text-center\">\n          <p className=\"font-semibold text-red-700\">Something went wrong</p>\n          <p className=\"text-sm text-red-600 mt-1\">Unable to load products. Please try again.</p>\n          <p className=\"text-xs text-gray-400 mt-1 font-mono\">{message}</p>\n          <button onClick={load} className=\"mt-3 px-4 py-2 bg-gray-800 text-white rounded text-sm\">Try again</button>\n        </div>\n      )}\n\n      {status === 'success' && (\n        <div className=\"grid grid-cols-2 gap-4\">\n          {products.map((p) => (\n            <div key={p.id} className=\"border rounded-lg p-4\">\n              <h3 className=\"font-semibold\">{p.name}</h3>\n              <p className=\"text-gray-600\">Rp {p.price.toLocaleString('id-ID')}</p>\n            </div>\n          ))}\n        </div>\n      )}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "The check is: if (!res.ok) { throw new Error(\"Failed to load products (\" + res.status + \")\"); }",
+        "res.ok is true for 200–299 and false for 404/500, never assume a fetch succeeded just because it resolved.",
+        "A thrown error in a Server Component is what error.tsx catches; here the catch block plays that role.",
+        "loading.tsx is shown automatically by Next.js while the page awaits, here the loading state stands in for it.",
+        "Try again re-runs the loader, in real error.tsx you call the reset() prop Next.js passes in."
+      ],
+      "expectedOutput": "With the toggle OFF: skeleton, then the grid. With the toggle ON: skeleton, then the friendly error UI.\n\nLoading (both cases first):\n┌──────────────────────────────────────────────┐\n│ [ ] Simulate server failure (500)            │\n│ Fetching products…                           │\n│ ┌──────────────┐ ┌──────────────┐            │  < loading.tsx skeleton\n│ │  (pulsing)   │ │  (pulsing)   │            │\n│ └──────────────┘ └──────────────┘            │\n└──────────────────────────────────────────────┘\n\nFailure result (toggle ON):\n┌──────────────────────────────────────────────┐\n│ [x] Simulate server failure (500)            │\n│ ┌──────────────────────────────────────────┐ │\n│ │           Something went wrong            │ │  < error.tsx\n│ │   Unable to load products. Please try…    │ │\n│ │   Failed to load products (500)           │ │\n│ │              [ Try again ]                │ │\n│ └──────────────────────────────────────────┘ │\n└──────────────────────────────────────────────┘\n\nChecklist:\n- The res.ok check throws an Error whose message includes the status (500)\n- While fetching, the skeleton (loading.tsx) shows, not a blank screen\n- On failure, the friendly error UI (error.tsx) shows with a Try again button\n- Try again re-runs the fetch; turning the toggle off then loads the real grid"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-7",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: Fetching Data",
+    "order": 7,
+    "content": {
+      "title": "Mid-Lecture Quiz: Fetching Data",
+      "description": "Check your understanding of async Server Components, the two awaits of fetch, params.id, and generateMetadata.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "multiple-choice-code",
+          "question": "Fill in the keyword that lets a Server Component await a fetch before returning JSX.",
+          "codeSnippet": {
+            "code": "export default ______ function ProductsPage() {\n  const res = await fetch(base + '/products');\n  const products = await res.json();\n  return <Grid products={products} />;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the blank"
+          },
+          "options": [
+            "static",
+            "async",
+            "function*",
+            "use client"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A Server Component can be an async function, so you can await fetch directly inside it before returning JSX.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "code-output",
+          "question": "What is the value of products after these two lines?",
+          "codeSnippet": {
+            "code": "const res = await fetch('http://localhost:5000/products');\nconst products = await res.json();\n// res is a ___, products is a ___",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "res is the parsed array; products is a Response",
+            "res is a Response; products is the parsed array",
+            "both are Promises",
+            "both are the raw JSON string"
+          ],
+          "correctAnswer": 1,
+          "explanation": "await fetch() gives the Response object; await res.json() reads and parses the body into a real array.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "multiple-choice-code",
+          "question": "On /products/42, what does params.id equal inside this page?",
+          "codeSnippet": {
+            "code": "// app/products/[id]/page.tsx\nexport default async function ProductPage({ params }) {\n  const res = await fetch(base + '/products/' + params.id);\n  // ...\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "\"products\"",
+            "\"[id]\"",
+            "\"42\"",
+            "undefined"
+          ],
+          "correctAnswer": 2,
+          "explanation": "The [id] dynamic segment captures the URL value, so visiting /products/42 gives params.id === \"42\".",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "error-identification",
+          "question": "This page needs a dynamic tab title from the fetched product. What is wrong?",
+          "codeSnippet": {
+            "code": "export const metadata = {\n  title: product.name + ' — RevoShop',\n};",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "Nothing, this works",
+            "A static metadata object cannot await a fetch or read params; use async generateMetadata({ params })",
+            "title must be an array",
+            "metadata must be imported from next"
+          ],
+          "correctAnswer": 1,
+          "explanation": "export const metadata is static, it cannot fetch or read params. Dynamic titles need async generateMetadata({ params }).",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "logic-analysis",
+          "question": "Why is there no useState/useEffect in the products Server Component?",
+          "codeSnippet": {
+            "code": "export default async function ProductsPage() {\n  const products = await fetch(base + '/products').then((r) => r.json());\n  return <Grid products={products} />;\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Server Components are not allowed to render lists",
+            "The data is fetched on the server before render, so no client-side state/effect is needed for the initial load",
+            "useEffect only works in TypeScript",
+            "fetch automatically creates state"
+          ],
+          "correctAnswer": 1,
+          "explanation": "An async Server Component awaits the data on the server and ships finished HTML, the useState/useEffect pattern is for client components.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-6",
+          "type": "logic-analysis",
+          "question": "generateMetadata and the page both fetch the same product. Is that a bug?",
+          "codeSnippet": {
+            "code": "export async function generateMetadata({ params }) {\n  const product = await fetch(base + '/products/' + params.id).then((r) => r.json());\n  return { title: product.name + ' — RevoShop' };\n}",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "Yes, it always doubles the network calls",
+            "No. Next.js dedupes identical fetch calls in one render, so the request goes out once",
+            "Yes, generateMetadata cannot call fetch",
+            "No, because metadata is cached forever"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Next.js dedupes identical fetch requests within a single render pass, so writing both is fine, it is not actually two round-trips.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Layer 1: Check res.ok and Throw",
+    "order": 8,
+    "content": {
+      "text": "A `fetch` that *reaches* the server is considered \"successful\" by the browser **even when the server answers 404 or 500**. The Promise resolves; it does not reject. So this is a trap:\n\n```\nconst res = await fetch(base + '/products');\nconst products = await res.json(); // res.json() of a 500 = garbage / null / crash\n```\n\nYou must inspect the response yourself.\n\n## res.ok\n\n`res.ok` is `true` only for status codes **200–299**. For 404, 500, etc. it is `false`. The rule: **after every fetch, check `res.ok` and throw if it is false.**\n\n```\nconst res = await fetch(base + '/products');\nif (!res.ok) {\n  throw new Error('Failed to load products (' + res.status + ')');\n}\nconst products = await res.json();\n```\n\n{{snippet:0}}\n\n## Why throw (not return null)?\n\nThrowing hands the failure to the **error boundary** (next step). The page code stays clean, it only deals with the happy path, because any failure jumps straight to `error.tsx`. A descriptive message (`including res.status`) is what you will see in logs.\n\n> \"Typed error\" means you `throw new Error(...)` (a real `Error` instance) with a clear message, instead of returning a magic value like `null` or `-1` that every caller has to remember to check.\n\n{{snippet:1}}\n\n Forgetting the `res.ok` check is the #1 data-fetching bug: the page tries to `.map` over a `null` body and crashes with a confusing `Cannot read properties of null` instead of a clear \"Failed to load\".\n\n Put the fetch + `res.ok` check in a small helper (`getProducts()`) so every page reuses the same guard.",
+      "codeSnippets": [
+        {
+          "code": "// A reusable fetch helper with the res.ok guard\nasync function getProducts() {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products');\n  if (!res.ok) {\n    throw new Error('Failed to load products (' + res.status + ')');\n  }\n  return res.json();\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Layer 1, throw on !res.ok"
+        },
+        {
+          "code": "// WRONG No guard: a 500 falls through and crashes on .map\nconst res = await fetch(base + '/products');\nconst products = await res.json(); // null on error\nreturn products.map(...); // Cannot read properties of null",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "Why the guard matters"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Layers 2 & 3: error.tsx and loading.tsx",
+    "order": 9,
+    "content": {
+      "text": "The App Router gives every route folder two **special files** that wrap the page automatically, you just create them.\n\n## Layer 2: error.tsx (the catch)\n\nPut `error.tsx` next to `page.tsx`. If the page (or anything it calls) **throws**, Next.js catches it and renders `error.tsx` instead of crashing the whole app. It must be a **Client Component** (`'use client'`) and it receives two props: `error` (the thrown Error) and `reset` (a function that retries the segment).\n\n```\n'use client';\nexport default function Error({ error, reset }) {\n  return (\n    <div>\n      <p>Something went wrong</p>\n      <button onClick={() => reset()}>Try again</button>\n    </div>\n  );\n}\n```\n\nThe same pattern goes in `app/products/[id]/error.tsx` for the detail route.\n\n{{snippet:0}}\n\n## Layer 3: loading.tsx (the wait)\n\nPut `loading.tsx` next to `page.tsx`. While the page's `await` is pending, Next.js shows `loading.tsx` automatically, no state to manage. It is the perfect place for a **skeleton** (gray pulsing placeholders shaped like the real content).\n\n```\nexport default function Loading() {\n  return (\n    <div className=\"grid grid-cols-3 gap-4\">\n      <div className=\"h-28 bg-gray-200 rounded animate-pulse\" />\n      <div className=\"h-28 bg-gray-200 rounded animate-pulse\" />\n      <div className=\"h-28 bg-gray-200 rounded animate-pulse\" />\n    </div>\n  );\n}\n```\n\n{{snippet:1}}\n\n## The full picture\n\n| Layer | File | Triggered when | Shows |\n| ----- | ---- | -------------- | ----- |\n| 1 — detect | inside page | `!res.ok` | throws an Error |\n| 2 — catch | `error.tsx` | the page throws | friendly UI + Try again |\n| 3 — wait | `loading.tsx` | the page is awaiting | skeleton |\n\n `error.tsx` **must** start with `'use client'`, it has an `onClick` and runs in the browser. Forgetting it is a common build error.\n\n A skeleton that matches the real layout (same grid, same card size) feels far faster than a generic spinner.",
+      "codeSnippets": [
+        {
+          "code": "// app/products/error.tsx — Layer 2 (must be a Client Component)\n'use client';\n\nexport default function Error({ error, reset }) {\n  return (\n    <div className=\"border border-red-200 bg-red-50 rounded-lg p-6 text-center\">\n      <p className=\"font-semibold text-red-700\">Something went wrong</p>\n      <p className=\"text-sm text-red-600 mt-1\">Unable to load products. Please try again.</p>\n      <button onClick={() => reset()} className=\"mt-3 px-4 py-2 bg-gray-800 text-white rounded\">\n        Try again\n      </button>\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "error.tsx, error boundary"
+        },
+        {
+          "code": "// app/products/loading.tsx — Layer 3 (skeleton)\nexport default function Loading() {\n  return (\n    <div className=\"grid grid-cols-3 gap-4 p-6\">\n      {[0, 1, 2].map((i) => (\n        <div key={i} className=\"h-40 bg-gray-200 rounded-lg animate-pulse\" />\n      ))}\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "loading.tsx, skeleton"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-10",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Real-World Example: The Complete RevoShop Products Route",
+    "order": 10,
+    "content": {
+      "text": "Here is the whole route as it ships in a real Next.js project, list, detail, errors, and loading working together. This is the reference: the hands-on simulated each piece, but in a real repo these are **separate files** in the `app/products` folder, and the `fetch` calls hit your live Flask API at `NEXT_PUBLIC_API_BASE_URL`.\n\nThe folder structure that produces the screens in this lecture:\n\n```text\napp/products/\n├── page.tsx          ← list: fetch GET /products, render ProductCard grid\n├── loading.tsx       ← skeleton while the list fetches\n├── error.tsx         ← friendly UI if the list fetch throws\n└── [id]/\n    ├── page.tsx      ← detail: fetch GET /products/[id] + generateMetadata\n    ├── loading.tsx   ← skeleton while the detail fetches\n    └── error.tsx     ← friendly UI if the detail fetch throws\n```\n\nAnd the four states the user actually experiences:\n\n```text\nLIST (success)                LIST (loading)         LIST (error)\n┌─────────────────────────┐   ┌──────────────────┐   ┌──────────────────────┐\n│ RevoShop > Products     │   │ Fetching         │   │ Something went wrong  │\n│ ┌──────┐ ┌──────┐       │   │ products…        │   │ Unable to load        │\n│ │ img  │ │ img  │       │   │ ┌────┐ ┌────┐    │   │ products. Try again.  │\n│ │Laptop│ │Keybd │       │   │ │░░░░│ │░░░░│    │   │   [ Try again ]       │\n│ │Stand │ │Rp 450│       │   │ └────┘ └────┘    │   └──────────────────────┘\n│ │Rp 250│ │Out of│       │   └──────────────────┘\n│ │In stk│ │stock │       │\n│ └──────┘ └──────┘       │   DETAIL (success) — tab: \"Laptop Stand — RevoShop\"\n└─────────────────────────┘   ┌──────────────────────────────────────────────┐\n                              │ RevoShop > Products > Laptop Stand            │\n                              │  img    Laptop Stand                          │\n                              │         Rp 250.000   [In stock]               │\n                              │         Category: Accessories                 │\n                              └──────────────────────────────────────────────┘\n```\n\nNotice the page code only ever describes the **happy path**, the `res.ok` throw plus `error.tsx` and `loading.tsx` handle the other two states for free.",
+      "codeSnippets": [
+        {
+          "code": "// app/products/page.tsx — the list (Server Component)\nimport ProductCard from '@/components/ProductCard';\n\nasync function getProducts() {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products');\n  if (!res.ok) throw new Error('Failed to load products (' + res.status + ')');\n  return res.json();\n}\n\nexport const metadata = { title: 'Products — RevoShop' };\n\nexport default async function ProductsPage() {\n  const products = await getProducts();\n  return (\n    <main className=\"p-6\">\n      <p className=\"text-sm text-gray-500 mb-3\">RevoShop › Products</p>\n      <div className=\"grid grid-cols-3 gap-4\">\n        {products.map((p) => <ProductCard key={p.id} product={p} />)}\n      </div>\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "app/products/page.tsx"
+        },
+        {
+          "code": "// app/products/[id]/page.tsx — the detail + dynamic title\nasync function getProduct(id) {\n  const base = process.env.NEXT_PUBLIC_API_BASE_URL;\n  const res = await fetch(base + '/products/' + id);\n  if (!res.ok) throw new Error('Failed to load product ' + id + ' (' + res.status + ')');\n  return res.json();\n}\n\nexport async function generateMetadata({ params }) {\n  const product = await getProduct(params.id);\n  return { title: product.name + ' — RevoShop' };\n}\n\nexport default async function ProductPage({ params }) {\n  const product = await getProduct(params.id);\n  return (\n    <main className=\"p-6\">\n      <p className=\"text-sm text-gray-500 mb-3\">\n        RevoShop › Products › {product.name}\n      </p>\n      <h1 className=\"text-2xl font-bold\">{product.name}</h1>\n      <p>Rp {product.price.toLocaleString('id-ID')}</p>\n      <p>Category: {product.category}</p>\n    </main>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "app/products/[id]/page.tsx"
+        },
+        {
+          "code": "// app/products/error.tsx          // app/products/loading.tsx\n'use client';                          export default function Loading() {\nexport default function Error(            return (\n  { error, reset }                         <div className=\"grid grid-cols-3 gap-4 p-6\">\n) {                                          {[0, 1, 2].map((i) => (\n  return (                                     <div key={i}\n    <div className=\"p-6 text-center\">            className=\"h-40 bg-gray-200 rounded-lg animate-pulse\" />\n      <p>Something went wrong</p>             ))}\n      <button onClick={() => reset()}>       </div>\n        Try again                          );\n      </button>                          }\n    </div>\n  );\n}",
+          "language": "tsx",
+          "lineNumbers": true,
+          "label": "error.tsx + loading.tsx (side by side)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Error Handling Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Error Handling Mastery",
+      "description": "Check your understanding of res.ok, throwing typed errors, error.tsx, and loading.tsx.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "logic-analysis",
+          "question": "The server returns 500 but the code does not crash on the fetch line. Why?",
+          "codeSnippet": {
+            "code": "const res = await fetch(base + '/products'); // server replied 500\nconsole.log(res.ok);    // ?\nconsole.log(res.status); // ?",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "fetch throws on any non-200 response",
+            "fetch resolves even for 4xx/5xx; res.ok is false and res.status is 500, you must check it yourself",
+            "res.ok is true for 500",
+            "res.status is undefined"
+          ],
+          "correctAnswer": 1,
+          "explanation": "fetch only rejects on network failure, not on HTTP error status. You inspect res.ok / res.status and throw yourself.",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "multiple-choice-code",
+          "question": "Complete Layer 1: throw a descriptive error when the response is not ok.",
+          "codeSnippet": {
+            "code": "const res = await fetch(base + '/products');\nif (______) {\n  throw new Error('Failed to load products (' + res.status + ')');\n}\nreturn res.json();",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Fill in the condition"
+          },
+          "options": [
+            "res.ok",
+            "!res.ok",
+            "res.status === 200",
+            "res.error"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Throw when the response is NOT ok: if (!res.ok). res.ok is true only for 200–299.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "error-identification",
+          "question": "This error.tsx fails to build. What is missing?",
+          "codeSnippet": {
+            "code": "export default function Error({ error, reset }) {\n  return <button onClick={() => reset()}>Try again</button>;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Spot the problem"
+          },
+          "options": [
+            "It needs export const metadata",
+            "It must start with 'use client', error.tsx is a Client Component (it has onClick / reset)",
+            "reset must be imported from next",
+            "Error must be lowercase"
+          ],
+          "correctAnswer": 1,
+          "explanation": "error.tsx runs in the browser (onClick, reset), so it must be a Client Component, add 'use client' at the top.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which file, placed in app/products/, shows a skeleton automatically while the page awaits its fetch?",
+          "codeSnippet": {
+            "code": "export default function Loading() {\n  return <div className=\"h-40 bg-gray-200 rounded animate-pulse\" />;\n}",
+            "language": "tsx",
+            "lineNumbers": true,
+            "label": "Name the file"
+          },
+          "options": [
+            "spinner.tsx",
+            "loading.tsx",
+            "suspense.tsx",
+            "page.loading.tsx"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A loading.tsx next to page.tsx is shown automatically by Next.js while the page is awaiting, perfect for a skeleton.",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "logic-analysis",
+          "question": "What is the advantage of throwing on failure instead of returning null from getProducts()?",
+          "codeSnippet": {
+            "code": "// Option A\nif (!res.ok) throw new Error('Failed (' + res.status + ')');\n// Option B\nif (!res.ok) return null;",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "No difference",
+            "Throwing routes the failure to error.tsx and keeps the page on the happy path; null forces every caller to null-check",
+            "Returning null is required by Next.js",
+            "Throwing is slower"
+          ],
+          "correctAnswer": 1,
+          "explanation": "A thrown error is caught by error.tsx, so the page only handles success. Returning null spreads null-checks everywhere.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "code-output",
+          "question": "What does the user see, in order, when the products fetch is slow and then fails with 500?",
+          "codeSnippet": {
+            "code": "// app/products/ has page.tsx (throws on !res.ok), loading.tsx, error.tsx\n// the API is slow, then returns 500",
+            "language": "tsx",
+            "lineNumbers": true
+          },
+          "options": [
+            "A blank screen, then a crash",
+            "loading.tsx skeleton, then error.tsx friendly UI",
+            "error.tsx, then loading.tsx",
+            "Only the skeleton forever"
+          ],
+          "correctAnswer": 1,
+          "explanation": "While awaiting, loading.tsx shows; when the page throws on !res.ok, error.tsx replaces it with the friendly UI.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-12",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On 4: Build the Full RevoShop Products Page with States",
+    "order": 12,
+    "content": {
+      "instructions": "Build the complete RevoShop products list with all three states wired together. Combine everything from this lecture:\n\n1. **Fetch the list**, a `getProducts(shouldFail)` helper that simulates `GET /products`, **checks `res.ok`**, and **throws a typed Error** (with the status) when the response fails.\n2. **Loading**, while the fetch is pending, render the **skeleton** (the `loading.tsx` layer), not a blank screen.\n3. **Error**, if `getProducts` throws, render the friendly **error UI** (the `error.tsx` layer) with the message and a **Try again** button that re-fetches.\n4. **Success**, render the grid of `<ProductCard />`s (img placeholder, name, `Rp <price>`, and a green \"In stock\" / red \"Out of stock\" badge).\n\nBecause Sandpack runs one file, the three \"files\" (page / loading / error) are simulated with a status state and a server-failure toggle (the real Next.js file structure is in the Step 10 snippets, mirror it). Use Tailwind so the screen resembles the target wireframe.",
+      "guidanceSteps": [
+        "getProducts(shouldFail) awaits the mock fetch, checks res.ok, and throws new Error including res.status when not ok",
+        "A loading state renders a skeleton (pulsing gray placeholders) while the fetch is in flight",
+        "A thrown error is caught and renders a friendly error UI with the message and a Try again button",
+        "Try again re-runs the fetch (calls the loader again)",
+        "On success, render a 3-column grid of ProductCard components from the fetched array",
+        "Each card shows the img placeholder, name, formatted price (Rp <price>), and an In stock / Out of stock badge",
+        "No raw crash and no blank screen in any state",
+        "Use Tailwind classes so the layout resembles the target wireframe"
+      ],
+      "starterCode": "import { useState, useEffect } from 'react';\n\n// Simulates fetch(): ok=false + status 500 when the server \"fails\".\nfunction mockFetch(shouldFail) {\n  return new Promise((resolve) =>\n    setTimeout(() => {\n      if (shouldFail) {\n        resolve({ ok: false, status: 500, json: () => Promise.resolve(null) });\n      } else {\n        resolve({\n          ok: true,\n          status: 200,\n          json: () => Promise.resolve([\n            { id: 42, name: 'Laptop Stand', price: 250000, inStock: true,  category: 'Accessories' },\n            { id: 7,  name: 'Keyboard',     price: 450000, inStock: false, category: 'Accessories' },\n            { id: 9,  name: 'USB-C Hub',    price: 320000, inStock: true,  category: 'Accessories' },\n          ]),\n        });\n      }\n    }, 600)\n  );\n}\n\nfunction formatPrice(n) {\n  return 'Rp ' + n.toLocaleString('id-ID');\n}\n\n// ── LAYER 1: fetch + res.ok guard ──────────────────────────────────────────\nasync function getProducts(shouldFail) {\n  const res = await mockFetch(shouldFail);\n  // TODO 1: if (!res.ok) throw a typed Error whose message includes res.status\n  return res.json();\n}\n\n// A reusable ProductCard (your grid renders one per product)\nfunction ProductCard({ product }) {\n  // TODO 4: render img placeholder, name, formatPrice(product.price),\n  //         and an In stock / Out of stock badge\n  return <div className=\"border rounded-lg p-4\">TODO: ProductCard</div>;\n}\n\nexport default function App() {\n  const [shouldFail, setShouldFail] = useState(false);\n  const [status, setStatus] = useState('loading'); // 'loading' | 'success' | 'error'\n  const [products, setProducts] = useState([]);\n  const [message, setMessage] = useState('');\n\n  function load() {\n    setStatus('loading');\n    getProducts(shouldFail)\n      .then((data) => { setProducts(data); setStatus('success'); })\n      .catch((err) => { setMessage(err.message); setStatus('error'); });\n  }\n  useEffect(load, [shouldFail]);\n\n  return (\n    <main className=\"font-sans p-6\">\n      <label className=\"flex items-center gap-2 mb-4 text-sm\">\n        <input type=\"checkbox\" checked={shouldFail} onChange={(e) => setShouldFail(e.target.checked)} />\n        Simulate server failure (500)\n      </label>\n      <p className=\"text-sm text-gray-500 mb-3\">RevoShop &rsaquo; Products</p>\n\n      {/* TODO 2: when status === 'loading', render a skeleton grid (loading.tsx) */}\n\n      {/* TODO 3: when status === 'error', render the friendly error UI + Try again (error.tsx) */}\n\n      {/* TODO 5: when status === 'success', render the ProductCard grid */}\n    </main>\n  );\n}",
+      "language": "nextjs",
+      "executionMode": "visual",
+      "aiMode": "no-ai",
+      "hints": [
+        "Layer 1: if (!res.ok) { throw new Error(\"Failed to load products (\" + res.status + \")\"); }",
+        "Loading: status === \"loading\" && <div className=\"grid grid-cols-3 gap-4\">{[0,1,2].map((i) => <div key={i} className=\"h-40 bg-gray-200 rounded animate-pulse\" />)}</div>",
+        "Error: show message and <button onClick={load}>Try again</button> so it re-fetches.",
+        "Success grid: <div className=\"grid grid-cols-3 gap-4\">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>",
+        "Badge: product.inStock ? green \"In stock\" : red \"Out of stock\" (reuse the pattern from Hands-On 1)."
+      ],
+      "expectedOutput": "Three states from one page. Toggle off → skeleton → grid; toggle on → skeleton → error UI.\n\nSUCCESS:\n┌──────────────────────────────────────────────────────┐\n│ [ ] Simulate server failure (500)                    │\n│ RevoShop > Products                                   │\n│ ┌────────────┐ ┌────────────┐ ┌────────────┐          │\n│ │    img     │ │    img     │ │    img     │          │\n│ │ Laptop     │ │ Keyboard   │ │ USB-C Hub  │          │  < ProductCard x3\n│ │ Stand      │ │ Rp 450.000 │ │ Rp 320.000 │          │\n│ │ Rp 250.000 │ │ Out of     │ │ In stock   │          │\n│ │ In stock   │ │ stock      │ │            │          │\n│ └────────────┘ └────────────┘ └────────────┘          │\n└──────────────────────────────────────────────────────┘\n\nLOADING:                          ERROR (toggle on):\n┌──────────────────────────┐      ┌──────────────────────────┐\n│ Fetching products…       │      │   Something went wrong   │\n│ ┌────┐ ┌────┐ ┌────┐      │      │ Unable to load products. │\n│ │░░░░│ │░░░░│ │░░░░│      │      │ Failed to load products  │\n│ └────┘ └────┘ └────┘      │      │ (500)   [ Try again ]    │\n└──────────────────────────┘      └──────────────────────────┘\n\nChecklist:\n- getProducts throws a typed Error (message includes 500) when res.ok is false\n- Loading state shows a skeleton grid, never a blank screen\n- Error state shows the friendly UI + a working Try again button\n- Success state renders 3 ProductCards with name, Rp price, and stock badge\n- Toggling the failure switch moves between the success and error paths"
+    }
+  },
+  {
+    "id": "module-3-week-4-lecture-4-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "You connected RevoShop to a real backend: the products page now fetches GET /products inside an async Server Component and renders real ProductCards, the detail page fetches one product by params.id and titles the tab with its real name via generateMetadata, and three layers of error handling (the res.ok throw, error.tsx, and loading.tsx) turn slow networks and failures into a controlled experience. Next week you will send data the other way: forms, validation, and authentication that POST to that same backend.",
+      "reviewQuestions": [
+        "Why can a Server Component be async, and what does that let you do that a Week 3 client component could not?",
+        "What are the two awaits involved in turning a fetch into usable data?",
+        "How does a page read the id from /products/[id], and what is params.id on /products/42?",
+        "How did generateMetadata change now that it can fetch, and why is it still a function, not export const metadata?",
+        "Why does a fetch to a 500 server NOT throw on its own, and what must you check?",
+        "What does throwing a typed error (instead of returning null) buy you?",
+        "What does error.tsx do, what two props does it receive, and why must it be a Client Component?",
+        "What does loading.tsx do, and when does Next.js show it?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a categories page that fetches GET /categories and lists the names.",
+        "**Exercise 2:** Show an empty-state message (\"No products yet\") when the fetched array is empty.",
+        "**Exercise 3:** Add [id]/loading.tsx and [id]/error.tsx so the detail route has its own skeleton and error UI.",
+        "**Exercise 4:** Make the error UI display res.status differently for 404 (\"Not found\") vs 500 (\"Server error\").",
+        "**Exercise 5:** Extract getProducts/getProduct into a lib/api.ts helper and import it in both pages."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Add a search box that re-fetches GET /products?q=<term> and renders the filtered results.",
+        "**Challenge 2:** Use notFound() from next/navigation when getProduct returns a 404 so Next.js renders not-found.tsx instead of error.tsx.",
+        "**Challenge 3:** Add a 2-second timeout to the fetch with AbortController and surface a \"Request timed out\" error."
+      ],
+      "explorationQuestions": [
+        "How does Next.js caching/revalidation (the fetch cache and revalidate option) change when fresh data is fetched?",
+        "When would you fetch in a Client Component with useEffect instead of an async Server Component?",
+        "How would you handle partial failure (some product cards load, one fails) without taking down the whole page?"
+      ],
+      "keyPoints": [
+        "**Async Server Component:** a page.tsx can be async and await fetch directly, fetching data on the server before render, no useState/useEffect for the initial load.",
+        "**Two awaits:** await fetch(url) gives the Response; await res.json() parses the body into a real array/object.",
+        "**Single source of truth URL:** build the request from process.env.NEXT_PUBLIC_API_BASE_URL, not a hardcoded localhost.",
+        "**params.id:** the [id] dynamic segment captures the URL value, so /products/42 gives params.id === \"42\" to fetch one product.",
+        "**generateMetadata fetches too:** it awaits the product and sets the title to the real product name; it stays an async function and Next.js dedupes the duplicate fetch.",
+        "**fetch does not throw on HTTP errors:** a 404/500 still resolves, res.ok is false, so you must check it.",
+        "**Layer 1, res.ok throw:** after every fetch, if (!res.ok) throw new Error with a descriptive message including res.status.",
+        "**Typed error over null:** throwing routes failures to the error boundary and keeps the page on the happy path.",
+        "**Layer 2, error.tsx:** a Client Component boundary that catches thrown errors and renders a friendly UI; it receives { error, reset } and needs the Try-again reset().",
+        "**Layer 3 (loading.tsx:** shown automatically while the page awaits) the place for a skeleton that matches the real layout.",
+        "**Folder = behavior:** placing error.tsx and loading.tsx next to page.tsx wires the states with zero extra code.",
+        "**ProductCard reuse:** map the fetched array into <ProductCard key={p.id} product={p} /> for both hardcoded and fetched data."
+      ]
+    }
+  }
+]

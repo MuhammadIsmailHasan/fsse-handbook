@@ -1,0 +1,516 @@
+[
+  {
+    "id": "module-2-week-4-lecture-5-step-1",
+    "type": "theory",
+    "activityType": "warm-up",
+    "aiMode": null,
+    "title": "Warm-up: What's Missing From These Responses?",
+    "order": 1,
+    "content": {
+      "overview": "**Lecture Duration:** 2 Hours; **Format:** [Part 1A: Relationship Concepts] -> [Part 1B: Hands-on. One-to-Many] -> [Part 2A: Querying & Many-to-Many Theory] -> [Part 2B: Hands-on. Routes + Exercise]\n\n## Lecture Schedule\n\n| Duration | Segment | Activity |\n|----------|----------------------------------------------------|-----------------------------------------|\n| 15 min | Part 1A: Relationship Concepts | Theory + discussion |\n| 25 min | Part 1B: Hands-on — Category Product (One-to-Many) | Guided coding + migration + pgAdmin |\n| 10 min | Break | — |\n| 10 min | Part 2A: Querying & Many-to-Many Theory | Theory + discussion |\n| 25 min | Part 2B: Hands-on — Query Routes | Guided coding — related data routes |\n| 25 min | Exercise — Order/Product Many-to-Many | Independent practice |\n| 10 min | Wrap-up & Q&A | Review + next lecture preview |\n\n---\n\n## Spot the Problem\n\nLook at these two API responses from a simple Flask app:\n\n**Response 1. GET /products/1:**\n\n```json\n{\n  \"id\": 1,\n  \"name\": \"Wireless Mouse\",\n  \"price\": 29.99,\n  \"stock\": 150\n}\n```\n\n**Response 2. GET /orders/1:**\n\n```json\n{\n  \"id\": 1,\n  \"total\": 59.98,\n  \"status\": \"pending\"\n}\n```\n\n**Discussion (5 min):**\n- What information is *missing* from the product response that a frontend developer would need?\n- What information is *missing* from the order response?\n- If you were building a product page or an order summary, what would you have to do to fill in the gaps?\n\n---\n\nHere is what is missing: a product page needs to show *which category* the product belongs to. An order summary needs to show *which user* placed it and *which products* are in it. When tables are isolated, the app can't answer these real-world questions.\n\nToday we fix that, by defining **relationships** between models.\n\n**Recap from Lecture 4:**\n- How do you generate a migration after changing a model?\n- What does `flask db upgrade` do?\n- If you run `flask db migrate` and see \"No changes detected\", what's the most likely cause?",
+      "learningObjectives": [
+        "Explain why relational data requires explicit relationships between models",
+        "Define a One-to-Many relationship using db.ForeignKey() and db.relationship() with backref",
+        "Generate and apply migrations when adding a ForeignKey column to an existing table",
+        "Query related data through SQLAlchemy relationship attributes without writing raw SQL",
+        "Model a Many-to-Many relationship using an association table with db.Table() and secondary"
+      ],
+      "context": "Every production backend connects multiple tables, products belong to categories, orders contain products, posts have tags. SQLAlchemy relationships let you navigate these connections as Python attributes instead of writing JOIN queries, making your code cleaner and your data richer.",
+      "estimatedDuration": 120
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-2",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Why Data Needs to Be Connected",
+    "order": 2,
+    "content": {
+      "text": "## The Isolated Table Problem\n\nWe've been building models one at a time, `User`, `Product`. Each is a standalone table. But real applications need data to **talk to each other**.\n\nThink about an e-commerce store:\n- A **Product** belongs to a **Category** (Electronics, Clothing, Food...)\n- An **Order** was placed by a **User**\n- An **Order** contains many **Products**, and a **Product** can appear in many **Orders**\n\nIf tables are isolated, you'd have to:\n1. Query the product to get `category_id = 3`\n2. Run a *second* query: `SELECT * FROM categories WHERE id = 3`\n3. Combine the results manually in Python\n\nThis is error-prone and slow. Relational databases were specifically designed to eliminate this, via **foreign keys** and **joins**.\n\n## The Three Relationship Types\n\n| Relationship | Example | Who holds the key? |\n|---|---|---|\n| **One-to-Many** | Category many Products | Child table (Product) holds `category_id` |\n| **Many-to-Many** | Order many Products | A separate **association table** holds both IDs |\n| **One-to-One** | User Profile | Either side holds the key |\n\nToday we focus on **One-to-Many** and **Many-to-Many**, the most common patterns in backend development.\n\n## SQLAlchemy's Role\n\nSQLAlchemy doesn't just map tables to classes. It also maps **relationships between tables to Python attributes**:\n\n```\ncategory.products   → list of Product objects (One-to-Many)\nproduct.category    → Category object (reverse access via backref)\norder.products      → list of Product objects (Many-to-Many)\n```\n\nYou write Python. SQLAlchemy writes the JOIN.\n\n**Important:** The relationship only works after you define it in the model. The database stores the raw IDs. SQLAlchemy translates them into objects.",
+      "codeSnippets": [
+        {
+          "code": "# Without relationship — manual second query (avoid this)\nproduct = Product.query.get(1)\ncategory = Category.query.get(product.category_id)\nprint(category.name)\n\n# With relationship — one line\nproduct = Product.query.get(1)\nprint(product.category.name)   # SQLAlchemy does the JOIN automatically",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "With vs without relationship"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-3",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "One-to-Many: ForeignKey + db.relationship()",
+    "order": 3,
+    "content": {
+      "text": "## The Two Parts of a One-to-Many Relationship\n\nA One-to-Many relationship requires exactly **two additions** to your models:\n\n### Part 1: ForeignKey on the Child (Many side)\n\nThe **child** table stores a reference to the **parent**. In SQLAlchemy, you declare this as a `db.Column` with `db.ForeignKey()`:\n\n```python\ncategory_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=True)\n```\n\n> **Note:** The string inside `db.ForeignKey()` is the **table name** (plural, lowercase from `__tablename__`) followed by the column, not the Python class name.\n\n### Part 2: db.relationship() on the Parent (One side)\n\nThe **parent** model gets a `db.relationship()` attribute. This is **not a database column**, it's a Python-level shortcut that tells SQLAlchemy how to fetch related objects:\n\n```python\nclass Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n\n    products = db.relationship('Product', backref='category', lazy=True)\n```\n\n### What is `backref`?\n\n`backref='category'` automatically adds a reverse attribute to the child model:\n\n| Access | Returns | Direction |\n|--------|---------|-----------|\n| `category.products` | List of Products | Parent Children |\n| `product.category` | The Category object | Child Parent (auto via backref) |\n\nYou don't need to add anything to the `Product` model, `backref` creates `product.category` automatically.\n\n**Common mistake:** Putting `db.relationship()` on the Product (child). The relationship goes on the **parent** (Category, the \"one\" side). The ForeignKey goes on the **child** (Product, the \"many\" side).\n\n**Memory trick:** \"The child holds the reference, the parent holds the relationship.\"",
+      "codeSnippets": [
+        {
+          "code": "# models.py — One-to-Many setup\nclass Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n\n    # Parent side: relationship with backref (NOT a database column)\n    products = db.relationship('Product', backref='category', lazy=True)\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(200), nullable=False)\n    price = db.Column(db.Float, nullable=False)\n    stock = db.Column(db.Integer, default=0)\n\n    # Child side: ForeignKey column (creates a real DB column)\n    category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=True)",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Category (parent) -> Product (child)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-4",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "How SQLAlchemy Handles JOINs (Lazy Loading)",
+    "order": 4,
+    "content": {
+      "text": "## You Write Python: SQLAlchemy Writes SQL\n\nWhen you access `category.products`, SQLAlchemy waits until the moment you actually touch that attribute, then runs a separate `SELECT`. This is called **lazy loading** (the default with `lazy=True`).\n\n```sql\n-- When you do: Category.query.get(1)\nSELECT * FROM categories WHERE id = 1;\n\n-- Only when you access: category.products\nSELECT * FROM products WHERE category_id = 1;\n```\n\nSQLAlchemy translates your relationship access into real SQL, automatically. You never write the JOIN yourself.\n\n## lazy=True vs Other Options\n\n| lazy option | When data is loaded | Best for |\n|---|---|---|\n| `lazy=True` (default) | On first access only | Most routes — simple and predictable |\n| `lazy='joined'` | Same query as parent (one JOIN) | When you always need both together |\n| `lazy='subquery'` | Separate subquery upfront | Lists of many parents with children |\n\n**For beginners:** Always use `lazy=True`. It's simple and avoids accidental over-fetching.\n\n## Inserting Related Data\n\nYou can link a child to a parent in two ways:\n\n**Option 1. Assign the foreign key directly:**\n```python\nelectronics = Category(name='Electronics')\ndb.session.add(electronics)\ndb.session.flush()   # assigns electronics.id without committing\n\nmouse = Product(name='Wireless Mouse', price=29.99, stock=150, category_id=electronics.id)\ndb.session.add(mouse)\ndb.session.commit()\n```\n\n**Option 2. Use the relationship (SQLAlchemy assigns category_id automatically):**\n```python\nelectronics = Category(name='Electronics')\nkeyboard = Product(name='Mechanical Keyboard', price=89.99, stock=50)\nelectronics.products.append(keyboard)\ndb.session.add(electronics)\ndb.session.commit()\n```\n\n**Migration rule:** Adding `db.relationship()` does NOT require a migration, it creates no database column. Only the `category_id = db.Column(..., db.ForeignKey(...))` line triggers a new migration."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-5",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Add Category Model + Link to Product",
+    "order": 5,
+    "content": {
+      "instructions": "You will add a `Category` model to the existing Flask app, add a `category_id` ForeignKey to the `Product` model, define `db.relationship()` with `backref`, generate and apply the migration, then verify the foreign key appears correctly in pgAdmin.",
+      "guidanceSteps": [
+        "Step 1: Open models.py. Add the Category class ABOVE the Product class, it must be defined first since Product references it in the ForeignKey.",
+        "Step 2: Add category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=True) to the Product model.",
+        "Step 3: Add products = db.relationship('Product', backref='category', lazy=True) to the Category model.",
+        "Step 4: In app.py, add Category to the import line alongside User and Product so Alembic can detect it.",
+        "Step 5: Run flask db migrate -m \"add category model and fk to products\", inspect the generated file, then run flask db upgrade. Open pgAdmin and verify category_id appears on the products table with a foreign key constraint."
+      ],
+      "starterCode": "# models.py — starting point from Lecture 3\n# (User and Product models already defined)\n\n# TODO 1: Define the Category model ABOVE the Product class\n# It needs: id (PK), name (String 100, not null), and db.relationship to Product\n\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(200), nullable=False)\n    price = db.Column(db.Float, nullable=False)\n    stock = db.Column(db.Integer, default=0)\n    # TODO 2: Add category_id ForeignKey column here",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Category must be defined BEFORE Product in models.py. Python reads top to bottom, and Product references Category in its ForeignKey.",
+        "The string in db.ForeignKey() is the table name, not the class name: db.ForeignKey('categories.id') not db.ForeignKey('Category.id').",
+        "db.relationship() does NOT create a column, only db.Column() with db.ForeignKey() triggers a migration.",
+        "If flask db migrate shows \"No changes detected\", check that Category is imported in app.py.",
+        "If pgAdmin shows the category_id column but no FK constraint icon, check that db.ForeignKey() is spelled correctly and the categories table was created before products."
+      ],
+      "expectedOutput": "Migration file should contain:\n  op.create_table('categories', ...)\n  op.add_column('products', sa.Column('category_id', sa.Integer(), nullable=True))\n  op.create_foreign_key(..., 'categories', ['category_id'], ['id'])\n\npgAdmin → Tables → products → Columns → category_id (integer)\npgAdmin → Tables → products → Constraints → Foreign Keys → fk_products_category_id"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-6",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "mid-lecture",
+    "title": "Mid-Lecture Quiz: One-to-Many Relationships",
+    "order": 6,
+    "content": {
+      "title": "Mid-Lecture Quiz: One-to-Many Relationships",
+      "description": "Tests understanding of ForeignKey placement, db.relationship(), backref, and lazy loading in SQLAlchemy One-to-Many setups.",
+      "quizPosition": "mid-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-mid-1",
+          "type": "code-output",
+          "question": "Given this setup, what does category.products return when there are 3 linked Products?",
+          "codeSnippet": {
+            "code": "class Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n    products = db.relationship('Product', backref='category', lazy=True)\n\ncategory = Category.query.get(1)  # id=1 has 3 Products\nprint(type(category.products))",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "<class 'int'>",
+            "<class 'list'>",
+            "<class 'str'>",
+            "<class 'NoneType'>"
+          ],
+          "correctAnswer": 1,
+          "explanation": "db.relationship() with lazy=True returns a Python list of related model instances when accessed. category.products is a list of Product objects, so type() returns <class 'list'>.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-2",
+          "type": "error-identification",
+          "question": "This model setup has a bug. What is wrong?",
+          "codeSnippet": {
+            "code": "class Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(200), nullable=False)\n    category_id = db.Column(db.Integer, db.ForeignKey('Category.id'), nullable=True)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "category_id should be a String type, not Integer",
+            "db.ForeignKey() should reference the table name 'categories.id', not the class name 'Category.id'",
+            "db.relationship() is missing from the Product model",
+            "nullable=True is not allowed on ForeignKey columns"
+          ],
+          "correctAnswer": 1,
+          "explanation": "db.ForeignKey() takes the table name as defined in __tablename__ (lowercase, plural), not the Python class name. The correct string is 'categories.id', not 'Category.id'.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-3",
+          "type": "logic-analysis",
+          "question": "Where should db.relationship() be placed in a One-to-Many setup?",
+          "codeSnippet": {
+            "code": "# One-to-Many: Category (one) Products (many)\n# Which class gets db.relationship()?\n\nclass Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    # Option A: products = db.relationship('Product', backref='category', lazy=True)\n\nclass Product(db.Model):\n    __tablename__ = 'products'\n    id = db.Column(db.Integer, primary_key=True)\n    category_id = db.Column(db.Integer, db.ForeignKey('categories.id'))\n    # Option B: category = db.relationship('Category', backref='products', lazy=True)",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option B. Product (the child / many side)",
+            "Option A. Category (the parent / one side)",
+            "Both classes need db.relationship()",
+            "Neither. SQLAlchemy detects it automatically from ForeignKey"
+          ],
+          "correctAnswer": 1,
+          "explanation": "db.relationship() belongs on the parent (the \"one\" side. Category). The ForeignKey goes on the child. backref then creates the reverse attribute on the child automatically, so no second relationship definition is needed.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-4",
+          "type": "multiple-choice-code",
+          "question": "What does backref='category' in db.relationship() do?",
+          "codeSnippet": {
+            "code": "class Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    products = db.relationship('Product', backref='category', lazy=True)\n\n# Given: product = Product.query.get(1)\n# What does backref enable you to do?",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "What does backref do?"
+          },
+          "options": [
+            "It creates a backup copy of the category in the products table",
+            "It automatically adds a .category attribute to Product instances for reverse access",
+            "It makes the ForeignKey column required (non-nullable)",
+            "It creates a second db.relationship() inside the Category model"
+          ],
+          "correctAnswer": 1,
+          "explanation": "backref='category' automatically adds a .category attribute to every Product instance. This lets you do product.category to get the parent Category object without explicitly defining db.relationship() inside the Product model.",
+          "points": 1
+        },
+        {
+          "id": "q-mid-5",
+          "type": "code-output",
+          "question": "After adding db.relationship() to Category, will flask db migrate detect a schema change?",
+          "codeSnippet": {
+            "code": "# Before:\nclass Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n\n# After (added one line):\nclass Category(db.Model):\n    __tablename__ = 'categories'\n    id = db.Column(db.Integer, primary_key=True)\n    name = db.Column(db.String(100), nullable=False)\n    products = db.relationship('Product', backref='category', lazy=True)\n\n# Run: flask db migrate -m \"add relationship\"\n# What happens?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Yes, a migration is always needed when you change any model",
+            "No, db.relationship() is Python-only and creates no database column, so Alembic detects no schema change",
+            "Yes, but only if lazy=True is specified",
+            "No, relationships are stored in a special SQLAlchemy config table, not a migration"
+          ],
+          "correctAnswer": 1,
+          "explanation": "db.relationship() is a Python-level navigation helper. It creates no database column and Alembic will report \"No changes in schema detected.\" Only db.Column() changes (like adding category_id with db.ForeignKey()) produce a real migration.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-7",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Querying Related Data with SQLAlchemy",
+    "order": 7,
+    "content": {
+      "text": "## Navigating Relationships in Routes\n\nOnce you've defined the relationship, querying related data feels like accessing any Python attribute.\n\n### Parent Children (forward access)\n\n```python\ncategory = Category.query.get(1)\nproducts = category.products   # SELECT * FROM products WHERE category_id = 1\n```\n\n### Child Parent (via backref)\n\n```python\nproduct = Product.query.get(1)\ncat_name = product.category.name   # SELECT * FROM categories WHERE id = ?\n```\n\n## Building Routes That Return Nested Data\n\nTo return a category **with** its products in a JSON response, serialize both objects:\n\n```python\n@app.route('/categories/<int:category_id>', methods=['GET'])\ndef get_category(category_id):\n    category = Category.query.get_or_404(category_id)\n    return jsonify({\n        'id': category.id,\n        'name': category.name,\n        'products': [\n            {'id': p.id, 'name': p.name, 'price': p.price}\n            for p in category.products\n        ]\n    }), 200\n```\n\n### Product Route With Category Name\n\n```python\n@app.route('/products/<int:product_id>', methods=['GET'])\ndef get_product(product_id):\n    product = Product.query.get_or_404(product_id)\n    return jsonify({\n        'id': product.id,\n        'name': product.name,\n        'price': product.price,\n        'stock': product.stock,\n        'category': product.category.name if product.category else None\n    }), 200\n```\n\n**Always guard against None:** If `category_id` is nullable, `product.category` could be `None`. Use `product.category.name if product.category else None` to avoid `AttributeError`.\n\n## What SQL Does SQLAlchemy Run?\n\n| Python | SQL generated |\n|--------|--------------|\n| `category.products` | `SELECT * FROM products WHERE category_id = 1` |\n| `product.category` | `SELECT * FROM categories WHERE id = 3` |\n| `Category.query.all()` | `SELECT * FROM categories` |\n\nYou never write JOIN. SQLAlchemy handles it through the relationship definition."
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-8",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Many-to-Many Relationships",
+    "order": 8,
+    "content": {
+      "text": "## When One Foreign Key Isn't Enough\n\nIn a One-to-Many relationship, each product has **one** category. But what about orders?\n\n- Order #1 contains: Mouse, Keyboard, Monitor\n- Order #2 contains: Mouse, Headphones\n- Mouse appears in **both** Order #1 and Order #2\n\nThis is **Many-to-Many**: an order can contain many products, and a product can appear in many orders.\n\nA single `order_id` column on Product won't work, a product can't belong to multiple orders that way. A single `product_id` column on Order won't work either, one column can't hold multiple values.\n\n## The Solution: An Association Table\n\nAn **association table** (also called a junction table or link table) sits between the two models and holds pairs of IDs:\n\n```\norders              order_products          products\n+----+--------+     +-----------+------------+     +----+----------+\n| id | total  |     | order_id  | product_id |     | id | name     |\n+----+--------+     +-----------+------------+     +----+----------+\n|  1 |  59.98 |     |     1     |      1     |     |  1 | Mouse    |\n|  2 |  29.99 |     |     1     |      2     |     |  2 | Keyboard |\n+----+--------+     |     2     |      1     |     +----+----------+\n                    +-----------+------------+\n```\n\nOrder 1 -> Products 1 and 2 (Mouse + Keyboard)\nOrder 2 -> Product 1 (same Mouse, different order)\n\n## Comparison: One-to-Many vs Many-to-Many\n\n| | One-to-Many | Many-to-Many |\n|---|---|---|\n| Who holds the key? | Child table (ForeignKey column) | Association table (two ForeignKey columns) |\n| SQLAlchemy tool | `db.ForeignKey()` + `db.relationship()` | `db.Table()` + `secondary=` parameter |\n| Database tables created | 2 tables | 3 tables (including association) |\n| Access pattern | `category.products` | `order.products` (same clean syntax!) |\n\n**Good news:** Once you define the association table and use `secondary=`, SQLAlchemy gives you the same `order.products` syntax, the complexity is hidden.",
+      "codeSnippets": [
+        {
+          "code": "-- Association table in raw SQL:\nCREATE TABLE order_products (\n    order_id   INTEGER REFERENCES orders(id),\n    product_id INTEGER REFERENCES products(id),\n    PRIMARY KEY (order_id, product_id)\n);\n\n-- Query: all products in order 1\nSELECT p.name\nFROM products p\nJOIN order_products op ON p.id = op.product_id\nWHERE op.order_id = 1;",
+          "language": "sql",
+          "lineNumbers": true,
+          "label": "Association table in raw SQL"
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-9",
+    "type": "theory",
+    "activityType": "lecture",
+    "aiMode": null,
+    "title": "Defining Many-to-Many with db.Table()",
+    "order": 9,
+    "content": {
+      "text": "## The Association Table: db.Table()\n\nIn SQLAlchemy, the association table is **not** a full model class. It's defined using `db.Table()`, a lightweight table definition without ORM overhead:\n\n```python\norder_products = db.Table(\n    'order_products',        # table name in the database\n    db.Column('order_id', db.Integer, db.ForeignKey('orders.id'), primary_key=True),\n    db.Column('product_id', db.Integer, db.ForeignKey('products.id'), primary_key=True)\n)\n```\n\n- **No class inheritance**: it's not a `db.Model`\n- **Composite primary key**: both columns together uniquely identify a row\n- **Two ForeignKeys**: one pointing to each side of the relationship\n\n## Adding db.relationship() with secondary=\n\nOn the `Order` model, add `db.relationship()` that points to the association table via `secondary=`:\n\n```python\nclass Order(db.Model):\n    __tablename__ = 'orders'\n    id = db.Column(db.Integer, primary_key=True)\n    total = db.Column(db.Float, nullable=False)\n    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)\n\n    products = db.relationship('Product', secondary=order_products, backref='orders')\n```\n\n| Parameter | Value | Purpose |\n|-----------|-------|---------|\n| `'Product'` | Model class name | Which model to relate to |\n| `secondary=order_products` | The db.Table() variable | The bridge table |\n| `backref='orders'` | Reverse attribute name | Adds `product.orders` automatically |\n\n## File Order Matters\n\nThe `order_products` table **must be defined before** the `Order` class that uses it:\n\n```python\n# CORRECT order in models.py:\n# 1. Category   (parent for Product)\n# 2. Product\n# 3. order_products = db.Table(...)   ← must be BEFORE Order\n# 4. Order\n```\n\n## Working With Many-to-Many Data\n\n```python\n# Link products to an order\norder = Order(total=59.98, user_id=1)\nmouse = Product.query.get(1)\nkeyboard = Product.query.get(2)\norder.products.append(mouse)\norder.products.append(keyboard)\ndb.session.add(order)\ndb.session.commit()\n\n# Access order's products\nfor p in order.products:\n    print(p.name)\n\n# Access product's orders (via backref)\nmouse = Product.query.get(1)\nfor o in mouse.orders:\n    print(o.id, o.total)\n```\n\n**Migration note:** Both the `orders` table and the `order_products` association table need to be created. Run `flask db migrate` after defining both. Alembic will generate both `CREATE TABLE` statements in one migration file.",
+      "codeSnippets": [
+        {
+          "code": "# models.py — complete Many-to-Many setup\n\n# Step 1: Define the association table (NOT a Model class)\norder_products = db.Table(\n    'order_products',\n    db.Column('order_id', db.Integer, db.ForeignKey('orders.id'), primary_key=True),\n    db.Column('product_id', db.Integer, db.ForeignKey('products.id'), primary_key=True)\n)\n\n# Step 2: Define the Order model — references order_products via secondary=\nclass Order(db.Model):\n    __tablename__ = 'orders'\n    id = db.Column(db.Integer, primary_key=True)\n    total = db.Column(db.Float, nullable=False)\n    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)\n\n    products = db.relationship('Product', secondary=order_products, backref='orders')",
+          "language": "python",
+          "lineNumbers": true,
+          "label": "Many-to-Many with db.Table() and secondary="
+        }
+      ]
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-10",
+    "type": "hands-on",
+    "activityType": "hands-on",
+    "aiMode": "no-ai",
+    "title": "Hands-On: Write Routes That Return Related Data",
+    "order": 10,
+    "content": {
+      "instructions": "You will write two Flask routes that return nested related data using SQLAlchemy relationships: (1) a category route that includes all its products in the JSON response, and (2) a product route that includes the category name. Then consider how SQLAlchemy generates the SQL behind the scenes without any JOIN written by the developer.",
+      "guidanceSteps": [
+        "Step 1: Write GET /categories/<category_id>, fetch the category with get_or_404(), then build a JSON response that includes the category fields plus a \"products\" key containing a list of product objects (id, name, price).",
+        "Step 2: Write GET /products/<product_id>, fetch the product, then include \"category\": product.category.name if product.category else None in the response.",
+        "Step 3: Use Postman or curl to test GET /categories/1, verify the JSON contains the category object with a nested products array.",
+        "Step 4: Test GET /products/1, verify the response now shows \"category\": \"Electronics\" instead of \"category_id\": 1.",
+        "Step 5: Watch the Flask terminal output while running the routes, identify the two SQL SELECT statements SQLAlchemy runs for the category route and note how lazy loading works."
+      ],
+      "starterCode": "# routes.py (or app.py) — add these two routes\nfrom flask import jsonify\nfrom models import Category, Product\n\n# TODO 1: GET /categories/<category_id>\n# Expected response:\n# { \"id\": 1, \"name\": \"Electronics\", \"products\": [{\"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 29.99}, ...] }\n@app.route('/categories/<int:category_id>', methods=['GET'])\ndef get_category(category_id):\n    category = Category.query.get_or_404(category_id)\n    # YOUR CODE HERE\n\n\n# TODO 2: GET /products/<product_id>\n# Expected response:\n# { \"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 29.99, \"stock\": 150, \"category\": \"Electronics\" }\n@app.route('/products/<int:product_id>', methods=['GET'])\ndef get_product(product_id):\n    product = Product.query.get_or_404(product_id)\n    # YOUR CODE HERE",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Use a list comprehension to build the products array: [{'id': p.id, 'name': p.name, 'price': p.price} for p in category.products]",
+        "For the product route, guard against None: product.category.name if product.category else None",
+        "If you get a RecursionError or circular reference error, check that you're not serializing a full category object inside a product that's inside a category response.",
+        "GET /categories/99 should return 404 automatically, get_or_404() handles this for you."
+      ],
+      "expectedOutput": "GET /categories/1:\n{\n  \"id\": 1,\n  \"name\": \"Electronics\",\n  \"product_count\": 2,\n  \"products\": [\n    { \"id\": 1, \"name\": \"Wireless Mouse\", \"price\": 29.99 },\n    { \"id\": 2, \"name\": \"Mechanical Keyboard\", \"price\": 89.99 }\n  ]\n}\n\nGET /products/1:\n{\n  \"id\": 1,\n  \"name\": \"Wireless Mouse\",\n  \"price\": 29.99,\n  \"stock\": 150,\n  \"category\": \"Electronics\"\n}\n\nFlask terminal (lazy loading — two separate SELECTs):\n  SELECT * FROM categories WHERE id = 1;\n  SELECT * FROM products WHERE category_id = 1;"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-11",
+    "type": "code-quiz",
+    "activityType": "quiz",
+    "aiMode": null,
+    "quizPosition": "end-lecture",
+    "title": "End-of-Lecture Quiz: Relationships Mastery",
+    "order": 11,
+    "content": {
+      "title": "End-of-Lecture Quiz: Relationships Mastery",
+      "description": "Tests understanding of querying related data in routes, Many-to-Many with association tables, and common mistakes with db.Table() and secondary=.",
+      "quizPosition": "end-lecture",
+      "passingScore": 70,
+      "questions": [
+        {
+          "id": "q-end-1",
+          "type": "code-output",
+          "question": "What will this route return for category id=1 if it has 3 products?",
+          "codeSnippet": {
+            "code": "@app.route('/categories/<int:category_id>')\ndef get_category(category_id):\n    category = Category.query.get_or_404(category_id)\n    return jsonify({\n        'name': category.name,\n        'product_count': len(category.products)\n    }), 200\n\n# Category id=1: name=\"Electronics\", has 3 linked Products",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "{ \"name\": \"Electronics\", \"product_count\": \"3\" }",
+            "{ \"name\": \"Electronics\", \"product_count\": 3 }",
+            "{ \"name\": \"Electronics\", \"product_count\": [Product, Product, Product] }",
+            "A 500 error, len() does not work on SQLAlchemy relationships"
+          ],
+          "correctAnswer": 1,
+          "explanation": "category.products returns a Python list when accessed. len() works on a list and returns the integer 3. jsonify converts it to the JSON number 3 (not the string \"3\").",
+          "points": 1
+        },
+        {
+          "id": "q-end-2",
+          "type": "error-identification",
+          "question": "This Many-to-Many setup has a structural error. What is it?",
+          "codeSnippet": {
+            "code": "class Order(db.Model):\n    __tablename__ = 'orders'\n    id = db.Column(db.Integer, primary_key=True)\n    total = db.Column(db.Float, nullable=False)\n    products = db.relationship('Product', secondary=order_products, backref='orders')\n\norder_products = db.Table(\n    'order_products',\n    db.Column('order_id', db.Integer, db.ForeignKey('orders.id'), primary_key=True),\n    db.Column('product_id', db.Integer, db.ForeignKey('products.id'), primary_key=True)\n)",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Spot the error"
+          },
+          "options": [
+            "secondary= should be a string, not a variable reference",
+            "order_products is defined AFTER the Order class that uses it. Python will raise NameError",
+            "db.Table() cannot have two primary_key=True columns",
+            "backref should be 'product' (singular) not 'orders' (plural)"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Python reads files top-to-bottom. When Order is defined, it references order_products, but order_products is defined below. This raises NameError: name 'order_products' is not defined. The db.Table() must always be defined before the Model class that uses it in secondary=.",
+          "points": 1
+        },
+        {
+          "id": "q-end-3",
+          "type": "logic-analysis",
+          "question": "Which approach correctly adds Product id=3 to Order id=1 in a Many-to-Many relationship?",
+          "codeSnippet": {
+            "code": "# Setup:\n# order_products = db.Table(...) association table\n# Order has: products = db.relationship('Product', secondary=order_products, ...)\n\norder = Order.query.get(1)\nproduct = Product.query.get(3)\n\n# Option A:\norder.product_id = 3\ndb.session.commit()\n\n# Option B:\norder.products.append(product)\ndb.session.commit()\n\n# Option C:\ndb.session.execute(order_products.insert().values(order_id=1, product_id=3))\ndb.session.commit()",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Option A, assign product_id directly on the order",
+            "Option B, use .append() on the relationship attribute",
+            "Option C, insert directly into the association table variable",
+            "Both B and C are correct"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Option B is the SQLAlchemy ORM way, use .append() on the relationship attribute and SQLAlchemy inserts the row into order_products automatically on commit. Option A fails because Order has no product_id column. Option C is raw SQL that bypasses ORM session tracking.",
+          "points": 1
+        },
+        {
+          "id": "q-end-4",
+          "type": "multiple-choice-code",
+          "question": "Which definition correctly creates an association table for a Many-to-Many between tags and posts?",
+          "codeSnippet": {
+            "code": "# Option A:\npost_tags = db.Table('post_tags',\n    db.Column('post_id', db.Integer, db.ForeignKey('posts.id'), primary_key=True),\n    db.Column('tag_id', db.Integer, db.ForeignKey('tags.id'), primary_key=True)\n)\n\n# Option B:\nclass PostTag(db.Model):\n    post_id = db.Column(db.Integer, db.ForeignKey('posts.id'), primary_key=True)\n    tag_id = db.Column(db.Integer, db.ForeignKey('tags.id'), primary_key=True)\n\n# Option C:\npost_tags = db.relationship('Tag', secondary='tags')\n\n# Option D:\npost_tags = db.Column(db.Integer, db.ForeignKey('tags.id'))",
+            "language": "python",
+            "lineNumbers": true,
+            "label": "Which is correct?"
+          },
+          "options": [
+            "Option A, db.Table() with two ForeignKey columns and composite PK",
+            "Option B, a full db.Model subclass",
+            "Option C, db.relationship() assigned to a variable",
+            "Option D, a single ForeignKey column"
+          ],
+          "correctAnswer": 0,
+          "explanation": "Option A is correct. Association tables for Many-to-Many use db.Table() (not db.Model). They hold two ForeignKey columns that together form a composite primary key. Options B, C, and D are each wrong in different ways: B is a full model (too heavy for a simple link table), C is a misplaced relationship, and D is a single FK (One-to-Many, not Many-to-Many).",
+          "points": 1
+        },
+        {
+          "id": "q-end-5",
+          "type": "code-output",
+          "question": "After this code runs, how many rows are in the order_products table?",
+          "codeSnippet": {
+            "code": "# All objects already saved in database\norder = Order.query.get(1)\nmouse = Product.query.get(1)\nkeyboard = Product.query.get(2)\n\norder.products.append(mouse)\norder.products.append(keyboard)\ndb.session.commit()\n\n# How many rows are now in order_products?",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "1 row: (order_id=1, product_id=1)",
+            "2 rows: (order_id=1, product_id=1) and (order_id=1, product_id=2)",
+            "0 rows, you must insert into order_products manually",
+            "1 row: (order_id=1, product_id=2), only the last .append() is saved"
+          ],
+          "correctAnswer": 1,
+          "explanation": "Each .append() stages one row in the association table. SQLAlchemy tracks both additions in the session and INSERTs two rows into order_products on db.session.commit(). Two appends = 2 rows.",
+          "points": 1
+        },
+        {
+          "id": "q-end-6",
+          "type": "logic-analysis",
+          "question": "A product has category_id = NULL in the database. What happens when this route runs?",
+          "codeSnippet": {
+            "code": "@app.route('/products/<int:product_id>')\ndef get_product(product_id):\n    product = Product.query.get_or_404(product_id)\n    return jsonify({\n        'id': product.id,\n        'name': product.name,\n        'category': product.category.name   # category_id is NULL\n    }), 200",
+            "language": "python",
+            "lineNumbers": true
+          },
+          "options": [
+            "Returns { \"category\": null }. SQLAlchemy converts None to null automatically",
+            "Raises AttributeError: 'NoneType' object has no attribute 'name'",
+            "Raises a 404 error, missing category is treated as not found",
+            "Returns { \"category\": \"\" }, empty string for missing relationships"
+          ],
+          "correctAnswer": 1,
+          "explanation": "When category_id is NULL, product.category is None (Python NoneType). Accessing .name on None raises AttributeError. Fix it with the guard: product.category.name if product.category else None.",
+          "points": 1
+        }
+      ],
+      "allowReview": true
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-12",
+    "type": "exercise",
+    "activityType": "exercise",
+    "aiMode": "no-ai",
+    "title": "Exercise: Build the Order–Product Many-to-Many",
+    "order": 12,
+    "content": {
+      "problemStatement": "Your Flask app currently has `Product`, `User`, and `Category` models. Now it's time to add order management. An order can contain many products, and a product can appear in many orders.\n\nYour task is to:\n1. Define the `order_products` association table using `db.Table()`\n2. Define the `Order` model with a Many-to-Many relationship to `Product`\n3. Generate and apply the migration\n4. Insert sample data that links at least one order to multiple products\n5. Verify the association table was created correctly in pgAdmin",
+      "requirements": [
+        "Correctly define order_products using db.Table() with order_id and product_id columns, both as ForeignKeys (referencing orders.id and products.id) and composite primary keys",
+        "Define the Order model with at minimum: id (PK), total (Float, not null), user_id (ForeignKey to users.id)",
+        "Add db.relationship('Product', secondary=order_products, backref='orders') to the Order model",
+        "order_products must be defined BEFORE the Order class in models.py",
+        "Import Order in app.py alongside User, Product, and Category so Alembic can detect it",
+        "Successfully run flask db migrate and flask db upgrade, verify the migration applies without errors and the association table is visible in pgAdmin with both FK constraints",
+        "Insert sample data that correctly links at least one Order to multiple Products using order.products.append() and db.session.commit()"
+      ],
+      "starterCode": "# models.py — add BELOW the existing Product model definition\n\n# TODO 1: Define the association table using db.Table()\n# It needs: order_id (FK orders.id, PK) and product_id (FK products.id, PK)\norder_products = db.Table(\n    'order_products',\n    # YOUR CODE HERE\n)\n\n\n# TODO 2: Define the Order model\nclass Order(db.Model):\n    __tablename__ = 'orders'\n    # YOUR CODE HERE — id, total, user_id columns + products relationship\n\n\n# -------------------------------------------------------------------\n# TODO 3: In Flask shell, insert sample data\n# Run: flask shell\n#\n# from models import Order, Product\n# order = Order(total=119.97, user_id=1)\n# mouse = Product.query.get(1)\n# keyboard = Product.query.get(2)\n# YOUR CODE HERE — link products to the order and commit",
+      "language": "python",
+      "hideEditor": true,
+      "aiMode": "no-ai",
+      "hints": [
+        "Composite primary key: both db.Column() definitions get primary_key=True, no separate PrimaryKeyConstraint needed.",
+        "The order in models.py matters: order_products = db.Table(...) must appear before class Order(db.Model), otherwise Python raises NameError.",
+        "Don't forget to add 'from models import Order' to app.py, if Order is not imported, Alembic won't detect it and flask db migrate will show no changes.",
+        "To link products to an order in Flask shell: order.products.append(mouse); order.products.append(keyboard); db.session.add(order); db.session.commit()",
+        "In pgAdmin: expand order_products -> Constraints -> Foreign Keys, you should see two FK constraints, one pointing to orders and one to products."
+      ],
+      "expectedOutput": "Migration applied successfully.\n\npgAdmin verification:\n  ✅ Table: orders (columns: id, total, user_id)\n  ✅ Table: order_products (columns: order_id FK→orders.id, product_id FK→products.id)\n  ✅ FK constraints visible on both columns of order_products\n\nFlask shell verification:\n  >>> order = Order.query.get(1)\n  >>> len(order.products)\n  2\n  >>> order.products[0].name\n  'Wireless Mouse'\n  >>> mouse = Product.query.get(1)\n  >>> len(mouse.orders)\n  1"
+    }
+  },
+  {
+    "id": "module-2-week-4-lecture-5-step-13",
+    "type": "summary",
+    "activityType": "wrap-up",
+    "aiMode": null,
+    "title": "Wrap-up & Q&A",
+    "order": 13,
+    "content": {
+      "closingStatement": "Today you connected your Flask models into a real relational data graph (categories own products, orders link to multiple products) all navigated through clean Python attributes without writing a single JOIN. These relationship patterns are the foundation of every professional backend, and you'll build on them in Week 5 when your API endpoints expose this connected data to the world.",
+      "reviewQuestions": [
+        "In a One-to-Many relationship, which model gets db.ForeignKey() and which gets db.relationship()?",
+        "What does backref='category' in db.relationship() automatically add to the child model?",
+        "Why does adding db.relationship() NOT require running a new migration?",
+        "When you access category.products with lazy=True, how many SQL queries does SQLAlchemy run?",
+        "What is the purpose of the association table in a Many-to-Many relationship?",
+        "Why must order_products = db.Table(...) be defined before class Order(db.Model) in models.py?",
+        "How do you add a product to an order in a Many-to-Many relationship using SQLAlchemy?",
+        "What does backref='orders' on Order.products automatically add to the Product model?",
+        "What does get_or_404() do that .query.get() does not?",
+        "A product has category_id = NULL. How do you safely access product.category.name without raising an error?"
+      ],
+      "practiceExercises": [
+        "**Exercise 1:** Add a Tag model and a Many-to-Many between Product and Tag using an association table.",
+        "**Exercise 2:** Write a GET /orders/<id> route that returns the order details plus a list of product names and prices.",
+        "**Exercise 3:** Write a GET /products/<id>/orders route that returns all orders containing that product using the backref.",
+        "**Exercise 4:** Add a description column to the Category model, generate and apply the migration, then verify in pgAdmin.",
+        "**Exercise 5:** Test what happens when you delete a Category that has associated Products, observe the database constraint error and research cascade options."
+      ],
+      "challengeProblems": [
+        "**Challenge 1:** Extend the association table to include a quantity column so each order line can track how many of that product was ordered. Update the insertion logic accordingly.",
+        "**Challenge 2:** Write a GET /categories route that returns all categories, each with the count of products it contains, without loading every product object into memory (hint: research db.func.count with a join).",
+        "**Challenge 3:** Research SQLAlchemy eager loading (lazy='joined' or joinedload()) and rewrite the GET /categories/<id> route to use it. Compare the SQL output to the lazy-loaded version.",
+        "**Challenge 4:** Model a self-referential Many-to-Many, a User who can follow other Users. Define the association table and write a route that returns a user's list of followers."
+      ],
+      "explorationQuestions": [
+        "When would you choose a full association Model class (class OrderProduct(db.Model)) over db.Table()? What extra data would justify that choice?",
+        "What happens to rows in order_products if you delete a Product or an Order? How do you configure cascade behavior to handle this automatically?",
+        "How does lazy loading strategy affect performance when you have 10,000 categories each with 100 products? What are the trade-offs between lazy=True and lazy='joined'?",
+        "How would you query for all products that have NO category assigned (i.e., category_id is NULL)?"
+      ],
+      "keyPoints": [
+        "**One-to-Many:** Child holds db.ForeignKey(); parent holds db.relationship(). Category (one) -> Products (many).",
+        "**db.ForeignKey('table_name.column'):** References the table name from __tablename__ (lowercase, plural), NOT the Python class name.",
+        "**db.relationship():** Python-only, creates no database column and requires no migration. It is a navigation shortcut.",
+        "**backref:** Automatically adds the reverse attribute to the child model, no need to define it explicitly on the child.",
+        "**lazy=True:** SQLAlchemy fetches related objects only when the attribute is first accessed, two separate SQL queries, not a JOIN.",
+        "**Many-to-Many:** Requires an association table defined with db.Table() containing two ForeignKey columns as a composite primary key.",
+        "**secondary=:** The db.relationship() parameter pointing to the association table, makes Many-to-Many transparent to navigate.",
+        "**Definition order:** In models.py, db.Table() must always be defined before the Model class that references it in secondary=.",
+        "**.append() to link:** Use order.products.append(product) to add records; SQLAlchemy INSERTs into the association table on commit.",
+        "**Migrations:** Adding a ForeignKey column requires a migration. Adding db.relationship() does not. Inspect the generated migration file before running upgrade.",
+        "**None guard:** If a ForeignKey is nullable, always guard: product.category.name if product.category else None.",
+        "**Alembic visibility:** All models must be imported in app.py for Alembic to detect schema changes during flask db migrate."
+      ]
+    }
+  }
+]
